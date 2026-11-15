@@ -1,0 +1,812 @@
+openapi: 3.0.3
+info:
+  title: API SaaS Kiné Tunisie (S1 livrée ; S2 et S3 planifiées)
+  version: 0.2.0
+  description: |
+    Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens).
+    Conventions : docs/decisions/ADR-008 (et son amendement v0.2). Erreurs en application/problem+json.
+    Statut : la partie S1 décrit le back RÉELLEMENT livré (v0.2, alignée sur le code) plus les ajouts marqués `x-livraison`.
+    Les parties S2 et S3 sont un contrat cible : le back correspondant n'existe pas encore dans le dépôt.
+
+    ## Session et CSRF
+    - Session par cookie `SESSION` (HttpOnly, Secure, SameSite=Strict), ouverte par POST /auth/login (nouvel identifiant à chaque connexion).
+    - Jeton CSRF : cookie `XSRF-TOKEN` (NON HttpOnly, Secure, SameSite=Strict, Path=/), à renvoyer dans l'en-tête `X-XSRF-TOKEN`
+      sur TOUT POST, PUT, PATCH, DELETE (sauf POST /auth/login, exempté). Absent ou faux : 403 `CSRF_INVALIDE`.
+    - Le cookie `XSRF-TOKEN` est posé par la réponse de N'IMPORTE QUELLE requête vers /api/v1 qui n'en présente pas
+      (y compris une réponse 401), donc dès le premier GET. Le front fait un GET /config puis un GET /auth/me au démarrage :
+      le cookie existe avant toute écriture. Le jeton n'est pas lié à la session (valable avant et après connexion).
+
+    ## Mot de passe temporaire
+    Tant que `Moi.doitChangerMotDePasse` est vrai, TOUTE requête est refusée en 403 `MOT_DE_PASSE_A_CHANGER`, sauf
+    POST /auth/login, GET /auth/me, PUT /auth/mot-de-passe, POST /auth/logout (et GET /config, public).
+
+    ## Erreurs
+    `code` est stable, en majuscules, jamais traduit côté serveur (le front le traduit : `error.<code>` ; erreurs de champ :
+    `errors[].code`). Voir les schémas `CodeErreur` et `CodeErreurChamp` (catalogue, extensible : un client doit tolérer un code inconnu).
+    Le champ `type` vaut `urn:kine:erreur:<code>` et `title` la phrase HTTP standard (information, non traduite).
+    429 sur POST /auth/login : produit par le reverse proxy (limitation de débit), corps non problem+json.
+
+    ## Valeurs nulles
+    Le back sérialise les champs nuls (`null` explicite). Les champs `nullable: true` ci-dessous peuvent donc valoir `null`.
+servers:
+  - url: /api/v1
+security:
+  - cookieSession: []
+    csrfHeader: []
+tags:
+  - name: config
+  - name: auth
+  - name: utilisateurs
+  - name: audit
+  - name: patients
+  - name: agenda
+
+paths:
+  /config:
+    get:
+      tags: [config]
+      x-livraison: S1 (v0.2, à ajouter au back)
+      summary: Configuration publique du déploiement (sans authentification)
+      description: |
+        Appel de démarrage du front : indique l'environnement et si les données sont fictives (bandeau DONNÉES FICTIVES).
+        Ne renvoie rien de sensible. `donneesFictives` vaut vrai pour tout environnement différent de PROD (échec visible).
+        Pose aussi le cookie XSRF-TOKEN. Réponse `Cache-Control: no-store`.
+      security: []
+      responses:
+        '200':
+          description: OK
+          headers:
+            Set-Cookie:
+              description: XSRF-TOKEN si le client n'en présente pas
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConfigPublique' }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Connexion (ouvre une session)
+      description: Exemptée de CSRF (aucune session préalable ; SameSite=Strict couvre le CSRF de connexion).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Connecté ; cookie de session posé. `doitChangerMotDePasse` peut être vrai.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Moi' }
+        '400':
+          description: e-mail ou mot de passe vide (code VALIDATION_ERROR, errors[] avec REQUIRED sur `email` et/ou `motDePasse`)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401':
+          description: Code IDENTIFIANTS_INVALIDES. Réponse volontairement identique pour compte inconnu, mauvais mot de passe, compte verrouillé ou inactif.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Probleme' }
+        '429':
+          description: Trop de tentatives depuis cette adresse (reverse proxy, corps non problem+json)
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Déconnexion
+      responses:
+        '204': { description: Session invalidée }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Utilisateur courant, rôle et permissions
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Moi' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+  /auth/mot-de-passe:
+    put:
+      tags: [auth]
+      summary: Changer son mot de passe (obligatoire au premier accès)
+      description: Accessible même si doitChangerMotDePasse est vrai. En cas de succès la session courante continue, le drapeau tombe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangerMotDePasse' }
+      responses:
+        '204': { description: Changé }
+        '400':
+          description: |
+            VALIDATION_ERROR. errors[] : `ancien` REQUIRED ou MOT_DE_PASSE_INCORRECT ;
+            `nouveau` REQUIRED, INVALID_LENGTH, TROP_COURT (moins de 12 caractères), EGAL_EMAIL, IDENTIQUE_ANCIEN.
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /utilisateurs:
+    get:
+      tags: [utilisateurs]
+      summary: Liste des utilisateurs du cabinet (permission UTILISATEUR_GERER)
+      description: NON paginée (quelques comptes par cabinet), triée par nom puis prénom.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Utilisateur' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    post:
+      tags: [utilisateurs]
+      summary: Créer un utilisateur SECRETAIRE (mot de passe temporaire ; doitChangerMotDePasse = vrai)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreerUtilisateur' }
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Utilisateur' }
+        '400':
+          description: |
+            VALIDATION_ERROR. errors[] : `email` REQUIRED, INVALID_FORMAT, INVALID_LENGTH ; `nom` REQUIRED, INVALID_LENGTH ;
+            `motDePasseTemporaire` REQUIRED, TROP_COURT, EGAL_EMAIL.
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409':
+          description: E-mail déjà utilisé (code EMAIL_DEJA_UTILISE ; l'unicité est GLOBALE, tous cabinets confondus)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /utilisateurs/{id}:
+    patch:
+      tags: [utilisateurs]
+      summary: Activer ou désactiver un compte, réinitialiser le verrouillage
+      description: |
+        Ressource sans `version` : PATCH idempotent qui pose un état (pas de verrou optimiste). Désactiver un compte
+        invalide immédiatement ses sessions. Un corps vide `{}` est accepté (sans effet, audité).
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModifierUtilisateur' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Utilisateur' }
+        '400':
+          description: VALIDATION_ERROR ; errors[] `actif` AUTO_DESACTIVATION_INTERDITE (on ne désactive pas son propre compte) ; corps illisible (`corps` INVALID_FORMAT)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /praticiens:
+    get:
+      tags: [agenda]
+      x-livraison: S3
+      summary: Praticiens actifs du cabinet (utilisateurs de rôle KINE actifs), pour les sélecteurs de l'agenda
+      description: Permission AGENDA_LIRE (la secrétaire n'a pas UTILISATEUR_GERER). Non paginée, triée par nom. Non auditée (aucune donnée patient).
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PraticienResume' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /audit-logs:
+    get:
+      tags: [audit]
+      summary: Journal d'audit du cabinet (permission AUDIT_LIRE), plus récent d'abord ; la consultation est elle-même auditée (READ_AUDIT)
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: Date incluse (fuseau du cabinet) }
+        - { name: to, in: query, schema: { type: string, format: date }, description: Date incluse }
+        - { name: utilisateurId, in: query, schema: { type: string, format: uuid } }
+        - { name: action, in: query, schema: { $ref: '#/components/schemas/AuditAction' } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageAuditLog' }
+        '400':
+          description: |
+            VALIDATION_ERROR ; errors[].field = nom du paramètre : `page` OUT_OF_RANGE, `size` OUT_OF_RANGE (1 à 100),
+            `from`, `to`, `utilisateurId`, `action` INVALID_FORMAT (valeur illisible).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /patients:
+    get:
+      tags: [patients]
+      summary: Recherche et liste (audit SEARCH_PATIENT)
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Mots recherchés dans nom, prénom, téléphone ; insensible casse/accents }
+        - { name: cin, in: query, schema: { type: string }, description: Recherche exacte (index aveugle) }
+        - { name: numeroAffiliation, in: query, schema: { type: string }, description: Recherche exacte (index aveugle) ; renvoie aussi les ayants droit du même assuré }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagePatientResume' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    post:
+      tags: [patients]
+      summary: Créer une fiche (audit CREATE_PATIENT)
+      description: |
+        Détection de doublon (v0.2, S2 critères 5 et 9) :
+        - CIN identique dans le cabinet : doublon, toujours.
+        - n° d'affiliation identique : doublon SEULEMENT si la fiche créée n'est pas AYANT_DROIT ET si la fiche existante
+          n'est pas AYANT_DROIT (typeAssure nul compte comme assuré principal). Un n° d'assuré est partagé dans une famille.
+      parameters:
+        - { name: confirmerDoublon, in: query, schema: { type: boolean, default: false }, description: Crée malgré un doublon détecté }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientEcriture' }
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Patient' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409':
+          description: Doublon probable (code DOUBLON_PATIENT ; extensions patientsExistants et champsEnDoublon)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemeDoublon' }
+  /patients/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [patients]
+      summary: Détail (audit READ_PATIENT), inclut l'état du consentement
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Patient' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    put:
+      tags: [patients]
+      summary: Modifier (audit UPDATE_PATIENT, verrou optimiste)
+      description: Même règle de doublon qu'à la création si le CIN, le n° d'affiliation ou le type d'assuré change.
+      parameters:
+        - { name: confirmerDoublon, in: query, schema: { type: boolean, default: false } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientModification' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Patient' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: VERSION_CONFLICT, ou DOUBLON_PATIENT (avec extensions)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemeDoublon' } } }
+  /patients/{id}/consentements:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [patients]
+      summary: Enregistrer le consentement (audit CREATE_CONSENTEMENT)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConsentementRequest' }
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Consentement' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /patients/{id}/consentements/courant:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    delete:
+      tags: [patients]
+      summary: Retirer le consentement courant (ajoute retire_le ; audit UPDATE_CONSENTEMENT)
+      responses:
+        '204': { description: Retiré }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /series/simulation:
+    post:
+      tags: [agenda]
+      summary: Simuler une série sans rien écrire
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SerieRequest' }
+      responses:
+        '200':
+          description: Occurrences proposées avec indicateur de conflit (conflit calculé PAR PRATICIEN)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationSerie' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /series:
+    post:
+      tags: [agenda]
+      summary: Créer une série (atomique ; audit CREATE_SERIE)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/SerieRequest'
+                - type: object
+                  properties:
+                    surConflit:
+                      type: string
+                      enum: [REFUSER, SAUTER]
+                      default: REFUSER
+      responses:
+        '201':
+          description: Série créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SerieCreee' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: Conflits de créneau (code CRENEAU_OCCUPE, extension conflits) ; rien n'est créé
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemeConflits' }
+
+  /rendez-vous:
+    get:
+      tags: [agenda]
+      summary: Rendez-vous d'une période, 31 jours maximum (audit LIST_RDV)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: praticienId, in: query, schema: { type: string, format: uuid }, description: Absent = tous les praticiens du cabinet }
+        - { name: patientId, in: query, schema: { type: string, format: uuid } }
+        - { name: inclureInactifs, in: query, schema: { type: boolean, default: true }, description: Inclut ABSENT et ANNULE }
+      responses:
+        '200':
+          description: Triés par début
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RendezVous' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /rendez-vous/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    patch:
+      tags: [agenda]
+      summary: Déplacer un rendez-vous, éventuellement vers un autre praticien (audit UPDATE_RDV) ; la série reste intacte
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeplacerRendezVous' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RendezVous' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: CRENEAU_OCCUPE ou VERSION_CONFLICT, content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemeConflits' } } } }
+  /rendez-vous/{id}/statut:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    put:
+      tags: [agenda]
+      summary: Changer le statut (audit UPDATE_RDV)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangerStatut' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RendezVous' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { description: Créneau occupé en cas de retour à un statut actif, ou VERSION_CONFLICT, content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemeConflits' } } } }
+
+components:
+  securitySchemes:
+    cookieSession:
+      type: apiKey
+      in: cookie
+      name: SESSION
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+      description: Valeur du cookie XSRF-TOKEN ; exigé seulement sur POST, PUT, PATCH, DELETE (sauf POST /auth/login).
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+    Size: { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+  responses:
+    NonAuthentifie:
+      description: Pas de session valide ou session expirée (code NON_AUTHENTIFIE)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+    Interdit:
+      description: |
+        403, trois codes possibles :
+        ACCES_REFUSE (permission insuffisante) ;
+        CSRF_INVALIDE (en-tête X-XSRF-TOKEN absent ou différent du cookie) ;
+        MOT_DE_PASSE_A_CHANGER (le compte doit d'abord changer son mot de passe ; voir description générale).
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+    Introuvable:
+      description: Inexistant ou appartenant à un autre cabinet (code RESSOURCE_INTROUVABLE)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+    Validation:
+      description: Données invalides (code VALIDATION_ERROR, errors[] par champ ou par paramètre)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  schemas:
+    Probleme:
+      type: object
+      required: [status, code]
+      properties:
+        type: { type: string, example: "urn:kine:erreur:VALIDATION_ERROR" }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string, description: Voir CodeErreur (catalogue extensible), example: VALIDATION_ERROR }
+        errors:
+          type: array
+          description: Présent pour VALIDATION_ERROR
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: { type: string, example: nom }
+              code: { type: string, description: Voir CodeErreurChamp, example: REQUIRED }
+              params: { type: object, additionalProperties: true, description: Toujours présent (objet vide si aucun paramètre) }
+    CodeErreur:
+      type: string
+      description: Catalogue des codes de premier niveau (documentation ; un client tolère un code inconnu).
+      enum: [NON_AUTHENTIFIE, IDENTIFIANTS_INVALIDES, ACCES_REFUSE, CSRF_INVALIDE, MOT_DE_PASSE_A_CHANGER,
+             VALIDATION_ERROR, RESSOURCE_INTROUVABLE, METHODE_NON_SUPPORTEE, TYPE_NON_SUPPORTE, ERREUR_INTERNE,
+             EMAIL_DEJA_UTILISE, VERSION_CONFLICT, DOUBLON_PATIENT, CRENEAU_OCCUPE]
+    CodeErreurChamp:
+      type: string
+      description: Catalogue des codes de champ (errors[].code ; documentation, extensible).
+      enum: [REQUIRED, INVALID_LENGTH, INVALID_FORMAT, OUT_OF_RANGE, INVALID,
+             TROP_COURT, EGAL_EMAIL, MOT_DE_PASSE_INCORRECT, IDENTIQUE_ANCIEN, AUTO_DESACTIVATION_INTERDITE,
+             DATE_FUTURE, PRATICIEN_INVALIDE]
+    ProblemeDoublon:
+      allOf:
+        - $ref: '#/components/schemas/Probleme'
+        - type: object
+          properties:
+            patientsExistants:
+              type: array
+              items: { $ref: '#/components/schemas/PatientResume' }
+            champsEnDoublon:
+              type: array
+              description: Quels champs sont en doublon (le front affiche un message par champ)
+              items: { type: string, enum: [CIN, AFFILIATION] }
+    ProblemeConflits:
+      allOf:
+        - $ref: '#/components/schemas/Probleme'
+        - type: object
+          properties:
+            conflits:
+              type: array
+              items: { $ref: '#/components/schemas/Occurrence' }
+    ConfigPublique:
+      type: object
+      required: [environnement, donneesFictives]
+      properties:
+        environnement: { type: string, enum: [DEV, DEMO, PROD] }
+        donneesFictives:
+          type: boolean
+          description: Vrai pour DEV et DEMO. Pilote le bandeau DONNÉES FICTIVES ; remplace le drapeau de build du front.
+    LoginRequest:
+      type: object
+      required: [email, motDePasse]
+      properties:
+        email: { type: string, format: email, minLength: 1 }
+        motDePasse: { type: string, format: password, minLength: 1 }
+    ChangerMotDePasse:
+      type: object
+      required: [ancien, nouveau]
+      properties:
+        ancien: { type: string, format: password, minLength: 1 }
+        nouveau: { type: string, format: password, minLength: 12 }
+    Role:
+      type: string
+      enum: [KINE, SECRETAIRE]
+    Permission:
+      type: string
+      description: Permissions nommées (ADR-005). Une permission inconnue doit être ignorée par le client.
+      enum: [UTILISATEUR_GERER, AUDIT_LIRE, PATIENT_LIRE, PATIENT_ECRIRE, CONSENTEMENT_ECRIRE, AGENDA_LIRE, AGENDA_ECRIRE,
+             PRISE_EN_CHARGE_LIRE, PRISE_EN_CHARGE_ECRIRE, CLINIQUE_LIRE, CLINIQUE_ECRIRE, ENCAISSER, BORDEREAU_GERER]
+    Moi:
+      type: object
+      required: [id, email, nom, role, cabinetId, permissions, doitChangerMotDePasse]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        nom: { type: string }
+        prenom: { type: string, nullable: true }
+        role: { $ref: '#/components/schemas/Role' }
+        cabinetId: { type: string, format: uuid }
+        cabinetNom: { type: string, nullable: true }
+        permissions: { type: array, items: { $ref: '#/components/schemas/Permission' }, example: [AGENDA_ECRIRE, PATIENT_LIRE] }
+        doitChangerMotDePasse: { type: boolean }
+    Utilisateur:
+      type: object
+      required: [id, email, nom, role, actif]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        nom: { type: string }
+        prenom: { type: string, nullable: true }
+        role: { $ref: '#/components/schemas/Role' }
+        actif: { type: boolean }
+        verrouilleJusqua: { type: string, format: date-time, nullable: true }
+        derniereConnexion: { type: string, format: date-time, nullable: true }
+    CreerUtilisateur:
+      type: object
+      required: [email, nom, motDePasseTemporaire]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        nom: { type: string, minLength: 1, maxLength: 100 }
+        prenom: { type: string, maxLength: 100, nullable: true }
+        role:
+          type: string
+          enum: [SECRETAIRE]
+          default: SECRETAIRE
+          description: S1 ne crée que des SECRETAIRE. La valeur KINE viendra avec S1c (ADR-020), pas avant décision QO-14.
+        motDePasseTemporaire: { type: string, format: password, minLength: 12 }
+    ModifierUtilisateur:
+      type: object
+      description: Champs absents ou nuls = inchangés.
+      properties:
+        actif: { type: boolean, nullable: true }
+        deverrouiller: { type: boolean, nullable: true }
+    PraticienResume:
+      type: object
+      required: [id, nom]
+      properties:
+        id: { type: string, format: uuid }
+        nom: { type: string }
+        prenom: { type: string, nullable: true }
+    TypeRessource:
+      type: string
+      description: Des valeurs seront ajoutées avec les stories suivantes (PEC, FACTURE, DECLARATION, PAIEMENT...) ; le client tolère une valeur inconnue.
+      enum: [UTILISATEUR, AUDIT, PATIENT, CONSENTEMENT, SERIE, RENDEZ_VOUS]
+    AuditAction:
+      type: string
+      description: Catalogue extensible (les stories suivantes ajoutent leurs actions).
+      enum: [LOGIN, LOGIN_ECHEC, LOGOUT, COMPTE_VERROUILLE, CREATE_UTILISATEUR, UPDATE_UTILISATEUR, READ_AUDIT,
+             CREATE_PATIENT, READ_PATIENT, UPDATE_PATIENT, SEARCH_PATIENT, CREATE_CONSENTEMENT, UPDATE_CONSENTEMENT,
+             CREATE_SERIE, LIST_RDV, UPDATE_RDV]
+    AuditLog:
+      type: object
+      required: [id, occurredAt, action]
+      properties:
+        id: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        utilisateurId: { type: string, format: uuid, nullable: true }
+        utilisateurNom: { type: string, nullable: true, description: Nom de l'auteur, résolu à la lecture ; nul si l'événement n'a pas d'auteur (échec de connexion) }
+        action: { $ref: '#/components/schemas/AuditAction' }
+        ressourceType: { $ref: '#/components/schemas/TypeRessource' }
+        ressourceId: { type: string, format: uuid, nullable: true }
+        ressourceLibelle:
+          type: string
+          nullable: true
+          x-livraison: S1 (v0.2, à ajouter au back)
+          description: |
+            Libellé lisible, calculé à la LECTURE (jamais stocké dans le journal, ADR-006) :
+            nom et prénom du patient concerné si `patientId` est renseigné, sinon nom de l'utilisateur ciblé pour
+            ressourceType UTILISATEUR, sinon nul. Nul aussi si la cible n'existe plus. Le front affiche
+            `audit.ressource.<ressourceType>` + libellé (repli sur le type seul).
+        patientId: { type: string, format: uuid, nullable: true }
+        ip: { type: string, nullable: true }
+    PageAuditLog:
+      type: object
+      required: [content, page, size, totalElements]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/AuditLog' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+    TypeAssure:
+      type: string
+      enum: [ASSURE_PRINCIPAL, AYANT_DROIT]
+    PatientEcriture:
+      type: object
+      required: [nom, prenom]
+      properties:
+        nom: { type: string, minLength: 1, maxLength: 100 }
+        prenom: { type: string, minLength: 1, maxLength: 100 }
+        dateNaissance: { type: string, format: date, nullable: true, description: Pas dans le futur (DATE_FUTURE) }
+        telephone: { type: string, maxLength: 30, nullable: true }
+        cin: { type: string, maxLength: 20, nullable: true }
+        numeroAffiliation:
+          type: string
+          maxLength: 30
+          nullable: true
+          description: |
+            n° d'affiliation PAR DÉFAUT, repris à la pré-saisie des nouvelles PEC (S4). L'autorité est la PEC.
+            Le libellé de l'écran doit le dire (S2 critère 8).
+        typeAssure: { $ref: '#/components/schemas/TypeAssure' }
+        pathologie: { type: string, maxLength: 500, nullable: true }
+        medecinPrescripteur: { type: string, maxLength: 200, nullable: true }
+    PatientModification:
+      allOf:
+        - $ref: '#/components/schemas/PatientEcriture'
+        - type: object
+          required: [version]
+          properties:
+            version: { type: integer, format: int64 }
+    PatientResume:
+      type: object
+      required: [id, nom, prenom, consentementRecueilli]
+      properties:
+        id: { type: string, format: uuid }
+        nom: { type: string }
+        prenom: { type: string }
+        telephone: { type: string, nullable: true }
+        dateNaissance: { type: string, format: date, nullable: true }
+        consentementRecueilli: { type: boolean }
+    Patient:
+      allOf:
+        - $ref: '#/components/schemas/PatientResume'
+        - $ref: '#/components/schemas/PatientEcriture'
+        - type: object
+          required: [version]
+          properties:
+            version: { type: integer, format: int64 }
+            consentement: { $ref: '#/components/schemas/Consentement' }
+            createdAt: { type: string, format: date-time }
+    PagePatientResume:
+      type: object
+      required: [content, page, size, totalElements]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/PatientResume' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+    ConsentementRequest:
+      type: object
+      required: [versionTexte]
+      properties:
+        versionTexte: { type: string, example: "2026-11-BROUILLON" }
+    Consentement:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string, format: uuid }
+        versionTexte: { type: string }
+        recueilliLe: { type: string, format: date-time }
+        recueilliParId: { type: string, format: uuid }
+        recueilliParNom: { type: string }
+        retireLe: { type: string, format: date-time, nullable: true }
+    SerieRequest:
+      type: object
+      required: [patientId, nombre, joursSemaine, heureDebut, dureeMinutes, dateDebut]
+      properties:
+        patientId: { type: string, format: uuid }
+        praticienId:
+          type: string
+          format: uuid
+          description: |
+            Utilisateur KINE actif du même cabinet (sinon 400 PRATICIEN_INVALIDE sur `praticienId`).
+            Absent : un seul KINE actif dans le cabinet = lui ; plusieurs KINE et acteur KINE = l'acteur ;
+            plusieurs KINE et acteur SECRETAIRE = 400 REQUIRED.
+        nombre: { type: integer, minimum: 1, maximum: 30 }
+        joursSemaine:
+          type: array
+          minItems: 1
+          items: { type: string, enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY] }
+        heureDebut: { type: string, example: "09:00", description: Heure locale du cabinet }
+        dureeMinutes: { type: integer, minimum: 5, maximum: 240 }
+        dateDebut: { type: string, format: date }
+    Occurrence:
+      type: object
+      properties:
+        debut: { type: string, format: date-time }
+        fin: { type: string, format: date-time }
+        conflit: { type: boolean }
+    SimulationSerie:
+      type: object
+      properties:
+        praticien: { $ref: '#/components/schemas/PraticienResume' }
+        occurrences: { type: array, items: { $ref: '#/components/schemas/Occurrence' } }
+        nombreConflits: { type: integer }
+    SerieCreee:
+      type: object
+      properties:
+        serieId: { type: string, format: uuid }
+        rendezVous: { type: array, items: { $ref: '#/components/schemas/RendezVous' } }
+        datesSautees: { type: array, items: { $ref: '#/components/schemas/Occurrence' } }
+    StatutRendezVous:
+      type: string
+      enum: [PLANIFIE, EFFECTUE, ABSENT, ANNULE]
+    RendezVous:
+      type: object
+      required: [id, patient, praticien, debut, fin, statut, version]
+      properties:
+        id: { type: string, format: uuid }
+        serieId: { type: string, format: uuid, nullable: true }
+        patient: { $ref: '#/components/schemas/PatientResume' }
+        praticien: { $ref: '#/components/schemas/PraticienResume' }
+        debut: { type: string, format: date-time }
+        fin: { type: string, format: date-time }
+        statut: { $ref: '#/components/schemas/StatutRendezVous' }
+        version: { type: integer, format: int64 }
+    DeplacerRendezVous:
+      type: object
+      required: [debut, version]
+      properties:
+        debut: { type: string, format: date-time }
+        dureeMinutes: { type: integer, minimum: 5, maximum: 240 }
+        praticienId: { type: string, format: uuid, description: Facultatif ; réaffecte ce rendez-vous (conflit vérifié chez le praticien cible) }
+        version: { type: integer, format: int64 }
+    ChangerStatut:
+      type: object
+      required: [statut, version]
+      properties:
+        statut: { $ref: '#/components/schemas/StatutRendezVous' }
+        version: { type: integer, format: int64 }

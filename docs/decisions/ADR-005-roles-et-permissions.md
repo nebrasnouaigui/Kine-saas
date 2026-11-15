@@ -1,0 +1,40 @@
+# ADR-005 : Rôles et permissions
+
+Statut : ACCEPTÉ, mais la matrice dépend de H11 (rôle secrétaire non validé). Date : 2026-11-15.
+
+## Contexte
+Deux rôles dans le PRD : KINE (propriétaire du cabinet) et SECRETAIRE. Les droits exacts de la secrétaire sont inconnus (questions ouvertes 17).
+
+## Options
+1. Rôles codés en dur partout (`hasRole('KINE')`) : rapide, mais changer H11 touche tout.
+2. Moteur de permissions configurable en base : surdimensionné.
+3. **Rôles fixes en base, permissions nommées dans le code, table de correspondance rôle -> permissions centralisée.**
+
+## Décision
+- `utilisateur.role` in (`KINE`, `SECRETAIRE`). Un kiné est administrateur de son cabinet.
+- Les endpoints sont protégés par des permissions (`@PreAuthorize("hasAuthority('PATIENT_ECRIRE')")`), jamais par le nom du rôle. Une classe `Permissions` (enum + `Map<Role, Set<Permission>>`) est la seule source de vérité.
+- Matrice initiale (hypothèse H11, modifiable en un endroit) :
+
+| Permission | KINE | SECRETAIRE |
+|---|---|---|
+| UTILISATEUR_GERER, AUDIT_LIRE | oui | non |
+| PATIENT_LIRE, PATIENT_ECRIRE, CONSENTEMENT_ECRIRE | oui | oui |
+| AGENDA_LIRE, AGENDA_ECRIRE | oui | oui |
+| PRISE_EN_CHARGE_LIRE/ECRIRE (S4) | oui | oui (lecture) [H11] |
+| CLINIQUE_LIRE/ECRIRE (S5) | oui | non |
+| ENCAISSER (S6) | oui | oui [H11] |
+| BORDEREAU_GERER (S7) | oui | non |
+
+- Le test de la matrice est paramétré : un test par permission et par rôle, dérivé de la table, pour que le changement de H11 se fasse en modifiant la table et ses tests.
+- Un utilisateur ne peut pas modifier son propre rôle ni créer de KINE via l'API MVP (S1 crée uniquement des SECRETAIRE).
+- Les permissions sont chargées avec le principal au login (pas de requête par appel).
+
+## Conséquences
+- Un nouveau rôle (ex. kiné collaborateur) = nouvelle ligne dans la table.
+- Si la secrétaire doit voir les bilans, une ligne change, pas le code des contrôleurs.
+
+## Amendement v0.2 (2026-11-15)
+- Plusieurs comptes KINE par cabinet : voir ADR-020 (story S1c conditionnelle). Tous les KINE ont la matrice complète ; un rôle « collaborateur » restreint n'est créé que sur demande, par une nouvelle ligne de `Permissions`.
+- Matrice livrée dans `Permissions.java` (vérifiée) : la SECRETAIRE a `PATIENT_LIRE/ECRIRE`, `CONSENTEMENT_ECRIRE`, `AGENDA_LIRE/ECRIRE`, `PRISE_EN_CHARGE_LIRE`, `ENCAISSER`. Les 13 permissions sont listées dans le schéma `Permission` de `openapi.yaml`.
+- `GET /praticiens` (S3) est protégé par `AGENDA_LIRE` et non par `UTILISATEUR_GERER`.
+- Le contrôle « mot de passe à changer » (403 `MOT_DE_PASSE_A_CHANGER`) précède les contrôles de permission : voir ADR-008, amendement.
