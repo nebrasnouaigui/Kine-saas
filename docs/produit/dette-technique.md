@@ -1,0 +1,82 @@
+# Dette technique de S1
+
+Version 1, 2026-11-15. Auteur : Product Owner. Source : `revue-S1.md` (revue du 2e passage, « Dette à lever avant toute exposition publique » et « À faire avant S2 ») et `recette-S1.md` (limites de la recette). Aucune donnée réelle. Le PO ne code pas : il classe, l'architecte et les devs planifient.
+
+État de S1 : livrée, feu vert avec réserves du reviewer pour le commit local. Les bloquants B-1 à B-4, M-6 et les mineurs 1 à 8 sont corrigés (non repris ici). Le reste ci-dessous est de la dette.
+
+## Seuils de déclenchement (légende)
+
+| Seuil | Sens |
+|---|---|
+| AVANT S2 | À faire avant de coder S2 (la première story qui introduit des données de santé en base) ou dans la même branche, avant le merge |
+| AVANT S3 | À faire avant S3 |
+| AVANT DONNÉE RÉELLE | Avant qu'une seule vraie donnée de patient entre dans l'application, même en test privé. Inclut l'avis juridique d'hébergement (PRD, hors dette technique) |
+| AVANT EXPOSITION PUBLIQUE | Avant que l'application soit joignable hors poste local ou réseau privé (domaine public, démo en ligne) |
+| AU FIL DE L'EAU | Hygiène, sans échéance ; à glisser dans une branche voisine |
+
+Priorité : P0 = prérequis dur, rien n'avance sans ; P1 = à faire au seuil indiqué sans discussion ; P2 = à faire au seuil indiqué, réductible si le temps manque ; P3 = hygiène.
+
+## 1. À faire AVANT S2 (obligatoire selon la revue)
+
+| # | Élément | Détail | Priorité | Pourquoi |
+|---|---|---|---|---|
+| A-1 | Isolation des patients dans les e2e | Ajouter aux e2e de S2 : un utilisateur du cabinet A qui vise un patient du cabinet B reçoit 404 (même code qu'un identifiant inexistant, pas d'oracle d'existence), dans les deux sens ; l'agenda, la recherche et le journal ne divulguent rien de l'autre cabinet | P0 | Critère S1-4 n'est testé que sur utilisateurs et journal, pas sur les patients (`recette-S1.md`) |
+| A-2 | Critères 8, 9 et 10 de S1 complets dans les e2e | Rejouer la recette S1 avec S2 : nom du patient dans le journal (critère 8), aucun nom stocké en base et nom courant après modification (critère 9), 403 sans divulgation de nom pour la secrétaire (critère 10) | P0 | Ces critères attendent S2 ; sans eux l'amendement décidé par le CEO n'est pas vérifié |
+| A-3 | Port `NomsPatients` fourni par S2 | Le module `patient` implémente le port défini dans `audit` (ADR-006 amendement) ; résolution à la lecture, jamais stockée | P0 | Prérequis technique des critères S1-8 et S1-9 |
+| A-4 | Repli « patient indisponible » | Patient introuvable (archivé, hors cabinet) : libellé neutre, pas d'erreur (critère S1-9), à livrer AVEC S2 | P0 | Revue : « à livrer avec S2 » |
+| A-5 | `Hmac` (mineur 1) | Déjà corrigé (`"\\s+"`, test tabulation/saut de ligne) | Fait | Pour mémoire : l'index aveugle de S2 en dépend |
+
+Recommandations du PO avant S2 (ce ne sont pas des exigences de la revue ; à confirmer par l'architecte) :
+
+| # | Élément | Priorité | Pourquoi |
+|---|---|---|---|
+| A-6 | M-7 règles ArchUnit : repositories `utilisateur`/`audit` non assignables à `CrudRepository`/`JpaRepository` ; `@PreAuthorize` sur chaque méthode publique de `@RestController` hors `auth`/`config` ; aucun `createNativeQuery`/`JdbcTemplate` dans `main` ; retirer `JpaSpecificationExecutor` de `AuditLogRepository` | P1 | S2 introduit les premières ressources patient sans `@TenantId` : les garde-fous doivent exister avant, pas après |
+| A-7 | M-3 CI : `npm ci && npm test` puis e2e (règle CLAUDE.md) | P1 | A-1 et A-2 n'ont de valeur que si les e2e tournent à chaque changement |
+
+## 2. AVANT DONNÉE RÉELLE
+
+| # | Élément | Détail | Priorité | Source |
+|---|---|---|---|---|
+| D-1 | S1b : MFA | Authentification multi-facteurs pour les comptes. PRÉREQUIS DE TOUTE DONNÉE RÉELLE. Obligatoire pour chaque KINE si S1c existe | P0 | Décision de sécurité (données de santé non négociables, CLAUDE.md) ; `stories.md` S1c |
+| D-2 | M-4 : changement de mot de passe | Révoquer les autres sessions de l'utilisateur + `changeSessionId`, avec test | P1 | Revue M-4 |
+| D-3 | M-5 : job Flyway séparé | Le conteneur applicatif reçoit encore le mot de passe du propriétaire de la base : une compromission pourrait modifier `audit_log`. Séparer Flyway dans un job dédié, ou documenter le risque dans ADR-006. Défauts du compose : `KINE_ENV=demo` par défaut, clés `DATA_KEY_V1` / `BIDX_KEY_V1` sans `:?` (partiellement corrigé) | P1 | Revue M-5 ; l'audit en ajout seul ne vaut que contre le rôle applicatif |
+| D-4 | Mineur 14 : e-mail inconnu non audité | Amender ADR-004 et la story, ou ajouter un log technique sans e-mail (IP, `request_id`) | P2 | Revue |
+| D-5 | Suggestion 1 : refuser l'absence totale de `KINE_ENV` hors profil dev explicite | Aujourd'hui `application.yml` retombe sur `dev` (clés éphémères, simple WARN), seul Compose protège | P1 | Revue, contrôle des correctifs (réserve B-1) ; données chiffrées illisibles après redémarrage |
+| D-6 | Remarque : plafonner la longueur du mot de passe (128) | BCrypt tronque à 72 octets : vérifier et plafonner | P2 | Revue, remarques |
+| D-7 | Remarque : désactivation d'un cabinet sans révocation des sessions | Révoquer les sessions à la désactivation du cabinet | P2 | Revue, remarques |
+| D-8 | Remarque : pas d'AAD dans AES-GCM | Sans effet avant S2 ; à décider à l'ADR crypto quand les premières données chiffrées arrivent (CIN/passeport en S2). Migration plus simple AVANT les premières données | P2, à traiter pendant S2 | Revue, remarques |
+| D-9 | Remarque : jeton CSRF non renouvelé au login | Risque faible | P3 | Revue, remarques |
+| D-10 | Chaîne de hachage de l'audit | Peut compléter après le MVP | P3 | Revue, remarques |
+| D-11 | Suggestion 2 : test d'intégration `mvn` pour B-2 | API réelle, compteur et audit committés en base malgré le 400 (aujourd'hui test à mocks, preuve par l'e2e seulement) | P2 | Revue, contrôle des correctifs |
+
+## 3. AVANT EXPOSITION PUBLIQUE
+
+| # | Élément | Détail | Priorité | Source |
+|---|---|---|---|---|
+| E-1 | M-1 : limitation de débit | Caddyfile commenté, module absent de `caddy:2` : image `xcaddy` + module, ou limiteur applicatif (Bucket4j) sur `/auth/login`, avec test. Sinon : déni de service par verrouillage du compte du kiné et force brute entre verrous (ADR-004 et le contrat promettent cette protection) | P0 pour l'exposition | Revue M-1 ; recette S1 section 6 |
+| E-2 | M-2 : en-têtes de sécurité du SPA | `Content-Security-Policy`, `frame-ancestors`, nosniff, Referrer-Policy via un bloc `header` global dans Caddy ; `Cache-Control: no-cache` sur `index.html` | P0 pour l'exposition | Revue M-2 |
+| E-3 | M-2 (suite) : recette derrière Caddy | Pile Compose complète avec le front compilé : redirection 80 vers 443, HSTS, cookie `Secure` en vrai HTTPS, IP d'audit réelle (`forward-headers-strategy`), volume du front (correction B-4). Clôt le critère S1-6 (aujourd'hui PARTIEL). Lever l'écart entre le dev-backend (pile lancée sur une copie) et le reviewer (jamais exécutée) | P0 pour l'exposition | Revue M-2 ; recette S1 section 7 (recommandation 1) |
+| E-4 | M-3 (suite) : e2e en CI | Brancher `mvn test` du module `e2e` dans la CI après le démarrage de la pile | P1 | Recette S1, recommandation 5 |
+| E-5 | Suggestion 3 : Compose | Healthcheck postgres + `depends_on: service_healthy` + `restart` ; documenter que la production exige `SPRING_PROFILES_ACTIVE` vide | P1 | Revue |
+| E-6 | Mineur 9 : tests faibles | Renforcer le test de rejeu de `AuthApiTest` (assertion non probante) | P2 | Revue |
+| E-7 | Mineur 11 : accessibilité, RTL, dates | Pas de repère `<main>` unique (corrigé, N1), mais : boutons FR/AR sans `aria-label`/`lang`, `mat-paginator` sans libellé, formats de date en dur au fuseau du navigateur (ADR-009) | P2 ; la partie « dates et fuseau » est à faire AVANT S3 (l'agenda affiche des heures) | Revue |
+| E-8 | Mineur 12 : hygiène | `deploy/init-roles.sh` interpole le mot de passe dans un heredoc non quoté ; pas de `HEALTHCHECK` ni d'attente de la base ; double Javadoc dans `e2e/support/Config.java` ; fichiers temporaires `e2e/.run/` | P2 (le heredoc : P1, c'est de la sécurité) | Revue |
+| E-9 | Mineur 13 : `README.md` racine | Partiellement mis à jour ; relire (front, e2e, déploiement, onboarding) | P3 | Revue |
+| E-10 | Écarts de contrat à documenter | Code `OUT_OF_RANGE` sur `to` (GET /audit-logs, from > to) ; verrouillage au 5e échec du changement de mot de passe ; `KINE_DEMO_MOT_DE_PASSE` exigé même hors demo | P3 | Revue |
+| E-11 | Test de contrat plus complet | Le test de contrat ne couvre que chemins, méthodes, propriétés, `required`, `nullable` : ajouter codes d'erreur et en-têtes | P3 | Revue, remarques |
+| E-12 | M-6 (suivi) | Bouton AR masqué : le réactiver seulement quand `ar.json` est traduit ; faire échouer le test de parité sur `TODO_AR` (à vérifier) | P3 | Revue M-6 |
+
+## 4. Ce qui reste hors dette de S1 mais bloque la même échéance
+
+- Avis juridique d'hébergement et de conformité INPDP : prérequis de toute donnée réelle (PRD, risques). Responsable : CEO.
+- Validation comptable de la TVA 7 % avant la première vraie facture (S6b) : gate de mise en production, voir `questions-ouvertes.md`.
+
+## 5. Ordre de traitement proposé
+
+1. AVANT S2 : A-1 à A-4 (obligatoires), A-6, A-7 (recommandés), puis D-8 pendant S2.
+2. AVANT S3 : E-7 (partie dates et fuseau).
+3. AVANT DONNÉE RÉELLE : D-1 (S1b MFA) en tête, puis D-5, D-2, D-3, puis P2.
+4. AVANT EXPOSITION PUBLIQUE : E-1, E-2, E-3 d'abord (ensemble, car E-3 est la recette qui vérifie E-1 et E-2), puis E-4, E-5, E-8.
+5. AU FIL DE L'EAU : les P3.
+
+À valider par le CEO et l'architecte : l'affectation de A-6, A-7 et D-8 à « avant S2 » est une recommandation du PO, la revue ne les rend pas obligatoires.

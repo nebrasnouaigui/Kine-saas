@@ -1,23 +1,26 @@
 # Architecture : vue d'ensemble
 
-Version 0.2, 2026-11-15. Entrées : PRD v0.2, stories v0.2, recherche, code livré de S1. Décisions détaillées : `docs/decisions/ADR-001` à `ADR-020`. Contrat d'API : `openapi.yaml` v0.2 (même dossier). Plans : `plan-S1-auth-roles-audit.md` (avec addendum v0.2), `plan-S2-patient-consentement.md` (v0.2), `plan-S3-agenda-series.md` (v0.2).
+Version 0.3, 2026-11-15. Entrées : PRD v0.4, `stories.md` v0.4 (réponses de terrain du CEO, à confirmer par la sœur kiné), `questions-ouvertes.md`, `dette-technique.md`, recherche, code livré de S1. Décisions détaillées : `docs/decisions/ADR-001` à `ADR-025`. Contrat d'API : `openapi.yaml` v0.3 (même dossier). Plans : `plan-S1-auth-roles-audit.md`, `plan-S2-patient-consentement.md` (v0.3), `plan-S3-agenda-series.md` (v0.3), `plan-S4-prise-en-charge.md` (nouveau), `plan-S6a-encaissement-recu.md` (nouveau). Aucune donnée réelle dans ces documents : exemples et jeux de démo fictifs.
 
 ## 0. État réel du dépôt et hypothèses dont dépend l'architecture
 
-**Constat à confirmer par le CEO (2026-11-15).** Le PRD et `stories.md` marquent S2 et S3 « Implémentées ». Le dépôt ne contient que S1 : une seule migration (`V1__socle_cabinet_utilisateur_audit.sql`), les paquets `commun`, `cabinet`, `utilisateur`, `audit`, `demo`, `onboarding`, et côté front uniquement `core`, `features/auth`, `features/utilisateurs`, `features/audit`. Aucun paquet `patient` ni `rendezvous`. Cette vue d'ensemble et les plans S2 et S3 supposent donc que S2 et S3 restent à coder (variante A). Si elles existent ailleurs, voir la variante B du plan S3.
+Le dépôt contient S1 (livrée, back et front) : migration `V1`, paquets `commun` (tenant, erreurs, crypto, sécurité, config), `cabinet`, `utilisateur`, `audit`, `demo`, `onboarding` ; front `core`, `features/auth`, `utilisateurs`, `audit` ; `e2e/` Selenium ; CI back seulement. Aucun paquet `patient`, `rendezvous`, `priseencharge`, `facturation`. S2, S3, S4 et S6a sont à coder (plans ci-dessus).
 
 | Sujet | Statut | Effet sur l'architecture |
 |---|---|---|
-| H8 hébergement/INPDP/consentement | NON validé juridiquement | ADR-003 conditionnel ; données fictives seules ; porte G-DATA avant donnée réelle |
-| H11 rôle secrétaire | NON validé | Matrice de permissions centralisée (ADR-005), changeable en un endroit |
-| H4 champs fiche patient | hypothèse | Colonnes S2 simples ; pathologie et médecin en texte libre ; migration facile |
-| H5 / H5b multi-praticiens | REVUE : possible, non confirmé (QO-14, QO-37) | `praticien_id NOT NULL` dès S3, sélecteur masqué si un seul praticien (ADR-020) |
-| H13 affiliation | autorité = PEC, valeur par défaut sur la fiche patient | Chiffrement partagé (ADR-007 amendement), règle de doublon adaptée (plan S2) |
-| H2/H3/H14/H19 process CNAM, statuts, tarifs | NON validé par la sœur | S4 démarrable (ADR-018) ; S6b, S7a, S7b bloquées ; modèle S4-S7 INDICATIF (section 9) |
-| H15/H17 TVA, numérotation | NON validé par un comptable | Mécanisme sans trou (ADR-016), arrondis (ADR-017), taux sans valeur par défaut |
+| H8 hébergement, INPDP, consentement | NON validé juridiquement | ADR-003 conditionnel ; données fictives seules ; porte G-DATA avant donnée réelle |
+| H11 rôle secrétaire | provisoire (la sœur travaille seule, QO-17) | Matrice centralisée (ADR-005), une ligne par changement |
+| QO-15 champs de la fiche | RÉPONDUE [C] | Pièce CIN ou passeport chiffrée, prescripteur ou pathologie ; affiliation facultative (ADR-021) |
+| QO-38 patients hors CNAM | PARTIELLE [C] | Aucune story hors S4 et S7 ne suppose une PEC ; reçu ou facture hors CNAM : ISOLÉ et BLOQUÉ (plan S6a section 0) |
+| QO-13 durée de créneau | RÉPONDUE [C] | Durée par défaut, par série, par séance ; `fin` seule vérité (ADR-022) |
+| QO-35 sens de « Confirmée » | RÉPONDUE [C] | Validation interne ; ADR-018 amendé ; S4 débloquée |
+| QO-30 TVA 7 % | RÉPONDUE [C] | Paramètre du cabinet, 7 % par défaut (ADR-017 amendé) ; validation comptable = gate de mise en production |
+| QO-26 dépôt sur clé USB | RÉPONDUE [C] | S7b Must ; format derrière une interface (ADR-019) ; impressions secondaires (ADR-023) |
+| H2, H3, H14, H19 process CNAM | partiellement validé | S4 codable ; S6b, S7a, S7b restent bloquées |
+| H15, H17 TVA, numérotation | NON validé par un comptable | Mécanisme sans trou (ADR-016) ; taux paramétrable |
 | H21 format de fichier | AUCUNE spécification | Interface isolée, désactivée par drapeau (ADR-019) |
-| H10 connexion et appareils | hypothèse | Web responsive ; pas de mode hors ligne |
-| H1 fonction différenciante | hypothèse | Sans effet sur S1 à S3 |
+| H10 PC, connexion fiable | CONFIRMÉE [C] | Web, PC d'abord ; pas de hors-ligne |
+| S5 (compte-rendu, bilan) | PROPOSÉ hors MVP, décision du CEO en attente | Aucun effet sur S2 à S6a |
 
 ## 1. Structure du projet
 ```
@@ -25,26 +28,26 @@ kine-saas/
   backend/                      Maven, Java 21, Spring Boot 3
     src/main/java/tn/kine/
       KineApplication.java
-      commun/                   tenant, erreurs (problem+json), Clock, Millimes, crypto (AesGcmCipher, AesGcmConverter, Hmac),
-                                numerotation (ADR-016, à venir), securite (filtres, CSRF, session)
-      cabinet/                  api, service, domain : Cabinet
-      utilisateur/              api, service, domain : Utilisateur, Role, Permission, auth ; (S3) PraticienService / GET /praticiens
-      audit/                    api, service (AuditService, ports NomsUtilisateurs, NomsPatients), domain : AuditLog
-      patient/                  api, service, domain : Patient, Consentement           (S2)
-      rendezvous/               api, service, domain : SerieSeances, RendezVous        (S3)
-      priseencharge/            PEC : accord, cycle, compteurs                         (S4)
-      seance/                   compte-rendu, bilans                                   (S5)
-      facturation/              paiement, reçu, facture, numérotation                  (S6a, S6b)
-      declaration/              déclaration, remboursement, fichier (port ADR-019)     (S7a, S7b)
-      demo/ onboarding/         profils d'exploitation
-    src/main/resources/db/migration/       Flyway V1.. (livré : V1)
-    src/test/java/...           miroir des packages, AbstractIntegrationTest
+      commun/                   tenant, erreurs (problem+json, ConflitAvecDetails), Clock, Millimes,
+                                crypto (AesGcmCipher v2 + convertisseurs par colonne, Hmac), numerotation (S6a, ADR-016),
+                                securite (filtres, CSRF, session), config
+      cabinet/                  Cabinet + paramètres (durée par défaut S3 ; TVA et tarif par défaut S6a) ; api : /cabinet/parametres
+      utilisateur/              Utilisateur, Role, Permission, auth ; (S3) Praticiens, PraticienResolver, GET /praticiens
+      audit/                    AuditService, ports NomsUtilisateurs, NomsPatients, FuseauCabinet ; AuditLog
+      patient/                  Patient, Consentement, recherche, doublons, PatientResumeLecture, PatientNoms      (S2)
+      rendezvous/               SerieSeances, RendezVous, conflits, ports ControleAccord, ResumesPec, GardeStatutSeance (S3, S4, S6a)
+      priseencharge/            PEC : accord, cycle, compteurs, implémente ControleAccord et ResumesPec                  (S4)
+      facturation/              encaissement, paiement, reçu, caisse (S6a) ; facture (S6b)
+      declaration/              déclaration, remboursement, fichier (port ADR-019)                                       (S7a, S7b)
+      demo/ onboarding/         profils d'exploitation ; chargeurs de démo par module (PatientDemo, AgendaDemo, PecDemo, EncaissementDemo)
+    src/main/resources/db/migration/       Flyway V1 (livré), V2 S2, V3 S3, V4 S4, V5 S6a
+    src/test/java/...           miroir des packages, AbstractIntegrationTest, AbstractApiTest (deux cabinets)
   frontend/                     Angular, standalone, signals, Material (ADR-011)
   e2e/                          Maven, Selenium, JUnit 5, Page Objects
   deploy/                       docker-compose.yml, Caddyfile, RUNBOOK.md, scripts de sauvegarde
   docs/
 ```
-Règles : ADR-001 (dépendances entre modules par `service` uniquement, test ArchUnit). Les inversions de dépendance passent par des ports définis par le module appelant (`NomsPatients` dans `audit`, `Praticiens` dans `rendezvous`, `ControleAccord` dans `rendezvous`), implémentés par le module qui détient la donnée.
+Règles : ADR-001 (dépendances entre modules par `service` uniquement, test ArchUnit). Les inversions de dépendance passent par des ports définis par le module appelant, implémentés par le module qui détient la donnée : `NomsPatients` et `FuseauCabinet` (dans `audit`), `ControleAccord`, `ResumesPec`, `GardeStatutSeance` (dans `rendezvous`). Pas de `@ConditionalOnMissingBean` pour fournir un port par défaut (ordre de configuration fragile) : on supprime la valeur par défaut quand l'implémentation arrive.
 
 ### Déploiement cible
 Un reverse proxy (Caddy) : TLS, HSTS, limitation de débit sur `/api/v1/auth/login` (réponse 429), sert les fichiers statiques Angular et proxifie `/api` vers Spring Boot (même origine, pas de CORS). PostgreSQL sur volume chiffré. Hébergement : ADR-003. Sauvegardes et environnements : ADR-013. Pas de Kubernetes.
@@ -52,175 +55,197 @@ Un reverse proxy (Caddy) : TLS, HSTS, limitation de débit sur `/api/v1/auth/log
 ## 2. Modules et responsabilités
 | Module | Responsabilité | Dépend de (par `service` ou port) |
 |---|---|---|
-| commun | Tenant, erreurs, chiffrement, numérotation, utilitaires | - |
-| cabinet | Cabinet (tenant), fuseau, paramètres (futur : TVA, bureau de dépôt, seuils) | commun |
+| commun | Tenant, erreurs, chiffrement, numérotation, utilitaires | rien |
+| cabinet | Cabinet (tenant), fuseau, paramètres (durée, TVA, tarif par défaut) | commun, audit (service d'audit seulement) |
 | utilisateur | Comptes, rôles, login, session, verrouillage, mot de passe, praticiens | cabinet, audit |
 | audit | Journal en ajout seul, consultation, libellés (ports) | commun |
-| patient | Fiche, consentement, recherche, doublons, résumé pour PEC | audit |
-| rendezvous | Séries, rendez-vous, statuts, conflits par praticien | patient (résumé), utilisateur (port Praticiens), audit |
-| priseencharge (S4) | PEC, accord, cycle, compteurs, implémente `ControleAccord` | patient (résumé), rendezvous (compteurs), utilisateur, audit |
-| seance (S5) | Compte-rendu, bilans | rendezvous, audit |
-| facturation (S6a, S6b) | Encaissements, reçus, factures, numérotation | priseencharge, rendezvous, commun |
+| patient | Fiche, consentement, recherche, doublons, résumé pour PEC et agenda | audit |
+| rendezvous | Séries, rendez-vous, durée variable, statuts, conflits par praticien | patient (résumé), utilisateur (port Praticiens), audit |
+| priseencharge (S4) | PEC, accord, cycle, compteurs ; implémente `ControleAccord` et `ResumesPec` | patient (résumé), rendezvous (lecture des compteurs bruts), utilisateur, audit |
+| facturation (S6a, S6b) | Encaissements, paiements, reçus, caisse ; factures | priseencharge (tarif CNAM), rendezvous (lecture), cabinet (paramètres), commun (numérotation) |
 | declaration (S7a, S7b) | Déclaration, remboursement, fichier | facturation, priseencharge, utilisateur |
+Dépendances interdites (ArchUnit) : `rendezvous` vers `priseencharge` et `facturation` ; `audit` vers `cabinet` ; `commun` vers n'importe quel module.
 
 ## 3. Modèle de données
 
-Conventions : clés `UUID` générées par l'application ; `cabinet_id UUID NOT NULL` partout sauf `cabinet` ; `created_at`, `updated_at` `timestamptz` ; `version BIGINT` pour le verrou optimiste ; noms de tables et colonnes en français, snake_case ; montants `*_millimes BIGINT` ; énumérations en `VARCHAR` avec `CHECK`.
+Conventions : clés `UUID` générées par l'application ; `cabinet_id UUID NOT NULL` partout sauf `cabinet` ; `created_at`, `updated_at` `timestamptz` ; `version BIGINT` pour le verrou optimiste ; noms français, snake_case ; montants `*_millimes BIGINT` ; énumérations en `VARCHAR` avec `CHECK` ; clés étrangères COMPOSITES `(x_id, cabinet_id)` vers les tables parentes (ADR-020 : une ligne ne peut jamais viser une ressource d'un autre cabinet) ; chaque migration accorde explicitement ses droits au rôle applicatif (pas de DELETE sauf besoin avéré).
 
-### Livré (S1, migration V1)
+### Livré (S1, V1)
 ```
 cabinet(id, nom, fuseau, actif, created_at)
-
-utilisateur(id, cabinet_id FK, email UNIQUE global (lower), nom, prenom, mot_de_passe_hash,
-  role CHECK(KINE|SECRETAIRE), actif, doit_changer_mdp, tentatives_echec, verrouille_jusqu_a,
-  mfa_actif, mfa_secret_chiffre, derniere_connexion, created_at, updated_at, version)
-
-audit_log(id, cabinet_id, utilisateur_id (sans FK), action, ressource_type, ressource_id,
-  patient_id, occurred_at, ip, request_id, details jsonb)       -- INSERT/SELECT seulement
-
-spring_session, spring_session_attributes                       -- schéma officiel Spring Session JDBC
+utilisateur(id, cabinet_id FK, email UNIQUE global (lower), nom, prenom, mot_de_passe_hash, role CHECK(KINE|SECRETAIRE), actif,
+  doit_changer_mdp, tentatives_echec, verrouille_jusqu_a, mfa_actif, mfa_secret_chiffre, derniere_connexion, created_at, updated_at, version)
+audit_log(id, cabinet_id, utilisateur_id (sans FK), action, ressource_type, ressource_id, patient_id, occurred_at, ip, request_id, details jsonb)  -- INSERT/SELECT seulement
+spring_session, spring_session_attributes
 ```
 
-### Planifié (S2, V2 ; S3, V3), non codé
+### Planifié (non codé)
 ```
-patient(id, cabinet_id FK, nom, prenom, date_naissance, telephone,
-  cin_chiffre, cin_bidx, numero_affiliation_chiffre, affiliation_bidx,    -- affiliation = VALEUR PAR DÉFAUT (autorité : PEC)
-  type_assure CHECK(ASSURE_PRINCIPAL|AYANT_DROIT) NULL, pathologie, medecin_prescripteur,
-  recherche, archive_le NULL, created_at, updated_at, version)
-  UNIQUE (id, cabinet_id)
+-- V2 (S2)
+utilisateur + UNIQUE (id, cabinet_id)
+patient(id, cabinet_id, nom, prenom, date_naissance NULL, telephone NOT NULL, adresse NULL,
+  type_piece CHECK(CIN|PASSEPORT) NULL, numero_piece_chiffre NULL, piece_bidx NULL,            -- ensemble ou aucun (CHECK)
+  numero_affiliation_chiffre NULL, affiliation_bidx NULL, type_assure CHECK(ASSURE_PRINCIPAL|AYANT_DROIT) NULL,   -- FACULTATIFS, valeur PAR DÉFAUT
+  medecin_prescripteur NULL, pathologie NULL, recherche NOT NULL, archive_le NULL, created_at, updated_at, version,
+  UNIQUE (id, cabinet_id))                                                                        -- pas de DELETE
+consentement(id, cabinet_id, patient_id, version_texte, recueilli_le, recueilli_par, retire_le NULL, retire_par NULL)  -- ajout seul (UPDATE retire_* seulement)
 
-consentement(id, cabinet_id FK, patient_id FK, version_texte, recueilli_le, recueilli_par (utilisateur_id),
-  retire_le NULL, retire_par NULL)       -- ajout seul ; le consentement valide = dernier non retiré
+-- V3 (S3)
+cabinet + duree_seance_defaut_minutes INT NOT NULL DEFAULT 30 CHECK (5..480)
+serie_seances(id, cabinet_id, patient_id, praticien_id NOT NULL, nombre 1..30, jours_semaine VARCHAR(80), heure_debut, duree_minutes 5..480, date_debut, created_by, created_at)
+rendez_vous(id, cabinet_id, patient_id, praticien_id NOT NULL, serie_id NULL, debut, fin, statut CHECK(PLANIFIE|EFFECTUE|ABSENT|ANNULE), created_at, updated_at, version,
+  CHECK (fin > debut),
+  CONSTRAINT ex_rendez_vous_creneau EXCLUDE USING gist (cabinet_id WITH =, praticien_id WITH =, tstzrange(debut, fin) WITH &&) WHERE (statut IN ('PLANIFIE','EFFECTUE')),
+  UNIQUE (id, cabinet_id), UNIQUE (id, patient_id, cabinet_id))           -- durée = fin - debut, jamais stockée (ADR-022)
 
-serie_seances(id, cabinet_id FK, patient_id FK, praticien_id NOT NULL FK utilisateur(KINE), nombre, jours_semaine,
-  heure_debut TIME, duree_minutes, date_debut, created_by, created_at)
+-- V4 (S4)
+prise_en_charge(id, cabinet_id, patient_id, responsable_id NOT NULL, bureau_cnam, annee, numero_ordre, UNIQUE (cabinet_id, bureau_cnam, annee, numero_ordre),
+  qualite CHECK(ASSURE|CONJOINT|AUTRE) NULL, affiliation_racine_chiffree NULL, affiliation_cle_chiffree NULL, affiliation_bidx NULL, nom_assure_chiffre NULL,
+  nb_prescrites, nb_autorisees DEFAULT 0, statut_accord (EN_ATTENTE|ACCORDEE|REDUITE|REFUSEE), statut_cycle (BROUILLON|CONFIRMEE|DEPOSEE|REMBOURSEE),
+  tarif_cnam_millimes NULL, frequence_par_semaine NULL, reference_ordonnance NULL, confirmee_le, confirmee_par, created_at, updated_at, version,
+  UNIQUE (id, cabinet_id), UNIQUE (id, patient_id, cabinet_id))                                   -- pas de DELETE
+serie_seances + pec_id NULL ; rendez_vous + pec_id NULL, hors_accord BOOLEAN DEFAULT false
+  FK composite (pec_id, patient_id, cabinet_id) -> prise_en_charge ; CHECK (NOT hors_accord OR (statut = 'EFFECTUE' AND pec_id IS NOT NULL))
+-- compteurs : calculés par requête groupée, jamais stockés (ADR-024)
 
-rendez_vous(id, cabinet_id FK, patient_id FK, praticien_id NOT NULL FK utilisateur(KINE), serie_id FK NULL,
-  debut timestamptz, fin timestamptz, statut CHECK(PLANIFIE|EFFECTUE|ABSENT|ANNULE),
-  created_at, updated_at, version)
-  EXCLUDE USING gist (cabinet_id WITH =, praticien_id WITH =, tstzrange(debut, fin) WITH &&)
-          WHERE (statut IN ('PLANIFIE','EFFECTUE'))
-  FK composites (praticien_id, cabinet_id) -> utilisateur(id, cabinet_id) ; (patient_id, cabinet_id) -> patient(id, cabinet_id)
+-- V5 (S6a)
+cabinet + taux_tva_bp INT NOT NULL DEFAULT 700 CHECK (0..10000), tarif_seance_defaut_millimes NULL
+compteur_numerotation(cabinet_id, type CHECK(FACTURE|RECU|DECLARATION), cle, dernier_numero, PK (cabinet_id, type, cle))   -- ADR-016
+encaissement(id, cabinet_id, rendez_vous_id UNIQUE, patient_id, pec_id NULL, tarif_total_millimes, part_cnam_millimes, reste_a_charge_millimes,
+  statut CHECK(OUVERTE|ABANDONNEE), created_at, updated_at, version)                               -- instantané figé (ADR-025)
+paiement_patient(id, cabinet_id, encaissement_id, type CHECK(PAIEMENT|ANNULATION), montant_millimes > 0, mode CHECK(ESPECES|CHEQUE|VIREMENT),
+  date_paiement, annule_paiement_id NULL UNIQUE, cree_par, created_at)                             -- INSERT/SELECT seulement
+recu(id, cabinet_id, paiement_id UNIQUE, annee, numero, statut CHECK(EMIS|ANNULE), taux_tva_bp_applique, created_at, UNIQUE (cabinet_id, annee, numero))  -- UPDATE (statut) seulement
 ```
-Relations : cabinet 1-N utilisateur, patient, serie_seances, rendez_vous, audit_log ; patient 1-N consentement, serie_seances, rendez_vous ; serie_seances 1-N rendez_vous ; utilisateur (KINE = praticien) 1-N serie_seances, rendez_vous.
+Relations : cabinet 1-N de toutes les tables ; patient 1-N consentement, serie_seances, rendez_vous, prise_en_charge, encaissement ; serie_seances 1-N rendez_vous ; prise_en_charge 1-N rendez_vous (rattachés) ; rendez_vous 0-1 encaissement ; encaissement 1-N paiement_patient ; paiement_patient 0-1 recu ; utilisateur (KINE = praticien) 1-N serie_seances, rendez_vous, prise_en_charge (responsable).
 
-Index principaux : `utilisateur(lower(email))` unique ; `patient(cabinet_id, recherche)`, `(cabinet_id, cin_bidx)`, `(cabinet_id, affiliation_bidx)` ; `rendez_vous(cabinet_id, debut)`, `(cabinet_id, praticien_id, debut)`, `(patient_id)` ; `audit_log(cabinet_id, occurred_at)`, `(cabinet_id, patient_id)`.
+Index principaux : `utilisateur(lower(email))` unique ; `patient(cabinet_id, nom, prenom)`, `(cabinet_id, piece_bidx)`, `(cabinet_id, affiliation_bidx)` ; `rendez_vous(cabinet_id, debut)`, `(cabinet_id, praticien_id, debut)`, `(pec_id, statut)` ; `paiement_patient(cabinet_id, date_paiement)` ; `audit_log(cabinet_id, occurred_at)`, `(cabinet_id, patient_id)`.
+
+### Prospective (INDICATIF, bloqué ou hors MVP) : S5, S6b, S7a, S7b
+```
+-- S5 (proposé hors MVP)
+compte_rendu_seance(rendez_vous_id UNIQUE, eva 0..10, notes, techniques), bilan(patient_id, pec_id NULL, type INITIAL|FINAL, eva, notes)
+-- S6b (BLOQUÉ : QO-29, QO-42)
+facture(id, cabinet_id, pec_id, annee, numero, date_facture, statut GENEREE|ANNULEE, taux_tva_bp, total_ttc_millimes, total_ht_millimes, tva_millimes, motif_annulation,
+  annule_par, annule_le, UNIQUE (cabinet_id, annee, numero), UNIQUE (pec_id) WHERE statut='GENEREE')   -- ADR-016, ADR-017 ; taux mémorisé par facture
+facture_seance(facture_id, rendez_vous_id UNIQUE WHERE facture active)
+cabinet + bureau_depot_cnam NULL, seuil_alerte_declaration_jours, seuil_retard_paiement_jours
+-- S7a (BLOQUÉ, palier minimal : regroupement manuel)
+declaration(...), declaration_facture(declaration_id, facture_id UNIQUE), remboursement_cnam(...) ajout seul, utilisateur + identifiant_prestataire_chiffre NULL
+-- S7b (BLOQUÉ)
+export_declaration(id, cabinet_id, declaration_id, format_id, genere_par, genere_le, sha256, nb_lignes)   -- ADR-019, jamais le fichier
+```
+Flux : Patient -> PEC (accord, cycle) -> séances EFFECTUE rattachées -> Facture (S6b) -> Déclaration (S7a) -> fichier (S7b) -> dépôt -> remboursement(s). Encaissement patient (S6a) : séance EFFECTUE -> créance figée -> paiements -> reçus, indépendant de la chaîne CNAM et valable pour un patient sans PEC. Interfaces déjà décidées : `priseencharge` expose `marquerDeposee(ids)` et `marquerRemboursee(...)` à `declaration` (aucun `PATCH` libre du cycle, ADR-018) ; `facturation` consomme une vue de la PEC (tarif, code, affiliation) ; `GenerateurFichierDeclaration` ne connaît que `DeclarationPourFichier` (ADR-019).
 
 ## 4. Sécurité
-- Authentification et sessions : ADR-004. Rôles et permissions : ADR-005. Isolation : ADR-002. Audit : ADR-006. Chiffrement : ADR-007. Hébergement : ADR-003.
-- Livré et à garder : session cookie `SESSION` (HttpOnly, Secure, SameSite=Strict, durée absolue 12 h), CSRF cookie `XSRF-TOKEN` + en-tête `X-XSRF-TOKEN` (login exempté), filtre « mot de passe à changer » (403 `MOT_DE_PASSE_A_CHANGER` partout sauf login, me, mot-de-passe, logout), 401 générique `IDENTIFIANTS_INVALIDES`, verrouillage 5 échecs / 15 min.
-- Autres mesures : en-têtes de sécurité (CSP stricte sans CDN, X-Content-Type-Options, frame-ancestors none), `Cache-Control: no-store`, validation d'entrée stricte (Bean Validation), requêtes paramétrées uniquement, pas de PII dans les logs (logs JSON avec `request_id`, `cabinet_id`, `utilisateur_id`), dépendances scannées en CI (OWASP dependency-check), secrets hors dépôt.
+- Authentification et sessions : ADR-004. Rôles et permissions : ADR-005 (amendement v0.3 : `CABINET_PARAMETRER`). Isolation : ADR-002. Audit : ADR-006 (amendement v0.3). Chiffrement : ADR-007 et **ADR-021 (AAD obligatoire par colonne)**. Hébergement : ADR-003.
+- Livré et à garder : session cookie `SESSION` (HttpOnly, Secure, SameSite=Strict, durée absolue 12 h), CSRF cookie `XSRF-TOKEN` + en-tête `X-XSRF-TOKEN` (login exempté), filtre « mot de passe à changer », 401 générique `IDENTIFIANTS_INVALIDES`, verrouillage 5 échecs / 15 min.
+- Autres mesures : en-têtes de sécurité (CSP stricte sans CDN, X-Content-Type-Options, frame-ancestors none), `Cache-Control: no-store`, validation d'entrée stricte, requêtes paramétrées, pas de PII dans les logs (logs JSON avec `request_id`, `cabinet_id`, `utilisateur_id`), dépendances scannées en CI, secrets hors dépôt.
+- Isolation, défense en profondeur : `@TenantId` sur chaque entité métier (règle ArchUnit), clés étrangères composites, 404 identique pour tout objet d'un autre cabinet, matrice d'isolation testée par story et dans les deux sens, index aveugle différent par cabinet (ADR-021).
+- Garde-fous automatiques à poser AVANT S2 (section 11, B1) : `@PreAuthorize` sur chaque méthode de contrôleur, `@TenantId` sur chaque entité, aucune requête native hors `commun.numerotation`, dépendances entre modules.
 - Aucune inscription publique ; comptes créés par le kiné (S1) ; premier cabinet par commande d'administration (ADR-004).
 
 ## 5. i18n et RTL
-ADR-010 : ngx-translate, `fr.json` et `ar.json`, propriétés CSS logiques, `dir` sur `<html>`, locales `fr-TN` et `ar-TN`, chiffres latins, erreurs d'API par code stable traduit côté front (`error.<code>` et codes de champ, catalogues dans `openapi.yaml`).
+ADR-010 : ngx-translate, `fr.json` et `ar.json` (`public/i18n`), propriétés CSS logiques, `dir` sur `<html>`, locales `fr-TN` et `ar-TN`, chiffres latins, erreurs d'API par code stable traduit côté front (`error.<code>`). Le repli « patient indisponible » du journal est une clé du front (`audit.patient_indisponible`). Les documents imprimables (reçu) sont rendus par le navigateur donc RTL gratuit (ADR-023). Dates et heures affichées dans le fuseau du cabinet (dette E-7 avant S3). Bouton AR masqué tant que `ar.json` n'est pas traduit (M-6).
 
 ## 6. Conventions d'API
-ADR-008 (et amendement v0.2). Contrat : `openapi.yaml`. Résumé : `/api/v1`, DTO en records, problem+json, pagination `page/size` (sauf listes bornées déclarées), 404 pour toute ressource hors cabinet, CSRF et cookie de session, `GET /config` public pour l'environnement.
+ADR-008 (et amendements). Contrat : `openapi.yaml`. Résumé : `/api/v1`, DTO en records, problem+json avec extensions (`ConflitAvecDetails`), pagination `page/size` (sauf listes bornées déclarées), 404 pour toute ressource hors cabinet, CSRF et cookie de session, `GET /config` public, montants en millimes entiers, taux en points de base. Le test de contrat (`ContratOpenApiTest`) est étendu à chaque story (préfixes de chemins et schémas de la story) dans la même PR.
 
 ## 7. Chiffrement et sauvegardes (résumé)
-TLS partout, volume chiffré, AES-256-GCM applicatif sur CIN, affiliation (patient et PEC), identifiant prestataire, secret TOTP, index aveugle HMAC à séparation de domaine, clés hors base (ADR-007 amendement). Sauvegardes `pg_dump` quotidiennes chiffrées, restauration testée mensuellement, RPO 24 h (ADR-013) ; attention aux numéros légaux après restauration (ADR-016).
+TLS partout, volume chiffré, AES-256-GCM applicatif v2 avec AAD par colonne sur n° de pièce, affiliation (patient et PEC), nom de l'assuré, identifiant prestataire, secret TOTP ; index aveugle HMAC par cabinet et domaine ; clés hors base ; contrôle de cohérence index/chiffré (ADR-021). Pathologie et prescripteur en clair en base en attendant l'avis juridique. Sauvegardes `pg_dump` quotidiennes chiffrées, restauration testée mensuellement, RPO 24 h (ADR-013) ; attention aux numéros légaux après restauration (ADR-016).
 
-## 8. Ordre de réalisation recommandé
-1. S1 livrée. Retouches de contrat S1 (liste dans le rapport d'architecture) et correctifs de socle (`Hmac`, clés de démo) AVANT S2.
-2. S2 puis S3 (plans v0.2 ; S2 d'abord : S3 dépend du patient et du port `Praticiens`). Back et front en parallèle sur `openapi.yaml`.
-3. S4, S5, S6a (palier 1 du PRD, sans attendre la sœur) : plans à écrire ensuite (ADR-016, 017, 018 les préparent). S1b MFA avant G-DATA.
-4. Interview CNAM et avis comptable, puis S6b, S7a ; S7b seulement si débloquée.
-5. G-DATA (ADR-003) avant toute donnée réelle.
+## 8. Ordre de réalisation recommandé (back et front en parallèle sur le contrat)
+1. Dette bloquante avant S2 (section 11) : B2 (AAD), B1 (ArchUnit), B3 (clés de démo), en parallèle de l'ajout du job `npm test` à la CI.
+2. S2 : back et front en parallèle sur `openapi.yaml` (le front code contre le mock étendu) ; amendement du journal (S1-8 à S1-10) livré avec S2.
+3. S3 : prérequis E-7 (fuseau) ; `ContrainteCreneauTest` en premier ; back et front en parallèle.
+4. S4 (après S3) puis S6a (après S4 pour la part CNAM ; le front de S6a peut démarrer dès que le contrat est figé).
+5. Pendant ce temps, sans code : réponses de la sœur (QO-25, 27, 29, 31, 42, 43...), avis comptable (TVA, numérotation, hors CNAM), fichier de référence anonymisé (QO-40) pour débloquer S6b, S7a, S7b ; S1b (MFA) avant toute donnée réelle ; G-DATA (ADR-003).
+6. S6b, S7a, S7b : plans à écrire quand leurs questions bloquantes sont levées.
 
-## 9. Prospective S4, S6a/b, S7a/b (INDICATIF : rien à migrer avant les réponses de la sœur)
+## 9. Interfaces entre modules (déjà décidées pour éviter les cycles)
+- `rendezvous` -> port `ControleAccord` (`verifier(pecId, patientId, nouveauStatut)` : OK, SANS_ACCORD, HORS_ACCORD) implémenté par `priseencharge` ; port `ResumesPec` (pastille de l'agenda, par lot) ; port `GardeStatutSeance` implémenté par `facturation` ; `priseencharge` lit les compteurs bruts par `RendezVousLecture`.
+- `audit` -> ports `NomsUtilisateurs`, `NomsPatients`, `FuseauCabinet`.
+- `facturation` -> `PecLecture` (tarif CNAM), `RendezVousLecture`, paramètres du cabinet.
+- Invariants à tester dès qu'ils existent : isolation par cabinet sur chaque nouvelle table ; audit de chaque lecture et écriture de PEC, d'encaissement, de reçu (ADR-006) avec `patient_id` renseigné ; permissions selon la matrice (ADR-005) ; somme des lignes égale au total ; numéros sans trou ; aucun `double` ni `BigDecimal` dans `facturation` et `declaration` ; aucune écriture UPDATE ou DELETE sur `paiement_patient`.
 
-Ce qui suit fixe la forme pour que S2 et S3 ne bloquent rien. Aucune de ces tables n'est créée avant le plan détaillé de la story et, pour S6b, S7a et S7b, avant la levée des questions bloquantes. Les noms et colonnes peuvent changer.
-
-### 9.1 Flux
-```
-Patient -> PEC (accord, cycle) -> séances EFFECTUE rattachées -> Facture (numérotée, HT/TVA/TTC, figée)
-        -> Déclaration (regroupe des factures, totaux = somme des lignes) -> [fichier, S7b] -> dépôt -> remboursement(s)
-Encaissement patient (S6a) : séance EFFECTUE -> paiement -> reçu (numéroté), indépendant de la chaîne CNAM
-```
-
-### 9.2 Modèle de données indicatif
-```
--- S4 (palier 1)
-prise_en_charge(id, cabinet_id, patient_id, responsable_id (KINE), bureau_cnam, annee, numero_ordre,
-  UNIQUE (cabinet_id, bureau_cnam, annee, numero_ordre),
-  qualite CHECK(ASSURE|CONJOINT|AUTRE),                                -- listes à confirmer (QO-33)
-  affiliation_racine_chiffree, affiliation_cle_chiffree, affiliation_bidx, nom_assure_chiffre NULL,
-  nb_prescrites, nb_autorisees NULL, statut_accord, statut_cycle,       -- ADR-018
-  tarif_cnam_millimes, frequence_par_semaine, jours_semaine, reference_ordonnance, version, ...)
-rendez_vous + pec_id NULL, hors_accord BOOLEAN DEFAULT false           -- migration additive
--- compteurs faites / planifiées / restantes / à planifier : calculés par requête, jamais stockés
---   faites = EFFECTUE de la PEC hors hors_accord ; restantes = autorisées - faites ; à planifier = max(0, restantes - planifiées)
--- passage à EFFECTUE : verrou de la ligne PEC (ou incrément de version) pour que deux saisies simultanées ne dépassent pas l'accord
-
--- S5
-compte_rendu_seance(rendez_vous_id UNIQUE, eva 0..10, notes, techniques), bilan(patient_id, pec_id NULL, type INITIAL|FINAL, eva, notes)
-
--- S6a
-paiement_patient(id, cabinet_id, rendez_vous_id, montant_millimes, mode ESPECES|CHEQUE|VIREMENT, date, type PAIEMENT|ANNULATION, annule_paiement_id NULL)
-                                                                       -- ajout seul ; annulation = écriture inverse
-recu(id, cabinet_id, paiement_id UNIQUE, annee, numero, statut EMIS|ANNULE)   -- numérotation ADR-016, type RECU
-rendez_vous + tarif_total_millimes NULL                                -- figé au passage à EFFECTUE
-
--- S6b (BLOQUÉ)
-facture(id, cabinet_id, pec_id, annee, numero, date_facture, statut GENEREE|ANNULEE, taux_tva_bp,
-  total_ttc_millimes, total_ht_millimes, tva_millimes, motif_annulation, annule_par, annule_le,
-  UNIQUE (cabinet_id, annee, numero), UNIQUE (pec_id) WHERE statut='GENEREE')   -- ADR-016, ADR-017
-facture_seance(facture_id, rendez_vous_id UNIQUE WHERE facture active)  -- séances figées par la facture ; une séance n'est facturée qu'une fois
-compteur_numerotation(cabinet_id, type, cle, dernier_numero)           -- ADR-016
-cabinet + taux_tva_bp NULL, bureau_depot_cnam NULL, seuil_alerte_declaration_jours, seuil_retard_paiement_jours
-
--- S7a (BLOQUÉ, palier minimal : regroupement manuel)
-declaration(id, cabinet_id, praticien_id, bureau_depot, mois, annee, numero, code, statut BROUILLON|CONFIRMEE|DEPOSEE|TERMINEE,
-  date_depot, total_ttc_millimes, total_ht_millimes, tva_millimes)     -- totaux figés à la confirmation = somme des lignes
-declaration_facture(declaration_id, facture_id UNIQUE)                 -- une facture dans une seule déclaration
-remboursement_cnam(id, cabinet_id, declaration_id, pec_id, date, montant_millimes)   -- ajout seul ; permet le paiement partiel
-utilisateur + identifiant_prestataire_chiffre NULL                     -- ADR-020
-
--- S7b (BLOQUÉ, hors MVP)
-export_declaration(id, cabinet_id, declaration_id, format_id, genere_par, genere_le, sha256, nb_lignes)   -- ADR-019, jamais le fichier
-```
-
-### 9.3 Interfaces entre modules (déjà décidées pour éviter les cycles)
-- `rendezvous` -> port `ControleAccord` (`verdictEffectuee(pecId)` : OK, SANS_ACCORD, HORS_ACCORD) implémenté par `priseencharge` ; les compteurs lisent `rendez_vous` via un service de lecture de `rendezvous`.
-- `priseencharge` expose `marquerDeposee(pecIds)` et `marquerRemboursee(pecId, ...)` à `declaration` ; aucun `PATCH` libre du cycle dans l'API (ADR-018).
-- `facturation` consomme une vue de la PEC (tarif, code, affiliation) et des séances EFFECTUE ; `declaration` consomme les factures ; `GenerateurFichierDeclaration` (ADR-019) ne connaît que le modèle neutre `DeclarationPourFichier`.
-
-### 9.4 Invariants à tester dès qu'ils existent
-Isolation par cabinet sur chaque nouvelle table (classe de base à deux cabinets) ; audit de chaque lecture et écriture de PEC, facture, déclaration (ADR-006) avec `patient_id` renseigné ; permissions : `PRISE_EN_CHARGE_*`, `ENCAISSER`, `BORDEREAU_GERER` selon la matrice ADR-005 (la secrétaire n'a pas la facturation ni la déclaration, H11) ; somme des lignes = total ; numéros sans trou ; aucun `double` ni `BigDecimal` dans `facturation` et `declaration`.
-
-### 9.5 Ce qui dépend d'une réponse (et de qui)
+## 10. Ce qui dépend d'une réponse (et de qui)
 | Décision d'architecture | Réponse attendue |
 |---|---|
 | Portée de la numérotation (cabinet ou praticien) | QO-37, QO-29 (comptable) |
-| Taux de TVA, régime, arrondi | QO-30 (comptable) |
+| Régime de la TVA, validation du 7 % | comptable (gate de mise en production) |
 | Base de la facture (part CNAM ou total) | QO-42 |
-| Sens de « Confirmée », liaison déclaration/PEC | QO-35 |
+| Reçu ou facture hors CNAM, avec ou sans TVA | QO-38 (isolé dans `PolitiqueDocumentPatient`) |
 | Regroupement des déclarations, bureau d'en-tête | QO-43, QO-31 |
 | Prestataire par praticien | QO-37 |
-| Format et unité du total d'en-tête du fichier | QO-25, QO-27, QO-40 (CNAM, fichier de référence) |
+| Format et unité du total d'en-tête du fichier | QO-25, QO-27, QO-40 |
 | PEC contre prestation | QO-34 |
+| Composition du n° d'assuré (racine + clé) | QO-32 |
 
-## 10. Risques et points ouverts pour le CEO / PO
+## 11. Dette à solder avant S2 (et ce qui peut attendre)
 
-### 10.1 À trancher par le CEO
-1. **Statut réel de S2 et S3** : codées ailleurs ou non ? (variante A ou B du plan S3 ; aucun autre arbitrage ne bloque tant que la réponse n'est pas donnée).
-2. **Multi-praticiens** : livrer `praticien_id NOT NULL`, le port `Praticiens` et `GET /praticiens` avec S3 (recommandé, coût faible, sélecteur masqué) ; déclencher S1c (comptes KINE multiples) seulement après QO-14 et QO-37. Accord sur « NOT NULL » à la place de « nullable » (ADR-020 point 2).
-3. **Rôle d'un kiné collaborateur** : toutes les permissions du KINE (défaut) ou rôle restreint (une ligne dans la matrice) ? Question à poser à la sœur.
-4. **`GET /config`** pour l'indicateur « DONNÉES FICTIVES » (remplace le drapeau de build du front) : accord.
-5. **Journal d'audit avec noms de patients** (`ressourceLibelle`) lisible par le KINE : accord (ADR-006 amendement) ; alternative : afficher seulement l'identifiant.
-6. **Numérotation** : exiger le sans-trou pour factures ET reçus (recommandé, coût nul), et décider la portée (cabinet ou praticien) AVANT la première vraie facture.
-7. **TVA** : qui obtient la réponse du comptable, et valeur de démonstration (7 %) uniquement dans le profil `demo`, jamais par défaut dans le code.
-8. **Chiffrement des notes cliniques (S5)** au niveau champ : à décider avec l'avis juridique (H8) avant S5.
-9. **Hébergement et G-DATA** (ADR-003) : toujours en attente de l'avis juridique ; bloque toute donnée réelle.
-10. **Export vers la CNAM (S7b)** : décision go/no-go après QO-26, QO-25, QO-40 ; ne pas promettre de « compatible CNAM ».
-11. **Rétention du journal d'audit** (12 mois proposé), **onboarding manuel** des cabinets, **texte de consentement** brouillon : points déjà ouverts, inchangés.
-12. **Limitation des essais sur le changement de mot de passe** (l'ancien mot de passe erroné n'incrémente pas le verrouillage) : accepter le risque en MVP ou ajouter le compteur.
+Base : `dette-technique.md` (classement du PO) et `revue-S1.md`. Efforts estimés en jours d'un développeur backend, hors imprévus. Constat : aucune colonne chiffrée n'est écrite par le code livré (`AesGcmConverter` n'est utilisé par aucune entité), donc modifier le format de chiffrement coûte aujourd'hui une demi-journée et coûtera une migration de rechiffrement après la première donnée.
 
-### 10.2 Risques techniques suivis
-- `@TenantId` et requêtes natives (compteurs de numérotation, contraintes) : tests d'isolation sur chaque nouvelle table ; clés étrangères composites contre les références inter-cabinets.
-- Clés de chiffrement éphémères hors `prod` : base de démo persistante illisible après redémarrage ; clés fictives stables dès S2.
-- Normalisation de l'index aveugle : figer avant toute donnée (une modification impose une ré-indexation complète).
+### 11.1 BLOQUANT pour le code de S2 (à faire dans cet ordre)
+| # | Élément | Contenu précis | Effort | Pourquoi bloquant |
+|---|---|---|---|---|
+| B2 | Décision AAD et mise en oeuvre (D-8) | **Décision : AAD OBLIGATOIRE pour toutes les colonnes chiffrées, présentes et futures** (ADR-021). `AesGcmCipher.chiffrer(clair, contexte)` ; format `v2` ; `v1` supprimé après vérification `count(*) ... like 'v1:%' = 0` ; `ChampChiffreConverter` + sous-classes par colonne ; `AesGcmConverter` supprimé ; `CryptoTest` mis à jour ; test `ConverterJpaTest` (entité sonde, migration de test V9001) | 0,5 j | Après la première donnée, un changement de format exige un job de rechiffrement. S2 écrit les premières colonnes |
+| B1 | Règles ArchUnit (M-7, version réduite utile à S2) | (R1) toute méthode publique d'un `@RestController` hors `AuthController` et `ConfigController` porte `@PreAuthorize` ; (R2) toute `@Entity` hors `cabinet`, `utilisateur`, `audit` porte un champ `@TenantId` ; (R3) aucun appel à `createNativeQuery` ni `JdbcTemplate` dans `main` hors `commun.numerotation` (exception créée par S6a) ; (R4) règles de dépendance des modules `patient`, `rendezvous`, `priseencharge`, `facturation` et `commun` ne dépendant d'aucun module ; (R5) un `@Convert` ne vise qu'une sous-classe de `ChampChiffreConverter` | 0,5 j | S2 introduit les premiers contrôleurs et les premières entités `@TenantId` sur des données de santé : un `@PreAuthorize` ou un `@TenantId` oublié est une fuite. Les garde-fous doivent exister avant le code qu'ils gardent |
+| B3 | Clés de chiffrement fictives STABLES pour le profil `demo` (part de D-5) | `application-demo.yml` : `DATA_KEY_V1` et `BIDX_KEY_V1` fictives, jamais utilisables en production (le profil `demo` refuse de démarrer si `kine.env` vaut prod) ; documenter dans le runbook | 0,25 j | Le chargement de démo de S2 écrit des champs chiffrés ; avec les clés éphémères actuelles, une base de démo persistante devient illisible au redémarrage |
+Total bloquant : environ 1,25 j. Ordre : B2 (indépendante, décidée) puis B1 puis B3, B1 et B3 en parallèle possible.
+Dans S2 lui-même (pas de la dette) : tâche 1 = `Hmac` (cabinet, domaine, normalisation des tirets et barres) 0,25 j ; `ConflitAvecDetails` 0,25 j ; retrait de `NomsPatientsParDefaut` ; tests A-1 à A-4 (isolation des patients, critères S1-8 à S1-10).
+
+### 11.2 À faire AVANT DE CLORE S2 (pas avant de commencer)
+| # | Élément | Effort | Pourquoi |
+|---|---|---|---|
+| M-3a | Job CI front : `npm ci && npm test` (`.github/workflows/ci.yml`, ligne « frontend » en commentaire) | 0,25 j | Règle CLAUDE.md « `mvn verify` et `npm test` avant de dire que c'est fini » ; S2 ajoute beaucoup de code front. Les e2e en CI (E-4) peuvent attendre l'exposition publique ; le testeur les exécute en local par `e2e/scripts/stack.sh` |
+| T-1 | Extension du test de contrat à `/patients` et schémas S2 (et à chaque story suivante) | dans S2 | Règle ADR-008 |
+| A-6b | Retrait de `JpaSpecificationExecutor` de `AuditLogRepository` et interdiction de `CrudRepository` pour `audit` et `utilisateur` | 0,25 j | S2 modifie `AuditService.consulter` (filtre `patientId`) : à faire dans cette modification |
+
+### 11.3 PEUT ATTENDRE (avec son seuil)
+| Seuil | Éléments | Effort indicatif |
+|---|---|---|
+| Avant S3 | E-7 : dates et heures dans le fuseau du cabinet (`FormatDatePipe` actuel utilise le fuseau du navigateur), source = `GET /cabinet/parametres` ; permission `CABINET_PARAMETRER` ; port `FuseauCabinet` | 0,5 j + 0,25 j |
+| Avant S6a | Rien de plus : la numérotation (`commun/numerotation`) est créée par S6a | - |
+| Avant donnée réelle | D-1 S1b MFA (prérequis absolu), D-5 refuser l'absence de `KINE_ENV`, D-2 M-4, D-3 M-5 (job Flyway séparé), D-6, D-7, D-4, D-11 ; avis juridique d'hébergement (G-DATA) ; validation comptable de la TVA avant la première vraie facture | MFA 2 à 3 j ; D-5 0,25 j ; D-2 0,5 j ; D-3 1 j ; le reste 0,5 j |
+| Avant exposition publique | E-1 limitation de débit, E-2 en-têtes du SPA, E-3 recette derrière Caddy, E-4 e2e en CI, E-5, E-8 | 4 à 5 j au total |
+| Au fil de l'eau | D-9, D-10, E-6, E-9 à E-12 (hygiène) | |
+
+## 12. Décisions encore à prendre par le CEO
+
+Une seule décision BLOQUE l'écriture de tests (S4) ; les autres ont une valeur par défaut codée derrière une classe ou une constante unique et peuvent être tranchées avant la recette de la story.
+
+| # | Décision | Bloque le code ? | Valeur par défaut codée | Où |
+|---|---|---|---|---|
+| 1 | S4-12 : condition de confirmation d'une PEC (code, n° d'assuré complet, prescrites > 0, tarif, SANS accord requis ; PEC refusée non confirmable) et accord/autorisées modifiables après confirmation | OUI pour `ReglesPecTest` de S4 (réponse en une ligne) ; pas pour S2, S3, S6a | proposition du PO + ajouts de l'architecte (ADR-018 amendé) | plan S4 section 10 |
+| 2 | S2-14 : champs obligatoires à l'enregistrement (hypothèse du PO « EN ATTENTE DE DÉCISION DU CEO » : nom, prénom, téléphone ; pièce et prescripteur/pathologie seulement signalés « fiche incomplète ») | NON : politique unique `PolitiquePatient` | hypothèse du PO | plan S2 section 2.2 |
+| 3 | S5 : hors MVP (recommandé), reste, ou limite relevée à 9 | NON (aucun effet sur S2 à S6a) | hors MVP | PRD |
+| 4 | QO-38 : reçu ou facture hors CNAM, avec ou sans TVA ; réponse du comptable | NON : isolé dans `PolitiqueDocumentPatient` (S6a), à lever avant la première vraie facture | reçu provisoire, TVA non affichée | plan S6a section 0 |
+| 5 | S6a : séance hors accord facturée au patient au tarif complet ; pas d'antidatage ; annulation ouverte à tout détenteur d'ENCAISSER ; caisse : annulation comptée le jour de sa saisie ; préfixe `R-` | NON | valeurs du plan | plan S6a section 10 |
+| 6 | Qui obtient l'avis du comptable (TVA 7 %, numérotation sans trou, portée par cabinet ou par praticien) | NON pour S6a ; OUI avant S6b et avant la première vraie facture | - | ADR-016, ADR-017 |
+| 7 | Texte du consentement et forme (écrit ou électronique) ; pathologie et prescripteur en clair en base ; avis juridique d'hébergement | NON pour le code ; OUI avant G-DATA | brouillon `2026-11-BROUILLON`, volume chiffré | ADR-003, ADR-007 |
+| 8 | Borne de durée de séance (8 h dans le PRD) et durée par défaut initiale (30 min) | NON | 5 à 480 min, 30 min | ADR-022 |
+| 9 | Fichier de référence anonymisé de S7b (QO-40) | OUI pour S7b seulement | - | ADR-019 |
+
+## 13. Points où l'architecture s'écarte du product owner
+| # | PO | Architecture | Où |
+|---|---|---|---|
+| 1 | Statuts de PEC : suivi interne et cycle CNAM séparés | UNE colonne linéaire BROUILLON, CONFIRMEE, DEPOSEE, REMBOURSEE (pas d'état « déposée non confirmée ») ; vocabulaire du PRD gardé à l'écran | ADR-018 |
+| 2 | S4-12 : modifier les séances autorisées après confirmation demande une réouverture | l'accord et `nb_autorisees` restent modifiables jusqu'au dépôt (l'accord arrive en retard) ; une PEC refusée ne se confirme pas | ADR-018, plan S4 |
+| 3 | S4-10 : qualité pré-remplie pour un ayant droit | suggestion seulement pour un assuré principal (listes différentes, QO-33) | plan S4 |
+| 4 | S3 : `pec_id` sur rendez_vous dès S3 « si possible » | ajouté par la migration de S4 (la table PEC n'existe pas en V3) ; S3-15 reste vrai | ADR-012, plan S3 |
+| 5 | S6a-2 : reçu « en PDF » | document imprimable rendu par le navigateur, pas de PDF serveur | ADR-023 |
+| 6 | TVA rattachée à S6b | paramètre du cabinet et taux mémorisé livrés avec S6a (même écran de réglage) | ADR-017, plan S6a |
+| 7 | Tarif figé sur le rendez-vous au passage à EFFECTUE (ADR-017 point 8) | figé sur la créance d'encaissement à son ouverture (le tarif hors CNAM est inconnu à EFFECTUE) | ADR-025 |
+| 8 | S1-9 : la ligne affiche « patient indisponible » | le back renvoie `ressourceLibelle` nul ; le front traduit le repli | ADR-006 |
+| 9 | S1 critère 8 : nom du patient dans le journal (décidé) | conservé ; ajout de l'exclusion des patients archivés | ADR-006 |
+| 10 | Fiche : `telephone` obligatoire (hypothèse du PO) | suivi (la v0.2 ne rendait obligatoires que nom et prénom) ; décision 2 ci-dessus | plan S2 |
+
+## 14. Risques techniques suivis
+- `@TenantId` et requêtes natives : règles ArchUnit R2 et R3, tests d'isolation par story, clés étrangères composites.
+- Contrainte d'exclusion des créneaux : analysée dans ADR-022, NON exécutée à ce jour ; `ContrainteCreneauTest` est la première tâche de S3.
+- Extension `btree_gist` indisponible chez l'hébergeur : S3 bloquée (ADR-003).
+- Normalisation de l'index aveugle et contextes AAD : figés avant toute donnée (ADR-021).
 - Restauration de sauvegarde et numéros déjà imprimés (ADR-016) : procédure d'exploitation.
-- Défaut de modèle si PEC et prestation divergent (QO-34) : on ajoute un lien, pas un second compteur (stories S4).
-- Dépendance au seul retour de la sœur : toute décision S4-S7 est réversible tant qu'aucune table n'est migrée ; c'est pourquoi la section 9 est indicative.
+- Défaut de modèle si PEC et prestation divergent (QO-34) : on ajoute un lien, pas un second compteur.
+- Pas de suppression d'une PEC saisie par erreur (aucun DELETE) : statut ABANDONNEE ajoutable par migration additive.
+- Dépendance au seul retour de la sœur : toute décision de S6b à S7b est réversible tant qu'aucune table n'est migrée.

@@ -36,3 +36,9 @@ Le PRD exige une numérotation « allouée en transaction, sans trou, jamais ré
 - Une restauration de sauvegarde (ADR-013) peut faire réémettre un numéro déjà imprimé si des documents ont été créés après le dump : procédure du runbook (ne pas rouvrir le service avant de comparer avec les documents imprimés ; exigence ops, pas applicative).
 - Pas de numérotation « par séquence PostgreSQL » nulle part pour des numéros légaux ou affichés au patient.
 - Si le comptable ne demande aucun sans-trou, le mécanisme reste valable (coût nul) : on ne le relâche pas.
+
+## Amendement v0.3 (2026-11-15) : première utilisation par S6a (reçus)
+- `compteur_numerotation` et `commun/numerotation/Numerotation` sont créés par la migration et le code de **S6a** (premier consommateur), pas par S6b. La table porte une clé étrangère `cabinet_id -> cabinet(id)` (le `truncate ... cascade` des tests la vide). Le type `RECU` est utilisé par S6a avec la clé `<annee>` ; `FACTURE` et `DECLARATION` figurent déjà dans le CHECK.
+- Exception à la règle « pas de requête native » (ADR-002) : la SEULE requête native du code applicatif est celle de `commun.numerotation` ; la règle ArchUnit « aucun `createNativeQuery` ni `JdbcTemplate` dans `main` » l'autorise explicitement par son nom de paquet.
+- Reçu et QO-38 : un reçu est numéroté dans la séquence `RECU`. Si la réponse à QO-38 est « le patient hors CNAM reçoit une facture », ses documents devront passer dans la séquence `FACTURE` (continuité légale) ; la décision doit précéder la première vraie facture (ADR-025 point 7, classe isolée `PolitiqueDocumentPatient`).
+- Un reçu ANNULE garde son numéro (aucune réattribution) ; le test « annulation » ci-dessus vaut pour les reçus.
