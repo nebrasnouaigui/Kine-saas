@@ -931,7 +931,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     get:
       tags: [encaissement]
-      x-livraison: S6a (mention et TVA : BLOQUÉ, en attente de QO-38)
+      x-livraison: "S6a (mention et TVA : BLOQUÉ, en attente de QO-38)"
       summary: Données du reçu à imprimer (audit READ_RECU) ; le rendu imprimable est fait par le navigateur (ADR-023)
       responses:
         '200':
@@ -1229,7 +1229,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/TypePiece'
           nullable: true
-          description: Avec `numeroPiece` : les deux ensemble ou aucun (sinon 400 REQUIRED sur le champ manquant)
+          description: "Avec `numeroPiece` : les deux ensemble ou aucun (sinon 400 REQUIRED sur le champ manquant)"
         numeroPiece:
           type: string
           minLength: 5
