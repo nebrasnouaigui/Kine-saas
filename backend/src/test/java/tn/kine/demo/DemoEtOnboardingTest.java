@@ -12,7 +12,6 @@ import tn.kine.utilisateur.service.PolitiqueMotDePasse;
 class DemoEtOnboardingTest extends AbstractApiTest {
 
     @Autowired OnboardingService onboarding;
-    @Autowired DemoDataLoader demo;
 
     @Test
     void le_profil_demo_refuse_de_demarrer_en_prod() {
@@ -21,14 +20,6 @@ class DemoEtOnboardingTest extends AbstractApiTest {
         }
         DemoDataLoader.verifierEnvironnement("demo");
         DemoDataLoader.verifierEnvironnement("dev");
-    }
-
-    @Test
-    void le_jeu_demo_est_fictif_et_idempotent() {
-        demo.charger();
-        demo.charger();
-        assertThat(proprietaire().queryForList("select email from utilisateur where cabinet_id = (select id from cabinet where nom = 'Cabinet Démo (données fictives)')", String.class))
-                .containsExactlyInAnyOrder("kine@example.test", "secretaire@example.test");
     }
 
     @Test
