@@ -1,0 +1,67 @@
+package support;
+
+import java.util.Map;
+import java.util.UUID;
+
+/** Préparation des données FICTIVES par l'API réelle (jamais par SQL). */
+public final class Fixtures {
+    private Fixtures() {}
+
+    public record Secretaire(String id, String email, String mdp) {}
+
+    private static boolean kineBPret;
+
+    /** Cabinet B (créé par la commande d'onboarding) : première connexion avec le mot de passe temporaire puis changement forcé. Idempotent. */
+    public static synchronized void preparerKineB() {
+        if (kineBPret) return;
+        ApiClient api = new ApiClient();
+        ApiClient.Reponse r = api.login(Config.KINE_B, Config.MDP_KINE_B);
+        if (r.statut() != 200) {
+            r = api.login(Config.KINE_B, Config.mdpTemporaireKineB());
+            if (r.statut() != 200) throw new IllegalStateException("Connexion kiné B impossible : " + r.statut());
+            ApiClient.Reponse c = api.ecrire("PUT", "/api/v1/auth/mot-de-passe",
+                    Map.of("ancien", Config.mdpTemporaireKineB(), "nouveau", Config.MDP_KINE_B));
+            if (c.statut() != 204) throw new IllegalStateException("Changement mot de passe kiné B refusé : " + c.statut() + " " + c.corps());
+        }
+        kineBPret = true;
+    }
+
+    public static ApiClient kineA() {
+        return new ApiClient().connecte(Config.KINE_A, Config.MDP_DEMO);
+    }
+
+    public static ApiClient kineB() {
+        preparerKineB();
+        return new ApiClient().connecte(Config.KINE_B, Config.MDP_KINE_B);
+    }
+
+    public static String emailUnique(String prefixe) {
+        return prefixe + "-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test";
+    }
+
+    /** Crée une secrétaire (mot de passe temporaire : changement forcé à la première connexion). */
+    public static Secretaire creerSecretaire(ApiClient kine) {
+        return creerSecretaire(kine, "Fictive");
+    }
+
+    public static Secretaire creerSecretaire(ApiClient kine, String nom) {
+        String email = emailUnique("secretaire");
+        ApiClient.Reponse r = kine.ecrire("POST", "/api/v1/utilisateurs", Map.of(
+                "email", email, "nom", nom, "prenom", "Test", "role", "SECRETAIRE", "motDePasseTemporaire", Config.MDP_TEMPORAIRE));
+        if (r.statut() != 201) throw new IllegalStateException("Création secrétaire refusée : " + r.statut() + " " + r.corps());
+        return new Secretaire(r.json().path("id").asText(), email, Config.MDP_TEMPORAIRE);
+    }
+
+    /** Secrétaire dont le mot de passe temporaire a déjà été changé (mot de passe : MDP_SECRETAIRE_FINAL). */
+    public static Secretaire creerSecretaireActive(ApiClient kine) {
+        return creerSecretaireActive(kine, "Fictive");
+    }
+
+    public static Secretaire creerSecretaireActive(ApiClient kine, String nom) {
+        Secretaire s = creerSecretaire(kine, nom);
+        ApiClient api = new ApiClient().connecte(s.email(), s.mdp());
+        ApiClient.Reponse r = api.ecrire("PUT", "/api/v1/auth/mot-de-passe", Map.of("ancien", s.mdp(), "nouveau", Config.MDP_SECRETAIRE_FINAL));
+        if (r.statut() != 204) throw new IllegalStateException("Changement mot de passe refusé : " + r.statut() + " " + r.corps());
+        return new Secretaire(s.id(), s.email(), Config.MDP_SECRETAIRE_FINAL);
+    }
+}

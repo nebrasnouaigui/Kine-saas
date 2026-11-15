@@ -1,0 +1,18 @@
+package tn.kine.utilisateur.domain;
+
+/** Permissions nommées (ADR-005). Les endpoints se protègent par permission, jamais par nom de rôle. */
+public enum Permission {
+    UTILISATEUR_GERER,
+    AUDIT_LIRE,
+    PATIENT_LIRE,
+    PATIENT_ECRIRE,
+    CONSENTEMENT_ECRIRE,
+    AGENDA_LIRE,
+    AGENDA_ECRIRE,
+    PRISE_EN_CHARGE_LIRE,
+    PRISE_EN_CHARGE_ECRIRE,
+    CLINIQUE_LIRE,
+    CLINIQUE_ECRIRE,
+    ENCAISSER,
+    BORDEREAU_GERER
+}

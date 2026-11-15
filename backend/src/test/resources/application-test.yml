@@ -1,0 +1,18 @@
+kine:
+  env: test
+  securite:
+    bcrypt-cost: 4
+  crypto:
+    data-key-v1: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
+    bidx-key-v1: ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=
+
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/migration-test
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+springdoc:
+  api-docs:
+    enabled: true

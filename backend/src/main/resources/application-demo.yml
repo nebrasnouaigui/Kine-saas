@@ -1,0 +1,6 @@
+# kine.env n'est volontairement pas redéfini ici : sinon le profil demo masquerait KINE_ENV=prod et
+# DemoDataLoader.verifierEnvironnement ne pourrait plus refuser de démarrer.
+kine:
+  demo:
+    # Comptes fictifs uniquement. deploy/docker-compose.yml exige KINE_DEMO_MOT_DE_PASSE ; le défaut ne sert qu'au poste local.
+    mot-de-passe: ${KINE_DEMO_MOT_DE_PASSE:Demo-Fictif-2026}

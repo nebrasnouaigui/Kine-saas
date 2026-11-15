@@ -1,0 +1,26 @@
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: system-ui,
+      density: 0,
+    )
+  );
+}
+
+// Police système avec repli arabe ; police Noto Sans Arabic auto-hébergée à ajouter (ADR-010, pas de CDN).
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Tahoma, 'Noto Sans Arabic', sans-serif;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+}
+
+// Tablette : cibles tactiles confortables.
+.mat-mdc-button,
+.mat-mdc-unelevated-button,
+.mat-mdc-raised-button {
+  min-block-size: 48px;
+}

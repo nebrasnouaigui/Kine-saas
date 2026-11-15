@@ -1,0 +1,144 @@
+{
+  "app": {
+    "nom": "Kiné"
+  },
+  "common": {
+    "annuler": "Annuler",
+    "creer": "Créer",
+    "chargement": "Chargement...",
+    "donneesFictives": "DONNÉES FICTIVES",
+    "langue": {
+      "fr": "Passer en français",
+      "ar": "Passer en arabe",
+      "groupe": "Langue"
+    }
+  },
+  "menu": {
+    "utilisateurs": "Utilisateurs",
+    "audit": "Journal d'accès"
+  },
+  "accueil": {
+    "bienvenue": "Bonjour {{nom}}"
+  },
+  "role": {
+    "KINE": "Kinésithérapeute",
+    "SECRETAIRE": "Secrétaire"
+  },
+  "auth": {
+    "connexion": {
+      "titre": "Connexion",
+      "bouton": "Se connecter"
+    },
+    "deconnexion": "Déconnexion",
+    "email": {
+      "label": "E-mail"
+    },
+    "motDePasse": {
+      "label": "Mot de passe"
+    },
+    "mdp": {
+      "titre": "Changer mon mot de passe",
+      "obligatoire": "Votre mot de passe est temporaire : choisissez-en un nouveau pour continuer.",
+      "ancien": "Mot de passe actuel",
+      "nouveau": "Nouveau mot de passe",
+      "bouton": "Enregistrer"
+    }
+  },
+  "utilisateurs": {
+    "titre": "Utilisateurs du cabinet",
+    "creer": "Ajouter une secrétaire",
+    "nom": "Nom",
+    "prenom": "Prénom",
+    "role": "Rôle",
+    "statut": "Statut",
+    "actif": "Actif",
+    "inactif": "Désactivé",
+    "verrouille": "verrouillé",
+    "derniereConnexion": "Dernière connexion",
+    "desactiver": "Désactiver",
+    "activer": "Activer",
+    "deverrouiller": "Déverrouiller",
+    "mdpTemporaire": "Mot de passe temporaire",
+    "mdpTemporaireAide": "{{min}} caractères minimum. À communiquer à la personne, elle devra le changer.",
+    "creation": {
+      "titre": "Nouvelle secrétaire",
+      "roleInfo": "Le compte sera créé avec le rôle Secrétaire."
+    }
+  },
+  "audit": {
+    "titre": "Journal d'accès",
+    "du": "Du",
+    "au": "Au",
+    "action": "Action",
+    "toutes": "Toutes",
+    "filtrer": "Filtrer",
+    "vide": "Aucun évènement.",
+    "col": {
+      "date": "Date",
+      "utilisateur": "Utilisateur",
+      "action": "Action",
+      "ressource": "Ressource",
+      "ip": "Adresse IP"
+    },
+    "actions": {
+      "LOGIN": "Connexion",
+      "LOGIN_ECHEC": "Échec de connexion",
+      "LOGOUT": "Déconnexion",
+      "COMPTE_VERROUILLE": "Compte verrouillé",
+      "CREATE_UTILISATEUR": "Création d'utilisateur",
+      "UPDATE_UTILISATEUR": "Modification d'utilisateur",
+      "READ_AUDIT": "Consultation du journal",
+      "CREATE_PATIENT": "Création de patient",
+      "READ_PATIENT": "Consultation de patient",
+      "UPDATE_PATIENT": "Modification de patient",
+      "SEARCH_PATIENT": "Recherche de patient",
+      "CREATE_CONSENTEMENT": "Création de consentement",
+      "UPDATE_CONSENTEMENT": "Modification de consentement",
+      "CREATE_SERIE": "Création de série de séances",
+      "LIST_RDV": "Consultation de l'agenda",
+      "UPDATE_RDV": "Modification de rendez-vous"
+    },
+    "ressource": {
+      "UTILISATEUR": "Utilisateur",
+      "AUDIT": "Journal d'accès",
+      "PATIENT": "Patient",
+      "CONSENTEMENT": "Consentement",
+      "SERIE": "Série de séances",
+      "RENDEZ_VOUS": "Rendez-vous"
+    }
+  },
+  "error": {
+    "UNKNOWN": "Une erreur est survenue. Réessayez.",
+    "NETWORK": "Impossible de joindre le serveur.",
+    "IDENTIFIANTS_INVALIDES": "Identifiants invalides ou compte temporairement verrouillé.",
+    "MDP_REFUSE": "Mot de passe refusé : vérifiez le mot de passe actuel et la longueur du nouveau.",
+    "EMAIL_DEJA_UTILISE": "Cet e-mail est déjà utilisé.",
+    "VALIDATION_ERROR": "Certaines données sont invalides.",
+    "CSRF_INVALIDE": "Session expirée ou requête refusée. Réessayez.",
+    "ACCES_REFUSE": "Vous n'avez pas le droit d'effectuer cette action.",
+    "MOT_DE_PASSE_A_CHANGER": "Vous devez d'abord changer votre mot de passe temporaire.",
+    "TROP_DE_TENTATIVES": "Trop de tentatives de connexion. Patientez quelques minutes puis réessayez.",
+    "RESSOURCE_INTROUVABLE": "Élément introuvable.",
+    "NON_AUTHENTIFIE": "Veuillez vous reconnecter."
+  },
+  "validation": {
+    "REQUIRED": "Champ obligatoire",
+    "EMAIL": "E-mail invalide",
+    "MIN_LENGTH": "{{min}} caractères minimum",
+    "MDP_EGAL_EMAIL": "Le mot de passe ne doit pas être identique à l'e-mail",
+    "MOT_DE_PASSE_INCORRECT": "Le mot de passe actuel est incorrect",
+    "IDENTIQUE_ANCIEN": "Le nouveau mot de passe doit être différent de l'ancien",
+    "TROP_COURT": "Mot de passe trop court",
+    "EGAL_EMAIL": "Le mot de passe ne doit pas être identique à l'e-mail",
+    "AUTO_DESACTIVATION_INTERDITE": "Vous ne pouvez pas désactiver votre propre compte"
+  },
+  "pagination": {
+    "parPage": "Lignes par page",
+    "suivante": "Page suivante",
+    "precedente": "Page précédente",
+    "premiere": "Première page",
+    "derniere": "Dernière page",
+    "plage": "{{debut}} – {{fin}} sur {{total}}",
+    "plage0": "0 sur {{total}}"
+  }
+}

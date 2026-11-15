@@ -1,0 +1,14 @@
+# TLS automatique, redirection HTTP -> HTTPS, HSTS, limitation de débit sur la connexion (ADR-004, ADR-007).
+{$KINE_DOMAIN:localhost} {
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	# Limitation de débit : nécessite le module caddy-ratelimit (xcaddy) ; à activer avant mise en production.
+	# rate_limit { zone login { match { path /api/v1/auth/login } key {remote_host} events 10 window 1m } }
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+	handle {
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}

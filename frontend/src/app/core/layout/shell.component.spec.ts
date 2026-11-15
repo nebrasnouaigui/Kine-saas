@@ -1,0 +1,96 @@
+import { TestBed } from '@angular/core/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { vi } from 'vitest';
+import { Moi } from '../api/models';
+import { KINE, SECRETAIRE, providersTest } from '../../testing/fixtures';
+import { AuthService } from '../auth/auth.service';
+import { ARABE_ACTIF } from '../i18n/langue.config';
+import { AccueilComponent } from './accueil.component';
+import { ShellComponent } from './shell.component';
+
+describe('ShellComponent (menu selon permissions)', () => {
+  let http: HttpTestingController;
+
+  async function monter(moi: Moi, arabe = false) {
+    await TestBed.configureTestingModule({
+      imports: [ShellComponent],
+      providers: [...providersTest(), { provide: ARABE_ACTIF, useValue: arabe }],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).login('a@example.test', 'b').subscribe();
+    http.expectOne('/api/v1/auth/login').flush(moi);
+    const f = TestBed.createComponent(ShellComponent);
+    await f.whenStable();
+    f.detectChanges();
+    return f;
+  }
+  const q = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+
+  it('le kiné voit Utilisateurs et Journal', async () => {
+    const f = await monter(KINE);
+    expect(q(f.nativeElement, 'menu-utilisateurs')).toBeTruthy();
+    expect(q(f.nativeElement, 'menu-audit')).toBeTruthy();
+  });
+
+  it('la secrétaire ne voit ni Utilisateurs ni Journal (S1 critère 3)', async () => {
+    const f = await monter(SECRETAIRE);
+    expect(q(f.nativeElement, 'menu-utilisateurs')).toBeNull();
+    expect(q(f.nativeElement, 'menu-audit')).toBeNull();
+    expect(q(f.nativeElement, 'deconnexion')).toBeTruthy();
+  });
+
+  it('menu masqué tant que le mot de passe temporaire n\'est pas changé', async () => {
+    const f = await monter({ ...KINE, doitChangerMotDePasse: true });
+    expect(q(f.nativeElement, 'menu-utilisateurs')).toBeNull();
+  });
+
+  it('bascule de langue vers AR (dir=rtl)', async () => {
+    const f = await monter(KINE, true);
+    const b = q(f.nativeElement, 'langue-bascule')!;
+    expect(b.getAttribute('lang')).toBe('ar');
+    expect(b.getAttribute('aria-label')).toBeTruthy();
+    b.click();
+    expect(document.documentElement.getAttribute('dir')).toBe('rtl');
+    document.documentElement.setAttribute('dir', 'ltr');
+    localStorage.clear();
+  });
+
+  it('bouton AR absent quand le drapeau arabe est désactivé', async () => {
+    const f = await monter(KINE, false);
+    expect(q(f.nativeElement, 'langue-bascule')).toBeNull();
+  });
+
+  it('expose un repère <main>', async () => {
+    const f = await monter(KINE);
+    expect(f.nativeElement.querySelector('main')).toBeTruthy();
+  });
+
+  it('déconnexion : appelle logout puis /connexion', async () => {
+    const f = await monter(KINE);
+    const nav = vi.fn().mockResolvedValue(true);
+    TestBed.inject(Router).navigate = nav as unknown as Router['navigate'];
+    q(f.nativeElement, 'deconnexion')!.click();
+    http.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    expect(nav).toHaveBeenCalledWith(['/connexion']);
+    expect(TestBed.inject(AuthService).moi()).toBeNull();
+  });
+});
+
+describe('Shell + Accueil (N1 accessibilité)', () => {
+  it('un seul <main> dans la page connectée', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ShellComponent],
+      providers: [...providersTest([{ path: '', component: ShellComponent, children: [{ path: '', component: AccueilComponent }] }])],
+    }).compileComponents();
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).login('a@example.test', 'b').subscribe();
+    http.expectOne('/api/v1/auth/login').flush(KINE);
+    const h = await RouterTestingHarness.create('/');
+    h.detectChanges();
+    const el = h.routeNativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="accueil-titre"]')).toBeTruthy();
+    expect((el.closest('body') ?? document.body).querySelectorAll('main').length).toBe(1);
+  });
+});

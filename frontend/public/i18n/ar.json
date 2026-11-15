@@ -1,0 +1,144 @@
+{
+  "app": {
+    "nom": "كيني"
+  },
+  "common": {
+    "annuler": "إلغاء",
+    "creer": "TODO_AR Créer",
+    "chargement": "TODO_AR Chargement...",
+    "donneesFictives": "بيانات وهمية",
+    "langue": {
+      "fr": "التبديل إلى الفرنسية",
+      "ar": "التبديل إلى العربية",
+      "groupe": "اللغة"
+    }
+  },
+  "menu": {
+    "utilisateurs": "TODO_AR Utilisateurs",
+    "audit": "TODO_AR Journal d'accès"
+  },
+  "accueil": {
+    "bienvenue": "TODO_AR Bonjour {{nom}}"
+  },
+  "role": {
+    "KINE": "TODO_AR Kinésithérapeute",
+    "SECRETAIRE": "TODO_AR Secrétaire"
+  },
+  "auth": {
+    "connexion": {
+      "titre": "تسجيل الدخول",
+      "bouton": "دخول"
+    },
+    "deconnexion": "خروج",
+    "email": {
+      "label": "البريد الإلكتروني"
+    },
+    "motDePasse": {
+      "label": "كلمة المرور"
+    },
+    "mdp": {
+      "titre": "TODO_AR Changer mon mot de passe",
+      "obligatoire": "TODO_AR Votre mot de passe est temporaire : choisissez-en un nouveau pour continuer.",
+      "ancien": "TODO_AR Mot de passe actuel",
+      "nouveau": "TODO_AR Nouveau mot de passe",
+      "bouton": "TODO_AR Enregistrer"
+    }
+  },
+  "utilisateurs": {
+    "titre": "TODO_AR Utilisateurs du cabinet",
+    "creer": "TODO_AR Ajouter une secrétaire",
+    "nom": "TODO_AR Nom",
+    "prenom": "TODO_AR Prénom",
+    "role": "TODO_AR Rôle",
+    "statut": "TODO_AR Statut",
+    "actif": "TODO_AR Actif",
+    "inactif": "TODO_AR Désactivé",
+    "verrouille": "TODO_AR verrouillé",
+    "derniereConnexion": "TODO_AR Dernière connexion",
+    "desactiver": "TODO_AR Désactiver",
+    "activer": "TODO_AR Activer",
+    "deverrouiller": "TODO_AR Déverrouiller",
+    "mdpTemporaire": "TODO_AR Mot de passe temporaire",
+    "mdpTemporaireAide": "TODO_AR {{min}} caractères minimum. À communiquer à la personne, elle devra le changer.",
+    "creation": {
+      "titre": "TODO_AR Nouvelle secrétaire",
+      "roleInfo": "TODO_AR Le compte sera créé avec le rôle Secrétaire."
+    }
+  },
+  "audit": {
+    "titre": "TODO_AR Journal d'accès",
+    "du": "TODO_AR Du",
+    "au": "TODO_AR Au",
+    "action": "TODO_AR Action",
+    "toutes": "TODO_AR Toutes",
+    "filtrer": "TODO_AR Filtrer",
+    "vide": "TODO_AR Aucun évènement.",
+    "col": {
+      "date": "TODO_AR Date",
+      "utilisateur": "TODO_AR Utilisateur",
+      "action": "TODO_AR Action",
+      "ressource": "TODO_AR Ressource",
+      "ip": "TODO_AR Adresse IP"
+    },
+    "actions": {
+      "LOGIN": "TODO_AR Connexion",
+      "LOGIN_ECHEC": "TODO_AR Échec de connexion",
+      "LOGOUT": "TODO_AR Déconnexion",
+      "COMPTE_VERROUILLE": "TODO_AR Compte verrouillé",
+      "CREATE_UTILISATEUR": "TODO_AR Création d'utilisateur",
+      "UPDATE_UTILISATEUR": "TODO_AR Modification d'utilisateur",
+      "READ_AUDIT": "TODO_AR Consultation du journal",
+      "CREATE_PATIENT": "TODO_AR Création de patient",
+      "READ_PATIENT": "TODO_AR Consultation de patient",
+      "UPDATE_PATIENT": "TODO_AR Modification de patient",
+      "SEARCH_PATIENT": "TODO_AR Recherche de patient",
+      "CREATE_CONSENTEMENT": "TODO_AR Création de consentement",
+      "UPDATE_CONSENTEMENT": "TODO_AR Modification de consentement",
+      "CREATE_SERIE": "TODO_AR Création de série de séances",
+      "LIST_RDV": "TODO_AR Consultation de l'agenda",
+      "UPDATE_RDV": "TODO_AR Modification de rendez-vous"
+    },
+    "ressource": {
+      "UTILISATEUR": "TODO_AR Utilisateur",
+      "AUDIT": "TODO_AR Journal d'accès",
+      "PATIENT": "TODO_AR Patient",
+      "CONSENTEMENT": "TODO_AR Consentement",
+      "SERIE": "TODO_AR Série de séances",
+      "RENDEZ_VOUS": "TODO_AR Rendez-vous"
+    }
+  },
+  "error": {
+    "UNKNOWN": "TODO_AR Une erreur est survenue. Réessayez.",
+    "NETWORK": "TODO_AR Impossible de joindre le serveur.",
+    "IDENTIFIANTS_INVALIDES": "TODO_AR Identifiants invalides ou compte temporairement verrouillé.",
+    "MDP_REFUSE": "TODO_AR Mot de passe refusé : vérifiez le mot de passe actuel et la longueur du nouveau.",
+    "EMAIL_DEJA_UTILISE": "TODO_AR Cet e-mail est déjà utilisé.",
+    "VALIDATION_ERROR": "TODO_AR Certaines données sont invalides.",
+    "CSRF_INVALIDE": "TODO_AR Session expirée ou requête refusée. Réessayez.",
+    "ACCES_REFUSE": "TODO_AR Vous n'avez pas le droit d'effectuer cette action.",
+    "MOT_DE_PASSE_A_CHANGER": "TODO_AR Vous devez d'abord changer votre mot de passe temporaire.",
+    "TROP_DE_TENTATIVES": "TODO_AR Trop de tentatives de connexion. Patientez quelques minutes puis réessayez.",
+    "RESSOURCE_INTROUVABLE": "TODO_AR Élément introuvable.",
+    "NON_AUTHENTIFIE": "TODO_AR Veuillez vous reconnecter."
+  },
+  "validation": {
+    "REQUIRED": "TODO_AR Champ obligatoire",
+    "EMAIL": "TODO_AR E-mail invalide",
+    "MIN_LENGTH": "TODO_AR {{min}} caractères minimum",
+    "MDP_EGAL_EMAIL": "TODO_AR Le mot de passe ne doit pas être identique à l'e-mail",
+    "MOT_DE_PASSE_INCORRECT": "TODO_AR Le mot de passe actuel est incorrect",
+    "IDENTIQUE_ANCIEN": "TODO_AR Le nouveau mot de passe doit être différent de l'ancien",
+    "TROP_COURT": "TODO_AR Mot de passe trop court",
+    "EGAL_EMAIL": "TODO_AR Le mot de passe ne doit pas être identique à l'e-mail",
+    "AUTO_DESACTIVATION_INTERDITE": "TODO_AR Vous ne pouvez pas désactiver votre propre compte"
+  },
+  "pagination": {
+    "parPage": "TODO_AR Lignes par page",
+    "suivante": "TODO_AR Page suivante",
+    "precedente": "TODO_AR Page précédente",
+    "premiere": "TODO_AR Première page",
+    "derniere": "TODO_AR Dernière page",
+    "plage": "{{debut}} – {{fin}} من {{total}}",
+    "plage0": "0 من {{total}}"
+  }
+}
