@@ -9,4 +9,17 @@ jobs:
         with: { distribution: temurin, java-version: 21, cache: maven }
       - run: mvn -B verify
         working-directory: backend
-  # frontend : job `npm test` à ajouter avec la tâche front.
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      # Tests unitaires (Vitest via `ng test`), une seule exécution, sans mode veille. L'e2e n'est PAS lancé en CI (E-4, plus tard).
+      - run: npm run test:ci
+        working-directory: frontend

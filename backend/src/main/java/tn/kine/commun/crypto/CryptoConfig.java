@@ -16,7 +16,13 @@ class CryptoConfig {
     private static final Logger LOG = LoggerFactory.getLogger(CryptoConfig.class);
 
     private static String cleOuEphemere(String cle, String env, String nom) {
-        if (cle != null && !cle.isBlank()) return cle;
+        if (cle != null && !cle.isBlank()) {
+            // B3 : les clés fictives publiques (demo, test) ne protègent rien ; refusées hors dev, test et demo.
+            if (CleFictives.estFictive(cle) && !EnvironnementKine.lire(env).horsProduction()) {
+                throw new IllegalStateException("clé " + nom + " : clé fictive interdite hors kine.env dev, test ou demo");
+            }
+            return cle;
+        }
         // B-1 : liste blanche. Valeur vide, inconnue, « Prod », « production » : échec au démarrage.
         if (!EnvironnementKine.lire(env).horsProduction()) {
             throw new IllegalStateException("clé " + nom + " absente : clé éphémère interdite hors kine.env dev, test ou demo");

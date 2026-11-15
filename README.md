@@ -43,3 +43,18 @@ journal), plusieurs acteurs, de quoi dépasser 2 pages de 20 lignes. Les horodat
 profil demo (INSERT uniquement : le journal reste en ajout seul, le rôle SQL applicatif n'a ni UPDATE ni DELETE). Les dates sont
 relatives au premier lancement du chargeur ; une base de démo déjà remplie n'est pas rafraîchie (repartir d'une base vide pour
 « rajeunir » le journal).
+
+**Clés de chiffrement FICTIVES et stables (profil `demo` et tests).** Les champs chiffrés (AES-256-GCM, format `v2`, ADR-021) et les index
+aveugles (HMAC) dépendent de deux clés, `DATA_KEY_V1` et `BIDX_KEY_V1`. Avec une clé éphémère (tirée au hasard à chaque lancement), une
+base de démo persistante deviendrait illisible au redémarrage. Le profil `demo` (`application-demo.yml`) et le profil `test`
+(`application-test.yml`) fixent donc des clés FICTIVES, publiques et versionnées (`tn.kine.commun.crypto.CleFictives`) : les données de démo
+restent lisibles d'un lancement à l'autre, y compris celles que S2 ajoutera. Ces clés ne protègent RIEN :
+- elles ne servent que si `kine.env` vaut `dev`, `test` ou `demo` ; avec `KINE_ENV=prod` (ou toute autre valeur, ou vide), le démarrage
+  échoue dès qu'une clé fictive est utilisée (en plus du refus du profil `demo` lui-même) ;
+- en démo, les variables `DATA_KEY_V1` / `BIDX_KEY_V1` de l'environnement sont donc IGNORÉES (les clés fictives du profil les remplacent) ;
+- ne jamais les réutiliser hors démonstration, ni y mettre de vraie donnée de santé ;
+- changer ces clés (ou en changer l'identifiant) rend illisibles les bases de démo existantes : repartir d'une base vide.
+
+Avant la suppression de l'ancien format `v1` (sans AAD), vérifier sur toute base de démo persistante déjà créée :
+`select count(*) from utilisateur where mfa_secret_chiffre like 'v1:%';` doit renvoyer 0 (aucune colonne chiffrée n'est écrite par le code
+livré, donc 0 attendu). Si ce n'est pas 0, ne pas déployer : garder un décodeur `v1` en lecture seule et un job de réécriture (ADR-021).

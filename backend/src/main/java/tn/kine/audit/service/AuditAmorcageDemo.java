@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.kine.audit.AuditAction;
@@ -40,9 +39,6 @@ public class AuditAmorcageDemo {
 
     @Transactional(readOnly = true)
     public boolean dejaAmorce(UUID cabinetId) {
-        Specification<AuditLog> spec = (root, query, cb) -> cb.and(
-                cb.equal(root.get("cabinetId"), cabinetId),
-                cb.like(root.get("requestId"), PREFIXE_REQUEST_ID + "%"));
-        return repository.count(spec) > 0;
+        return repository.existsByCabinetIdAndRequestIdStartingWith(cabinetId, PREFIXE_REQUEST_ID);
     }
 }

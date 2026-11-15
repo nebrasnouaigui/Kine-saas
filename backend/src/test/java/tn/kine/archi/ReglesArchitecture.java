@@ -1,0 +1,240 @@
+package tn.kine.archi;
+
+import static com.tngtech.archunit.lang.SimpleConditionEvent.violated;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.members;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.Dependency;
+import com.tngtech.archunit.core.domain.JavaAnnotation;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMember;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
+import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.domain.properties.HasAnnotations;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
+import org.hibernate.annotations.TenantId;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Fabriques des règles d'architecture (ADR-001, ADR-002, ADR-008, ADR-021, dette B1 / M-7). Elles sont paramétrées pour que
+ * {@code ReglesArchitectureNegativesTest} prouve, sur des classes fictives, que chacune détecte réellement une violation.
+ */
+public final class ReglesArchitecture {
+
+    /** Modules métier de l'ADR-001 (dont ceux à venir : les règles les couvrent dès leur création). */
+    public static final Set<String> MODULES = Set.of("cabinet", "utilisateur", "audit", "patient", "rendezvous", "priseencharge",
+            "seance", "facturation");
+
+    private static final Set<String> SOUS_PAQUETS_INTERNES = Set.of("domain", "api");
+
+    private static final List<String> SUPPORTS_SPRING_DATA_GENERIQUES = List.of(
+            "org.springframework.data.repository.CrudRepository",
+            "org.springframework.data.repository.ListCrudRepository",
+            "org.springframework.data.repository.PagingAndSortingRepository",
+            "org.springframework.data.repository.ListPagingAndSortingRepository",
+            "org.springframework.data.jpa.repository.JpaRepository",
+            "org.springframework.data.jpa.repository.JpaSpecificationExecutor",
+            "org.springframework.data.repository.query.QueryByExampleExecutor",
+            "org.springframework.data.querydsl.QuerydslPredicateExecutor");
+
+    private static final Pattern METHODES_GENERIQUES = Pattern.compile(
+            "findAll|findById|findOne|getById|getOne|getReferenceById|existsById|count|delete.*");
+
+    private ReglesArchitecture() {}
+
+    /** R1 : toute méthode publique d'un @RestController (hors exemptions listées) porte @PreAuthorize, sur la méthode ou la classe. */
+    public static ArchRule preAuthorizeSurControleurs(Set<String> controleursExemptes) {
+        return classes().that().areAnnotatedWith(RestController.class)
+                .and(new DescribedPredicate<JavaClass>("ne sont pas dans la liste d'exemptions") {
+                    @Override public boolean test(JavaClass c) { return !controleursExemptes.contains(c.getName()); }
+                })
+                .should(new ArchCondition<JavaClass>("porter @PreAuthorize sur chaque méthode publique (méthode ou classe)") {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        for (JavaMethod m : c.getMethods()) {
+                            if (!m.getModifiers().contains(JavaModifier.PUBLIC) || m.getModifiers().contains(JavaModifier.SYNTHETIC)) continue;
+                            if (!m.isAnnotatedWith(PreAuthorize.class) && !c.isAnnotatedWith(PreAuthorize.class)) {
+                                ev.add(violated(m, m.getFullName() + " n'a pas de @PreAuthorize"));
+                            }
+                        }
+                    }
+                })
+                .allowEmptyShould(true);
+    }
+
+    /** R2 : toute @Entity (hors exceptions justifiées) porte un champ @TenantId. */
+    public static ArchRule tenantIdSurEntites(Set<String> exceptions) {
+        return classes().that().areAnnotatedWith(jakarta.persistence.Entity.class)
+                .and(new DescribedPredicate<JavaClass>("ne sont pas dans la liste d'exceptions") {
+                    @Override public boolean test(JavaClass c) { return !exceptions.contains(c.getName()); }
+                })
+                .should(new ArchCondition<JavaClass>("porter un champ @TenantId") {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        boolean ok = c.getAllFields().stream().anyMatch(f -> f.isAnnotatedWith(TenantId.class));
+                        if (!ok) ev.add(violated(c, c.getName() + " est une @Entity sans champ @TenantId"));
+                    }
+                })
+                .allowEmptyShould(true); // vide tant que S2 n'a pas créé d'entité métier ; ArchitectureTest vérifie les exceptions
+    }
+
+    /**
+     * R3 : aucune requête native (@Query(nativeQuery), @NamedNativeQuery, createNativeQuery) ni appel à JdbcTemplate / JdbcClient,
+     * hors le paquet autorisé (futur {@code tn.kine.commun.numerotation}, ADR-016).
+     */
+    public static ArchRule aucuneRequeteNative(String paquetAutorise) {
+        return classes().that().resideOutsideOfPackage(paquetAutorise)
+                .should(new ArchCondition<JavaClass>("ne faire aucune requête SQL native ni appel JDBC direct") {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        for (JavaMethod m : c.getMethods()) {
+                            if (m.isAnnotatedWith(Query.class) && m.getAnnotationOfType(Query.class).nativeQuery()) {
+                                ev.add(violated(m, m.getFullName() + " est une requête native"));
+                            }
+                        }
+                        if (c.isAnnotatedWith("jakarta.persistence.NamedNativeQuery") || c.isAnnotatedWith("jakarta.persistence.NamedNativeQueries")) {
+                            ev.add(violated(c, c.getName() + " déclare un @NamedNativeQuery"));
+                        }
+                        for (JavaMethodCall call : c.getMethodCallsFromSelf()) {
+                            JavaClass proprietaire = call.getTargetOwner();
+                            String nom = call.getTarget().getName();
+                            boolean native_ = ("createNativeQuery".equals(nom) || "createSQLQuery".equals(nom))
+                                    && (proprietaire.isAssignableTo("jakarta.persistence.EntityManager")
+                                    || proprietaire.isAssignableTo("org.hibernate.Session"));
+                            boolean jdbc = proprietaire.isAssignableTo("org.springframework.jdbc.core.JdbcOperations")
+                                    || proprietaire.isAssignableTo("org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations")
+                                    || proprietaire.isAssignableTo("org.springframework.jdbc.core.simple.JdbcClient");
+                            if (native_ || jdbc) {
+                                ev.add(violated(call, call.getDescription() + " : SQL natif ou JDBC direct interdit"));
+                            }
+                        }
+                    }
+                })
+                .allowEmptyShould(true);
+    }
+
+    /** R5 : un @Convert ne vise qu'une sous-classe de ChampChiffreConverter ; un @Converter en est une, sans autoApply. */
+    public static ArchRule convertLimiteAuxChampsChiffres(String classeDeBase) {
+        return members().that().areAnnotatedWith(jakarta.persistence.Convert.class)
+                .should(new ArchCondition<JavaMember>("viser une sous-classe de " + classeDeBase) {
+                    @Override public void check(JavaMember m, ConditionEvents ev) { verifierConvert(m, m.getFullName(), classeDeBase, ev); }
+                })
+                .allowEmptyShould(true);
+    }
+
+    public static ArchRule convertDeClasseLimiteAuxChampsChiffres(String classeDeBase) {
+        return classes().that().areAnnotatedWith(jakarta.persistence.Convert.class)
+                .should(new ArchCondition<JavaClass>("viser une sous-classe de " + classeDeBase) {
+                    @Override public void check(JavaClass c, ConditionEvents ev) { verifierConvert(c, c.getName(), classeDeBase, ev); }
+                })
+                .allowEmptyShould(true);
+    }
+
+    private static void verifierConvert(HasAnnotations<?> element, String nom, String classeDeBase, ConditionEvents ev) {
+        JavaAnnotation<?> a = element.getAnnotationOfType(jakarta.persistence.Convert.class.getName());
+        Object converter = a.tryGetExplicitlyDeclaredProperty("converter").orElse(null);
+        if (!(converter instanceof JavaClass cible) || !cible.isAssignableTo(classeDeBase) || cible.getName().equals(classeDeBase)) {
+            ev.add(violated(element, nom + " : @Convert ne vise pas une sous-classe de " + classeDeBase));
+        }
+    }
+
+    /** R5 (suite) : tout @Converter est une sous-classe de la base et n'est jamais appliqué automatiquement. */
+    public static ArchRule convertersSontDesChampsChiffres(String classeDeBase) {
+        return classes().that().areAnnotatedWith(jakarta.persistence.Converter.class)
+                .should(new ArchCondition<JavaClass>("être une sous-classe de " + classeDeBase + " sans autoApply") {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        if (!c.isAssignableTo(classeDeBase) || c.getName().equals(classeDeBase)) {
+                            ev.add(violated(c, c.getName() + " est un @Converter hors " + classeDeBase));
+                        }
+                        Object auto = c.getAnnotationOfType(jakarta.persistence.Converter.class.getName())
+                                .tryGetExplicitlyDeclaredProperty("autoApply").orElse(Boolean.FALSE);
+                        if (Boolean.TRUE.equals(auto)) ev.add(violated(c, c.getName() + " : autoApply interdit"));
+                    }
+                })
+                .allowEmptyShould(true);
+    }
+
+    /** R4a : le paquet commun ne dépend d'aucun module. */
+    public static ArchRule communIndependantDesModules(String racine, Set<String> modules) {
+        return noClasses().that().resideInAPackage(racine + ".commun..")
+                .should().dependOnClassesThat().resideInAnyPackage(modules.stream().map(m -> racine + "." + m + "..").toArray(String[]::new))
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * R4b (ADR-001) : un module n'accède ni au {@code domain} ni à l'{@code api} d'un autre module, seulement à son {@code service}
+     * (et aux types de son paquet racine, énumérations partagées). Les paquets hors liste (demo, onboarding : racines de composition)
+     * ne sont pas des modules.
+     */
+    public static ArchRule modulesSansAccesAuxInternesDesAutres(String racine, Set<String> modules) {
+        Pattern p = Pattern.compile("^" + Pattern.quote(racine) + "\\.([a-z]+)(?:\\.([a-z]+))?.*$");
+        return classes().that(new DescribedPredicate<JavaClass>("appartiennent à un module") {
+                    @Override public boolean test(JavaClass c) {
+                        var m = p.matcher(c.getPackageName());
+                        return m.matches() && modules.contains(m.group(1));
+                    }
+                })
+                .should(new ArchCondition<JavaClass>("n'utiliser que le service des autres modules") {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        String origine = p.matcher(c.getPackageName()).replaceFirst("$1");
+                        for (Dependency d : c.getDirectDependenciesFromSelf()) {
+                            var m = p.matcher(d.getTargetClass().getPackageName());
+                            if (!m.matches() || !modules.contains(m.group(1)) || m.group(1).equals(origine)) continue;
+                            if (m.group(2) != null && SOUS_PAQUETS_INTERNES.contains(m.group(2))) {
+                                ev.add(violated(d, d.getDescription() + " : accès aux internes d'un autre module (passer par son service)"));
+                            }
+                        }
+                    }
+                })
+                .allowEmptyShould(true);
+    }
+
+    /** R4c : pas de cycle entre les paquets de premier niveau. */
+    public static ArchRule paquetsSansCycle(String racine) {
+        return slices().matching(racine + ".(*)..").should().beFreeOfCycles();
+    }
+
+    /** R6 (A-6b) : dans ces paquets, un repository n'est ni un CrudRepository/JpaRepository/JpaSpecificationExecutor ni n'expose findAll/findById/delete... */
+    public static ArchRule repositoriesSansAccesGenerique(String... paquets) {
+        return classes().that().resideInAnyPackage(paquets).and().areInterfaces()
+                .should(new ArchCondition<JavaClass>("ne pas exposer d'accès générique non filtré par cabinet") {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        for (String interdit : SUPPORTS_SPRING_DATA_GENERIQUES) {
+                            if (c.isAssignableTo(interdit)) ev.add(violated(c, c.getName() + " hérite de " + interdit));
+                        }
+                        for (JavaMethod m : c.getMethods()) {
+                            if (METHODES_GENERIQUES.matcher(m.getName()).matches()) {
+                                ev.add(violated(m, m.getFullName() + " est un accès générique (filtrer par cabinet_id)"));
+                            }
+                        }
+                    }
+                })
+                .allowEmptyShould(true);
+    }
+
+    /** R7 : les chemins d'écriture réservés au chargeur de démo ne sont utilisables que depuis le paquet demo. */
+    public static ArchRule cheminsDemoReserves(String paquetDemo, String... classesReservees) {
+        return noClasses().that().resideOutsideOfPackage(paquetDemo)
+                .and(new DescribedPredicate<JavaClass>("ne sont pas elles-mêmes réservées") {
+                    @Override public boolean test(JavaClass c) {
+                        for (String n : classesReservees) if (c.isAssignableTo(n)) return false;
+                        return true;
+                    }
+                })
+                .should().dependOnClassesThat(new DescribedPredicate<JavaClass>("sont réservées au profil demo") {
+                    @Override public boolean test(JavaClass c) {
+                        for (String n : classesReservees) if (c.isAssignableTo(n)) return true;
+                        return false;
+                    }
+                })
+                .allowEmptyShould(true);
+    }
+}

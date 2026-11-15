@@ -1,0 +1,197 @@
+package tn.kine.archi;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import archfictif.audit.domain.FixturesRepos;
+import archfictif.commun.numerotation.AutoriseJdbc;
+import archfictif.cyc.a.ClasseA;
+import archfictif.cyc.b.ClasseB;
+import archfictif.demo.ReserveAuDemo;
+import archfictif.demo.UsageDemo;
+import archfictif.horsdemo.UsageFautif;
+import archfictif.jpa.FixturesJpa;
+import archfictif.jpa.FixturesNatif;
+import archfictif.mod.alpha.service.AlphaServiceConforme;
+import archfictif.mod.alpha.service.AlphaServiceFautif;
+import archfictif.mod.beta.service.BetaService;
+import archfictif.mod.commun.CommunConforme;
+import archfictif.mod.commun.CommunFautif;
+import archfictif.web.FixturesControleurs;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.lang.ArchRule;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Preuve que chaque règle de {@link ReglesArchitecture} PEUT ÉCHOUER : classes fictives en violation (paquet {@code archfictif},
+ * hors de {@code tn.kine} donc jamais chargées par Spring ni par JPA) et classes conformes qui doivent passer.
+ */
+class ReglesArchitectureNegativesTest {
+
+    private static JavaClasses importer(Class<?>... classes) {
+        return new ClassFileImporter().importClasses(classes);
+    }
+
+    private static void doitEchouer(ArchRule regle, JavaClasses classes, String... fragments) {
+        assertThatThrownBy(() -> regle.check(classes)).isInstanceOf(AssertionError.class).satisfies(e -> {
+            for (String f : fragments) assertThat(e.getMessage()).contains(f);
+        });
+    }
+
+    private static void doitPasser(ArchRule regle, JavaClasses classes) {
+        assertThatCode(() -> regle.check(classes)).doesNotThrowAnyException();
+    }
+
+    // R1
+
+    @Test
+    void r1_detecte_un_controleur_sans_preauthorize() {
+        ArchRule regle = ReglesArchitecture.preAuthorizeSurControleurs(Set.of());
+        doitEchouer(regle, importer(FixturesControleurs.SansPreAuthorize.class), "SansPreAuthorize.lire", "@PreAuthorize");
+    }
+
+    @Test
+    void r1_detecte_une_seule_methode_oubliee() {
+        ArchRule regle = ReglesArchitecture.preAuthorizeSurControleurs(Set.of());
+        doitEchouer(regle, importer(FixturesControleurs.UneMethodeOubliee.class), "UneMethodeOubliee.b");
+        assertThatThrownBy(() -> regle.check(importer(FixturesControleurs.UneMethodeOubliee.class)))
+                .satisfies(e -> assertThat(e.getMessage()).doesNotContain("UneMethodeOubliee.a"));
+    }
+
+    @Test
+    void r1_accepte_preauthorize_sur_methode_ou_sur_classe_et_les_exemptions_listees() {
+        doitPasser(ReglesArchitecture.preAuthorizeSurControleurs(Set.of()),
+                importer(FixturesControleurs.PreAuthorizeSurMethode.class, FixturesControleurs.PreAuthorizeSurClasse.class));
+        doitPasser(ReglesArchitecture.preAuthorizeSurControleurs(Set.of(FixturesControleurs.Exemptee.class.getName())),
+                importer(FixturesControleurs.Exemptee.class));
+    }
+
+    // R2
+
+    @Test
+    void r2_detecte_une_entite_sans_tenantid() {
+        doitEchouer(ReglesArchitecture.tenantIdSurEntites(Set.of()), importer(FixturesJpa.SansTenant.class), "SansTenant", "@TenantId");
+    }
+
+    @Test
+    void r2_accepte_une_entite_avec_tenantid_et_une_exception_listee() {
+        doitPasser(ReglesArchitecture.tenantIdSurEntites(Set.of()), importer(FixturesJpa.AvecTenant.class));
+        doitPasser(ReglesArchitecture.tenantIdSurEntites(Set.of(FixturesJpa.Exceptee.class.getName())), importer(FixturesJpa.Exceptee.class));
+    }
+
+    // R3
+
+    @Test
+    void r3_detecte_une_requete_native_en_annotation() {
+        doitEchouer(ReglesArchitecture.aucuneRequeteNative("archfictif.commun.numerotation.."), importer(FixturesNatif.RepoNatif.class),
+                "RepoNatif.un", "native");
+    }
+
+    @Test
+    void r3_detecte_createNativeQuery() {
+        doitEchouer(ReglesArchitecture.aucuneRequeteNative("archfictif.commun.numerotation.."), importer(FixturesNatif.ServiceNativeQuery.class),
+                "createNativeQuery");
+    }
+
+    @Test
+    void r3_detecte_un_appel_a_jdbctemplate() {
+        doitEchouer(ReglesArchitecture.aucuneRequeteNative("archfictif.commun.numerotation.."), importer(FixturesNatif.ServiceJdbc.class),
+                "queryForList");
+    }
+
+    @Test
+    void r3_accepte_jpql_le_simple_cablage_et_le_paquet_numerotation() {
+        ArchRule regle = ReglesArchitecture.aucuneRequeteNative("archfictif.commun.numerotation..");
+        doitPasser(regle, importer(FixturesNatif.RepoJpql.class, FixturesNatif.CablageSansAppel.class, FixturesNatif.Sobre.class));
+        doitPasser(regle, importer(AutoriseJdbc.class));
+    }
+
+    @Test
+    void r3_le_meme_code_hors_du_paquet_autorise_est_refuse() {
+        doitEchouer(ReglesArchitecture.aucuneRequeteNative("tn.kine.commun.numerotation.."), importer(AutoriseJdbc.class), "queryForList");
+    }
+
+    // R4
+
+    @Test
+    void r4b_detecte_l_acces_au_domaine_d_un_autre_module() {
+        ArchRule regle = ReglesArchitecture.modulesSansAccesAuxInternesDesAutres("archfictif.mod", Set.of("alpha", "beta"));
+        doitEchouer(regle, importer(AlphaServiceFautif.class), "AlphaServiceFautif", "BetaEntite");
+    }
+
+    @Test
+    void r4b_accepte_son_propre_domaine_et_le_service_des_autres() {
+        ArchRule regle = ReglesArchitecture.modulesSansAccesAuxInternesDesAutres("archfictif.mod", Set.of("alpha", "beta"));
+        doitPasser(regle, importer(AlphaServiceConforme.class, BetaService.class));
+    }
+
+    @Test
+    void r4a_detecte_une_dependance_de_commun_vers_un_module() {
+        ArchRule regle = ReglesArchitecture.communIndependantDesModules("archfictif.mod", Set.of("alpha", "beta"));
+        doitEchouer(regle, importer(CommunFautif.class, AlphaServiceConforme.class), "CommunFautif");
+        doitPasser(regle, importer(CommunConforme.class));
+    }
+
+    @Test
+    void r4c_detecte_un_cycle_entre_paquets() {
+        ArchRule regle = ReglesArchitecture.paquetsSansCycle("archfictif.cyc");
+        doitEchouer(regle, importer(ClasseA.class, ClasseB.class), "cycle");
+        doitPasser(regle, importer(ClasseA.class));
+    }
+
+    // R5
+
+    @Test
+    void r5_detecte_un_convert_vers_un_convertisseur_quelconque() {
+        ArchRule regle = ReglesArchitecture.convertLimiteAuxChampsChiffres("tn.kine.commun.crypto.ChampChiffreConverter");
+        doitEchouer(regle, importer(FixturesJpa.ConvertMauvais.class, FixturesJpa.MauvaisConverter.class), "ConvertMauvais");
+    }
+
+    @Test
+    void r5_detecte_un_convert_sans_convertisseur() {
+        ArchRule regle = ReglesArchitecture.convertLimiteAuxChampsChiffres("tn.kine.commun.crypto.ChampChiffreConverter");
+        doitEchouer(regle, importer(FixturesJpa.ConvertSansConverter.class), "ConvertSansConverter");
+    }
+
+    @Test
+    void r5_accepte_un_convert_vers_une_sous_classe() {
+        ArchRule regle = ReglesArchitecture.convertLimiteAuxChampsChiffres("tn.kine.commun.crypto.ChampChiffreConverter");
+        doitPasser(regle, importer(FixturesJpa.ConvertBon.class, FixturesJpa.BonConverter.class));
+    }
+
+    @Test
+    void r5_detecte_un_converter_hors_hierarchie_ou_en_autoapply() {
+        ArchRule regle = ReglesArchitecture.convertersSontDesChampsChiffres("tn.kine.commun.crypto.ChampChiffreConverter");
+        doitEchouer(regle, importer(FixturesJpa.MauvaisConverter.class), "MauvaisConverter");
+        doitEchouer(regle, importer(FixturesJpa.AutoApplyConverter.class), "autoApply");
+        doitPasser(regle, importer(FixturesJpa.BonConverter.class));
+    }
+
+    // R6
+
+    @Test
+    void r6_detecte_jpaspecificationexecutor_crudrepository_findall_et_delete() {
+        ArchRule regle = ReglesArchitecture.repositoriesSansAccesGenerique("archfictif.audit.domain..");
+        doitEchouer(regle, importer(FixturesRepos.AvecSpecification.class), "JpaSpecificationExecutor");
+        doitEchouer(regle, importer(FixturesRepos.AvecCrud.class), "CrudRepository");
+        doitEchouer(regle, importer(FixturesRepos.AvecFindAll.class), "findAll");
+        doitEchouer(regle, importer(FixturesRepos.AvecDeleteById.class), "deleteById");
+    }
+
+    @Test
+    void r6_accepte_un_depot_sobre_filtre_par_cabinet() {
+        doitPasser(ReglesArchitecture.repositoriesSansAccesGenerique("archfictif.audit.domain.."), importer(FixturesRepos.Sobre.class));
+    }
+
+    // R7
+
+    @Test
+    void r7_detecte_un_usage_hors_du_paquet_demo_et_accepte_celui_du_paquet_demo() {
+        ArchRule regle = ReglesArchitecture.cheminsDemoReserves("archfictif.demo..", ReserveAuDemo.class.getName());
+        doitEchouer(regle, importer(UsageFautif.class, ReserveAuDemo.class), "UsageFautif");
+        doitPasser(regle, importer(UsageDemo.class, ReserveAuDemo.class));
+    }
+}

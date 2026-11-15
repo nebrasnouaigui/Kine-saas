@@ -4,3 +4,9 @@ kine:
   demo:
     # Comptes fictifs uniquement. deploy/docker-compose.yml exige KINE_DEMO_MOT_DE_PASSE ; le défaut ne sert qu'au poste local.
     mot-de-passe: ${KINE_DEMO_MOT_DE_PASSE:Demo-Fictif-2026}
+  crypto:
+    # Clés FICTIVES, publiques et STABLES (B3) : une base de démo persistante reste lisible après redémarrage (champs chiffrés et
+    # index aveugles). Elles ne protègent rien : CryptoConfig les refuse si kine.env n'est pas dev, test ou demo.
+    # Ne jamais les réutiliser ailleurs. Valeurs identiques à tn.kine.commun.crypto.CleFictives (un test le vérifie).
+    data-key-v1: RklDVElWRS1ERU1PLUNMRS1ET05ORUVTLTAwMDAwMDE=
+    bidx-key-v1: RklDVElWRS1ERU1PLUNMRS1JTkRFWC0tLTAwMDAwMDE=

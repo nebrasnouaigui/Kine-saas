@@ -41,4 +41,22 @@ class CryptoConfigTest {
         assertThatCode(() -> config.aesGcmCipher(CLE, env)).doesNotThrowAnyException();
         assertThatCode(() -> config.hmac(CLE, env)).doesNotThrowAnyException();
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"dev", "test", "demo", " DEMO "})
+    void cles_fictives_acceptees_pour_dev_test_demo(String env) {
+        assertThatCode(() -> config.aesGcmCipher(CleFictives.DONNEES_DEMO, env)).doesNotThrowAnyException();
+        assertThatCode(() -> config.hmac(CleFictives.INDEX_DEMO, env)).doesNotThrowAnyException();
+        assertThatCode(() -> config.aesGcmCipher(CleFictives.DONNEES_TEST, env)).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"prod", "PROD", " Prod ", "production", "", "inconnu"})
+    void cles_fictives_refusees_hors_dev_test_demo(String env) {
+        for (String fictive : new String[] {CleFictives.DONNEES_DEMO, CleFictives.INDEX_DEMO, CleFictives.DONNEES_TEST, CleFictives.INDEX_TEST}) {
+            assertThatThrownBy(() -> config.aesGcmCipher(fictive, env)).isInstanceOf(IllegalStateException.class).hasMessageNotContaining(fictive);
+            assertThatThrownBy(() -> config.hmac(fictive, env)).isInstanceOf(IllegalStateException.class).hasMessageNotContaining(fictive);
+        }
+        assertThatThrownBy(() -> config.aesGcmCipher(CleFictives.DONNEES_DEMO, null)).isInstanceOf(IllegalStateException.class);
+    }
 }

@@ -1,10 +1,8 @@
 package tn.kine.audit.service;
 
-import jakarta.persistence.criteria.Predicate;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -13,9 +11,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,17 +63,10 @@ public class AuditService {
     @Transactional
     public PageAudit consulter(UUID cabinetId, ZoneId fuseau, LocalDate from, LocalDate to, UUID utilisateurId,
                                AuditAction action, int page, int size) {
-        Specification<AuditLog> spec = (root, query, cb) -> {
-            List<Predicate> p = new ArrayList<>();
-            p.add(cb.equal(root.get("cabinetId"), cabinetId));
-            if (from != null) p.add(cb.greaterThanOrEqualTo(root.get("occurredAt"), from.atStartOfDay(fuseau).toInstant()));
-            if (to != null) p.add(cb.lessThan(root.get("occurredAt"), to.plusDays(1).atStartOfDay(fuseau).toInstant()));
-            if (utilisateurId != null) p.add(cb.equal(root.get("utilisateurId"), utilisateurId));
-            if (action != null) p.add(cb.equal(root.get("action"), action));
-            return cb.and(p.toArray(new Predicate[0]));
-        };
-        Page<AuditLog> resultat = repository.findAll(spec,
-                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "occurredAt").and(Sort.by(Sort.Direction.DESC, "id"))));
+        Page<AuditLog> resultat = repository.rechercher(cabinetId,
+                from == null ? null : from.atStartOfDay(fuseau).toInstant(),
+                to == null ? null : to.plusDays(1).atStartOfDay(fuseau).toInstant(),
+                utilisateurId, action, page, size);
 
         // Résolution par lot, à la lecture : auteurs, utilisateurs ciblés, patients (jamais stockés dans le journal).
         Set<UUID> idsUtilisateurs = new HashSet<>();
