@@ -9,6 +9,8 @@
 
 Détails : [concurrents](concurrents.md), [flux Kine PRO](flux-kinepro.md), [besoins](besoins-kine.md), [réglementation](reglementation.md), [questions](questions-terrain.md).
 
+Note (2026-11-15) : le référentiel des 57 bureaux CNAM (code, nom, code postal) observé dans un export de Kine PRO est consigné dans [ref-bureaux-cnam](ref-bureaux-cnam.md) [O, non officiel, à valider avec la CNAM ou la sœur]. Il alimente le sélecteur de bureau de la PEC (S4) ; anomalies de la source signalées dans ce fichier.
+
 ## Impacts de Kine PRO sur le MVP et la différenciation
 - Le module CNAM est le ticket d'entrée (parité) : sans déclaration + fichier, on n'est pas un remplaçant crédible [D, d'après les captures].
 - Coût de changement (migration, habitudes) = principal frein. Prévoir un import CSV/Excel [H].
@@ -17,7 +19,7 @@ Détails : [concurrents](concurrents.md), [flux Kine PRO](flux-kinepro.md), [bes
 
 ## Impacts du flux observé sur les stories (détail : [flux-kinepro](flux-kinepro.md))
 - S2 (fiche patient) : le n° d'affiliation n'est PAS sur la fiche patient chez Kine PRO mais sur le dossier PEC [O]. Il faut décider où il vit : par PEC (cas ayant droit / changement de situation) avec éventuellement une valeur par défaut sur le patient [D, à valider : un n° par patient ou par PEC]. Le champ « qualité » existe côté patient (assuré/ayant droit) et côté PEC (assuré/conjoint) : à clarifier. Garder le consentement (absent chez eux [O]) et ajouter étiquettes, photo optionnelle, « fonction ».
-- S4 (PEC) : modèle PEC = bureau + année + n° d'ordre (code unique), qualité, n° d'affiliation (racine + clé), fréquence avec jours, première/dernière séance, statuts Brouillon -> Confirmée -> Déposée -> Remboursée. Nos statuts actuels (EN_ATTENTE/ACCORDEE/REDUITE/REFUSEE) décrivent l'accord, ceux de Kine PRO décrivent le cycle de facturation : probablement DEUX axes distincts à modéliser [D]. Une prestation = toujours une PEC ? À valider [H].
+- S4 (PEC) : modèle PEC = bureau + année + n° d'ordre (code unique), qualité, n° d'affiliation (racine + clé), fréquence avec jours, première/dernière séance, statuts Brouillon -> Confirmée -> Déposée -> Remboursée. Nos statuts actuels (EN_ATTENTE/ACCORDEE/REDUITE/REFUSEE) décrivent l'accord, ceux de Kine PRO décrivent le cycle de facturation : probablement DEUX axes distincts à modéliser [D]. Une prestation = toujours une PEC ? À valider [H]. Le bureau se choisit dans une liste de 57 bureaux observée ([ref-bureaux-cnam](ref-bureaux-cnam.md)).
 - S6 (facture) : numérotation de facture par année, générée à la demande ; montants HT / TVA / TTC ; TVA déduite à 7 % incluse [D, non sourcée, à faire valider par un comptable]. Cas patient hors CNAM payé comptant : reçu ou facture ? [H]. Notre « reçu, ne tient pas lieu de facture » (H7) est à revoir.
 - S7 (déclaration + fichier) : passer de « récap bordereau PDF » à « déclaration » regroupant des factures par bureau/année (code DEC/mois/année/n°, résumé HT/TVA/TTC, impressions déclaration, factures, mémoires de séances), statuts Brouillon -> Confirmée -> Déposée -> Terminée. Export du fichier « Freed » : structure inférée seulement [D], format officiel non confirmé [H], aucune spécification publique [S absence] : livrer d'abord les impressions, et le fichier seulement avec un fichier de référence anonymisé fourni par la sœur.
 - Multi-praticiens : la prestation a un « responsable » [O] ; prévoir praticien sur prestation/séance dès le modèle de données, même si le MVP reste « cabinet seul » [D].

@@ -1,15 +1,22 @@
 openapi: 3.0.3
 info:
   title: API SaaS Kiné Tunisie (S1 livrée ; S2, S3, S4 et S6a planifiées)
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
-    S4 (prises en charge CNAM) et S6a (encaissement, reçu, caisse). Pas encore au contrat : S5 (proposée hors MVP), S6b (facture), S7a et S7b
+    S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). Pas encore au contrat : S5 (proposée hors MVP), S6b (facture), S7a et S7b
     (déclaration et fichier), toutes bloquées ou en attente de décision (voir les plans et `docs/produit/stories.md`).
     Conventions : docs/decisions/ADR-008 (et son amendement v0.2). Erreurs en application/problem+json.
     Statut : la partie S1 décrit le back RÉELLEMENT livré (alignée sur le code) plus les ajouts marqués `x-livraison`.
     Les parties S2, S3, S4 et S6a sont un contrat cible : le back correspondant n'existe pas encore dans le dépôt.
     Aucune donnée réelle dans les exemples.
+
+    ## Changements de la v0.4 par rapport à la v0.3 (tous additifs)
+    - S4 : nouveau chemin GET /referentiels/centres-cnam (tag referentiels), liste des bureaux CNAM (table globale en lecture seule, ADR-026).
+    - S4 : nouveaux schémas `CentreCnam` et `AvertissementPec`.
+    - S4 : `Pec` et `PecResume` gagnent `bureauCnamNom` (nullable) ; `Pec` gagne `avertissements` (tableau, éventuellement vide).
+      Un code de bureau absent du référentiel n'est PAS une erreur : la PEC est acceptée et porte l'avertissement BUREAU_CNAM_INCONNU.
+    - Aucun nouveau code d'erreur, aucune nouvelle permission (lecture par PRISE_EN_CHARGE_LIRE).
 
     ## Changements de la v0.3 par rapport à la v0.2
     - S1 (contrat livré) INCHANGÉ, sauf : paramètre `patientId` de GET /audit-logs, valeurs ajoutées aux énumérations extensibles
@@ -60,6 +67,7 @@ tags:
   - name: agenda
   - name: cabinet
   - name: pec
+  - name: referentiels
   - name: encaissement
 
 paths:
@@ -229,6 +237,29 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/PraticienResume' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /referentiels/centres-cnam:
+    get:
+      tags: [referentiels]
+      x-livraison: S4 (ADR-026)
+      summary: Référentiel des bureaux (centres) CNAM, table GLOBALE en lecture seule identique pour tous les cabinets
+      description: |
+        Permission PRISE_EN_CHARGE_LIRE (aucune nouvelle permission). Non paginée (une soixantaine de lignes), triée par code croissant,
+        bureaux actifs ET inactifs (un bureau désactivé garde son nom pour les PEC existantes ; le sélecteur n'affiche que les actifs).
+        Non auditée (aucune donnée de patient ni de cabinet). Réponse `Cache-Control: no-store`. Aucun fax ni téléphone.
+        La liste est chargée par migration à partir d'un export NON officiel d'un logiciel concurrent, à valider avec la CNAM ou la sœur kiné :
+        elle peut être incomplète ou contenir des erreurs. Un code de bureau saisi sur une PEC et absent de cette liste n'est jamais refusé.
+        Il n'y a pas d'opération d'écriture : toute correction passe par une migration.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CentreCnam' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
 
@@ -631,6 +662,8 @@ paths:
       description: |
         Le responsable est résolu comme un praticien (ADR-020) : un seul KINE actif = lui ; plusieurs = le KINE connecté ; sinon 400 REQUIRED
         sur `responsableId`. La PEC peut être créée avec un consentement non recueilli (avertissement non bloquant côté écran).
+        Le code de bureau est libre (1 à 10 caractères) : un code absent du référentiel des centres CNAM n'est PAS refusé, la réponse porte
+        `bureauCnamNom` nul et l'avertissement BUREAU_CNAM_INCONNU (liste non officielle, possiblement incomplète).
       requestBody:
         required: true
         content:
@@ -727,6 +760,7 @@ paths:
       description: |
         Exige : code complet, n° d'assuré complet (racine ET clé), séances prescrites > 0, tarif CNAM > 0. N'exige PAS d'accord. Le statut
         d'accord est inchangé. Refusée si l'accord est REFUSEE (409 PEC_REFUSEE) ou si le cycle n'est pas BROUILLON (409 TRANSITION_INTERDITE).
+        Un bureau absent du référentiel des centres CNAM n'empêche pas la confirmation (avertissement seulement).
         Aucune opération de l'API ne pose DEPOSEE ni REMBOURSEE avant S7a.
       requestBody:
         required: true
@@ -1134,6 +1168,23 @@ components:
         id: { type: string, format: uuid }
         nom: { type: string }
         prenom: { type: string, nullable: true }
+    CentreCnam:
+      type: object
+      required: [code, nom, actif]
+      x-livraison: S4 (ADR-026)
+      description: |
+        Un bureau (centre) CNAM du référentiel global. Donnée publique, identique pour tous les cabinets, jamais modifiable par l'API.
+        Ne contient ni fax ni téléphone. Source NON officielle (voir docs/recherche/ref-bureaux-cnam.md), à valider.
+      properties:
+        code: { type: string, minLength: 2, maxLength: 2, pattern: '^[0-9]{2}$', example: "13", description: Code du bureau sur 2 chiffres (clé du référentiel) }
+        nom: { type: string, example: "Ben Arous", description: Nom tel qu'observé dans la source, non traduit et non corrigé }
+        codePostal: { type: string, nullable: true, example: "2013", description: Chargé tel que fourni, ni affiché ni utilisé en S4 ; à vérifier pour 30 et 73 (même valeur dans la source) }
+        actif: { type: boolean, description: Faux pour un bureau désactivé par migration ; il garde son nom pour les PEC existantes mais n'est plus proposé à la saisie }
+    AvertissementPec:
+      type: string
+      x-livraison: S4 (ADR-026)
+      description: Avertissement non bloquant renvoyé avec une PEC. Catalogue extensible, un client tolère une valeur inconnue. BUREAU_CNAM_INCONNU = le code de bureau n'est pas dans le référentiel (liste non officielle, possiblement incomplète).
+      enum: [BUREAU_CNAM_INCONNU]
     TypeRessource:
       type: string
       description: Des valeurs seront ajoutées avec les stories suivantes (FACTURE, DECLARATION...) ; le client tolère une valeur inconnue.
@@ -1447,7 +1498,7 @@ components:
       description: Champs modifiables d'une PEC. En CONFIRMEE seuls frequenceParSemaine et referenceOrdonnance le sont.
       properties:
         responsableId: { type: string, format: uuid, description: Praticien responsable ; résolu comme pour une série (ADR-020) }
-        bureauCnam: { type: string, minLength: 1, maxLength: 10, example: "99", description: Valeur fictive }
+        bureauCnam: { type: string, minLength: 1, maxLength: 10, example: "13", description: Code du bureau CNAM, normalement l'un des codes de GET /referentiels/centres-cnam ; un code hors liste est accepté avec l'avertissement BUREAU_CNAM_INCONNU }
         annee: { type: integer, minimum: 2000, maximum: 2100, example: 2026 }
         numeroOrdre: { type: integer, minimum: 1, example: 1 }
         qualite:
@@ -1489,22 +1540,24 @@ components:
       properties:
         id: { type: string, format: uuid }
         patientId: { type: string, format: uuid }
-        code: { type: string, example: "99/2026/0001", description: bureau/année/n° d'ordre sur 4 chiffres }
+        code: { type: string, example: "13/2026/0001", description: bureau/année/n° d'ordre sur 4 chiffres }
+        bureauCnamNom: { type: string, nullable: true, example: "Ben Arous", description: Nom du bureau dans le référentiel ; nul si le code est absent de la liste (le front affiche alors 99 (bureau inconnu)) }
         statutAccord: { $ref: '#/components/schemas/StatutAccord' }
         statutCycle: { $ref: '#/components/schemas/StatutCycle' }
         compteurs: { $ref: '#/components/schemas/Compteurs' }
     Pec:
       type: object
-      required: [id, version, patient, responsable, bureauCnam, annee, numeroOrdre, code, nbPrescrites, nbAutorisees, statutAccord, statutCycle, compteurs, createdAt]
+      required: [id, version, patient, responsable, bureauCnam, annee, numeroOrdre, code, nbPrescrites, nbAutorisees, statutAccord, statutCycle, compteurs, avertissements, createdAt]
       properties:
         id: { type: string, format: uuid }
         version: { type: integer, format: int64 }
         patient: { $ref: '#/components/schemas/PatientResume' }
         responsable: { $ref: '#/components/schemas/PraticienResume' }
         bureauCnam: { type: string }
+        bureauCnamNom: { type: string, nullable: true, example: "Ben Arous", description: Nom du bureau dans le référentiel ; nul si le code est absent de la liste ; conservé pour un bureau désactivé }
         annee: { type: integer }
         numeroOrdre: { type: integer }
-        code: { type: string, example: "99/2026/0001" }
+        code: { type: string, example: "13/2026/0001" }
         qualite:
           allOf:
             - $ref: '#/components/schemas/QualitePec'
@@ -1526,6 +1579,11 @@ components:
           type: array
           description: Champs de PecEcriture à compléter avant de pouvoir confirmer (vide si la PEC est confirmable)
           items: { type: string }
+        avertissements:
+          type: array
+          x-livraison: S4 (ADR-026)
+          description: Avertissements non bloquants (vide si aucun). BUREAU_CNAM_INCONNU quand le code de bureau n'est pas dans le référentiel.
+          items: { $ref: '#/components/schemas/AvertissementPec' }
         createdAt: { type: string, format: date-time }
     PagePecResume:
       type: object
