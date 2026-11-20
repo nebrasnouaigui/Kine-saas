@@ -224,3 +224,11 @@ Aucun plan S7a ni S7b n'existe encore (stories BLOQUÉES). Décisions déjà pri
 - Le recoupement documenté dans `ref-bureaux-cnam.md` (les codes de bureau des fichiers de déclaration et l'en-tête 13 sont dans la liste) va dans le sens de H18 mais ne la prouve pas.
 - Pour S7a et S7b : valider « bureau connu » par avertissement à la préparation de la déclaration, et ne jamais écrire le NOM du bureau dans le fichier (seulement le code).
 - Ce plan n'ajoute AUCUNE colonne `bureau_depot_cnam` : `overview.md` (section 3 prospective) et ADR-026 point 10 la consignent.
+
+## 14. Décisions du CEO sur la facturation (2026-11-16, consignées, hors périmètre S4)
+S4 ne produit aucune facture (section 0). Ces réponses du CEO (relayées depuis la session Remote Control, « Validation des scénarios ») sont notées ici pour que le plan de facturation (S6a et suivants) les reprenne sans les redemander. Aucune colonne ni code n'est ajouté en S4.
+1. **Réponse 1 : NON REÇUE EN ENTIER** (la capture est tronquée ; elle semble citer la CNAM). À redemander au CEO avant de s'en servir.
+2. **Numérotation sans trou** : les factures sont numérotées sans trou, même si une facture est supprimée. Conséquences à étudier par l'architecte : le numéro est attribué à l'émission (pas au brouillon) dans la même transaction que l'insertion, sous verrou ; une facture émise ne se supprime pas (annulation par avoir ou statut ANNULEE qui garde son numéro) ; à confirmer avec le CEO, car « supprimer sans trou » contredit une facture déjà émise.
+3. **Remise à zéro annuelle** : la séquence repart de N1 chaque année. Séquence par cabinet ET par année ; `UNIQUE (cabinet_id, annee, numero)` ; format d'affichage à fixer (exemple fictif `2026/0001`).
+4. **TVA** : une facture porte toujours la TVA (« avec TV »), même quand le patient paie tout lui-même (aucune PEC). Le taux et le calcul du montant HT/TTC restent à confirmer par la sœur ou un comptable avant S6a.
+Ces points s'ajoutent à la liste des décisions à confirmer (section 10) pour la phase facture ; ils ne changent rien au contrat `openapi.yaml` v0.4.
