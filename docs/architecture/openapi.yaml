@@ -1,15 +1,28 @@
 openapi: 3.0.3
 info:
-  title: API SaaS Kiné Tunisie (S1 livrée ; S2, S3, S4 et S6a planifiées)
-  version: 0.4.0
+  title: API SaaS Kiné Tunisie (S1 et S2 livrées ; S3, S4 et S6a planifiées)
+  version: 0.5.0
   description: |
     Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
     S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). Pas encore au contrat : S5 (proposée hors MVP), S6b (facture), S7a et S7b
     (déclaration et fichier), toutes bloquées ou en attente de décision (voir les plans et `docs/produit/stories.md`).
     Conventions : docs/decisions/ADR-008 (et son amendement v0.2). Erreurs en application/problem+json.
-    Statut : la partie S1 décrit le back RÉELLEMENT livré (alignée sur le code) plus les ajouts marqués `x-livraison`.
-    Les parties S2, S3, S4 et S6a sont un contrat cible : le back correspondant n'existe pas encore dans le dépôt.
+    Statut : les parties S1 et S2 décrivent le back RÉELLEMENT livré (alignées sur le code) plus les ajouts marqués `x-livraison`.
+    Les parties S3, S4 et S6a sont un contrat cible : le back correspondant n'existe pas encore dans le dépôt.
     Aucune donnée réelle dans les exemples.
+
+    ## Changements de la v0.5 par rapport à la v0.4 (précisions et un code d'erreur, aucun schéma ne change de propriétés)
+    - S2 : POST /patients/{id}/consentements répond 409 `CONSENTEMENT_DEJA_ACTIF` quand un consentement courant (non retiré) existe ;
+      plus aucun remplacement silencieux : il faut d'abord retirer (DELETE /patients/{id}/consentements/courant).
+    - S2 : `Patient.consentement` est, après un retrait, le DERNIER consentement avec `retireLe` renseigné (nul seulement si le patient
+      n'en a jamais eu) ; `consentementRecueilli` vaut faux après un retrait.
+    - S2 : GET /patients/{id} répond 404 pour un patient archivé, avec un corps identique à celui d'un identifiant inconnu.
+    - S2 : POST et DELETE de consentement ne modifient PAS la `version` de la fiche patient.
+    - S2 : `numeroPiece` est normalisé puis validé par le serveur (5 à 20 caractères alphanumériques après normalisation) ; le serveur reste
+      l'autorité. Un numéro saisi avec espaces ou tirets est accepté s'il est valide après normalisation. Les bornes `minLength` et `maxLength`
+      sont retirées du schéma (elles s'appliquaient à la saisie brute, ce qui était faux).
+    - S2 : READ_PATIENT est audité à chaque lecture de fiche, y compris celle que fait le formulaire de modification.
+    - Nouveau code d'erreur de premier niveau : `CONSENTEMENT_DEJA_ACTIF`. Aucune nouvelle permission, aucune nouvelle action d'audit.
 
     ## Changements de la v0.4 par rapport à la v0.3 (tous additifs)
     - S4 : nouveau chemin GET /referentiels/centres-cnam (tag referentiels), liste des bureaux CNAM (table globale en lecture seule, ADR-026).
@@ -388,6 +401,10 @@ paths:
     get:
       tags: [patients]
       summary: Détail (audit READ_PATIENT), inclut l'état du consentement
+      description: |
+        READ_PATIENT est audité à CHAQUE lecture de fiche, y compris celle que fait le formulaire de modification (pas de lecture « technique »
+        non journalisée). Un patient archivé répond 404 RESSOURCE_INTROUVABLE, avec un corps identique à celui d'un identifiant inconnu
+        ou d'un autre cabinet (aucune différence observable).
       responses:
         '200':
           description: OK
@@ -396,7 +413,9 @@ paths:
               schema: { $ref: '#/components/schemas/Patient' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
-        '404': { $ref: '#/components/responses/Introuvable' }
+        '404':
+          description: Inexistant, archivé ou appartenant à un autre cabinet (code RESSOURCE_INTROUVABLE, corps identique dans les trois cas)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
     put:
       tags: [patients]
       summary: Modifier (audit UPDATE_PATIENT, verrou optimiste)
@@ -426,6 +445,12 @@ paths:
     post:
       tags: [patients]
       summary: Enregistrer le consentement (audit CREATE_CONSENTEMENT)
+      description: |
+        Refusé en 409 CONSENTEMENT_DEJA_ACTIF si le patient a déjà un consentement courant (non retiré) : il n'y a AUCUN remplacement
+        silencieux. Pour recueillir une nouvelle version du texte, retirer d'abord le consentement courant
+        (DELETE /patients/{id}/consentements/courant) puis enregistrer le nouveau. L'historique est conservé (une ligne par consentement).
+        Cette opération et le retrait ne modifient PAS la `version` de la fiche patient (pas de conflit de verrou optimiste pour un
+        formulaire de modification ouvert pendant ce temps).
       requestBody:
         required: true
         content:
@@ -441,11 +466,17 @@ paths:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: "Un consentement courant existe déjà (code CONSENTEMENT_DEJA_ACTIF) ; rien n'est écrit"
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
   /patients/{id}/consentements/courant:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     delete:
       tags: [patients]
       summary: Retirer le consentement courant (ajoute retire_le ; audit UPDATE_CONSENTEMENT)
+      description: |
+        Ne supprime rien (la ligne reste, `retireLe` est renseigné). Après le retrait, `Patient.consentement` renvoie ce dernier consentement
+        avec `retireLe` renseigné et `consentementRecueilli` vaut faux. Ne modifie PAS la `version` de la fiche patient.
       responses:
         '204': { description: Retiré }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
@@ -1050,7 +1081,7 @@ components:
       description: Catalogue des codes de premier niveau (documentation ; un client tolère un code inconnu).
       enum: [NON_AUTHENTIFIE, IDENTIFIANTS_INVALIDES, ACCES_REFUSE, CSRF_INVALIDE, MOT_DE_PASSE_A_CHANGER,
              VALIDATION_ERROR, RESSOURCE_INTROUVABLE, METHODE_NON_SUPPORTEE, TYPE_NON_SUPPORTE, ERREUR_INTERNE,
-             EMAIL_DEJA_UTILISE, VERSION_CONFLICT, DOUBLON_PATIENT, CRENEAU_OCCUPE,
+             EMAIL_DEJA_UTILISE, VERSION_CONFLICT, DOUBLON_PATIENT, CONSENTEMENT_DEJA_ACTIF, CRENEAU_OCCUPE,
              CODE_PEC_DEJA_UTILISE, PEC_INCOMPLETE, PEC_REFUSEE, PEC_FIGEE, PEC_VERROUILLEE, TRANSITION_INTERDITE,
              HORS_ACCORD_CONFIRMATION_REQUISE, SEANCE_NON_EFFECTUEE, SEANCE_ENCAISSEE, PAIEMENT_DEJA_ANNULE, ENCAISSEMENT_ABANDONNE]
     CodeErreurChamp:
@@ -1283,10 +1314,12 @@ components:
           description: "Avec `numeroPiece` : les deux ensemble ou aucun (sinon 400 REQUIRED sur le champ manquant)"
         numeroPiece:
           type: string
-          minLength: 5
-          maxLength: 20
           nullable: true
-          description: N° de CIN ou de passeport, chiffré au repos (ADR-021) ; jamais renvoyé par les listes
+          description: |
+            N° de CIN ou de passeport, chiffré au repos (ADR-021) ; jamais renvoyé par les listes. Le SERVEUR normalise puis valide : après
+            normalisation (suppression des espaces, tirets et barres, mise en majuscules), 5 à 20 caractères alphanumériques, sinon 400
+            INVALID_FORMAT ou INVALID_LENGTH sur `numeroPiece`. Le serveur reste l'autorité : un numéro saisi avec espaces ou tirets est
+            accepté s'il est valide après normalisation, et le client ne doit pas rejeter la saisie brute de son côté sur ces bornes.
         numeroAffiliation:
           type: string
           maxLength: 30
@@ -1317,7 +1350,7 @@ components:
         prenom: { type: string }
         telephone: { type: string }
         dateNaissance: { type: string, format: date, nullable: true }
-        consentementRecueilli: { type: boolean }
+        consentementRecueilli: { type: boolean, description: "Vrai si le patient a un consentement courant (non retiré) ; faux sinon, y compris après un retrait" }
         champsManquants:
           type: array
           description: Vide si la fiche est complète ; sinon la liste affichée par l'indicateur « fiche incomplète » (S2-14, politique par défaut, décision du CEO en attente)
@@ -1329,7 +1362,7 @@ components:
         - type: object
           required: [version]
           properties:
-            version: { type: integer, format: int64 }
+            version: { type: integer, format: int64, description: Verrou optimiste de la fiche. N'est PAS modifiée par l'enregistrement ou le retrait d'un consentement }
             consentement: { $ref: '#/components/schemas/Consentement' }
             createdAt: { type: string, format: date-time }
     PagePatientResume:
@@ -1348,6 +1381,9 @@ components:
     Consentement:
       type: object
       nullable: true
+      description: |
+        Dernier consentement du patient. Consentement courant : `retireLe` nul. Après un retrait, c'est le DERNIER consentement avec
+        `retireLe` renseigné (l'écran affiche « retiré le ... ») ; nul seulement si le patient n'en a jamais eu.
       properties:
         id: { type: string, format: uuid }
         versionTexte: { type: string }
