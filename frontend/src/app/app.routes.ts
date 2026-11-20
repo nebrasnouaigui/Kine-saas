@@ -16,6 +16,30 @@ export const routes: Routes = [
         loadComponent: () => import('./features/auth/changer-mot-de-passe.component').then((m) => m.ChangerMotDePasseComponent),
       },
       {
+        path: 'patients',
+        canActivate: [permissionGuard],
+        data: { permission: 'PATIENT_LIRE' },
+        loadComponent: () => import('./features/patients/patients-liste.component').then((m) => m.PatientsListeComponent),
+      },
+      {
+        path: 'patients/nouveau',
+        canActivate: [permissionGuard],
+        data: { permission: 'PATIENT_ECRIRE' },
+        loadComponent: () => import('./features/patients/patient-formulaire.component').then((m) => m.PatientFormulaireComponent),
+      },
+      {
+        path: 'patients/:id/modifier',
+        canActivate: [permissionGuard],
+        data: { permission: 'PATIENT_ECRIRE' },
+        loadComponent: () => import('./features/patients/patient-formulaire.component').then((m) => m.PatientFormulaireComponent),
+      },
+      {
+        path: 'patients/:id',
+        canActivate: [permissionGuard],
+        data: { permission: 'PATIENT_LIRE' },
+        loadComponent: () => import('./features/patients/patient-detail.component').then((m) => m.PatientDetailComponent),
+      },
+      {
         path: 'utilisateurs',
         canActivate: [permissionGuard],
         data: { permission: 'UTILISATEUR_GERER' },

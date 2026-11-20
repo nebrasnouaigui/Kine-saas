@@ -37,6 +37,7 @@ public class ClientHttp {
     public ResultActions post(String url, Object corps) throws Exception { return envoyer(HttpMethod.POST, url, corps); }
     public ResultActions put(String url, Object corps) throws Exception { return envoyer(HttpMethod.PUT, url, corps); }
     public ResultActions patch(String url, Object corps) throws Exception { return envoyer(HttpMethod.PATCH, url, corps); }
+    public ResultActions delete(String url) throws Exception { return envoyer(HttpMethod.DELETE, url, null); }
 
     public String cookie(String nom) { return cookies.get(nom); }
 

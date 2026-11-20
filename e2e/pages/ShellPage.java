@@ -14,6 +14,10 @@ public class ShellPage extends BasePage {
         return this;
     }
 
+    public void cliquerBascule() {
+        cliquer("langue-bascule");
+    }
+
     public boolean menuUtilisateursPresent() {
         return present("menu-utilisateurs");
     }

@@ -11,11 +11,14 @@
       "fr": "التبديل إلى الفرنسية",
       "ar": "التبديل إلى العربية",
       "groupe": "اللغة"
-    }
+    },
+    "reessayer": "TODO_AR Réessayer",
+    "enregistrer": "TODO_AR Enregistrer"
   },
   "menu": {
     "utilisateurs": "TODO_AR Utilisateurs",
-    "audit": "TODO_AR Journal d'accès"
+    "audit": "TODO_AR Journal d'accès",
+    "patients": "TODO_AR Patients"
   },
   "accueil": {
     "bienvenue": "TODO_AR Bonjour {{nom}}"
@@ -105,7 +108,10 @@
       "CONSENTEMENT": "TODO_AR Consentement",
       "SERIE": "TODO_AR Série de séances",
       "RENDEZ_VOUS": "TODO_AR Rendez-vous"
-    }
+    },
+    "patient_indisponible": "TODO_AR patient indisponible",
+    "filtrePatient": "TODO_AR Filtre : un seul patient",
+    "retirerFiltrePatient": "TODO_AR Retirer le filtre"
   },
   "error": {
     "UNKNOWN": "TODO_AR Une erreur est survenue. Réessayez.",
@@ -119,7 +125,10 @@
     "MOT_DE_PASSE_A_CHANGER": "TODO_AR Vous devez d'abord changer votre mot de passe temporaire.",
     "TROP_DE_TENTATIVES": "TODO_AR Trop de tentatives de connexion. Patientez quelques minutes puis réessayez.",
     "RESSOURCE_INTROUVABLE": "TODO_AR Élément introuvable.",
-    "NON_AUTHENTIFIE": "TODO_AR Veuillez vous reconnecter."
+    "NON_AUTHENTIFIE": "TODO_AR Veuillez vous reconnecter.",
+    "VERSION_CONFLICT": "TODO_AR La fiche a été modifiée par quelqu'un d'autre. Rechargez-la avant de réessayer.",
+    "CONSENTEMENT_DEJA_ACTIF": "TODO_AR Un consentement est déjà actif pour ce patient.",
+    "DOUBLON_PATIENT": "TODO_AR Un patient similaire existe déjà."
   },
   "validation": {
     "REQUIRED": "TODO_AR Champ obligatoire",
@@ -130,7 +139,12 @@
     "IDENTIQUE_ANCIEN": "TODO_AR Le nouveau mot de passe doit être différent de l'ancien",
     "TROP_COURT": "TODO_AR Mot de passe trop court",
     "EGAL_EMAIL": "TODO_AR Le mot de passe ne doit pas être identique à l'e-mail",
-    "AUTO_DESACTIVATION_INTERDITE": "TODO_AR Vous ne pouvez pas désactiver votre propre compte"
+    "AUTO_DESACTIVATION_INTERDITE": "TODO_AR Vous ne pouvez pas désactiver votre propre compte",
+    "INVALID_LENGTH": "TODO_AR Longueur invalide",
+    "INVALID_FORMAT": "TODO_AR Format invalide",
+    "OUT_OF_RANGE": "TODO_AR Valeur hors limites",
+    "INVALID": "TODO_AR Valeur invalide",
+    "DATE_FUTURE": "TODO_AR La date ne peut pas être dans le futur"
   },
   "pagination": {
     "parPage": "TODO_AR Lignes par page",
@@ -140,5 +154,106 @@
     "derniere": "TODO_AR Dernière page",
     "plage": "{{debut}} – {{fin}} من {{total}}",
     "plage0": "0 من {{total}}"
+  },
+  "patients": {
+    "titre": "TODO_AR Patients",
+    "nouveau": "TODO_AR Nouveau patient",
+    "recherche": {
+      "label": "TODO_AR Rechercher un patient",
+      "aide": "TODO_AR Nom, prénom ou téléphone (sans tenir compte des accents ni des majuscules)"
+    },
+    "aucunResultat": "TODO_AR Aucun patient ne correspond à cette recherche.",
+    "aucunPatient": "TODO_AR Aucun patient pour le moment.",
+    "col": {
+      "etat": "TODO_AR État"
+    }
+  },
+  "patient": {
+    "nom": "TODO_AR Nom",
+    "prenom": "TODO_AR Prénom",
+    "dateNaissance": "TODO_AR Date de naissance",
+    "telephone": "TODO_AR Téléphone",
+    "adresse": "TODO_AR Adresse",
+    "numeroPiece": "TODO_AR Numéro de pièce",
+    "medecinPrescripteur": "TODO_AR Médecin prescripteur",
+    "pathologie": "TODO_AR Pathologie",
+    "affiliationParDefaut": "TODO_AR N° d'affiliation par défaut (repris dans les nouvelles PEC)",
+    "retourListe": "TODO_AR Retour à la liste",
+    "modifier": "TODO_AR Modifier",
+    "quiAConsulte": "TODO_AR Qui a consulté ce dossier",
+    "typePiece": {
+      "label": "TODO_AR Type de pièce",
+      "aucune": "TODO_AR Aucune",
+      "CIN": "TODO_AR CIN",
+      "PASSEPORT": "TODO_AR Passeport"
+    },
+    "typeAssure": {
+      "label": "TODO_AR Type d'assuré",
+      "aucun": "TODO_AR Non précisé",
+      "ASSURE_PRINCIPAL": "TODO_AR Assuré principal",
+      "AYANT_DROIT": "TODO_AR Ayant droit"
+    },
+    "bloc": {
+      "identite": "TODO_AR Identité et contact",
+      "piece": "TODO_AR Pièce d'identité",
+      "clinique": "TODO_AR Médecin prescripteur ou pathologie",
+      "cnam": "TODO_AR Assurance CNAM (facultative)"
+    },
+    "formulaire": {
+      "titreCreation": "TODO_AR Nouveau patient",
+      "titreModification": "TODO_AR Modifier la fiche patient",
+      "recharger": "TODO_AR Recharger la fiche"
+    },
+    "detail": {
+      "titre": "TODO_AR Fiche patient"
+    }
+  },
+  "completude": {
+    "pastille": "TODO_AR Fiche incomplète",
+    "titre": "TODO_AR Fiche incomplète",
+    "message": "TODO_AR Fiche incomplète : il manque",
+    "champ": {
+      "PIECE_IDENTITE": "TODO_AR Pièce d'identité",
+      "PRESCRIPTEUR_OU_PATHOLOGIE": "TODO_AR Médecin prescripteur ou pathologie"
+    }
+  },
+  "consentement": {
+    "titre": "TODO_AR Consentement",
+    "nonRecueilli": "TODO_AR Consentement non recueilli",
+    "pastilleNonRecueilli": "TODO_AR Sans consentement",
+    "recueilli": "TODO_AR Consentement recueilli le {{date}} par {{nom}}",
+    "recueilliSansDetail": "TODO_AR Consentement recueilli",
+    "retireBandeau": "TODO_AR Consentement retiré : à recueillir à nouveau",
+    "donnerNouveau": "TODO_AR Donner à nouveau le consentement",
+    "dejaActif": "TODO_AR Un consentement est déjà actif : la fiche a été rechargée.",
+    "retire": "TODO_AR Consentement retiré le {{date}}",
+    "version": "TODO_AR Version du texte : {{version}}",
+    "brouillon": "TODO_AR TEXTE PROVISOIRE (BROUILLON) : à faire valider avant tout usage réel.",
+    "brouillonCourt": "TODO_AR brouillon",
+    "texte": "TODO_AR J'accepte que le cabinet enregistre et conserve mes données personnelles et de santé afin d'assurer mon suivi de kinésithérapie, dans le respect de la confidentialité. Je peux retirer mon consentement à tout moment.",
+    "accord": "TODO_AR Le patient a donné son accord",
+    "messageEnregistre": "TODO_AR Consentement enregistré.",
+    "messageRetire": "TODO_AR Consentement retiré.",
+    "donner": {
+      "titre": "TODO_AR Enregistrer le consentement",
+      "bouton": "TODO_AR Enregistrer le consentement"
+    },
+    "retirer": {
+      "titre": "TODO_AR Retirer le consentement",
+      "message": "TODO_AR Le consentement du patient sera marqué comme retiré. L'historique est conservé.",
+      "bouton": "TODO_AR Retirer le consentement"
+    }
+  },
+  "doublon": {
+    "titre": "TODO_AR Patient déjà présent ?",
+    "champ": {
+      "PIECE": "TODO_AR Un patient du cabinet a déjà le même numéro de pièce d'identité.",
+      "AFFILIATION": "TODO_AR Un patient du cabinet a déjà le même numéro d'affiliation."
+    },
+    "generique": "TODO_AR Un patient similaire existe déjà dans le cabinet.",
+    "existants": "TODO_AR Fiches existantes :",
+    "ouvrir": "TODO_AR Ouvrir la fiche",
+    "creerQuandMeme": "TODO_AR Créer quand même",
+    "enregistrerQuandMeme": "TODO_AR Enregistrer quand même"
   }
 }

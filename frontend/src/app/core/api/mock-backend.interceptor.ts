@@ -1,11 +1,12 @@
-import { HttpInterceptorFn, HttpResponse, HttpErrorResponse } from '@angular/common/http';
-import { delay, of, throwError } from 'rxjs';
+import { HttpInterceptorFn } from '@angular/common/http';
 import { CABINET_ID, CompteMock, creerDonneesMock } from './mock-data';
+import { ok, probleme } from './mock-http';
+import { libellePatient, reinitialiserPatients, traiterPatients } from './mock-patients';
 import { AuditLog, ConfigPublique, Moi, Permission, Utilisateur } from './models';
 
 // Mock du contrat S1 pour développer sans back (ng serve --configuration mock). Données fictives uniquement (mock-data.ts).
-const PERMISSIONS_KINE: Permission[] = ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE'];
-const PERMISSIONS_SECRETAIRE: Permission[] = ['PATIENT_LIRE', 'PATIENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE'];
+const PERMISSIONS_KINE: Permission[] = ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE'];
+const PERMISSIONS_SECRETAIRE: Permission[] = ['PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE'];
 
 let comptes: CompteMock[] = [];
 let journal: AuditLog[] = [];
@@ -18,6 +19,7 @@ export const reinitialiserMock = (maintenant: Date = new Date()) => {
   const d = creerDonneesMock(maintenant);
   comptes = d.comptes; journal = d.journal; utilisateurs = d.comptes.map((c) => c.utilisateur);
   courant = null; echecs = 0;
+  reinitialiserPatients();
 };
 reinitialiserMock();
 
@@ -44,9 +46,13 @@ const poserCsrf = () => {
   }
 };
 
-const probleme = (status: number, code: string, errors?: unknown[]) =>
-  throwError(() => new HttpErrorResponse({ status, error: { status, code, errors } }));
-const ok = <T>(body: T, status = 200) => of(new HttpResponse({ status, body })).pipe(delay(150));
+/** Ligne d'audit d'une opération patient (le nom n'est jamais stocké : résolu à la lecture du journal). */
+const logPatient = (action: AuditLog['action'], type: string | null, patientId: string | null) =>
+  journal.unshift({
+    id: `29000000-0000-4000-8000-${String(++idSeq).padStart(12, '0')}`, occurredAt: new Date().toISOString(), utilisateurId: courant?.id ?? null,
+    utilisateurNom: courant ? `${courant.prenom ?? ''} ${courant.nom}`.trim() : null, action, ressourceType: type, ressourceId: patientId,
+    ressourceLibelle: null, patientId, ip: '127.0.0.1',
+  });
 
 export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   const m = /\/api\/v1(\/[^?]*)/.exec(req.url);
@@ -98,23 +104,30 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
     log('UPDATE_UTILISATEUR', courant, u);
     return ok({ ...u });
   }
+  const reponsePatients = traiterPatients({ req, path, moi: courant, auditer: logPatient });
+  if (reponsePatients) return reponsePatients;
   if (path === '/audit-logs') {
     if (!courant.permissions.includes('AUDIT_LIRE')) return probleme(403, 'ACCES_REFUSE');
     const q = req.params;
     const from = q.get('from'), to = q.get('to');
     const page = Number(q.get('page') ?? 0), size = Number(q.get('size') ?? 20);
     const erreurs: { field: string; code: string }[] = [];
+    const filtrePatient = q.get('patientId');
+    if (filtrePatient && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(filtrePatient)) erreurs.push({ field: 'patientId', code: 'INVALID_FORMAT' });
     if (from && to && from > to) erreurs.push({ field: 'to', code: 'OUT_OF_RANGE' });
     if (![20, 50, 100].includes(size)) erreurs.push({ field: 'size', code: 'OUT_OF_RANGE' });
     if (!Number.isInteger(page) || page < 0) erreurs.push({ field: 'page', code: 'OUT_OF_RANGE' });
     if (erreurs.length) return probleme(400, 'VALIDATION_ERROR', erreurs);
     let l = journal.filter((e) => !q.get('action') || e.action === q.get('action'));
     if (q.get('utilisateurId')) l = l.filter((e) => e.utilisateurId === q.get('utilisateurId'));
+    if (filtrePatient) l = l.filter((e) => e.patientId === filtrePatient);
     if (from) l = l.filter((e) => e.occurredAt.slice(0, 10) >= from);
     if (to) l = l.filter((e) => e.occurredAt.slice(0, 10) <= to);
     const total = l.length;
     log('READ_AUDIT', courant, undefined, 'AUDIT');
-    return ok({ content: l.slice(page * size, (page + 1) * size), page, size, totalElements: total });
+    // Contrat v0.3 : le libellé d'un patient est calculé à la lecture ; nul si archivé ou introuvable (« patient indisponible »).
+    const contenu = l.slice(page * size, (page + 1) * size).map((e) => (e.patientId ? { ...e, ressourceLibelle: libellePatient(e.patientId) } : e));
+    return ok({ content: contenu, page, size, totalElements: total });
   }
   return next(req);
 };

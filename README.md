@@ -37,7 +37,29 @@ relançable sans doublon et reproductible. Mot de passe de démo de tous les com
 **Cabinet Démo B (fictif)** (cabinet B) : `kine-b@example.test` (KINE, actif). Sert à montrer l'isolation entre cabinets : ses données
 n'apparaissent jamais dans les écrans du cabinet A.
 
-**Journal d'accès du cabinet A** : environ 90 entrées réparties sur les 30 derniers jours (connexions réussies et échouées,
+**Patients de démonstration (S2).** Le chargeur écrit 20 patients FICTIFS dans le cabinet A (P01 à P20) et 3 dans le cabinet B (B01 à B03),
+avec le vrai chiffrement et les vrais index aveugles (aucune donnée en clair en base pour la pièce et l'affiliation). Tout est inventé et
+manifestement faux : noms « qualificatif irréel » (Fictif, Imaginaire, Simulé...), pièces `0000xxxx` (CIN) ou `XX000xxx` (passeport),
+affiliations `9900xxxx`, téléphones `00 000 xxx`, aucun lien avec une personne réelle ; rien n'est tiré de données réelles ni de captures.
+Les identifiants sont déterministes (`PatientDemo.idDe("P01")`...), identiques dans toutes les bases de démo.
+
+| Ce que le jeu montre | Patients |
+|---|---|
+| Avec CNAM (12) : principal, ayants droit, affiliation `99000001` partagée par une famille | P01 (principal), P02 et P03 (ayants droit), P04 à P07, P12, P14, P17, P18, P19 |
+| Hors CNAM (8) : aucune affiliation ni qualité, aucun avertissement CNAM | P08, P09, P10, P11, P13, P15, P16, P20 |
+| Consentement donné (17), non recueilli (2), retiré (1) | non recueilli : P03, P10 ; retiré : P14 |
+| Fiche incomplète (4, politique PROVISOIRE : pièce, prescripteur ou pathologie signalés) | P03 et P11 (pièce), P12 (prescripteur/pathologie), P13 (les deux) |
+| Passeport (2), nom arabe (1), date de naissance vide (1) | P06 et P10 ; P16 ; P20 |
+| Recherche « ben sal » ou « hedi » (insensible aux accents) | P08 « Ben Salah Exemple », P15 « Bouazza Hédi » |
+| Patient archivé : absent des recherches, « patient indisponible » dans le journal | P19 |
+| Isolation : B01 « Ben Salah Exemple » a la MÊME pièce `00000008` que P08, sans avertissement ; chaque kiné ne voit que son cabinet | B01 à B03 |
+
+Le chargement est idempotent (rien n'est écrit si le cabinet a déjà des patients) et reproductible. Le journal de démo contient aussi des
+lignes `CREATE_PATIENT`, `READ_PATIENT` et `UPDATE_PATIENT` avec `patient_id` (jamais de nom : le libellé est calculé à la lecture), dont
+P19. Une base de démo chargée AVANT S2 garde son ancien journal (déjà amorcé) : repartir d'une base vide pour voir les lignes de patient.
+Connexion : `kine@example.test` (kiné du cabinet A), `secretaire@example.test`, `kine-b@example.test` (cabinet B), mot de passe ci-dessus.
+
+**Journal d'accès du cabinet A** : environ 100 entrées réparties sur les 30 derniers jours (connexions réussies et échouées,
 déconnexions, verrouillages, création / modification / désactivation de comptes, changements de mot de passe, consultations du
 journal), plusieurs acteurs, de quoi dépasser 2 pages de 20 lignes. Les horodatages passés sont écrits par un chemin réservé au
 profil demo (INSERT uniquement : le journal reste en ajout seul, le rôle SQL applicatif n'a ni UPDATE ni DELETE). Les dates sont

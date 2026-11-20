@@ -59,12 +59,20 @@ class ArchitectureTest {
     @ArchTest static final ArchRule r5c_tout_converter_est_un_champ_chiffre_sans_autoapply =
             ReglesArchitecture.convertersSontDesChampsChiffres(BASE_CONVERTERS);
 
-    @ArchTest static final ArchRule r6_repositories_utilisateur_et_audit_sans_acces_generique =
-            ReglesArchitecture.repositoriesSansAccesGenerique("tn.kine.utilisateur.domain..", "tn.kine.audit.domain..");
+    @ArchTest static final ArchRule r6_repositories_utilisateur_audit_et_patient_sans_acces_generique =
+            ReglesArchitecture.repositoriesSansAccesGenerique("tn.kine.utilisateur.domain..", "tn.kine.audit.domain..", "tn.kine.patient.domain..");
 
     @ArchTest static final ArchRule r7_chemins_d_ecriture_de_demo_reserves_au_paquet_demo =
             ReglesArchitecture.cheminsDemoReserves("tn.kine.demo..", "tn.kine.audit.service.AuditAmorcageDemo",
-                    "tn.kine.utilisateur.service.UtilisateurDemo");
+                    "tn.kine.utilisateur.service.UtilisateurDemo", "tn.kine.patient.service.PatientDemo");
+
+    /** R8 (ADR-021) : seul commun.crypto touche AesGcmCipher ; tout le reste chiffre par un convertisseur de colonne. */
+    @ArchTest static final ArchRule r8_seul_commun_crypto_utilise_aesgcmcipher =
+            ReglesArchitecture.seulCePaquetUtilise("tn.kine.commun.crypto..", "tn.kine.commun.crypto.AesGcmCipher");
+
+    /** R9 : le port NomsPatients du journal n'a qu'une implémentation, PatientNoms (l'ancienne implémentation par défaut est supprimée). */
+    @ArchTest static final ArchRule r9_nomspatients_n_est_implemente_que_par_patientnoms =
+            ReglesArchitecture.uneSeuleImplementation("tn.kine.audit.service.NomsPatients", "tn.kine.patient.service.PatientNoms");
 
     // Règles propres à S1 (ADR-001) : dépendances précises entre les trois modules livrés.
 
@@ -76,6 +84,11 @@ class ArchitectureTest {
             .that().resideInAPackage("tn.kine.cabinet..")
             .should().dependOnClassesThat().resideInAnyPackage("tn.kine.utilisateur..", "tn.kine.audit..");
 
+    /** S2 : le module patient ne lit aucune table d'un autre module ; il passe par leurs services (identité, audit, cabinet). */
+    @ArchTest static final ArchRule patient_ne_depend_d_aucun_repository_ni_domaine_d_un_autre_module = noClasses()
+            .that().resideInAPackage("tn.kine.patient..")
+            .should().dependOnClassesThat().resideInAnyPackage("tn.kine.utilisateur.domain..", "tn.kine.audit.domain..", "tn.kine.cabinet.domain..");
+
     @ArchTest static final ArchRule pas_d_entite_dans_les_dto = noClasses().that().resideInAPackage("..api..")
             .should().dependOnClassesThat().areAnnotatedWith(jakarta.persistence.Entity.class);
 
@@ -85,7 +98,7 @@ class ArchitectureTest {
         var classes = new com.tngtech.archunit.core.importer.ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages("tn.kine");
         long n = classes.stream().filter(c -> c.isAnnotatedWith(org.springframework.web.bind.annotation.RestController.class)).count();
-        assertThat(n).isGreaterThanOrEqualTo(4); // Audit, Auth, Config, Utilisateur
+        assertThat(n).isGreaterThanOrEqualTo(6); // Audit, Auth, Config, Utilisateur, Patient, Consentement
     }
 
     /** Une exception qui ne désigne plus rien est une règle affaiblie sans que personne le sache. */

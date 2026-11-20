@@ -32,6 +32,7 @@ describe('ShellComponent (menu selon permissions)', () => {
     const f = await monter(KINE);
     expect(q(f.nativeElement, 'menu-utilisateurs')).toBeTruthy();
     expect(q(f.nativeElement, 'menu-audit')).toBeTruthy();
+    expect(q(f.nativeElement, 'menu-patients')).toBeTruthy();
   });
 
   it('la secrétaire ne voit ni Utilisateurs ni Journal (S1 critère 3)', async () => {
@@ -39,6 +40,8 @@ describe('ShellComponent (menu selon permissions)', () => {
     expect(q(f.nativeElement, 'menu-utilisateurs')).toBeNull();
     expect(q(f.nativeElement, 'menu-audit')).toBeNull();
     expect(q(f.nativeElement, 'deconnexion')).toBeTruthy();
+    expect(q(f.nativeElement, 'menu-patients')).toBeTruthy(); // la secrétaire garde l'accès aux patients
+    expect(f.nativeElement.querySelectorAll('main').length).toBe(1);
   });
 
   it('menu masqué tant que le mot de passe temporaire n\'est pas changé', async () => {

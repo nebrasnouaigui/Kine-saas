@@ -18,12 +18,23 @@ class JournalDemoTest {
     private static final Instant MAINTENANT = Instant.parse("2026-11-15T14:30:00Z");
 
     @Test
-    void entre_60_et_100_entrees_donc_plus_de_deux_pages_de_20() {
+    void entre_60_et_120_entrees_donc_plus_de_deux_pages_de_20() {
         for (String iso : new String[] {"2026-11-15T01:00:00Z", "2026-11-15T14:30:00Z", "2026-11-15T23:59:00Z"}) {
             List<LigneJournal> lignes = JournalDemo.generer(Instant.parse(iso));
-            assertThat(lignes.size()).as(iso).isBetween(60, 100);
+            assertThat(lignes.size()).as(iso).isBetween(60, 120);
             assertThat(lignes.size()).isGreaterThan(40);
         }
+    }
+
+    @Test
+    void des_lignes_de_patient_dont_un_patient_archive_sans_aucun_nom() {
+        List<LigneJournal> lignes = JournalDemo.generer(MAINTENANT);
+        List<LigneJournal> patients = lignes.stream().filter(l -> l.patient() != null).toList();
+        assertThat(patients.size()).isGreaterThanOrEqualTo(8);
+        assertThat(patients.stream().map(LigneJournal::action).collect(Collectors.toSet())).contains(AuditAction.READ_PATIENT, AuditAction.CREATE_PATIENT);
+        assertThat(patients.stream().map(LigneJournal::patient)).contains("P01", "P19"); // P19 est archivé : « patient indisponible »
+        assertThat(patients).allSatisfy(l -> assertThat(l.details().toString()).doesNotContain("Fictif"));
+        assertThat(JournalDemo.genererCabinetB(MAINTENANT).stream().filter(l -> l.patient() != null)).isNotEmpty();
     }
 
     @Test

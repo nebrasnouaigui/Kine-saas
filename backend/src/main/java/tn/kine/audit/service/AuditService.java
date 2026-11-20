@@ -61,12 +61,12 @@ public class AuditService {
 
     /** Consultation du journal du cabinet, elle-même auditée (READ_AUDIT), dans la même transaction. */
     @Transactional
-    public PageAudit consulter(UUID cabinetId, ZoneId fuseau, LocalDate from, LocalDate to, UUID utilisateurId,
+    public PageAudit consulter(UUID cabinetId, ZoneId fuseau, LocalDate from, LocalDate to, UUID utilisateurId, UUID patientId,
                                AuditAction action, int page, int size) {
         Page<AuditLog> resultat = repository.rechercher(cabinetId,
                 from == null ? null : from.atStartOfDay(fuseau).toInstant(),
                 to == null ? null : to.plusDays(1).atStartOfDay(fuseau).toInstant(),
-                utilisateurId, action, page, size);
+                utilisateurId, patientId, action, page, size);
 
         // Résolution par lot, à la lecture : auteurs, utilisateurs ciblés, patients (jamais stockés dans le journal).
         Set<UUID> idsUtilisateurs = new HashSet<>();
@@ -90,6 +90,7 @@ public class AuditService {
         details.put("page", page);
         if (from != null) details.put("from", from.toString());
         if (to != null) details.put("to", to.toString());
+        if (patientId != null) details.put("patientId", patientId.toString()); // identifiant technique, jamais un nom
         if (action != null) details.put("action", action.name());
         enregistrer(AuditAction.READ_AUDIT, TypeRessource.AUDIT, null, null, details);
         return new PageAudit(contenu, page, size, resultat.getTotalElements());

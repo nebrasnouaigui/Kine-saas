@@ -98,6 +98,8 @@ export interface AuditFiltres {
   from?: string;
   to?: string;
   utilisateurId?: string;
+  /** Contrat v0.3 : lignes qui concernent ce patient du cabinet (« qui a ouvert ce dossier »). */
+  patientId?: string;
   action?: AuditAction;
   page: number;
   size: number;
@@ -107,7 +109,7 @@ export interface AuditFiltres {
 export const CODES_ERREUR = [
   'NON_AUTHENTIFIE', 'IDENTIFIANTS_INVALIDES', 'ACCES_REFUSE', 'CSRF_INVALIDE', 'MOT_DE_PASSE_A_CHANGER',
   'VALIDATION_ERROR', 'RESSOURCE_INTROUVABLE', 'METHODE_NON_SUPPORTEE', 'TYPE_NON_SUPPORTE', 'ERREUR_INTERNE',
-  'EMAIL_DEJA_UTILISE', 'VERSION_CONFLICT', 'DOUBLON_PATIENT', 'CRENEAU_OCCUPE',
+  'EMAIL_DEJA_UTILISE', 'VERSION_CONFLICT', 'DOUBLON_PATIENT', 'CONSENTEMENT_DEJA_ACTIF', 'CRENEAU_OCCUPE',
 ] as const;
 export type CodeErreur = (typeof CODES_ERREUR)[number];
 

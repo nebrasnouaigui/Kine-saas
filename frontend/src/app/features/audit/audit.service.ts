@@ -13,6 +13,7 @@ export class AuditService {
     if (f.from) params = params.set('from', f.from);
     if (f.to) params = params.set('to', f.to);
     if (f.utilisateurId) params = params.set('utilisateurId', f.utilisateurId);
+    if (f.patientId) params = params.set('patientId', f.patientId);
     if (f.action) params = params.set('action', f.action);
     return this.http.get<PageAuditLog>(`${API}/audit-logs`, { params });
   }

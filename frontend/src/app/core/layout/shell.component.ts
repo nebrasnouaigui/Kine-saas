@@ -15,6 +15,7 @@ interface EntreeMenu {
 }
 
 export const MENU: EntreeMenu[] = [
+  { chemin: '/patients', cle: 'menu.patients', permission: 'PATIENT_LIRE', testid: 'menu-patients' },
   { chemin: '/utilisateurs', cle: 'menu.utilisateurs', permission: 'UTILISATEUR_GERER', testid: 'menu-utilisateurs' },
   { chemin: '/audit', cle: 'menu.audit', permission: 'AUDIT_LIRE', testid: 'menu-audit' },
 ];

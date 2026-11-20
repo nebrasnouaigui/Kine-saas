@@ -65,6 +65,8 @@ class AuditApiTest extends AbstractApiTest {
                 .andExpect(jsonPath("$.totalElements").value(3));
         kine.get("/api/v1/audit-logs?size=2&page=1&action=LOGIN").andExpect(jsonPath("$.content", hasSize(1)));
         kine.get("/api/v1/audit-logs?size=101").andExpect(status().isBadRequest());
+        kine.get("/api/v1/audit-logs?page=2147483647&size=100").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        kine.get("/api/v1/audit-logs?page=10001").andExpect(status().isBadRequest());
         kine.get("/api/v1/audit-logs?action=INCONNUE").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
         kine.get("/api/v1/audit-logs?from=pas-une-date").andExpect(status().isBadRequest());

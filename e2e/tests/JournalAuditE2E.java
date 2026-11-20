@@ -54,8 +54,8 @@ class JournalAuditE2E extends E2EBase {
         AuditPage audit = shell.ouvrirAudit();
         LocalDate aujourdhui = LocalDate.now(TUNIS);
 
-        // hier seulement : aucune ligne (la base est créée aujourd'hui)
-        audit.filtrerDates(aujourdhui.minusDays(3).toString(), aujourdhui.minusDays(1).toString());
+        // période antérieure au jeu de démonstration (qui remplit les 30 derniers jours) : aucune ligne
+        audit.filtrerDates(aujourdhui.minusDays(200).toString(), aujourdhui.minusDays(100).toString());
         audit.attendreAucunEvenement();
         assertThat(audit.nombreLignes()).isZero();
 
@@ -65,7 +65,7 @@ class JournalAuditE2E extends E2EBase {
 
         // API : mêmes bornes, bornes inclusives dans le fuseau du cabinet
         ApiClient kine = Fixtures.kineA();
-        assertThat(kine.get("/api/v1/audit-logs?from=" + aujourdhui.minusDays(3) + "&to=" + aujourdhui.minusDays(1)).json()
+        assertThat(kine.get("/api/v1/audit-logs?from=" + aujourdhui.minusDays(200) + "&to=" + aujourdhui.minusDays(100)).json()
                 .path("totalElements").asLong()).isZero();
         assertThat(kine.get("/api/v1/audit-logs?from=" + aujourdhui + "&to=" + aujourdhui).json().path("totalElements").asLong()).isPositive();
         assertThat(kine.get("/api/v1/audit-logs?from=" + aujourdhui.plusDays(1)).json().path("totalElements").asLong()).isZero();

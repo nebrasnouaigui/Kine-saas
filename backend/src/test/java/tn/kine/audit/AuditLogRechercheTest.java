@@ -38,27 +38,39 @@ class AuditLogRechercheTest extends AbstractApiTest {
 
     @Test
     void ne_renvoie_que_les_lignes_du_cabinet_demande_du_plus_recent_au_plus_ancien() {
-        Page<AuditLog> p = repository.rechercher(cabinetA.id(), null, null, null, null, 0, 10);
+        Page<AuditLog> p = repository.rechercher(cabinetA.id(), null, null, null, null, null, 0, 10);
         assertThat(p.getTotalElements()).isEqualTo(3);
         assertThat(p.getContent()).extracting(AuditLog::getOccurredAt).containsExactly(T0.plusSeconds(120), T0.plusSeconds(60), T0);
         assertThat(p.getContent()).allMatch(l -> l.getCabinetId().equals(cabinetA.id()));
-        assertThat(repository.rechercher(cabinetB.id(), null, null, null, null, 0, 10).getTotalElements()).isEqualTo(2);
+        assertThat(repository.rechercher(cabinetB.id(), null, null, null, null, null, 0, 10).getTotalElements()).isEqualTo(2);
     }
 
     @Test
     void un_cabinet_sans_ligne_donne_une_page_vide() {
-        assertThat(repository.rechercher(UUID.randomUUID(), null, null, null, null, 0, 10).getTotalElements()).isZero();
+        assertThat(repository.rechercher(UUID.randomUUID(), null, null, null, null, null, 0, 10).getTotalElements()).isZero();
     }
 
     @Test
     void filtres_utilisateur_action_et_periode_et_pagination() {
-        assertThat(repository.rechercher(cabinetA.id(), null, null, u1, null, 0, 10).getTotalElements()).isEqualTo(2);
-        assertThat(repository.rechercher(cabinetA.id(), null, null, null, AuditAction.LOGIN, 0, 10).getTotalElements()).isEqualTo(2);
-        assertThat(repository.rechercher(cabinetA.id(), T0.plusSeconds(30), T0.plusSeconds(100), null, null, 0, 10).getContent())
+        assertThat(repository.rechercher(cabinetA.id(), null, null, u1, null, null, 0, 10).getTotalElements()).isEqualTo(2);
+        assertThat(repository.rechercher(cabinetA.id(), null, null, null, null, AuditAction.LOGIN, 0, 10).getTotalElements()).isEqualTo(2);
+        assertThat(repository.rechercher(cabinetA.id(), T0.plusSeconds(30), T0.plusSeconds(100), null, null, null, 0, 10).getContent())
                 .extracting(AuditLog::getOccurredAt).containsExactly(T0.plusSeconds(60));
-        Page<AuditLog> page2 = repository.rechercher(cabinetA.id(), null, null, null, null, 1, 2);
+        Page<AuditLog> page2 = repository.rechercher(cabinetA.id(), null, null, null, null, null, 1, 2);
         assertThat(page2.getTotalElements()).isEqualTo(3);
         assertThat(page2.getContent()).hasSize(1);
+    }
+
+    @Test
+    void filtre_patient_ne_renvoie_que_les_lignes_de_ce_patient_du_cabinet() {
+        UUID patient = UUID.randomUUID();
+        repository.save(new AuditLog(cabinetA.id(), u1, AuditAction.READ_PATIENT, TypeRessource.PATIENT, patient, patient, T0.plusSeconds(10), "192.0.2.1", "t-6", Map.of()));
+        repository.save(new AuditLog(cabinetB.id(), u1, AuditAction.READ_PATIENT, TypeRessource.PATIENT, patient, patient, T0.plusSeconds(11), "192.0.2.1", "t-7", Map.of()));
+
+        assertThat(repository.rechercher(cabinetA.id(), null, null, null, patient, null, 0, 10).getContent())
+                .extracting(AuditLog::getRessourceId).containsExactly(patient);
+        assertThat(repository.rechercher(cabinetA.id(), null, null, null, UUID.randomUUID(), null, 0, 10).getTotalElements()).isZero();
+        assertThat(repository.rechercher(cabinetB.id(), null, null, null, patient, null, 0, 10).getTotalElements()).isEqualTo(1); // le sien, jamais celui de A
     }
 
     @Test

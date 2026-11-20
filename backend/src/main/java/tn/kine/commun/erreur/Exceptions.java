@@ -31,6 +31,18 @@ public final class Exceptions {
         public String code() { return code; }
     }
 
+    /** 409 avec extensions écrites à la racine du problem+json (par exemple DOUBLON_PATIENT : patientsExistants, champsEnDoublon). */
+    public static class ConflitAvecDetails extends Conflit {
+        private final transient Map<String, Object> extensions;
+
+        public ConflitAvecDetails(String code, Map<String, Object> extensions) {
+            super(code);
+            this.extensions = Map.copyOf(extensions);
+        }
+
+        public Map<String, Object> extensions() { return extensions; }
+    }
+
     public static class ValidationMetier extends RuntimeException {
         private final transient List<ErreurChamp> erreurs;
 

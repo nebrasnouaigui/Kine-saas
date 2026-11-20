@@ -13,6 +13,19 @@ export function formaterDate(valeur: string | Date | null | undefined, avecSecon
   return avecSecondes ? `${base}:${p(d.getSeconds())}` : base;
 }
 
+/** Date seule (yyyy-MM-dd, ex. date de naissance) affichée dd/MM/yyyy, sans conversion de fuseau. */
+export function formaterJour(valeur: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valeur ?? '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '-';
+}
+
+@Pipe({ name: 'formatJour' })
+export class FormatJourPipe implements PipeTransform {
+  transform(valeur: string | null | undefined): string {
+    return formaterJour(valeur);
+  }
+}
+
 @Pipe({ name: 'formatDate' })
 export class FormatDatePipe implements PipeTransform {
   transform(valeur: string | Date | null | undefined, avecSecondes = false): string {

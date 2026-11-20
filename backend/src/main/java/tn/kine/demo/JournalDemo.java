@@ -30,8 +30,14 @@ final class JournalDemo {
         }
     }
 
+    /** {@code patient} : code du patient de démonstration (P01...) pour les lignes liées à une fiche ; l'identifiant est résolu par le chargeur. */
     record LigneJournal(Instant occurredAt, AuditAction action, Compte acteur, Compte cible, TypeRessource type, String ip,
-                        Map<String, Object> details) {}
+                        Map<String, Object> details, String patient) {
+        LigneJournal(Instant occurredAt, AuditAction action, Compte acteur, Compte cible, TypeRessource type, String ip,
+                     Map<String, Object> details) {
+            this(occurredAt, action, acteur, cible, type, ip, details, null);
+        }
+    }
 
     private static final String IP_INCONNUE = "198.51.100.77";
     private static final long GRAINE = 2026L;
@@ -97,6 +103,21 @@ final class JournalDemo {
                     Compte.KINE, null, TypeRessource.AUDIT, Compte.KINE.ip, Map.of("page", 0)));
         }
 
+        // Fiches patient (S2) : créations par la secrétaire, lectures et une modification ; P19 est archivé (« patient indisponible » au journal).
+        String[] fiches = {"P01", "P02", "P03", "P04", "P05"};
+        int[] jourFiche = {28, 28, 27, 26, 26};
+        for (int i = 0; i < fiches.length; i++) {
+            l.add(lignePatient(j0, jourFiche[i], 10, 5 * i, AuditAction.CREATE_PATIENT, Compte.SECRETAIRE, fiches[i], Map.of()));
+        }
+        l.add(lignePatient(j0, 19, 9, 40, AuditAction.CREATE_PATIENT, Compte.SANA, "P19", Map.of()));
+        l.add(lignePatient(j0, 9, 11, 5, AuditAction.READ_PATIENT, Compte.SANA, "P19", Map.of()));
+        l.add(lignePatient(j0, 5, 9, 15, AuditAction.READ_PATIENT, Compte.KINE, "P01", Map.of()));
+        l.add(lignePatient(j0, 4, 14, 20, AuditAction.READ_PATIENT, Compte.KINE, "P19", Map.of()));
+        l.add(lignePatient(j0, 3, 9, 30, AuditAction.READ_PATIENT, Compte.KINE, "P05", Map.of()));
+        l.add(lignePatient(j0, 2, 10, 10, AuditAction.READ_PATIENT, Compte.KINE, "P08", Map.of()));
+        l.add(lignePatient(j0, 6, 15, 0, AuditAction.UPDATE_PATIENT, Compte.SECRETAIRE, "P16", Map.of("champs", List.of("telephone"))));
+        l.add(lignePatient(j0, 1, 9, 45, AuditAction.READ_PATIENT, Compte.SECRETAIRE, "P01", Map.of()));
+
         // Routine quotidienne : connexions et déconnexions. Fenêtres d'activité = [création, désactivation / verrouillage].
         Compte[] actifs = {Compte.SECRETAIRE, Compte.SANA, Compte.RIM, Compte.DESACTIVEE, Compte.VERROUILLEE};
         int[] premierJour = {29, 27, 25, 24, 20};
@@ -129,6 +150,7 @@ final class JournalDemo {
             l.add(ligne(j0, jour, 17, 45, AuditAction.LOGOUT, Compte.KINE_B, Compte.KINE_B, Compte.KINE_B.ip, Map.of()));
         }
         l.add(ligne(j0, 6, 12, 0, AuditAction.READ_AUDIT, Compte.KINE_B, null, Compte.KINE_B.ip, Map.of("page", 0)));
+        l.add(lignePatient(j0, 5, 9, 30, AuditAction.READ_PATIENT, Compte.KINE_B, "B01", Map.of()));
         l.removeIf(x -> !x.occurredAt().isBefore(maintenant));
         l.sort(Comparator.comparing(LigneJournal::occurredAt));
         return List.copyOf(l);
@@ -138,6 +160,12 @@ final class JournalDemo {
                                 Instant limite) {
         LigneJournal x = ligne(j0, jour, heure, minute, action, qui, qui, qui.ip, Map.of());
         if (x.occurredAt().isBefore(limite)) l.add(x);
+    }
+
+    private static LigneJournal lignePatient(Instant j0, int jour, int heure, int minute, AuditAction action, Compte acteur, String patient,
+                                             Map<String, Object> details) {
+        Instant t = j0.minus(jour, ChronoUnit.DAYS).plus(heure * 60L + minute, ChronoUnit.MINUTES);
+        return new LigneJournal(t, action, acteur, null, TypeRessource.PATIENT, acteur.ip, details, patient);
     }
 
     private static LigneJournal ligne(Instant j0, int jour, int heure, int minute, AuditAction action, Compte acteur, Compte cible,

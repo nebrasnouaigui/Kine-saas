@@ -26,6 +26,29 @@ public class AuditPage extends BasePage {
                 "return Array.from(document.querySelectorAll(\"[data-testid='audit-ligne']\")).map(e => e.innerText);");
     }
 
+    /** Ouvre le journal filtré sur un patient (même URL que le lien « Qui a consulté ce dossier »). */
+    public AuditPage ouvrirPourPatient(java.util.UUID patientId) {
+        ouvrirUrl("/audit?patientId=" + patientId);
+        return attendreCharge();
+    }
+
+    public boolean erreurAffichee() {
+        return present("audit-erreur");
+    }
+
+    public boolean filtrePatientAffiche() {
+        return present("audit-patient-filtre");
+    }
+
+    public void retirerFiltrePatient() {
+        cliquer("audit-patient-filtre-retirer");
+        attente.until(d -> !present("audit-patient-filtre"));
+    }
+
+    public int nombrePatientsIndisponibles() {
+        return driver.findElements(tid("audit-patient-indisponible")).size();
+    }
+
     public int nombreLignes() {
         return lignes().size();
     }

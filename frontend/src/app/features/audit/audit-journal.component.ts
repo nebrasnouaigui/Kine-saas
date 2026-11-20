@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
+import { Router } from '@angular/router';
 import { FormatDatePipe } from '../../core/i18n/format-date.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { cleErreur } from '../../core/api/erreur.util';
@@ -40,6 +41,12 @@ import { AuditService } from './audit.service';
       </mat-form-field>
       <button mat-flat-button type="submit" data-testid="audit-filtrer">{{ 'audit.filtrer' | translate }}</button>
     </form>
+    @if (patientId(); as pid) {
+      <p class="filtre-patient" data-testid="audit-patient-filtre">
+        {{ 'audit.filtrePatient' | translate }}
+        <button mat-button type="button" (click)="retirerFiltrePatient()" data-testid="audit-patient-filtre-retirer">{{ 'audit.retirerFiltrePatient' | translate }}</button>
+      </p>
+    }
     @if (erreur(); as cle) {
       <p class="erreur" role="alert" data-testid="audit-erreur">{{ cle | translate }}</p>
     }
@@ -64,7 +71,11 @@ import { AuditService } from './audit.service';
               <span>{{ libelleType(l.ressourceType) | translate }}</span>
               @if (l.ressourceLibelle) {
                 <span class="libelle" data-testid="audit-ressource-libelle">{{ l.ressourceLibelle }}</span>
+              } @else if (l.patientId) {
+                <span class="libelle indisponible" data-testid="audit-patient-indisponible">{{ 'audit.patient_indisponible' | translate }}</span>
               }
+            } @else if (l.patientId && !l.ressourceLibelle) {
+              <span class="libelle indisponible" data-testid="audit-patient-indisponible">{{ 'audit.patient_indisponible' | translate }}</span>
             } @else {
               -
             }
@@ -90,11 +101,15 @@ import { AuditService } from './audit.service';
     .filtres { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: baseline; }
     .defile { overflow-x: auto; }
     .libelle { margin-inline-start: 0.5rem; font-weight: 600; }
+    .indisponible { font-style: italic; font-weight: 400; }
     .erreur { color: var(--mat-sys-error); }
   `,
 })
 export class AuditJournalComponent {
+  /** Query param `patientId` (withComponentInputBinding) : filtre « qui a ouvert ce dossier » (contrat v0.3). */
+  readonly patientId = input<string>();
   private readonly service = inject(AuditService);
+  private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly actions = AUDIT_ACTIONS;
   protected readonly colonnes = ['date', 'utilisateur', 'action', 'ressource', 'ip'];
@@ -107,7 +122,18 @@ export class AuditJournalComponent {
   protected readonly erreur = signal<string | null>(null);
 
   constructor() {
-    this.charger();
+    // Premier chargement, puis rechargement si le filtre patient change (composant réutilisé par le routeur).
+    effect(() => {
+      this.patientId();
+      untracked(() => {
+        this.page.set(0);
+        this.charger();
+      });
+    });
+  }
+
+  protected retirerFiltrePatient(): void {
+    void this.router.navigate(['/audit']);
   }
 
   /** Clé i18n du type de ressource ; un type inconnu (futur) s'affiche tel quel. */
@@ -135,6 +161,7 @@ export class AuditJournalComponent {
         from: f.from || undefined,
         to: f.to || undefined,
         action: (f.action || undefined) as AuditAction | undefined,
+        patientId: this.patientId() || undefined,
         page: this.page(),
         size: this.taille,
       })

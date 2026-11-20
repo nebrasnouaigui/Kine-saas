@@ -194,4 +194,22 @@ class ReglesArchitectureNegativesTest {
         doitEchouer(regle, importer(UsageFautif.class, ReserveAuDemo.class), "UsageFautif");
         doitPasser(regle, importer(UsageDemo.class, ReserveAuDemo.class));
     }
+
+    // R8
+
+    @Test
+    void r8_detecte_l_usage_de_la_classe_protegee_hors_du_paquet_autorise() {
+        ArchRule regle = ReglesArchitecture.seulCePaquetUtilise("archfictif.secret.autorise..", "archfictif.secret.ClasseProtegee");
+        doitEchouer(regle, importer(archfictif.secret.UsageFautif.class, archfictif.secret.ClasseProtegee.class), "UsageFautif");
+        doitPasser(regle, importer(archfictif.secret.autorise.UsageAutorise.class, archfictif.secret.ClasseProtegee.class));
+    }
+
+    // R9
+
+    @Test
+    void r9_detecte_une_seconde_implementation_du_port_et_accepte_l_unique() {
+        ArchRule regle = ReglesArchitecture.uneSeuleImplementation("archfictif.port.Port", "archfictif.port.PortImplConforme");
+        doitEchouer(regle, importer(archfictif.port.PortImplFautive.class, archfictif.port.Port.class), "PortImplFautive");
+        doitPasser(regle, importer(archfictif.port.PortImplConforme.class, archfictif.port.Port.class));
+    }
 }

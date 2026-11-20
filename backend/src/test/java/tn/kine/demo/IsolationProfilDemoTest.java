@@ -8,6 +8,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import tn.kine.audit.service.AuditAmorcageDemo;
+import tn.kine.patient.service.PatientDemo;
 import tn.kine.utilisateur.service.UtilisateurDemo;
 
 /** Les chemins d'écriture « historique » du chargeur de démo n'existent et ne sont atteignables que dans le profil demo. */
@@ -17,7 +18,7 @@ class IsolationProfilDemoTest {
     @ArchTest
     static final ArchRule chemins_demo_reserves_au_profil_demo = classes()
             .that().areAssignableTo(AuditAmorcageDemo.class).or().areAssignableTo(UtilisateurDemo.class)
-            .or().areAssignableTo(DemoDataLoader.class)
+            .or().areAssignableTo(PatientDemo.class).or().areAssignableTo(DemoDataLoader.class)
             .should().beAnnotatedWith(org.springframework.context.annotation.Profile.class)
             .andShould(new com.tngtech.archunit.lang.ArchCondition<com.tngtech.archunit.core.domain.JavaClass>("être limités au profil demo") {
                 @Override
@@ -34,6 +35,8 @@ class IsolationProfilDemoTest {
             .that().resideOutsideOfPackages("tn.kine.demo..")
             .and().doNotHaveFullyQualifiedName(AuditAmorcageDemo.class.getName())
             .and().doNotHaveFullyQualifiedName(UtilisateurDemo.class.getName())
+            .and().doNotHaveFullyQualifiedName(PatientDemo.class.getName())
             .should().dependOnClassesThat().haveFullyQualifiedName(AuditAmorcageDemo.class.getName())
-            .orShould().dependOnClassesThat().haveFullyQualifiedName(UtilisateurDemo.class.getName());
+            .orShould().dependOnClassesThat().haveFullyQualifiedName(UtilisateurDemo.class.getName())
+            .orShould().dependOnClassesThat().haveFullyQualifiedName(PatientDemo.class.getName());
 }

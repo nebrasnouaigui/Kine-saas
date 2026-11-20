@@ -89,6 +89,41 @@ public final class Db {
         }
     }
 
+    // ---- S2 : patients (lecture de vérification ; seul l'archivage est écrit, car aucun endpoint d'archivage n'existe en S2) ----
+
+    /** Identifiant d'un patient du cabinet de l'e-mail donné, par nom et prénom exacts (le plus récent). */
+    public static UUID patientDe(String emailCabinet, String nom, String prenom) {
+        String id = texte("select id::text from patient where cabinet_id = ?::uuid and nom = ? and prenom = ? order by created_at desc limit 1",
+                cabinetDe(emailCabinet).toString(), nom, prenom);
+        return id == null ? null : UUID.fromString(id);
+    }
+
+    public static String numeroPieceChiffre(UUID patientId) {
+        return texte("select numero_piece_chiffre from patient where id = ?::uuid", patientId.toString());
+    }
+
+    public static String numeroAffiliationChiffre(UUID patientId) {
+        return texte("select numero_affiliation_chiffre from patient where id = ?::uuid", patientId.toString());
+    }
+
+    public static long compterAuditPatient(String action, UUID patientId) {
+        return scalaire("select count(*) from audit_log where action = ? and patient_id = ?::uuid", action, patientId.toString());
+    }
+
+    /** Consentement le plus récent : version du texte, id de l'utilisateur qui l'a recueilli, présence d'un retrait. */
+    public static String consentementCourant(UUID patientId) {
+        return texte("select version_texte || '|' || recueilli_par::text || '|' || (retire_le is not null) from consentement "
+                + "where patient_id = ?::uuid order by recueilli_le desc limit 1", patientId.toString());
+    }
+
+    public static String idUtilisateur(String email) {
+        return texte("select id::text from utilisateur where lower(email) = lower(?)", email);
+    }
+
+    public static void archiverPatient(UUID patientId) {
+        executer("update patient set archive_le = now() where id = ?::uuid", patientId.toString());
+    }
+
     private static long scalaire(String sql, Object... params) {
         return Long.parseLong(texte(sql, params));
     }

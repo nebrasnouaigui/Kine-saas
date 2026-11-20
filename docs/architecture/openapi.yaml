@@ -328,7 +328,7 @@ paths:
         - { name: utilisateurId, in: query, schema: { type: string, format: uuid } }
         - { name: patientId, in: query, x-livraison: S2, schema: { type: string, format: uuid }, description: Lignes qui concernent ce patient du cabinet ("qui a ouvert ce dossier") ; un identifiant d'un autre cabinet renvoie une page vide }
         - { name: action, in: query, schema: { $ref: '#/components/schemas/AuditAction' } }
-        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageBornee' }
         - { $ref: '#/components/parameters/Size' }
       responses:
         '200':
@@ -350,10 +350,10 @@ paths:
       summary: Recherche et liste (audit SEARCH_PATIENT)
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Mots recherchés dans nom, prénom, téléphone ; insensible casse/accents }
-        - { name: numeroPiece, in: query, schema: { type: string }, description: Recherche exacte du n° de pièce (index aveugle) ; avec `typePiece` si connu, sinon CIN et passeport }
+        - { name: numeroPiece, in: query, schema: { type: string, maxLength: 30 }, description: Recherche exacte du n° de pièce (index aveugle) ; avec `typePiece` si connu, sinon CIN et passeport }
         - { name: typePiece, in: query, schema: { $ref: '#/components/schemas/TypePiece' } }
-        - { name: numeroAffiliation, in: query, schema: { type: string }, description: Recherche exacte (index aveugle) ; renvoie aussi les ayants droit du même assuré }
-        - { $ref: '#/components/parameters/Page' }
+        - { name: numeroAffiliation, in: query, schema: { type: string, maxLength: 30 }, description: Recherche exacte (index aveugle) ; renvoie aussi les ayants droit du même assuré }
+        - { $ref: '#/components/parameters/PageBornee' }
         - { $ref: '#/components/parameters/Size' }
       responses:
         '200':
@@ -1038,6 +1038,7 @@ components:
       description: Valeur du cookie XSRF-TOKEN ; exigé seulement sur POST, PUT, PATCH, DELETE (sauf POST /auth/login).
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    PageBornee: { name: page, in: query, schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }, description: Page de 0 à 10000 (au-delà, 400 VALIDATION_ERROR OUT_OF_RANGE) }
     Page: { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
     Size: { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
   responses:
@@ -1377,12 +1378,13 @@ components:
       type: object
       required: [versionTexte]
       properties:
-        versionTexte: { type: string, example: "2026-11-BROUILLON" }
+        versionTexte: { type: string, maxLength: 40, example: "2026-11-BROUILLON", description: "Version du texte présenté au patient ; doit faire partie des versions connues du serveur (aujourd'hui 2026-11-BROUILLON), sinon 400 VALIDATION_ERROR avec errors[].field versionTexte et code UNKNOWN_VERSION" }
     Consentement:
       type: object
       nullable: true
+      required: [id, versionTexte, recueilliLe, recueilliParId]
       description: |
-        Dernier consentement du patient. Consentement courant : `retireLe` nul. Après un retrait, c'est le DERNIER consentement avec
+        Dernier consentement du patient (id, versionTexte, recueilliLe et recueilliParId toujours présents). Consentement courant : `retireLe` nul. Après un retrait, c'est le DERNIER consentement avec
         `retireLe` renseigné (l'écran affiche « retiré le ... ») ; nul seulement si le patient n'en a jamais eu.
       properties:
         id: { type: string, format: uuid }

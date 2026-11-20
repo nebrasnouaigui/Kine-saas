@@ -74,3 +74,6 @@ logging:
     root: info
     # Hibernate peut afficher des entités et des valeurs liées en DEBUG/TRACE : jamais au-dessus de warn (données de santé).
     org.hibernate: warn
+    # FilterChainProxy journalise « Securing GET /api/v1/patients?q=... » avec la query string en DEBUG : le terme recherché, un n° de pièce
+    # ou d'affiliation iraient dans les logs. Verrouillé à warn même si un opérateur monte org.springframework.security en DEBUG.
+    org.springframework.security.web.FilterChainProxy: warn

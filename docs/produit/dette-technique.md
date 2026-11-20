@@ -80,3 +80,20 @@ Recommandations du PO avant S2 (ce ne sont pas des exigences de la revue ; à co
 5. AU FIL DE L'EAU : les P3.
 
 À valider par le CEO et l'architecte : l'affectation de A-6, A-7 et D-8 à « avant S2 » est une recommandation du PO, la revue ne les rend pas obligatoires.
+
+## 6. Dette issue de la revue S2 (`revue-S2.md`, 2026-11-20)
+
+Corrigés avant commit : M-1 (index unique `ux_consentement_actif`), M-2 (test des libellés avec vraies traductions), M-3 (liste blanche `versionTexte`, réponse 400 `VALIDATION_ERROR` avec code `UNKNOWN_VERSION`), m-1 à m-6. Restent :
+
+| # | Élément | Détail | Seuil | Priorité |
+|---|---|---|---|---|
+| D-12 | Données de santé en clair en base | `pathologie`, `medecin_prescripteur`, `nom`, `prenom`, `telephone`, `adresse` et la colonne `recherche` ne sont pas chiffrés (conforme ADR-007 et ADR-021 : volume chiffré en attendant l'avis juridique H8) ; confirmer avec l'avis juridique | AVANT DONNÉE RÉELLE | P0 |
+| D-13 | AAD sans identité de ligne | AAD = `kine/patient.numero_piece` (colonne seulement) : un chiffré déplacé dans la même colonne se déchiffre ; clé commune à tous les cabinets ; atténué par droits SQL, FK composites, `@TenantId` ; enrichir l'AAD (cabinet_id + id) ou clé par cabinet | AVANT EXPOSITION PUBLIQUE | P1 |
+| D-14 | Recherche par pièce ou affiliation en GET | Valeurs dans l'URL (historique, journaux proxy) ; log applicatif neutralisé et testé ; passer en POST `/patients/recherche` ou exclure la query string des access logs Caddy | AVANT EXPOSITION PUBLIQUE | P1 |
+| D-15 | Archivage et effacement | Aucun endpoint d'archivage ni d'effacement (droit à l'effacement, rétention) ; prévoir une story | AVANT DONNÉE RÉELLE | P1 |
+| D-16 | Doublons concurrents non verrouillés | Simple avertissement, pas une contrainte | AU FIL DE L'EAU | P3 |
+| D-17 | Arabe masqué, test RTL ignoré | Aligné avec E-12 ; activer l'arabe : dir=ltr sur les numéros (téléphone fait), valider le texte de consentement (une version par langue ou texte unique, m-7) | AVANT ARABE | P2 |
+| D-18 | Test d'audit fragile | CORRIGÉ le 2026-11-20 : `JournalPatientTest.s1_9` cherchait « 777 » dans des lignes aléatoires ; il cherche maintenant le téléphone complet (« 00 000 777 ») | Fait | P2 |
+| D-19 | Test de la date de retrait affichée | Le spec ne vérifie pas la date de retrait (pas de traduction du libellé dans le spec) | AU FIL DE L'EAU | P3 |
+| D-20 | Contrat : version non relevée | Amendements S2 (page bornée, maxLength, versionTexte, ConsentementDto requis) restent en 0.5.0 ; relever en 0.5.1 | AU COMMIT S2 | P3 |
+| D-21 | Budget du bundle initial dépassé | `ng build` : 646 ko pour un budget de 500 ko (avertissement) ; chargement différé des écrans (patients, audit) et revue des imports Material | AVANT EXPOSITION PUBLIQUE | P2 |

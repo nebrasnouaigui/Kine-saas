@@ -50,8 +50,9 @@ public class AuditController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) UUID utilisateurId,
+            @RequestParam(required = false) UUID patientId,
             @RequestParam(required = false) AuditAction action,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(10000) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new ValidationMetier("to", "OUT_OF_RANGE"); // avant consulter() : pas d'audit READ_AUDIT pour une requête refusée
@@ -59,7 +60,7 @@ public class AuditController {
         UUID cabinetId = TenantContext.courant();
         // Les dates from/to sont interprétées dans le fuseau du cabinet (ADR-009).
         ZoneId fuseau = cabinets.trouver(cabinetId).map(c -> ZoneId.of(c.fuseau())).orElse(ZoneId.of("Africa/Tunis"));
-        PageAudit r = audit.consulter(cabinetId, fuseau, from, to, utilisateurId, action, page, size);
+        PageAudit r = audit.consulter(cabinetId, fuseau, from, to, utilisateurId, patientId, action, page, size);
         return new PageAuditLog(r.content().stream().map(e -> new AuditLogDto(e.id(), e.occurredAt(), e.utilisateurId(),
                 e.utilisateurNom(), e.action(), e.ressourceType(), e.ressourceId(), e.ressourceLibelle(), e.patientId(), e.ip())).toList(),
                 r.page(), r.size(), r.totalElements());

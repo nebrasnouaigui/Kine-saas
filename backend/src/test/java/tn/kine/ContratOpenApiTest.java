@@ -5,6 +5,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,14 +15,29 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
+import tn.kine.patient.ChampManquant;
+import tn.kine.patient.TypeAssure;
+import tn.kine.patient.TypePiece;
+import tn.kine.patient.service.DetecteurDoublon.ChampEnDoublon;
 import tn.kine.support.AbstractApiTest;
 
-/** Test de contrat (ADR-008) : springdoc contre docs/architecture/openapi.yaml, périmètre S1 (v0.2) : chemins, méthodes, propriétés, required, nullable. */
+/**
+ * Test de contrat (ADR-008) : springdoc contre docs/architecture/openapi.yaml (v0.3). Périmètre S1 (config, auth, utilisateurs, audit) et S2
+ * (patients, consentements) : chemins, méthodes, paramètres de requête, propriétés, required, nullable, énumérations. Les allOf du contrat
+ * sont aplatis avant comparaison (springdoc génère des schémas à plat).
+ */
 class ContratOpenApiTest extends AbstractApiTest {
 
     static final List<String> SCHEMAS_S1 = List.of("LoginRequest", "ChangerMotDePasse", "Moi", "Utilisateur",
             "CreerUtilisateur", "ModifierUtilisateur", "AuditLog", "PageAuditLog", "ConfigPublique");
+
+    static final List<String> SCHEMAS_S2 = List.of("PatientEcriture", "PatientModification", "PatientResume", "Patient", "PagePatientResume",
+            "ConsentementRequest", "Consentement");
+
+    /** Chemins S2 explicites : /patients/{id}/solde est S6a, pas encore codé. */
+    static final Set<String> CHEMINS_S2 = Set.of("/patients", "/patients/{id}", "/patients/{id}/consentements", "/patients/{id}/consentements/courant");
 
     static Set<String> noms(JsonNode n) {
         Set<String> r = new TreeSet<>();
@@ -43,16 +61,69 @@ class ContratOpenApiTest extends AbstractApiTest {
         return r;
     }
 
-    @Test
-    void chemins_methodes_et_schemas_S1_conformes_au_contrat() throws Exception {
-        JsonNode contrat = new YAMLMapper().readTree(Files.readString(Path.of("../docs/architecture/openapi.yaml")));
+    private static Set<String> noms(Enum<?>[] valeurs) {
+        Set<String> r = new TreeSet<>();
+        for (Enum<?> e : valeurs) r.add(e.name());
+        return r;
+    }
+
+    private static JsonNode contrat() throws Exception {
+        return new YAMLMapper().readTree(Files.readString(Path.of("../docs/architecture/openapi.yaml")));
+    }
+
+    private JsonNode genere() throws Exception {
         String corps = connecte("kine.a@a.example.test").get("/v3/api-docs").andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        JsonNode genere = new ObjectMapper().readTree(corps);
+        return new ObjectMapper().readTree(corps);
+    }
 
-        List<String> ecarts = new ArrayList<>();
+    /** Schéma du contrat aplati : $ref résolus, allOf fusionnés (propriétés et required cumulés). */
+    static ObjectNode aplatir(JsonNode contrat, JsonNode schema) {
+        ObjectNode resultat = JsonNodeFactory.instance.objectNode();
+        ObjectNode proprietes = resultat.putObject("properties");
+        ArrayNode requis = resultat.putArray("required");
+        fusionner(contrat, schema, proprietes, requis);
+        return resultat;
+    }
+
+    private static String nomRef(JsonNode ref) {
+        String texte = ref.asText();
+        return texte.substring(texte.lastIndexOf('/') + 1);
+    }
+
+    private static void fusionner(JsonNode contrat, JsonNode schema, ObjectNode proprietes, ArrayNode requis) {
+        if (schema == null) return;
+        if (schema.has("$ref")) {
+            fusionner(contrat, contrat.get("components").get("schemas").get(nomRef(schema.get("$ref"))), proprietes, requis);
+            return;
+        }
+        if (schema.has("allOf")) schema.get("allOf").forEach(part -> fusionner(contrat, part, proprietes, requis));
+        if (schema.has("properties")) schema.get("properties").fields().forEachRemaining(e -> proprietes.set(e.getKey(), e.getValue()));
+        if (schema.has("required")) {
+            schema.get("required").forEach(r -> {
+                boolean present = false;
+                for (JsonNode x : requis) present |= x.asText().equals(r.asText());
+                if (!present) requis.add(r.asText());
+            });
+        }
+    }
+
+    /** Noms des paramètres d'une opération : ceux du chemin (niveau chemin) et ceux de l'opération, $ref résolus. */
+    static Set<String> parametres(JsonNode contrat, JsonNode chemin, JsonNode operation) {
+        Set<String> r = new TreeSet<>();
+        for (JsonNode liste : new JsonNode[] {chemin.get("parameters"), operation.get("parameters")}) {
+            if (liste == null) continue;
+            for (JsonNode p : liste) {
+                if (p.has("$ref")) r.add(contrat.get("components").get("parameters").get(nomRef(p.get("$ref"))).get("name").asText());
+                else r.add(p.get("name").asText());
+            }
+        }
+        return r;
+    }
+
+    private static void comparerChemins(JsonNode contrat, JsonNode genere, Predicate<String> perimetre, boolean avecParametres, List<String> ecarts) {
         for (String chemin : noms(contrat.get("paths"))) {
-            if (!(chemin.startsWith("/config") || chemin.startsWith("/auth") || chemin.startsWith("/utilisateurs") || chemin.startsWith("/audit-logs"))) continue;
+            if (!perimetre.test(chemin)) continue;
             JsonNode attendu = contrat.get("paths").get(chemin);
             JsonNode reel = genere.get("paths").get("/api/v1" + chemin);
             if (reel == null) { ecarts.add("chemin manquant " + chemin); continue; }
@@ -65,16 +136,26 @@ class ContratOpenApiTest extends AbstractApiTest {
                 for (String code : noms(attendu.get(m).get("responses"))) {
                     if (List.of("401", "403", "429").contains(code)) continue; // posés par la sécurité ou le reverse proxy (429), pas par le contrôleur
                     if (reel.get(m).get("responses").get(code) == null) {
-                        // les codes d'erreur de validation/404 sont gérés par le handler global, non déclarés par springdoc
+                        // les codes d'erreur de validation/404/409 sont gérés par le handler global, non déclarés par springdoc
                         if (!List.of("400", "404", "409").contains(code)) ecarts.add(chemin + " " + m + " réponse " + code + " absente");
                     }
                 }
+                if (avecParametres) {
+                    Set<String> attendus = parametres(contrat, attendu, attendu.get(m));
+                    Set<String> reels = new TreeSet<>();
+                    if (reel.get(m).has("parameters")) reel.get(m).get("parameters").forEach(p -> reels.add(p.get("name").asText()));
+                    if (!attendus.equals(reels)) ecarts.add(chemin + " " + m + " paramètres " + reels + " au lieu de " + attendus);
+                }
             }
         }
-        for (String schema : SCHEMAS_S1) {
-            JsonNode attendu = contrat.get("components").get("schemas").get(schema);
+    }
+
+    private static void comparerSchemas(JsonNode contrat, JsonNode genere, List<String> schemas, List<String> ecarts) {
+        for (String schema : schemas) {
+            JsonNode brut = contrat.get("components").get("schemas").get(schema);
             JsonNode reel = genere.get("components").get("schemas").get(schema);
             if (reel == null) { ecarts.add("schéma manquant " + schema); continue; }
+            ObjectNode attendu = aplatir(contrat, brut);
             if (!noms(attendu.get("properties")).equals(noms(reel.get("properties")))) {
                 ecarts.add("schéma " + schema + " propriétés " + noms(reel.get("properties")) + " au lieu de " + noms(attendu.get("properties")));
             }
@@ -98,6 +179,42 @@ class ContratOpenApiTest extends AbstractApiTest {
                 }
             }
         }
+    }
+
+    @Test
+    void chemins_methodes_et_schemas_S1_conformes_au_contrat() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere();
+        List<String> ecarts = new ArrayList<>();
+        comparerChemins(contrat, genere,
+                c -> c.startsWith("/config") || c.startsWith("/auth") || c.startsWith("/utilisateurs") || c.startsWith("/audit-logs"), false, ecarts);
+        // paramètre patientId du journal (amendement S1 livré avec S2) : les paramètres de /audit-logs sont comparés
+        comparerChemins(contrat, genere, c -> c.equals("/audit-logs"), true, ecarts);
+        comparerSchemas(contrat, genere, SCHEMAS_S1, ecarts);
         assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void chemins_methodes_parametres_et_schemas_S2_conformes_au_contrat() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere();
+        List<String> ecarts = new ArrayList<>();
+        comparerChemins(contrat, genere, CHEMINS_S2::contains, true, ecarts);
+        comparerSchemas(contrat, genere, SCHEMAS_S2, ecarts);
+        assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void enumerations_et_probleme_de_doublon_du_contrat_correspondent_au_code() throws Exception {
+        JsonNode schemas = contrat().get("components").get("schemas");
+        assertThat(valeurs(schemas.get("TypePiece").get("enum"))).isEqualTo(noms(TypePiece.values()));
+        assertThat(valeurs(schemas.get("TypeAssure").get("enum"))).isEqualTo(noms(TypeAssure.values()));
+        assertThat(valeurs(schemas.get("ChampManquant").get("enum"))).isEqualTo(noms(ChampManquant.values()));
+        // ProblemeDoublon n'est pas un schéma généré (le 409 est écrit par le handler d'erreurs) : on compare le contrat au code
+        JsonNode doublon = schemas.get("ProblemeDoublon").get("allOf").get(1).get("properties");
+        assertThat(noms(doublon)).containsExactly("champsEnDoublon", "patientsExistants");
+        assertThat(valeurs(doublon.get("champsEnDoublon").get("items").get("enum"))).isEqualTo(noms(ChampEnDoublon.values()));
+        assertThat(doublon.get("patientsExistants").get("items").get("$ref").asText()).endsWith("/PatientResume");
+        assertThat(schemas.get("CodeErreur").get("enum").toString()).contains("DOUBLON_PATIENT", "VERSION_CONFLICT");
     }
 }

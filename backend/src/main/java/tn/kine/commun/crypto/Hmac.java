@@ -39,7 +39,7 @@ public class Hmac {
         }
     }
 
-    static String normaliser(String valeur) {
+    public static String normaliser(String valeur) {
         return valeur.trim().toUpperCase(Locale.ROOT).replaceAll("(?U)[\\s\\-/.]+", "");
     }
 

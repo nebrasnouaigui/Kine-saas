@@ -10,12 +10,14 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tn.kine.audit.service.AuditAmorcageDemo;
 import tn.kine.cabinet.service.CabinetService;
 import tn.kine.commun.config.EnvironnementKine;
 import tn.kine.demo.JournalDemo.Compte;
 import tn.kine.demo.JournalDemo.LigneJournal;
+import tn.kine.patient.service.PatientDemo;
 import tn.kine.utilisateur.domain.Role;
 import tn.kine.utilisateur.service.UtilisateurDemo;
 
@@ -52,14 +54,19 @@ public class DemoDataLoader {
     private final CabinetService cabinets;
     private final UtilisateurDemo utilisateurs;
     private final AuditAmorcageDemo audit;
+    private final PatientDemo patients;
+    private final PlatformTransactionManager transactions;
     private final Clock clock;
     private final String motDePasse;
 
-    public DemoDataLoader(CabinetService cabinets, UtilisateurDemo utilisateurs, AuditAmorcageDemo audit, Clock clock,
+    public DemoDataLoader(CabinetService cabinets, UtilisateurDemo utilisateurs, AuditAmorcageDemo audit, PatientDemo patients,
+                          PlatformTransactionManager transactions, Clock clock,
                           @Value("${kine.demo.mot-de-passe:Demo-Fictif-2026}") String motDePasse) {
         this.cabinets = cabinets;
         this.utilisateurs = utilisateurs;
         this.audit = audit;
+        this.patients = patients;
+        this.transactions = transactions;
         this.clock = clock;
         this.motDePasse = motDePasse;
     }
@@ -71,8 +78,20 @@ public class DemoDataLoader {
         }
     }
 
-    @Transactional
+    /** Identifiants nécessaires à la suite du chargement (les patients sont écrits après le commit des cabinets et des comptes). */
+    private record Cabinets(UUID a, UUID secretaireA, UUID b, UUID kineB) {}
+
+    /**
+     * Comptes et journal dans une première transaction ; puis les patients, par cabinet, chacun sous son tenant et dans sa propre
+     * transaction (la session Hibernate fixe le tenant à son ouverture : impossible dans la transaction des comptes). Relançable : chaque
+     * étape est idempotente.
+     */
     public void charger() {
+        Cabinets c = new TransactionTemplate(transactions).execute(statut -> chargerComptesEtJournal());
+        patients.charger(c.a(), c.secretaireA(), c.b(), c.kineB());
+    }
+
+    private Cabinets chargerComptesEtJournal() {
         Instant maintenant = clock.instant();
 
         UUID cabinetA = utilisateurs.cabinetDe(EMAIL_KINE).orElseGet(() -> cabinets.creer(NOM_CABINET, "Africa/Tunis").id());
@@ -87,6 +106,7 @@ public class DemoDataLoader {
 
         ecrireJournal(cabinetA, idsA, journalA);
         ecrireJournal(cabinetB, idsB, journalB);
+        return new Cabinets(cabinetA, idsA.get(Compte.SECRETAIRE), cabinetB, idsB.get(Compte.KINE_B));
     }
 
     private Map<Compte, UUID> creerComptes(UUID cabinetId, List<Compte> comptes, List<LigneJournal> journal, Instant maintenant) {
@@ -109,8 +129,9 @@ public class DemoDataLoader {
         }
         int n = 0;
         for (LigneJournal l : journal) {
-            UUID cible = l.cible() == null ? null : ids.get(l.cible());
-            audit.ajouter(cabinetId, ids.get(l.acteur()), l.action(), l.type(), cible, l.occurredAt(), l.ip(),
+            UUID patientId = l.patient() == null ? null : PatientDemo.idDe(l.patient());
+            UUID cible = patientId != null ? patientId : l.cible() == null ? null : ids.get(l.cible());
+            audit.ajouter(cabinetId, ids.get(l.acteur()), l.action(), l.type(), cible, patientId, l.occurredAt(), l.ip(),
                     AuditAmorcageDemo.PREFIXE_REQUEST_ID + String.format("%04d", ++n), l.details());
         }
     }

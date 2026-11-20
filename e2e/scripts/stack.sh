@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pile e2e LOCALE et JETABLE : PostgreSQL (Docker, port 55432) + back (profil demo, :8080) + front (ng serve avec proxy, :4200).
+# Pile e2e LOCALE et JETABLE : PostgreSQL (Docker, port 55432 par défaut, KINE_E2E_PG_PORT pour en changer) + back (profil demo, :8080) + front (ng serve avec proxy, :4200).
 # Données FICTIVES uniquement. Les mots de passe ci-dessous n'ont aucune valeur (base locale jetable).
 # Usage : bash e2e/scripts/stack.sh up | down | status
 # ATTENTION : `down` arrête tout processus qui écoute sur les ports 8080 et 4200 de cette machine.
@@ -7,7 +7,7 @@ set -euo pipefail
 RACINE="$(cd "$(dirname "$0")/../.." && pwd)"
 RUN="$RACINE/e2e/.run"
 PG_NAME=kine-e2e-pg
-PG_PORT=55432
+PG_PORT="${KINE_E2E_PG_PORT:-55432}"
 OWNER_PWD=owner-local-e2e
 APP_PWD=app-local-e2e
 JAR="$RACINE/backend/target/kine-backend-0.1.0-SNAPSHOT.jar"
@@ -44,11 +44,7 @@ up() {
   # Back, profil demo (cabinet A : kine@example.test / secretaire@example.test)
   SPRING_PROFILES_ACTIVE=demo nohup java -jar "$JAR" > "$RUN/back.log" 2>&1 &
   attendre_http http://localhost:8080/api/v1/config 120
-  # Cabinet B (isolation) : commande d'onboarding officielle ; le mot de passe temporaire est affiché une seule fois.
-  # : le profil onboarding démarre aussi Tomcat, il ne doit pas entrer en conflit avec le back.
-  SPRING_PROFILES_ACTIVE=onboarding java -jar "$JAR" --cabinet.nom="Cabinet B Fictif" \
-    --kine.email=kine-b@example.test --kine.nom=Bravo --kine.prenom=Kine > "$RUN/onboarding-b.log" 2>&1 || true
-  { grep -a "Mot de passe temporaire" "$RUN/onboarding-b.log" || true; } | sed 's/.* : //' | tr -d '\015' > "$RUN/cabinet-b-mdp-temporaire.txt"
+  # Cabinet B (isolation) : créé par le profil demo (kine-b@example.test), aucune étape d'onboarding nécessaire.
   # Front : ng serve, configuration par défaut (PAS mock) + proxy /api -> :8080
   (cd "$RACINE/frontend" && nohup npx ng serve --proxy-config proxy.conf.json --host 127.0.0.1 --port 4200 > "$RUN/front.log" 2>&1 &)
   attendre_http http://127.0.0.1:4200/ 240

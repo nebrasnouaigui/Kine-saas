@@ -2,10 +2,12 @@ package tn.kine.commun.erreur;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -28,6 +30,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tn.kine.commun.erreur.Exceptions.Conflit;
+import tn.kine.commun.erreur.Exceptions.ConflitAvecDetails;
 import tn.kine.commun.erreur.Exceptions.ErreurChamp;
 import tn.kine.commun.erreur.Exceptions.IdentifiantsInvalides;
 import tn.kine.commun.erreur.Exceptions.RessourceIntrouvable;
@@ -140,7 +143,23 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Conflit.class)
     ResponseEntity<Object> conflit(Conflit ex) {
-        return reponse(Problemes.creer(HttpStatus.CONFLICT, ex.code()));
+        ProblemDetail p = Problemes.creer(HttpStatus.CONFLICT, ex.code());
+        if (ex instanceof ConflitAvecDetails d) {
+            d.extensions().forEach(p::setProperty);
+        }
+        return reponse(p);
+    }
+
+    /** Unicité violée (SQLSTATE 23505) : 409, sans le message SQL (il peut contenir la valeur). Autre intégrité : erreur interne. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<Object> integrite(DataIntegrityViolationException ex) {
+        for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof SQLException s && "23505".equals(s.getSQLState())) {
+                return reponse(Problemes.creer(HttpStatus.CONFLICT, "CONFLIT_UNICITE"));
+            }
+        }
+        LOG.error("Violation d'intégrité : {}", ex.getClass().getName());
+        return reponse(Problemes.creer(HttpStatus.INTERNAL_SERVER_ERROR, "ERREUR_INTERNE"));
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)

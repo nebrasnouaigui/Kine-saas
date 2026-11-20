@@ -1,3 +1,4 @@
+import { patientId } from './mock-patients';
 import { AuditAction, AuditLog, Role, Utilisateur } from './models';
 
 // Données FICTIVES du mock (ng serve --configuration mock). Importé uniquement par le mock : absent du build prod.
@@ -59,8 +60,9 @@ export function creerDonneesMock(maintenant: Date = new Date()): DonneesMock {
   const ipDe = (c: CompteMock) => IPS[(Number(c.utilisateur.id.slice(-2)) * 3) % IPS.length];
   const ipExterne = () => `198.51.100.${200 + Math.floor(alea() * 50)}`;
 
-  const patients = ['Patient Fictif1', 'Patient Fictif2', 'Patient Fictif3', 'Patient Fictif4', 'Patient Fictif5', 'Patient Fictif6']
-    .map((nom, i) => ({ id: uid(3, i + 1), nom }));
+  // Patients de la démo (mock-patients.ts) : le journal ne stocke que leur identifiant ; le nom est résolu à la lecture (S1-9).
+  const patients = [1, 2, 3, 4, 5, 6].map((n) => ({ id: patientId(n) }));
+  const archive = { id: patientId(19) }; // P19 archivé : « patient indisponible » dans le journal
 
   const journal: AuditLog[] = [];
   let seq = 0;
@@ -128,7 +130,7 @@ export function creerDonneesMock(maintenant: Date = new Date()): DonneesMock {
 
   // Activité sur les dossiers patients (fictifs).
   const [p1, p2, p3, p4, p5, p6] = patients;
-  const pat = (p: { id: string; nom: string }, type = 'PATIENT') => ({ type, id: p.id, libelle: p.nom, patientId: p.id });
+  const pat = (p: { id: string }, type = 'PATIENT') => ({ type, id: p.id, patientId: p.id });
   ajouter(quand(26, 9, 30), 'CREATE_PATIENT', secretaire, pat(p1));
   ajouter(quand(26, 9, 41), 'CREATE_CONSENTEMENT', secretaire, pat(p1, 'CONSENTEMENT'));
   ajouter(quand(22, 14, 10), 'CREATE_PATIENT', sara, pat(p2));
@@ -147,6 +149,8 @@ export function creerDonneesMock(maintenant: Date = new Date()): DonneesMock {
   ajouter(quand(1, 15, 10), 'UPDATE_PATIENT', leila, pat(p5));
   ajouter(quand(0, 9, 0), 'SEARCH_PATIENT', sara, { type: 'PATIENT' });
   ajouter(quand(0, 9, 5), 'READ_PATIENT', sara, pat(p6));
+  ajouter(quand(24, 10, 0), 'CREATE_PATIENT', secretaire, pat(archive));
+  ajouter(quand(8, 16, 30), 'READ_PATIENT', kine, pat(archive));
 
   journal.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
   return { comptes, journal };

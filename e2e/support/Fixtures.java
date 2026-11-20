@@ -17,6 +17,15 @@ public final class Fixtures {
         ApiClient api = new ApiClient();
         ApiClient.Reponse r = api.login(Config.KINE_B, Config.MDP_KINE_B);
         if (r.statut() != 200) {
+            // Depuis S2, le profil demo crée lui-même le cabinet B (kine-b@example.test, mot de passe de démo) : l'onboarding de stack.sh
+            // échoue alors (EMAIL_DEJA_UTILISE). On rejoint le même état final (mot de passe MDP_KINE_B) depuis le mot de passe de démo.
+            ApiClient demo = new ApiClient();
+            if (demo.login(Config.KINE_B, Config.MDP_DEMO).statut() == 200) {
+                ApiClient.Reponse c = demo.ecrire("PUT", "/api/v1/auth/mot-de-passe", Map.of("ancien", Config.MDP_DEMO, "nouveau", Config.MDP_KINE_B));
+                if (c.statut() != 204) throw new IllegalStateException("Changement mot de passe kiné B (démo) refusé : " + c.statut() + " " + c.corps());
+                kineBPret = true;
+                return;
+            }
             r = api.login(Config.KINE_B, Config.mdpTemporaireKineB());
             if (r.statut() != 200) throw new IllegalStateException("Connexion kiné B impossible : " + r.statut());
             ApiClient.Reponse c = api.ecrire("PUT", "/api/v1/auth/mot-de-passe",
@@ -33,6 +42,28 @@ public final class Fixtures {
     public static ApiClient kineB() {
         preparerKineB();
         return new ApiClient().connecte(Config.KINE_B, Config.MDP_KINE_B);
+    }
+
+    /** Identifiant déterministe d'un patient de démonstration (P01 à P20, B01 à B03), même formule que le chargeur de démo. */
+    public static java.util.UUID idDemo(String code) {
+        return UUID.nameUUIDFromBytes(("kine-demo-patient:" + code).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /** Nom de famille unique et fictif : ne heurte jamais les patients de démonstration ni les autres tests. */
+    public static String nomUnique() {
+        return "Zz" + UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    /** Numéro de pièce fictif unique (8 chiffres commençant par 7, jamais utilisé par la démo qui utilise 0000xxxx). */
+    public static String pieceUnique() {
+        return "7" + String.format("%07d", java.util.concurrent.ThreadLocalRandom.current().nextInt(10_000_000));
+    }
+
+    /** Crée un patient fictif par l'API (préparation de données), retourne sa réponse JSON. */
+    public static com.fasterxml.jackson.databind.JsonNode creerPatient(ApiClient api, String nom, String prenom) {
+        ApiClient.Reponse r = api.ecrire("POST", "/api/v1/patients", Map.of("nom", nom, "prenom", prenom, "telephone", "00 000 999"));
+        if (r.statut() != 201) throw new IllegalStateException("Création patient refusée : " + r.statut() + " " + r.corps());
+        return r.json();
     }
 
     public static String emailUnique(String prefixe) {

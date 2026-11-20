@@ -11,11 +11,14 @@
       "fr": "Passer en français",
       "ar": "Passer en arabe",
       "groupe": "Langue"
-    }
+    },
+    "reessayer": "Réessayer",
+    "enregistrer": "Enregistrer"
   },
   "menu": {
     "utilisateurs": "Utilisateurs",
-    "audit": "Journal d'accès"
+    "audit": "Journal d'accès",
+    "patients": "Patients"
   },
   "accueil": {
     "bienvenue": "Bonjour {{nom}}"
@@ -105,7 +108,10 @@
       "CONSENTEMENT": "Consentement",
       "SERIE": "Série de séances",
       "RENDEZ_VOUS": "Rendez-vous"
-    }
+    },
+    "patient_indisponible": "patient indisponible",
+    "filtrePatient": "Filtre : un seul patient",
+    "retirerFiltrePatient": "Retirer le filtre"
   },
   "error": {
     "UNKNOWN": "Une erreur est survenue. Réessayez.",
@@ -119,7 +125,10 @@
     "MOT_DE_PASSE_A_CHANGER": "Vous devez d'abord changer votre mot de passe temporaire.",
     "TROP_DE_TENTATIVES": "Trop de tentatives de connexion. Patientez quelques minutes puis réessayez.",
     "RESSOURCE_INTROUVABLE": "Élément introuvable.",
-    "NON_AUTHENTIFIE": "Veuillez vous reconnecter."
+    "NON_AUTHENTIFIE": "Veuillez vous reconnecter.",
+    "VERSION_CONFLICT": "La fiche a été modifiée par quelqu'un d'autre. Rechargez-la avant de réessayer.",
+    "CONSENTEMENT_DEJA_ACTIF": "Un consentement est déjà actif pour ce patient.",
+    "DOUBLON_PATIENT": "Un patient similaire existe déjà."
   },
   "validation": {
     "REQUIRED": "Champ obligatoire",
@@ -130,7 +139,12 @@
     "IDENTIQUE_ANCIEN": "Le nouveau mot de passe doit être différent de l'ancien",
     "TROP_COURT": "Mot de passe trop court",
     "EGAL_EMAIL": "Le mot de passe ne doit pas être identique à l'e-mail",
-    "AUTO_DESACTIVATION_INTERDITE": "Vous ne pouvez pas désactiver votre propre compte"
+    "AUTO_DESACTIVATION_INTERDITE": "Vous ne pouvez pas désactiver votre propre compte",
+    "INVALID_LENGTH": "Longueur invalide",
+    "INVALID_FORMAT": "Format invalide",
+    "OUT_OF_RANGE": "Valeur hors limites",
+    "INVALID": "Valeur invalide",
+    "DATE_FUTURE": "La date ne peut pas être dans le futur"
   },
   "pagination": {
     "parPage": "Lignes par page",
@@ -140,5 +154,106 @@
     "derniere": "Dernière page",
     "plage": "{{debut}} – {{fin}} sur {{total}}",
     "plage0": "0 sur {{total}}"
+  },
+  "patients": {
+    "titre": "Patients",
+    "nouveau": "Nouveau patient",
+    "recherche": {
+      "label": "Rechercher un patient",
+      "aide": "Nom, prénom ou téléphone (sans tenir compte des accents ni des majuscules)"
+    },
+    "aucunResultat": "Aucun patient ne correspond à cette recherche.",
+    "aucunPatient": "Aucun patient pour le moment.",
+    "col": {
+      "etat": "État"
+    }
+  },
+  "patient": {
+    "nom": "Nom",
+    "prenom": "Prénom",
+    "dateNaissance": "Date de naissance",
+    "telephone": "Téléphone",
+    "adresse": "Adresse",
+    "numeroPiece": "Numéro de pièce",
+    "medecinPrescripteur": "Médecin prescripteur",
+    "pathologie": "Pathologie",
+    "affiliationParDefaut": "N° d'affiliation par défaut (repris dans les nouvelles PEC)",
+    "retourListe": "Retour à la liste",
+    "modifier": "Modifier",
+    "quiAConsulte": "Qui a consulté ce dossier",
+    "typePiece": {
+      "label": "Type de pièce",
+      "aucune": "Aucune",
+      "CIN": "CIN",
+      "PASSEPORT": "Passeport"
+    },
+    "typeAssure": {
+      "label": "Type d'assuré",
+      "aucun": "Non précisé",
+      "ASSURE_PRINCIPAL": "Assuré principal",
+      "AYANT_DROIT": "Ayant droit"
+    },
+    "bloc": {
+      "identite": "Identité et contact",
+      "piece": "Pièce d'identité",
+      "clinique": "Médecin prescripteur ou pathologie",
+      "cnam": "Assurance CNAM (facultative)"
+    },
+    "formulaire": {
+      "titreCreation": "Nouveau patient",
+      "titreModification": "Modifier la fiche patient",
+      "recharger": "Recharger la fiche"
+    },
+    "detail": {
+      "titre": "Fiche patient"
+    }
+  },
+  "completude": {
+    "pastille": "Fiche incomplète",
+    "titre": "Fiche incomplète",
+    "message": "Fiche incomplète : il manque",
+    "champ": {
+      "PIECE_IDENTITE": "Pièce d'identité",
+      "PRESCRIPTEUR_OU_PATHOLOGIE": "Médecin prescripteur ou pathologie"
+    }
+  },
+  "consentement": {
+    "titre": "Consentement",
+    "nonRecueilli": "Consentement non recueilli",
+    "pastilleNonRecueilli": "Sans consentement",
+    "recueilli": "Consentement recueilli le {{date}} par {{nom}}",
+    "recueilliSansDetail": "Consentement recueilli",
+    "retireBandeau": "Consentement retiré : à recueillir à nouveau",
+    "donnerNouveau": "Donner à nouveau le consentement",
+    "dejaActif": "Un consentement est déjà actif : la fiche a été rechargée.",
+    "retire": "Consentement retiré le {{date}}",
+    "version": "Version du texte : {{version}}",
+    "brouillon": "TEXTE PROVISOIRE (BROUILLON) : à faire valider avant tout usage réel.",
+    "brouillonCourt": "brouillon",
+    "texte": "J'accepte que le cabinet enregistre et conserve mes données personnelles et de santé afin d'assurer mon suivi de kinésithérapie, dans le respect de la confidentialité. Je peux retirer mon consentement à tout moment.",
+    "accord": "Le patient a donné son accord",
+    "messageEnregistre": "Consentement enregistré.",
+    "messageRetire": "Consentement retiré.",
+    "donner": {
+      "titre": "Enregistrer le consentement",
+      "bouton": "Enregistrer le consentement"
+    },
+    "retirer": {
+      "titre": "Retirer le consentement",
+      "message": "Le consentement du patient sera marqué comme retiré. L'historique est conservé.",
+      "bouton": "Retirer le consentement"
+    }
+  },
+  "doublon": {
+    "titre": "Patient déjà présent ?",
+    "champ": {
+      "PIECE": "Un patient du cabinet a déjà le même numéro de pièce d'identité.",
+      "AFFILIATION": "Un patient du cabinet a déjà le même numéro d'affiliation."
+    },
+    "generique": "Un patient similaire existe déjà dans le cabinet.",
+    "existants": "Fiches existantes :",
+    "ouvrir": "Ouvrir la fiche",
+    "creerQuandMeme": "Créer quand même",
+    "enregistrerQuandMeme": "Enregistrer quand même"
   }
 }

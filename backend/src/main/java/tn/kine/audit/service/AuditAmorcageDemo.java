@@ -31,9 +31,9 @@ public class AuditAmorcageDemo {
     }
 
     @Transactional
-    public void ajouter(UUID cabinetId, UUID utilisateurId, AuditAction action, TypeRessource type, UUID ressourceId,
+    public void ajouter(UUID cabinetId, UUID utilisateurId, AuditAction action, TypeRessource type, UUID ressourceId, UUID patientId,
                         Instant occurredAt, String ip, String requestId, Map<String, Object> details) {
-        repository.save(new AuditLog(cabinetId, utilisateurId, action, type, ressourceId, null, occurredAt, ip, requestId,
+        repository.save(new AuditLog(cabinetId, utilisateurId, action, type, ressourceId, patientId, occurredAt, ip, requestId,
                 details == null ? Map.of() : details));
     }
 

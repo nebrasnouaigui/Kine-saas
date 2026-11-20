@@ -237,4 +237,18 @@ public final class ReglesArchitecture {
                 })
                 .allowEmptyShould(true);
     }
+
+    /** R8 (ADR-021) : seul le paquet autorisé (commun.crypto) utilise la classe protégée (AesGcmCipher) ; les autres passent par les convertisseurs. */
+    public static ArchRule seulCePaquetUtilise(String paquetAutorise, String classeProtegee) {
+        return noClasses().that().resideOutsideOfPackage(paquetAutorise)
+                .should().dependOnClassesThat().haveFullyQualifiedName(classeProtegee)
+                .allowEmptyShould(true);
+    }
+
+    /** R9 : un port (interface) n'a qu'une implémentation de production (évite deux beans et une résolution ambiguë, ex. NomsPatients). */
+    public static ArchRule uneSeuleImplementation(String port, String implementation) {
+        return classes().that().implement(port).and().areNotInterfaces()
+                .should().haveFullyQualifiedName(implementation)
+                .allowEmptyShould(true);
+    }
 }

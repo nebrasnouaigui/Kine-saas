@@ -94,7 +94,7 @@ class IsolationCabinetsE2E extends E2EBase {
         AuditPage audit = shell.ouvrirAudit();
         List<String> lignes = new ArrayList<>(audit.lignes());
         assertThat(lignes).isNotEmpty();
-        assertThat(String.join("\n", lignes)).doesNotContain("Démo").doesNotContain("Alphaunique");
+        assertThat(String.join("\n", lignes)).doesNotContain("Kiné Démo	").doesNotContain("Secrétaire Démo").doesNotContain("Alphaunique"); // le kiné de B s'appelle « Kiné Démo B » depuis S2
         assertThat(audit.libellePagination()).doesNotContain("0 of 0");
     }
 

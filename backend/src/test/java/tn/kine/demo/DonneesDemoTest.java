@@ -61,7 +61,7 @@ class DonneesDemoTest extends AbstractApiTest {
     void journal_a_volumineux_reparti_sur_30_jours_toutes_actions_ips_de_documentation() {
         demo.charger();
         UUID a = cabinet(DemoDataLoader.NOM_CABINET);
-        assertThat(compter("select count(*) from audit_log where cabinet_id = ?", a)).isBetween(60, 100);
+        assertThat(compter("select count(*) from audit_log where cabinet_id = ?", a)).isBetween(60, 120);
         assertThat(proprietaire().queryForList("select distinct action from audit_log where cabinet_id = ?", String.class, a))
                 .contains("LOGIN", "LOGIN_ECHEC", "LOGOUT", "COMPTE_VERROUILLE", "CREATE_UTILISATEUR", "UPDATE_UTILISATEUR", "READ_AUDIT");
         assertThat(compter("select count(distinct utilisateur_id) from audit_log where cabinet_id = ?", a)).isGreaterThanOrEqualTo(5);
@@ -95,7 +95,7 @@ class DonneesDemoTest extends AbstractApiTest {
         demo.charger();
         assertThat(compter("select count(*) from cabinet where nom = ?", DemoDataLoader.NOM_CABINET)).isEqualTo(1);
         assertThat(compter("select count(*) from utilisateur where email = 'kine@example.test'")).isEqualTo(1);
-        assertThat(compter("select count(*) from audit_log where cabinet_id = ?", c.id())).isBetween(60, 100);
+        assertThat(compter("select count(*) from audit_log where cabinet_id = ?", c.id())).isBetween(60, 120);
     }
 
     @Test
