@@ -97,11 +97,11 @@ describe('I18nService', () => {
   });
 });
 
-describe('formaterDate (fuseau du navigateur)', () => {
-  it('formate dd/MM/yyyy HH:mm[:ss]', () => {
-    const d = new Date(2026, 0, 5, 8, 7, 9);
-    expect(formaterDate(d)).toBe('05/01/2026 08:07');
-    expect(formaterDate(d, true)).toBe('05/01/2026 08:07:09');
+describe('formaterDate (fuseau du cabinet, E-7 : détail dans dates-cabinet.spec.ts)', () => {
+  it('formate dd/MM/yyyy HH:mm[:ss] dans le fuseau demandé', () => {
+    const d = new Date('2026-01-05T07:07:09Z');
+    expect(formaterDate(d, false, 'Africa/Tunis')).toBe('05/01/2026 08:07');
+    expect(formaterDate(d, true, 'Africa/Tunis')).toBe('05/01/2026 08:07:09');
   });
   it('valeur absente ou invalide : tiret', () => {
     expect(formaterDate(null)).toBe('-');

@@ -45,10 +45,11 @@ class SecretaireE2E extends E2EBase {
         assertThat(secretaire.menuAuditPresent()).as("menu Journal d'accès").isFalse();
 
         // accès direct par URL : refusé par la garde, retour à l'accueil
+        // (la page d'arrivée est l'agenda depuis S3 : "/" redirige vers /agenda)
         secretaire.ouvrirUrl("/utilisateurs");
-        attente().until(d -> secretaire.chemin().equals("/"));
+        attente().until(d -> secretaire.chemin().equals("/") || secretaire.chemin().startsWith("/agenda"));
         secretaire.ouvrirUrl("/audit");
-        attente().until(d -> secretaire.chemin().equals("/"));
+        attente().until(d -> secretaire.chemin().equals("/") || secretaire.chemin().startsWith("/agenda"));
         assertThat(new ShellPage(driver).attendreCharge().menuAuditPresent()).isFalse();
     }
 

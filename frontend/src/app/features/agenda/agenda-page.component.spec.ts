@@ -1,0 +1,312 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { Moi } from '../../core/api/models';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { PraticienResume } from '../../core/api/agenda.models';
+import { CabinetStore } from '../../core/cabinet/cabinet.store';
+import {
+  ID_PRATICIEN_1, ID_PRATICIEN_2, PARAMETRES, PRATICIEN_1, PRATICIEN_2, URL_PRATICIENS, URL_RDV, rdv,
+} from '../../testing/agenda.fixtures';
+import { KINE, LECTEUR, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
+import { ID_P1, ID_P2, patient, resume } from '../../testing/patients.fixtures';
+import { AgendaPageComponent } from './agenda-page.component';
+import { DeplacerDialogComponent } from './deplacer-dialog.component';
+import { DureeDialogComponent } from './duree-dialog.component';
+import { SerieDialogComponent } from './serie-dialog.component';
+
+const MARDI_8 = '2026-12-08T00:00:00Z';
+
+describe('AgendaPageComponent', () => {
+  let fixture: ComponentFixture<AgendaPageComponent>;
+  let el: HTMLElement;
+  let http: HttpTestingController;
+  const dialogOpen = vi.fn();
+  const q = <T extends HTMLElement>(id: string) => el.querySelector(`[data-testid="${id}"]`) as T | null;
+  const maj = async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  /** Monte la page un mercredi 9 décembre 2026 (semaine du 7 au 13) ; `praticiens` = réponse de GET /praticiens. */
+  async function monter(opts: { moi?: Moi; praticiens?: PraticienResume[]; rdvs?: ReturnType<typeof rdv>[]; traductions?: boolean } = {}) {
+    dialogOpen.mockReset();
+    await TestBed.configureTestingModule({
+      imports: [AgendaPageComponent],
+      providers: [...providersTest(), { provide: MatDialog, useValue: { open: dialogOpen, closeAll: vi.fn() } }],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    connecterEn(opts.moi ?? SECRETAIRE);
+    TestBed.inject(CabinetStore).appliquer(PARAMETRES);
+    if (opts.traductions) chargerTraductionsFr();
+    fixture = TestBed.createComponent(AgendaPageComponent);
+    el = fixture.nativeElement;
+    await fixture.whenStable();
+    http.expectOne(URL_PRATICIENS).flush(opts.praticiens ?? [PRATICIEN_1]);
+    await maj();
+    // multi-praticiens avec défaut : un second chargement peut être en attente ; on prend le dernier
+    const reqs = http.match(URL_RDV);
+    reqs.slice(0, -1).forEach((r) => expect(r.cancelled).toBe(true));
+    reqs[reqs.length - 1].flush(opts.rdvs ?? []);
+    await maj();
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
+  });
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  it('charge la semaine du jour (lundi 7 au dimanche 13) et affiche sept jours', async () => {
+    await monter();
+    expect(el.querySelectorAll('[data-testid^="jour-titre-"]').length).toBe(7);
+    expect(q('jour-2026-12-07')).toBeTruthy();
+    expect(q('jour-2026-12-13')).toBeTruthy();
+    expect(q('agenda-vide')).toBeTruthy();
+    expect(q('agenda-periode')?.textContent).toContain('07/12/2026 - 13/12/2026');
+  });
+
+  it('chaque rendez-vous montre heure de début, durée, lien vers la fiche patient et pastille de statut, dans l\'ordre des heures', async () => {
+    await monter({ rdvs: [rdv('b', '10:00', 45), rdv('a', '09:00', 30, { patient: resume({ id: ID_P2, nom: 'Imaginaire', prenom: 'Sami' }) })], traductions: true });
+    const ids = [...el.querySelectorAll('[data-testid^="rdv-heure-"]')].map((n) => n.textContent!.trim());
+    expect(ids).toEqual(['09:00', '10:00']);
+    expect(q('rdv-duree-a')?.textContent).toContain('30 min');
+    expect(q('rdv-duree-b')?.textContent).toContain('45 min');
+    expect(q<HTMLAnchorElement>('rdv-patient-a')?.getAttribute('href')).toBe(`/patients/${ID_P2}`);
+    expect(q('rdv-patient-a')?.textContent).toContain('Imaginaire Sami');
+    expect(q('rdv-statut-a')?.textContent).toContain('Planifié');
+    expect(q('agenda-vide')).toBeNull();
+  });
+
+  it('hauteur proportionnelle à la durée : le bloc de 45 min est plus haut que celui de 30 min', async () => {
+    await monter({ rdvs: [rdv('a', '09:00', 30), rdv('b', '10:00', 45), rdv('c', '11:00', 90)] });
+    const h = (id: string) => parseFloat(q(`rdv-${id}`)!.style.minBlockSize);
+    expect(h('b')).toBeGreaterThan(h('a'));
+    expect(h('c')).toBeGreaterThan(h('b'));
+    expect(h('b') / h('a')).toBeCloseTo(45 / 30, 5);
+  });
+
+  it('un seul praticien : aucun sélecteur et aucun nom de praticien sur les blocs', async () => {
+    await monter({ rdvs: [rdv('a', '09:00')] });
+    expect(q('agenda-praticien')).toBeNull();
+    expect(q('rdv-praticien-a')).toBeNull();
+  });
+
+  it('plusieurs praticiens, kiné connecté : sélecteur affiché, filtre par défaut = lui ; « tous » enlève le filtre', async () => {
+    dialogOpen.mockReset();
+    await TestBed.configureTestingModule({
+      imports: [AgendaPageComponent],
+      providers: [...providersTest(), { provide: MatDialog, useValue: { open: dialogOpen, closeAll: vi.fn() } }],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    connecterEn({ ...KINE, id: ID_PRATICIEN_2 });
+    TestBed.inject(CabinetStore).appliquer(PARAMETRES);
+    fixture = TestBed.createComponent(AgendaPageComponent);
+    el = fixture.nativeElement;
+    await fixture.whenStable();
+    http.expectOne(URL_PRATICIENS).flush([PRATICIEN_1, PRATICIEN_2]);
+    await maj();
+    const reqs = http.match(URL_RDV);
+    expect(reqs.length).toBe(2);
+    expect(reqs[0].cancelled).toBe(true);
+    expect(reqs[1].request.params.get('praticienId')).toBe(ID_PRATICIEN_2);
+    reqs[1].flush([rdv('a', '09:00', 30, { praticien: PRATICIEN_2 })]);
+    await maj();
+    const select = q<HTMLSelectElement>('agenda-praticien')!;
+    expect(select).toBeTruthy();
+    expect(select.value).toBe(ID_PRATICIEN_2);
+    expect(q('rdv-praticien-a')?.textContent).toContain('Sonia Exemple');
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    const tous = http.expectOne(URL_RDV);
+    expect(tous.request.params.has('praticienId')).toBe(false);
+    tous.flush([]);
+  });
+
+  it('précédent, aujourd\'hui, suivant rechargent la période voulue', async () => {
+    await monter();
+    q('agenda-suivant')!.click();
+    let r = http.expectOne(URL_RDV);
+    expect(r.request.params.get('from')).toBe('2026-12-14');
+    r.flush([]);
+    q('agenda-precedent')!.click();
+    q('agenda-precedent')!.click();
+    const [, derniere] = http.match(URL_RDV);
+    expect(derniere.request.params.get('from')).toBe('2026-11-30');
+    derniere.flush([]);
+    q('agenda-aujourdhui')!.click();
+    r = http.expectOne(URL_RDV);
+    expect(r.request.params.get('from')).toBe('2026-12-07');
+    r.flush([]);
+  });
+
+  it('bascule jour : un seul jour, from = to', async () => {
+    await monter({ rdvs: [rdv('a', '09:00')] });
+    q('agenda-mode-jour')!.click();
+    const r = http.expectOne(URL_RDV);
+    expect(r.request.params.get('from')).toBe('2026-12-09');
+    expect(r.request.params.get('to')).toBe('2026-12-09');
+    r.flush([]);
+    await maj();
+    expect(el.querySelectorAll('[data-testid^="jour-titre-"]').length).toBe(1);
+    expect(q('agenda-mode-jour')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('erreur de chargement : message traduit et bouton Réessayer', async () => {
+    await monter({ traductions: true });
+    q('agenda-suivant')!.click();
+    http.expectOne(URL_RDV).flush({ status: 500, code: 'ERREUR_INTERNE' }, { status: 500, statusText: 'KO' });
+    await maj();
+    expect(q('agenda-erreur')?.textContent).toContain('Une erreur est survenue');
+    q('agenda-reessayer')!.click();
+    http.expectOne(URL_RDV).flush([]);
+  });
+
+  it('changer le statut d\'un seul geste : PUT /statut avec la version, puis pastille mise à jour', async () => {
+    await monter({ rdvs: [rdv('a', '09:00', 30, { version: 4 })], traductions: true });
+    q('rdv-action-ABSENT-a')!.click();
+    const r = http.expectOne('/api/v1/rendez-vous/a/statut');
+    expect(r.request.method).toBe('PUT');
+    expect(r.request.body).toEqual({ statut: 'ABSENT', version: 4 });
+    r.flush({ ...rdv('a', '09:00', 30), statut: 'ABSENT', version: 5 });
+    await maj();
+    expect(q('rdv-statut-a')?.textContent).toContain('Absent');
+    expect(q('agenda-message')?.textContent).toContain('Rendez-vous mis à jour');
+    expect(q('rdv-action-ABSENT-a')).toBeNull();
+    expect(q('rdv-deplacer-a')).toBeNull(); // un rendez-vous absent ne se déplace pas
+    expect(q('rdv-action-PLANIFIE-a')).toBeTruthy();
+  });
+
+  it('409 CRENEAU_OCCUPE au retour à « planifié » : message i18n error.CRENEAU_OCCUPE et écran resynchronisé', async () => {
+    await monter({ rdvs: [rdv('a', '09:00', 30, { statut: 'ABSENT' })], traductions: true });
+    q('rdv-action-PLANIFIE-a')!.click();
+    http.expectOne('/api/v1/rendez-vous/a/statut').flush(
+      { status: 409, code: 'CRENEAU_OCCUPE', conflits: [] }, { status: 409, statusText: 'Conflict' },
+    );
+    http.expectOne(URL_RDV).flush([rdv('a', '09:00', 30, { statut: 'ABSENT' })]);
+    await maj();
+    expect(q('agenda-erreur-action')?.textContent).toContain('Ce créneau est déjà occupé');
+  });
+
+  it('« Durée » ouvre le dialogue de durée avec le rendez-vous ; le résultat met le bloc à jour', async () => {
+    await monter({ rdvs: [rdv('a', '09:00', 30)] });
+    dialogOpen.mockReturnValue({ afterClosed: () => of({ ...rdv('a', '09:00', 60), version: 1 }) });
+    q('rdv-modifier-duree-a')!.click();
+    expect(dialogOpen.mock.calls[0][0]).toBe(DureeDialogComponent);
+    expect(dialogOpen.mock.calls[0][1].data.rdv.id).toBe('a');
+    await maj();
+    expect(q('rdv-a')?.getAttribute('data-duree')).toBe('60');
+  });
+
+  it('« Déplacer » : dialogue ; un rendez-vous déplacé hors de la semaine disparaît de l\'écran', async () => {
+    await monter({ rdvs: [rdv('a', '09:00', 30)] });
+    dialogOpen.mockReturnValue({ afterClosed: () => of({ ...rdv('a', '09:00', 30), debut: '2026-12-20T08:00:00Z', fin: '2026-12-20T08:30:00Z', version: 1 }) });
+    q('rdv-deplacer-a')!.click();
+    expect(dialogOpen.mock.calls[0][0]).toBe(DeplacerDialogComponent);
+    await maj();
+    expect(q('rdv-a')).toBeNull();
+  });
+
+  it('annuler un dialogue ne change rien', async () => {
+    await monter({ rdvs: [rdv('a', '09:00', 30)] });
+    dialogOpen.mockReturnValue({ afterClosed: () => of(undefined) });
+    q('rdv-modifier-duree-a')!.click();
+    await maj();
+    expect(q('agenda-message')).toBeNull();
+    expect(q('rdv-a')?.getAttribute('data-duree')).toBe('30');
+  });
+
+  it('« Nouvelle série » : dialogue ; une série créée affiche le message, se place sur sa semaine et recharge', async () => {
+    await monter();
+    dialogOpen.mockReturnValue({
+      afterClosed: () => of({ serieId: 's', dureeMinutes: 45, rendezVous: [{ ...rdv('n1', '09:00', 45), debut: '2026-12-14T08:00:00Z' }], datesSautees: [] }),
+    });
+    q('agenda-nouvelle-serie')!.click();
+    expect(dialogOpen.mock.calls[0][0]).toBe(SerieDialogComponent);
+    const r = http.expectOne(URL_RDV);
+    expect(r.request.params.get('from')).toBe('2026-12-14');
+    r.flush([]);
+    await maj();
+    expect(q('agenda-message')).toBeTruthy();
+  });
+
+  it('lecture seule (AGENDA_LIRE sans AGENDA_ECRIRE) : ni « Nouvelle série » ni actions', async () => {
+    await monter({ moi: { ...LECTEUR, permissions: ['PATIENT_LIRE', 'AGENDA_LIRE'] }, rdvs: [rdv('a', '09:00')] });
+    expect(q('agenda-nouvelle-serie')).toBeNull();
+    expect(q('rdv-action-ABSENT-a')).toBeNull();
+    expect(q('rdv-deplacer-a')).toBeNull();
+    expect(q('rdv-patient-a')).toBeTruthy();
+  });
+
+  it('paramètre `patient` (depuis la fiche) : charge le patient puis ouvre la série pour lui', async () => {
+    await monter();
+    dialogOpen.mockReturnValue({ afterClosed: () => of(undefined) });
+    fixture.componentRef.setInput('patient', ID_P1);
+    await maj();
+    http.expectOne(`/api/v1/patients/${ID_P1}`).flush(patient());
+    await maj();
+    expect(dialogOpen.mock.calls[0][0]).toBe(SerieDialogComponent);
+    expect(dialogOpen.mock.calls[0][1].data.patient.id).toBe(ID_P1);
+  });
+
+  it('aucune clé de traduction brute à l\'écran (| translate oublié)', async () => {
+    await monter({ rdvs: [rdv('a', '09:00', 45, { statut: 'ANNULE' }), rdv('b', '10:00')], traductions: true });
+    expect(el.textContent).not.toMatch(/\b(agenda|statut|serie|praticien|common|error|validation)\.[A-Za-z]/);
+    expect(q('agenda-titre')?.textContent).toContain('Agenda');
+  });
+
+  it('changement de mode : jour puis semaine rechargent la bonne période dans le fuseau du cabinet (23:30 UTC = lendemain à Tunis)', async () => {
+    vi.setSystemTime(new Date('2026-12-09T23:30:00Z'));
+    await monter();
+    q('agenda-mode-jour')!.click();
+    let r = http.expectOne(URL_RDV);
+    expect(r.request.params.get('from')).toBe('2026-12-10');
+    expect(r.request.params.get('to')).toBe('2026-12-10');
+    r.flush([]);
+    await maj();
+    q('agenda-mode-semaine')!.click();
+    r = http.expectOne(URL_RDV);
+    expect(r.request.params.get('from')).toBe('2026-12-07');
+    expect(r.request.params.get('to')).toBe('2026-12-13');
+    r.flush([]);
+  });
+
+  it('M-4 : patient indisponible (nom vide) : texte « patient indisponible » et aucun lien', async () => {
+    await monter({ rdvs: [rdv('a', '09:00', 30, { patient: resume({ id: ID_P2, nom: '', prenom: '' }) })], traductions: true });
+    const n = q('rdv-patient-a')!;
+    expect(n.textContent).toContain('patient indisponible');
+    expect(n.tagName).not.toBe('A');
+    expect(n.getAttribute('href')).toBeNull();
+    expect(el.querySelector('[data-testid="rdv-a"] a')).toBeNull();
+  });
+
+  it('accessibilité : chaque bouton d\'action porte un aria-label contextuel (action, patient, heure), data-testid conservés', async () => {
+    await monter({ rdvs: [rdv('a', '09:00', 30)], traductions: true });
+    for (const id of ['rdv-action-EFFECTUE-a', 'rdv-action-ABSENT-a', 'rdv-action-ANNULE-a', 'rdv-deplacer-a', 'rdv-modifier-duree-a']) {
+      const label = q(id)!.getAttribute('aria-label') ?? '';
+      expect(label, id).toContain('Fictif Amel');
+      expect(label, id).toContain('09:00');
+    }
+    expect(q('rdv-action-ABSENT-a')!.getAttribute('aria-label')).toContain('absent');
+    expect(q('rdv-deplacer-a')!.getAttribute('aria-label')).toContain('Déplacer');
+    expect(q('rdv-modifier-duree-a')!.getAttribute('aria-label')).toContain('durée');
+  });
+
+  it('RTL : en arabe, dir=rtl sur <html> et l’agenda s’affiche (jours en toutes lettres selon la langue)', async () => {
+    await monter({ rdvs: [rdv('a', '09:00', 45)] });
+    TestBed.inject(I18nService).utiliser('ar');
+    await maj();
+    expect(document.documentElement.getAttribute('dir')).toBe('rtl');
+    expect(el.querySelectorAll('[data-testid^="jour-titre-"]').length).toBe(7);
+    expect(q('jour-titre-2026-12-07')?.textContent?.trim()).not.toMatch(/^lundi/i);
+    expect(q('rdv-a')).toBeTruthy();
+    TestBed.inject(I18nService).utiliser('fr');
+    document.documentElement.setAttribute('dir', 'ltr');
+    localStorage.clear();
+  });
+});

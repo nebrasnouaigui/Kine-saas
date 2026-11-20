@@ -16,6 +16,7 @@ public class Cabinet {
     @Column(nullable = false) private String nom;
     @Column(nullable = false) private String fuseau;
     @Column(nullable = false) private boolean actif = true;
+    @Column(name = "duree_seance_defaut_minutes", nullable = false) private int dureeSeanceDefautMinutes = 30;
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
 
     protected Cabinet() {}
@@ -31,4 +32,8 @@ public class Cabinet {
     public String getNom() { return nom; }
     public String getFuseau() { return fuseau; }
     public boolean isActif() { return actif; }
+    public int getDureeSeanceDefautMinutes() { return dureeSeanceDefautMinutes; }
+
+    /** La validation des bornes est faite par le service (ReglesDuree) ; le CHECK de la base est le filet. */
+    public void definirDureeSeanceDefautMinutes(int minutes) { this.dureeSeanceDefautMinutes = minutes; }
 }

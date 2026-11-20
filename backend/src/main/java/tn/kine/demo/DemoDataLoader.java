@@ -18,6 +18,7 @@ import tn.kine.commun.config.EnvironnementKine;
 import tn.kine.demo.JournalDemo.Compte;
 import tn.kine.demo.JournalDemo.LigneJournal;
 import tn.kine.patient.service.PatientDemo;
+import tn.kine.rendezvous.service.AgendaDemo;
 import tn.kine.utilisateur.domain.Role;
 import tn.kine.utilisateur.service.UtilisateurDemo;
 
@@ -55,17 +56,19 @@ public class DemoDataLoader {
     private final UtilisateurDemo utilisateurs;
     private final AuditAmorcageDemo audit;
     private final PatientDemo patients;
+    private final AgendaDemo agenda;
     private final PlatformTransactionManager transactions;
     private final Clock clock;
     private final String motDePasse;
 
     public DemoDataLoader(CabinetService cabinets, UtilisateurDemo utilisateurs, AuditAmorcageDemo audit, PatientDemo patients,
-                          PlatformTransactionManager transactions, Clock clock,
+                          AgendaDemo agenda, PlatformTransactionManager transactions, Clock clock,
                           @Value("${kine.demo.mot-de-passe:Demo-Fictif-2026}") String motDePasse) {
         this.cabinets = cabinets;
         this.utilisateurs = utilisateurs;
         this.audit = audit;
         this.patients = patients;
+        this.agenda = agenda;
         this.transactions = transactions;
         this.clock = clock;
         this.motDePasse = motDePasse;
@@ -79,16 +82,17 @@ public class DemoDataLoader {
     }
 
     /** Identifiants nécessaires à la suite du chargement (les patients sont écrits après le commit des cabinets et des comptes). */
-    private record Cabinets(UUID a, UUID secretaireA, UUID b, UUID kineB) {}
+    private record Cabinets(UUID a, UUID kineA, UUID secretaireA, UUID b, UUID kineB) {}
 
     /**
-     * Comptes et journal dans une première transaction ; puis les patients, par cabinet, chacun sous son tenant et dans sa propre
+     * Comptes et journal dans une première transaction ; puis les patients et l'agenda, par cabinet, chacun sous son tenant et dans sa propre
      * transaction (la session Hibernate fixe le tenant à son ouverture : impossible dans la transaction des comptes). Relançable : chaque
      * étape est idempotente.
      */
     public void charger() {
         Cabinets c = new TransactionTemplate(transactions).execute(statut -> chargerComptesEtJournal());
         patients.charger(c.a(), c.secretaireA(), c.b(), c.kineB());
+        agenda.charger(c.a(), c.kineA(), c.b(), c.kineB()); // après les patients : l'agenda les référence
     }
 
     private Cabinets chargerComptesEtJournal() {
@@ -106,7 +110,7 @@ public class DemoDataLoader {
 
         ecrireJournal(cabinetA, idsA, journalA);
         ecrireJournal(cabinetB, idsB, journalB);
-        return new Cabinets(cabinetA, idsA.get(Compte.SECRETAIRE), cabinetB, idsB.get(Compte.KINE_B));
+        return new Cabinets(cabinetA, idsA.get(Compte.KINE), idsA.get(Compte.SECRETAIRE), cabinetB, idsB.get(Compte.KINE_B));
     }
 
     private Map<Compte, UUID> creerComptes(UUID cabinetId, List<Compte> comptes, List<LigneJournal> journal, Instant maintenant) {

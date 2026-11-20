@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: API SaaS Kiné Tunisie (S1 et S2 livrées ; S3, S4 et S6a planifiées)
-  version: 0.5.0
+  version: 0.5.1
   description: |
     Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
     S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). Pas encore au contrat : S5 (proposée hors MVP), S6b (facture), S7a et S7b
@@ -537,6 +537,10 @@ paths:
                       type: string
                       enum: [REFUSER, SAUTER]
                       default: REFUSER
+                      description: |
+                        REFUSER (défaut) : un seul conflit annule toute la série (409 CRENEAU_OCCUPE).
+                        SAUTER : les dates en conflit sont ignorées et listées dans `datesSautees` ; si TOUTES les dates sont en conflit,
+                        rien n'est créé et la réponse est 409 CRENEAU_OCCUPE.
       responses:
         '201':
           description: Série créée
@@ -548,7 +552,10 @@ paths:
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
         '409':
-          description: Conflits de créneau (code CRENEAU_OCCUPE, extension conflits) ; rien n'est créé. Ou PEC_VERROUILLEE si `pecId` vise une PEC déposée.
+          description: |
+            Conflits de créneau (code CRENEAU_OCCUPE, extension `conflits`) ; rien n'est créé. `conflits` peut être VIDE : requête perdante
+            d'une course (un créneau pris entre la vérification et l'écriture), ou SAUTER avec toutes les dates en conflit. Ou PEC_VERROUILLEE
+            si `pecId` vise une PEC déposée.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemeConflits' }
@@ -556,7 +563,9 @@ paths:
   /rendez-vous:
     get:
       tags: [agenda]
-      summary: Rendez-vous d'une période, 31 jours maximum (audit LIST_RDV)
+      summary: Rendez-vous d'une période (audit LIST_RDV)
+      description: |
+        Écart `to - from` de 31 jours au plus (bornes incluses, soit 32 jours calendaires au maximum) ; au-delà : 400.
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
         - { name: to, in: query, required: true, schema: { type: string, format: date } }
@@ -598,7 +607,7 @@ paths:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
-        '409': { description: CRENEAU_OCCUPE ou VERSION_CONFLICT, content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemeConflits' } } } }
+        '409': { description: "CRENEAU_OCCUPE (extension conflits, éventuellement vide si la requête perd une course) ou VERSION_CONFLICT", content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemeConflits' } } } }
   /rendez-vous/{id}/statut:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     put:
@@ -1426,12 +1435,14 @@ components:
         dateDebut: { type: string, format: date }
     Occurrence:
       type: object
+      required: [debut, fin, conflit]
       properties:
         debut: { type: string, format: date-time }
         fin: { type: string, format: date-time }
         conflit: { type: boolean }
     SimulationSerie:
       type: object
+      required: [praticien, dureeMinutes, occurrences, nombreConflits]
       properties:
         praticien: { $ref: '#/components/schemas/PraticienResume' }
         dureeMinutes: { type: integer, description: Durée résolue qui serait appliquée }
@@ -1439,6 +1450,7 @@ components:
         nombreConflits: { type: integer }
     SerieCreee:
       type: object
+      required: [serieId, dureeMinutes, rendezVous, datesSautees]
       properties:
         serieId: { type: string, format: uuid }
         dureeMinutes: { type: integer }

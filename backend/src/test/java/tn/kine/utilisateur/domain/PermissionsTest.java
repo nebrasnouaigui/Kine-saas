@@ -27,7 +27,8 @@ class PermissionsTest {
                 Arguments.of(CLINIQUE_LIRE, true, false),
                 Arguments.of(CLINIQUE_ECRIRE, true, false),
                 Arguments.of(ENCAISSER, true, true),
-                Arguments.of(BORDEREAU_GERER, true, false));
+                Arguments.of(BORDEREAU_GERER, true, false),
+                Arguments.of(CABINET_PARAMETRER, true, false));
     }
 
     @ParameterizedTest(name = "{0} : kine={1}, secretaire={2}")

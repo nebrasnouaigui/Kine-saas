@@ -1,0 +1,50 @@
+package tn.kine.commun.erreur;
+
+import java.sql.SQLException;
+import java.util.Optional;
+import org.postgresql.util.PSQLException;
+
+/**
+ * Lecture du code SQLSTATE et du NOM de contrainte dans la chaîne de causes d'une exception de persistance (jamais dans le message,
+ * qui peut contenir des valeurs : ADR-022 point 6). Les noms de contraintes sont des identifiants stables de V3.
+ */
+public final class Contraintes {
+
+    /** Contrainte d'exclusion des créneaux d'un praticien (V3, ADR-022). */
+    public static final String CRENEAU = "ex_rendez_vous_creneau";
+    public static final String SQLSTATE_EXCLUSION = "23P01";
+    public static final String SQLSTATE_CHECK = "23514";
+
+    private Contraintes() {}
+
+    public static Optional<SQLException> sql(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof SQLException s) return Optional.of(s);
+        }
+        return Optional.empty();
+    }
+
+    /** Nom de la contrainte violée (renseigné par le serveur PostgreSQL), ou {@code null}. */
+    public static String nom(SQLException e) {
+        return e instanceof PSQLException p && p.getServerErrorMessage() != null ? p.getServerErrorMessage().getConstraint() : null;
+    }
+
+    /** Deadlock détecté par PostgreSQL (deux insertions concurrentes qui s'attendent mutuellement sur la contrainte d'exclusion). */
+    public static final String SQLSTATE_DEADLOCK = "40P01";
+    /** Échec de sérialisation. */
+    public static final String SQLSTATE_SERIALISATION = "40001";
+
+    /** Vrai si l'exception est la violation (SQLSTATE 23P01) de la contrainte d'exclusion des créneaux. */
+    public static boolean creneauOccupe(Throwable e) {
+        return sql(e).filter(s -> SQLSTATE_EXCLUSION.equals(s.getSQLState()) && CRENEAU.equals(nom(s))).isPresent();
+    }
+
+    /**
+     * Vrai si l'écriture d'un rendez-vous a perdu une course sur un créneau : violation de la contrainte d'exclusion (23P01) OU deadlock
+     * (40P01) / échec de sérialisation (40001) entre deux écritures concurrentes. À n'utiliser QUE dans la création ou le déplacement
+     * de rendez-vous : ailleurs, 40P01 et 40001 restent des erreurs inattendues.
+     */
+    public static boolean perdantDeCourseSurCreneau(Throwable e) {
+        return creneauOccupe(e) || sql(e).filter(s -> SQLSTATE_DEADLOCK.equals(s.getSQLState()) || SQLSTATE_SERIALISATION.equals(s.getSQLState())).isPresent();
+    }
+}

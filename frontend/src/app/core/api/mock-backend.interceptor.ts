@@ -1,11 +1,12 @@
 import { HttpInterceptorFn } from '@angular/common/http';
+import { reinitialiserAgenda, traiterAgenda } from './mock-agenda';
 import { CABINET_ID, CompteMock, creerDonneesMock } from './mock-data';
 import { ok, probleme } from './mock-http';
 import { libellePatient, reinitialiserPatients, traiterPatients } from './mock-patients';
 import { AuditLog, ConfigPublique, Moi, Permission, Utilisateur } from './models';
 
 // Mock du contrat S1 pour développer sans back (ng serve --configuration mock). Données fictives uniquement (mock-data.ts).
-const PERMISSIONS_KINE: Permission[] = ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE'];
+const PERMISSIONS_KINE: Permission[] = ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'CABINET_PARAMETRER'];
 const PERMISSIONS_SECRETAIRE: Permission[] = ['PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE'];
 
 let comptes: CompteMock[] = [];
@@ -20,6 +21,7 @@ export const reinitialiserMock = (maintenant: Date = new Date()) => {
   comptes = d.comptes; journal = d.journal; utilisateurs = d.comptes.map((c) => c.utilisateur);
   courant = null; echecs = 0;
   reinitialiserPatients();
+  reinitialiserAgenda(maintenant);
 };
 reinitialiserMock();
 
@@ -106,6 +108,8 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   }
   const reponsePatients = traiterPatients({ req, path, moi: courant, auditer: logPatient });
   if (reponsePatients) return reponsePatients;
+  const reponseAgenda = traiterAgenda({ req, path, moi: courant, auditer: logPatient });
+  if (reponseAgenda) return reponseAgenda;
   if (path === '/audit-logs') {
     if (!courant.permissions.includes('AUDIT_LIRE')) return probleme(403, 'ACCES_REFUSE');
     const q = req.params;

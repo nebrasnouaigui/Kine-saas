@@ -1,10 +1,12 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Permission } from '../api/models';
+import { PraticiensService } from '../api/praticiens.service';
 import { AuthService } from '../auth/auth.service';
+import { CabinetStore } from '../cabinet/cabinet.store';
 import { I18nService } from '../i18n/i18n.service';
 
 interface EntreeMenu {
@@ -15,9 +17,11 @@ interface EntreeMenu {
 }
 
 export const MENU: EntreeMenu[] = [
+  { chemin: '/agenda', cle: 'menu.agenda', permission: 'AGENDA_LIRE', testid: 'menu-agenda' },
   { chemin: '/patients', cle: 'menu.patients', permission: 'PATIENT_LIRE', testid: 'menu-patients' },
   { chemin: '/utilisateurs', cle: 'menu.utilisateurs', permission: 'UTILISATEUR_GERER', testid: 'menu-utilisateurs' },
   { chemin: '/audit', cle: 'menu.audit', permission: 'AUDIT_LIRE', testid: 'menu-audit' },
+  { chemin: '/parametres', cle: 'menu.parametres', permission: 'CABINET_PARAMETRER', testid: 'menu-parametres' },
 ];
 
 @Component({
@@ -56,11 +60,29 @@ export class ShellComponent {
   protected readonly auth = inject(AuthService);
   protected readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
+  private readonly cabinet = inject(CabinetStore);
+  private readonly praticiens = inject(PraticiensService);
   protected readonly autreLangue = computed(() => (this.i18n.langue() === 'fr' ? 'ar' : 'fr'));
   protected readonly menu = computed(() => {
     const moi = this.auth.moi();
     return moi && !moi.doitChangerMotDePasse ? MENU.filter((e) => this.auth.a(e.permission)) : [];
   });
+
+  constructor() {
+    // E-7 : après la connexion, fuseau et durée par défaut du cabinet, puis praticiens ; tout est vidé à la déconnexion (session purgée comprise).
+    effect(() => {
+      const moi = this.auth.moi();
+      untracked(() => {
+        if (moi && !moi.doitChangerMotDePasse && this.auth.a('AGENDA_LIRE')) {
+          this.cabinet.charger();
+          this.praticiens.charger();
+        } else if (!moi) {
+          this.cabinet.vider();
+          this.praticiens.vider();
+        }
+      });
+    });
+  }
 
   protected deconnecter(): void {
     const fin = () => void this.router.navigate(['/connexion']);

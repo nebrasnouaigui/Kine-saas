@@ -6,6 +6,8 @@ import { vi } from 'vitest';
 import { Moi } from '../api/models';
 import { KINE, SECRETAIRE, providersTest } from '../../testing/fixtures';
 import { AuthService } from '../auth/auth.service';
+import { PraticiensService } from '../api/praticiens.service';
+import { CabinetStore } from '../cabinet/cabinet.store';
 import { ARABE_ACTIF } from '../i18n/langue.config';
 import { AccueilComponent } from './accueil.component';
 import { ShellComponent } from './shell.component';
@@ -33,6 +35,37 @@ describe('ShellComponent (menu selon permissions)', () => {
     expect(q(f.nativeElement, 'menu-utilisateurs')).toBeTruthy();
     expect(q(f.nativeElement, 'menu-audit')).toBeTruthy();
     expect(q(f.nativeElement, 'menu-patients')).toBeTruthy();
+  });
+
+  it('S3 : le kiné voit Agenda et Paramètres ; la secrétaire voit Agenda mais pas Paramètres', async () => {
+    const f = await monter(KINE);
+    expect(q(f.nativeElement, 'menu-agenda')).toBeTruthy();
+    expect(q(f.nativeElement, 'menu-parametres')).toBeTruthy();
+    TestBed.resetTestingModule();
+    const g = await monter(SECRETAIRE);
+    expect(q(g.nativeElement, 'menu-agenda')).toBeTruthy();
+    expect(q(g.nativeElement, 'menu-parametres')).toBeNull();
+  });
+
+  it('E-7 : après connexion, charge les paramètres du cabinet (fuseau) et les praticiens ; tout est vidé à la déconnexion', async () => {
+    const f = await monter(KINE);
+    const cabinet = TestBed.inject(CabinetStore);
+    http.expectOne('/api/v1/cabinet/parametres').flush({ fuseau: 'UTC', dureeSeanceDefautMinutes: 45 });
+    http.expectOne('/api/v1/praticiens').flush([{ id: 'p1', nom: 'Démo', prenom: null }]);
+    expect(cabinet.fuseau()).toBe('UTC');
+    expect(cabinet.dureeSeanceDefautMinutes()).toBe(45);
+    expect(TestBed.inject(PraticiensService).liste().length).toBe(1);
+    TestBed.inject(AuthService).purger(); // session expirée (401) : le cache du cabinet ne doit pas survivre
+    await f.whenStable();
+    f.detectChanges();
+    expect(cabinet.fuseau()).toBe('Africa/Tunis');
+    expect(cabinet.charge()).toBe(false);
+    expect(TestBed.inject(PraticiensService).liste()).toEqual([]);
+  });
+
+  it('E-7 : mot de passe temporaire non changé => aucun appel au cabinet', async () => {
+    await monter({ ...KINE, doitChangerMotDePasse: true });
+    http.expectNone('/api/v1/cabinet/parametres');
   });
 
   it('la secrétaire ne voit ni Utilisateurs ni Journal (S1 critère 3)', async () => {

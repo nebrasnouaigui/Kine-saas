@@ -1,0 +1,215 @@
+import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Router } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { RendezVous, SerieCreee } from '../../core/api/agenda.models';
+import { cleErreur } from '../../core/api/erreur.util';
+import { PraticiensService, nomPraticien } from '../../core/api/praticiens.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { CabinetStore } from '../../core/cabinet/cabinet.store';
+import { aujourdhuiCabinet, formaterJourLong, jourDe } from '../../core/i18n/dates-cabinet';
+import { formaterJour } from '../../core/i18n/format-date.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { PatientsService } from '../patients/patients.service';
+import { AgendaJourComponent } from './agenda-jour.component';
+import { AgendaSemaineComponent } from './agenda-semaine.component';
+import { AgendaService, CODES_ERREUR_AGENDA } from './agenda.service';
+import { AgendaStore } from './agenda.store';
+import { DeplacerDialogComponent, DeplacerDialogData } from './deplacer-dialog.component';
+import { DureeDialogComponent, DureeDialogData } from './duree-dialog.component';
+import { ActionRdv } from './rdv-carte.component';
+import { SerieDialogComponent, SerieDialogData } from './serie-dialog.component';
+
+const OPTIONS_DIALOGUE = { width: '42rem', maxWidth: '96vw' } as const;
+
+/**
+ * Écran agenda (jour ou semaine), route par défaut après connexion. Peu de clics : naviguer, « Nouvelle série »,
+ * changer un statut d'un seul geste, déplacer ou changer la durée d'une séance. Le sélecteur de praticien n'existe
+ * que s'il y a plusieurs praticiens (le défaut du filtre est le praticien connecté).
+ */
+@Component({
+  selector: 'app-agenda-page',
+  providers: [AgendaStore],
+  imports: [AgendaJourComponent, AgendaSemaineComponent, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, TranslatePipe],
+  template: `
+    <div class="entete">
+      <h1 data-testid="agenda-titre">{{ 'agenda.titre' | translate }}</h1>
+      @if (auth.a('AGENDA_ECRIRE')) {
+        <button mat-flat-button type="button" (click)="nouvelleSerie()" data-testid="agenda-nouvelle-serie">{{ 'agenda.nouvelleSerie' | translate }}</button>
+      }
+    </div>
+
+    <div class="outils">
+      <nav class="navigation" [attr.aria-label]="'agenda.navigation' | translate">
+        <button mat-stroked-button type="button" (click)="store.precedent()" data-testid="agenda-precedent">{{ 'agenda.precedent' | translate }}</button>
+        <button mat-stroked-button type="button" (click)="store.aujourdhui()" data-testid="agenda-aujourdhui">{{ 'agenda.aujourdhui' | translate }}</button>
+        <button mat-stroked-button type="button" (click)="store.suivant()" data-testid="agenda-suivant">{{ 'agenda.suivant' | translate }}</button>
+      </nav>
+      <span class="periode" aria-live="polite" data-testid="agenda-periode">{{ periodeLibelle() }}</span>
+      <div class="modes" role="group" [attr.aria-label]="'agenda.mode' | translate">
+        <button mat-stroked-button type="button" [attr.aria-pressed]="store.mode() === 'jour'" [class.actif]="store.mode() === 'jour'"
+          (click)="store.basculer('jour')" data-testid="agenda-mode-jour">{{ 'agenda.jour' | translate }}</button>
+        <button mat-stroked-button type="button" [attr.aria-pressed]="store.mode() === 'semaine'" [class.actif]="store.mode() === 'semaine'"
+          (click)="store.basculer('semaine')" data-testid="agenda-mode-semaine">{{ 'agenda.semaine' | translate }}</button>
+      </div>
+      @if (praticiens.plusieurs()) {
+        <mat-form-field appearance="outline" class="praticien">
+          <mat-label>{{ 'praticien.label' | translate }}</mat-label>
+          <select matNativeControl (change)="choisirPraticien($any($event.target).value)" data-testid="agenda-praticien">
+            <option value="" [selected]="!store.praticienFiltre()" data-testid="agenda-praticien-tous">{{ 'praticien.tous' | translate }}</option>
+            @for (p of praticiens.liste(); track p.id) {
+              <option [value]="p.id" [selected]="store.praticienFiltre() === p.id" [attr.data-testid]="'agenda-praticien-option-' + p.id">{{ nom(p) }}</option>
+            }
+          </select>
+        </mat-form-field>
+      }
+    </div>
+
+    @if (store.chargement()) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="agenda-chargement" />
+    }
+    <div aria-live="polite">
+      @if (message(); as m) {
+        <p class="bandeau info" role="status" data-testid="agenda-message">{{ m.cle | translate: m.params }}</p>
+      }
+      @if (erreurAction(); as cle) {
+        <p class="erreur" role="alert" data-testid="agenda-erreur-action">{{ cle | translate }}</p>
+      }
+      @if (store.erreur(); as cle) {
+        <p class="erreur" role="alert" data-testid="agenda-erreur">
+          {{ cle | translate }}
+          <button mat-button type="button" (click)="store.recharger()" data-testid="agenda-reessayer">{{ 'common.reessayer' | translate }}</button>
+        </p>
+      }
+      @if (store.charge() && !store.chargement() && !store.erreur() && total() === 0) {
+        <p data-testid="agenda-vide">{{ 'agenda.vide' | translate }}</p>
+      }
+    </div>
+
+    @if (store.mode() === 'semaine') {
+      <app-agenda-semaine [jours]="store.parJour()" [aujourdhui]="aujourdhui()" (action)="agir($event)" />
+    } @else {
+      @for (j of store.parJour(); track j.jour) {
+        <app-agenda-jour [jour]="j" [aujourdhui]="j.jour === aujourdhui()" (action)="agir($event)" />
+      }
+    }
+  `,
+  styles: `
+    :host { display: block; padding: 1rem; }
+    .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-block: 0.75rem; }
+    .navigation, .modes { display: flex; gap: 0.4rem; }
+    .navigation button, .modes button { min-block-size: 2.75rem; }
+    .modes .actif { background: var(--mat-sys-secondary-container); font-weight: 700; }
+    .periode { flex: 1 1 12rem; font-weight: 600; }
+    .praticien { min-inline-size: 14rem; margin-block-start: 0.5rem; }
+    .erreur { color: var(--mat-sys-error); }
+    .bandeau { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-primary); background: var(--mat-sys-primary-container); }
+  `,
+})
+export class AgendaPageComponent {
+  protected readonly store = inject(AgendaStore);
+  protected readonly auth = inject(AuthService);
+  protected readonly praticiens = inject(PraticiensService);
+  private readonly cabinet = inject(CabinetStore);
+  private readonly service = inject(AgendaService);
+  private readonly patientsService = inject(PatientsService);
+  private readonly dialog = inject(MatDialog);
+  private readonly i18n = inject(I18nService);
+  private readonly router = inject(Router);
+  protected readonly nom = nomPraticien;
+
+  /** Query param `patient` : ouvre directement « Nouvelle série » pour ce patient (depuis sa fiche). */
+  readonly patient = input<string | undefined>();
+
+  protected readonly message = signal<{ cle: string; params: Record<string, number> } | null>(null);
+  protected readonly erreurAction = signal<string | null>(null);
+  protected readonly aujourdhui = computed(() => aujourdhuiCabinet(this.cabinet.fuseau()));
+  protected readonly total = computed(() => this.store.rendezVous().length);
+  protected readonly periodeLibelle = computed(() => {
+    const { from, to } = this.store.periode();
+    return this.store.mode() === 'jour'
+      ? formaterJourLong(from, this.i18n.langue())
+      : `${formaterJour(from)} - ${formaterJour(to)}`;
+  });
+  private filtreInitialise = false;
+  private serieDemandee = false;
+
+  constructor() {
+    this.cabinet.charger();
+    this.praticiens.charger();
+    this.store.recharger();
+    // Plusieurs praticiens : le filtre par défaut est le praticien connecté (une seule fois ; recharge seulement s'il change).
+    effect(() => {
+      const liste = this.praticiens.liste();
+      untracked(() => {
+        if (this.filtreInitialise || !liste.length) return;
+        this.filtreInitialise = true;
+        const avant = this.store.praticienFiltre();
+        this.store.appliquerFiltreParDefaut(this.auth.moi()?.id ?? '', liste);
+        if (this.store.praticienFiltre() !== avant) this.store.recharger();
+      });
+    });
+    effect(() => {
+      const id = this.patient();
+      untracked(() => {
+        if (!id || this.serieDemandee) return;
+        this.serieDemandee = true;
+        this.patientsService.lire(id).subscribe({
+          next: (p) => this.nouvelleSerie({ patient: p }),
+          error: (e: unknown) => this.erreurAction.set(cleErreur(e, CODES_ERREUR_AGENDA)),
+        });
+        void this.router.navigate([], { queryParams: { patient: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.dialog.closeAll());
+  }
+
+  protected choisirPraticien(id: string): void {
+    this.store.choisirPraticien(id || null);
+  }
+
+  protected nouvelleSerie(data: SerieDialogData = {}): void {
+    this.dialog
+      .open<SerieDialogComponent, SerieDialogData, SerieCreee>(SerieDialogComponent, { ...OPTIONS_DIALOGUE, data })
+      .afterClosed()
+      .subscribe((r) => {
+        if (!r) return;
+        const sautees = r.datesSautees?.length ?? 0;
+        this.message.set({ cle: sautees ? 'agenda.message.serieCreeeSautees' : 'agenda.message.serieCreee', params: { n: r.rendezVous.length, s: sautees } });
+        const premier = r.rendezVous[0];
+        if (premier) this.store.allerA(jourDe(premier.debut, this.cabinet.fuseau()));
+        this.store.recharger();
+      });
+  }
+
+  protected agir(a: ActionRdv): void {
+    this.message.set(null);
+    this.erreurAction.set(null);
+    if (a.type === 'statut') {
+      this.service.changerStatut(a.rdv.id, a.statut, a.rdv.version).subscribe({
+        next: (r) => this.apresModification(r),
+        error: (e: unknown) => {
+          this.erreurAction.set(cleErreur(e, CODES_ERREUR_AGENDA));
+          this.store.recharger(); // version périmée ou créneau repris : l'écran est resynchronisé
+        },
+      });
+      return;
+    }
+    const ouverture = a.type === 'deplacer'
+      ? this.dialog.open<DeplacerDialogComponent, DeplacerDialogData, RendezVous>(DeplacerDialogComponent, { ...OPTIONS_DIALOGUE, data: { rdv: a.rdv } })
+      : this.dialog.open<DureeDialogComponent, DureeDialogData, RendezVous>(DureeDialogComponent, { ...OPTIONS_DIALOGUE, data: { rdv: a.rdv } });
+    ouverture.afterClosed().subscribe((r) => {
+      if (r) this.apresModification(r);
+    });
+  }
+
+  private apresModification(r: RendezVous): void {
+    this.store.remplacer(r);
+    this.message.set({ cle: 'agenda.message.misAJour', params: {} });
+  }
+}

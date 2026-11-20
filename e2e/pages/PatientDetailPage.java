@@ -45,6 +45,14 @@ public class PatientDetailPage extends BasePage {
         return UUID.fromString(chemin().substring("/patients/".length()).replace("/modifier", ""));
     }
 
+    /** S3 : « Nouvelle série » depuis la fiche : l'agenda s'ouvre avec le dialogue déjà prérempli pour ce patient. */
+    public SerieDialogPage ouvrirNouvelleSerie() {
+        cliquer("detail-nouvelle-serie");
+        return new SerieDialogPage(driver).attendreOuvert();
+    }
+
+    public boolean lienNouvelleSeriePresent() { return present("detail-nouvelle-serie"); }
+
     // ---- bandeaux ----
     public boolean bandeauConsentementAffiche() { return present("bandeau-consentement"); }
     public boolean bandeauIncompleteAffiche() { return present("bandeau-incomplete"); }

@@ -8,6 +8,7 @@ import org.springframework.context.ApplicationContext;
 import tn.kine.AbstractIntegrationTest;
 import tn.kine.audit.service.AuditAmorcageDemo;
 import tn.kine.patient.service.PatientDemo;
+import tn.kine.rendezvous.service.AgendaDemo;
 import tn.kine.utilisateur.service.UtilisateurDemo;
 
 /** Hors profil demo (ici : profil test seul), les beans d'écriture « historique » n'existent pas dans le contexte. */
@@ -20,6 +21,7 @@ class AucunBeanDemoHorsProfilTest extends AbstractIntegrationTest {
         assertThat(contexte.getBeanNamesForType(AuditAmorcageDemo.class)).isEmpty();
         assertThat(contexte.getBeanNamesForType(UtilisateurDemo.class)).isEmpty();
         assertThat(contexte.getBeanNamesForType(PatientDemo.class)).isEmpty();
+        assertThat(contexte.getBeanNamesForType(AgendaDemo.class)).isEmpty();
         assertThat(contexte.getBeanNamesForType(DemoDataLoader.class)).isEmpty();
     }
 }

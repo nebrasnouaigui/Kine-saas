@@ -150,16 +150,42 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return reponse(p);
     }
 
-    /** Unicité violée (SQLSTATE 23505) : 409, sans le message SQL (il peut contenir la valeur). Autre intégrité : erreur interne. */
+    /**
+     * Violation d'intégrité, jamais avec le message SQL (il peut contenir une valeur) :
+     * 23505 (unicité) : 409 CONFLIT_UNICITE ; 23P01 sur ex_rendez_vous_creneau (créneau déjà pris, course entre deux écritures) : 409
+     * CRENEAU_OCCUPE (les services relisent les conflits quand ils le peuvent ; ici, filet sans liste) ; 23514 (CHECK) : 400
+     * VALIDATION_ERROR sur le champ concerné ; autre intégrité : erreur interne.
+     */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<Object> integrite(DataIntegrityViolationException ex) {
         for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
-            if (t instanceof SQLException s && "23505".equals(s.getSQLState())) {
-                return reponse(Problemes.creer(HttpStatus.CONFLICT, "CONFLIT_UNICITE"));
+            if (t instanceof SQLException s) {
+                if ("23505".equals(s.getSQLState())) {
+                    return reponse(Problemes.creer(HttpStatus.CONFLICT, "CONFLIT_UNICITE"));
+                }
+                if (Contraintes.SQLSTATE_EXCLUSION.equals(s.getSQLState()) && Contraintes.CRENEAU.equals(Contraintes.nom(s))) {
+                    ProblemDetail p = Problemes.creer(HttpStatus.CONFLICT, "CRENEAU_OCCUPE");
+                    p.setProperty("conflits", List.of());
+                    return reponse(p);
+                }
+                if (Contraintes.SQLSTATE_CHECK.equals(s.getSQLState())) {
+                    return reponse(Problemes.validation(List.of(champDeContrainte(Contraintes.nom(s)))));
+                }
             }
         }
         LOG.error("Violation d'intégrité : {}", ex.getClass().getName());
         return reponse(Problemes.creer(HttpStatus.INTERNAL_SERVER_ERROR, "ERREUR_INTERNE"));
+    }
+
+    /** Champ du contrat qui correspond à un CHECK de la base (filet : les services valident avant d'écrire). */
+    static ErreurChamp champDeContrainte(String contrainte) {
+        if (contrainte == null) return new ErreurChamp("corps", "INVALID");
+        return switch (contrainte) {
+            case "ck_cabinet_duree_defaut" -> new ErreurChamp("dureeSeanceDefautMinutes", "OUT_OF_RANGE");
+            case "ck_serie_duree", "ck_rdv_fin_apres_debut" -> new ErreurChamp("dureeMinutes", "OUT_OF_RANGE");
+            case "ck_serie_nombre" -> new ErreurChamp("nombre", "OUT_OF_RANGE");
+            default -> new ErreurChamp("corps", "INVALID");
+        };
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)

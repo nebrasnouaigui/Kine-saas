@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
@@ -24,9 +25,11 @@ import tn.kine.patient.service.DetecteurDoublon.ChampEnDoublon;
 import tn.kine.support.AbstractApiTest;
 
 /**
- * Test de contrat (ADR-008) : springdoc contre docs/architecture/openapi.yaml (v0.3). Périmètre S1 (config, auth, utilisateurs, audit) et S2
- * (patients, consentements) : chemins, méthodes, paramètres de requête, propriétés, required, nullable, énumérations. Les allOf du contrat
- * sont aplatis avant comparaison (springdoc génère des schémas à plat).
+ * Test de contrat (ADR-008) : springdoc contre docs/architecture/openapi.yaml (v0.5). Périmètre S1 (config, auth, utilisateurs, audit), S2
+ * (patients, consentements) et S3 (séries, rendez-vous, praticiens, paramètres du cabinet) : chemins, méthodes, paramètres de requête,
+ * propriétés, required, nullable, énumérations. Les allOf du contrat sont aplatis avant comparaison (springdoc génère des schémas à plat).
+ * Les propriétés des stories pas encore codées (S4 : pecId, pec, horsAccord, confirmerHorsAccord ; S6a : tauxTvaBp, tarifSeanceDefautMillimes)
+ * sont écartées de la comparaison : le contrat les décrit, le code ne les a pas encore.
  */
 class ContratOpenApiTest extends AbstractApiTest {
 
@@ -35,6 +38,21 @@ class ContratOpenApiTest extends AbstractApiTest {
 
     static final List<String> SCHEMAS_S2 = List.of("PatientEcriture", "PatientModification", "PatientResume", "Patient", "PagePatientResume",
             "ConsentementRequest", "Consentement");
+
+    static final List<String> SCHEMAS_S3 = List.of("PraticienResume", "ParametresCabinet", "ModifierParametresCabinet", "SerieRequest", "Occurrence",
+            "SimulationSerie", "SerieCreee", "RendezVous", "ModifierRendezVous", "ChangerStatut");
+
+    /** Propriétés du contrat qui appartiennent à S4 ou S6a (non codées en S3), par schéma. */
+    static final Map<String, Set<String>> PROPRIETES_HORS_S3 = Map.of(
+            "ParametresCabinet", Set.of("tauxTvaBp", "tarifSeanceDefautMillimes"),
+            "ModifierParametresCabinet", Set.of("tauxTvaBp", "tarifSeanceDefautMillimes"),
+            "SerieRequest", Set.of("pecId"),
+            "RendezVous", Set.of("pec", "horsAccord"),
+            "ChangerStatut", Set.of("confirmerHorsAccord"));
+
+    /** Chemins S3 explicites : /rendez-vous/{id}/pec est S4, pas encore codé. */
+    static final Set<String> CHEMINS_S3 = Set.of("/series/simulation", "/series", "/rendez-vous", "/rendez-vous/{id}", "/rendez-vous/{id}/statut",
+            "/praticiens", "/cabinet/parametres");
 
     /** Chemins S2 explicites : /patients/{id}/solde est S6a, pas encore codé. */
     static final Set<String> CHEMINS_S2 = Set.of("/patients", "/patients/{id}", "/patients/{id}/consentements", "/patients/{id}/consentements/courant");
@@ -151,11 +169,21 @@ class ContratOpenApiTest extends AbstractApiTest {
     }
 
     private static void comparerSchemas(JsonNode contrat, JsonNode genere, List<String> schemas, List<String> ecarts) {
+        comparerSchemas(contrat, genere, schemas, Map.of(), ecarts);
+    }
+
+    private static void comparerSchemas(JsonNode contrat, JsonNode genere, List<String> schemas, Map<String, Set<String>> ignorees, List<String> ecarts) {
         for (String schema : schemas) {
             JsonNode brut = contrat.get("components").get("schemas").get(schema);
             JsonNode reel = genere.get("components").get("schemas").get(schema);
             if (reel == null) { ecarts.add("schéma manquant " + schema); continue; }
             ObjectNode attendu = aplatir(contrat, brut);
+            for (String ignoree : ignorees.getOrDefault(schema, Set.of())) {
+                ((ObjectNode) attendu.get("properties")).remove(ignoree);
+                ArrayNode requisFiltres = JsonNodeFactory.instance.arrayNode();
+                attendu.get("required").forEach(n -> { if (!n.asText().equals(ignoree)) requisFiltres.add(n); });
+                attendu.set("required", requisFiltres);
+            }
             if (!noms(attendu.get("properties")).equals(noms(reel.get("properties")))) {
                 ecarts.add("schéma " + schema + " propriétés " + noms(reel.get("properties")) + " au lieu de " + noms(attendu.get("properties")));
             }
@@ -202,6 +230,46 @@ class ContratOpenApiTest extends AbstractApiTest {
         comparerChemins(contrat, genere, CHEMINS_S2::contains, true, ecarts);
         comparerSchemas(contrat, genere, SCHEMAS_S2, ecarts);
         assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void chemins_methodes_parametres_et_schemas_S3_conformes_au_contrat() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere();
+        List<String> ecarts = new ArrayList<>();
+        comparerChemins(contrat, genere, CHEMINS_S3::contains, true, ecarts);
+        comparerSchemas(contrat, genere, SCHEMAS_S3, PROPRIETES_HORS_S3, ecarts);
+        assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void duree_minutes_figure_dans_les_schemas_agenda_du_contrat_et_du_code() throws Exception {
+        JsonNode contrat = contrat().get("components").get("schemas");
+        JsonNode genere = genere().get("components").get("schemas");
+        for (String schema : List.of("RendezVous", "ModifierRendezVous", "ParametresCabinet", "SerieRequest")) {
+            String propriete = schema.equals("ParametresCabinet") ? "dureeSeanceDefautMinutes" : "dureeMinutes";
+            assertThat(noms(contrat.get(schema).get("properties"))).as("contrat " + schema).contains(propriete);
+            assertThat(noms(genere.get(schema).get("properties"))).as("code " + schema).contains(propriete);
+        }
+        // les bornes de durée du contrat (5 à 480) sont celles de la règle unique du code
+        JsonNode borne = contrat.get("ModifierRendezVous").get("properties").get("dureeMinutes");
+        assertThat(borne.get("minimum").asInt()).isEqualTo(tn.kine.commun.duree.ReglesDuree.MIN_MINUTES);
+        assertThat(borne.get("maximum").asInt()).isEqualTo(tn.kine.commun.duree.ReglesDuree.MAX_MINUTES);
+    }
+
+    @Test
+    void enumerations_de_l_agenda_et_catalogues_du_contrat_correspondent_au_code() throws Exception {
+        JsonNode schemas = contrat().get("components").get("schemas");
+        assertThat(valeurs(schemas.get("StatutRendezVous").get("enum"))).isEqualTo(noms(tn.kine.rendezvous.domain.StatutRendezVous.values()));
+        assertThat(valeurs(schemas.get("SerieRequest").get("properties").get("joursSemaine").get("items").get("enum")))
+                .isEqualTo(noms(java.time.DayOfWeek.values()));
+        // permissions : le contrat liste exactement celles du code
+        assertThat(valeurs(schemas.get("Permission").get("enum"))).isEqualTo(noms(tn.kine.utilisateur.domain.Permission.values()));
+        // catalogues extensibles : tout ce que le code produit est au contrat
+        assertThat(valeurs(schemas.get("AuditAction").get("enum"))).containsAll(noms(tn.kine.audit.AuditAction.values()));
+        assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).containsAll(noms(tn.kine.audit.TypeRessource.values()));
+        assertThat(valeurs(schemas.get("CodeErreur").get("enum"))).contains("CRENEAU_OCCUPE", "VERSION_CONFLICT");
+        assertThat(valeurs(schemas.get("CodeErreurChamp").get("enum"))).contains("PRATICIEN_INVALIDE", "OUT_OF_RANGE", "REQUIRED");
     }
 
     @Test

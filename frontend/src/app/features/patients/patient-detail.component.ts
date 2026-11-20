@@ -43,6 +43,9 @@ import { CODES_ERREUR_PATIENT, PatientsService } from './patients.service';
           @if (auth.a('PATIENT_ECRIRE')) {
             <a mat-flat-button [routerLink]="['/patients', p.id, 'modifier']" data-testid="detail-modifier">{{ 'patient.modifier' | translate }}</a>
           }
+          @if (auth.a('AGENDA_ECRIRE')) {
+            <a mat-stroked-button routerLink="/agenda" [queryParams]="{ patient: p.id }" data-testid="detail-nouvelle-serie">{{ 'patient.nouvelleSerie' | translate }}</a>
+          }
           @if (auth.a('AUDIT_LIRE')) {
             <a mat-stroked-button routerLink="/audit" [queryParams]="{ patientId: p.id }" data-testid="detail-journal">{{ 'patient.quiAConsulte' | translate }}</a>
           }

@@ -89,6 +89,12 @@ export const libellePatient = (id: string): string | null => {
   return p ? `${p.nom} ${p.prenom}` : null;
 };
 
+/** Résumé d'un patient non archivé (utilisé par le mock de l'agenda) ; null si introuvable. */
+export const resumePatient = (id: string): PatientResume | null => {
+  const p = patients.find((x) => x.id === id && !x.archive);
+  return p ? versResume(p) : null;
+};
+
 // --- Règles du mock ---------------------------------------------------------------------------------------------
 
 const courant = (p: PatientMock): Consentement | undefined => p.consentements.find((c) => !c.retireLe);

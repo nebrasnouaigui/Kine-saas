@@ -26,6 +26,24 @@ public class ShellPage extends BasePage {
         return present("menu-audit");
     }
 
+    public boolean menuAgendaPresent() {
+        return present("menu-agenda");
+    }
+
+    public boolean menuParametresPresent() {
+        return present("menu-parametres");
+    }
+
+    public AgendaPage ouvrirAgenda() {
+        cliquer("menu-agenda");
+        return new AgendaPage(driver).attendreCharge();
+    }
+
+    public ParametresPage ouvrirParametres() {
+        cliquer("menu-parametres");
+        return new ParametresPage(driver).attendreCharge();
+    }
+
     public boolean boutonBasculeLanguePresent() {
         return present("langue-bascule");
     }
@@ -37,6 +55,12 @@ public class ShellPage extends BasePage {
 
     public boolean mainContientLeContenu() {
         return !driver.findElements(org.openqa.selenium.By.cssSelector("main [data-testid='accueil-titre']")).isEmpty();
+    }
+
+    /** Depuis S3, la page d'arrivée est l'agenda : son titre doit être dans la balise main. */
+    public boolean mainContientAgenda() {
+        attente.until(d -> !d.findElements(org.openqa.selenium.By.cssSelector("main [data-testid='agenda-titre']")).isEmpty());
+        return true;
     }
 
     public String nomUtilisateurCourant() {

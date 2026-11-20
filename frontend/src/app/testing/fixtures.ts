@@ -20,7 +20,7 @@ export const KINE: Moi = {
   role: 'KINE',
   cabinetId: '00000000-0000-4000-8000-000000000001',
   cabinetNom: 'Cabinet fictif',
-  permissions: ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE'],
+  permissions: ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'CABINET_PARAMETRER'],
   doitChangerMotDePasse: false,
 };
 export const SECRETAIRE: Moi = {
@@ -28,7 +28,7 @@ export const SECRETAIRE: Moi = {
   id: '10000000-0000-4000-8000-000000000002',
   email: 'secretaire@example.test',
   role: 'SECRETAIRE',
-  permissions: ['PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE'],
+  permissions: ['PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE'],
 };
 /** Utilisateur en lecture seule des patients (ni écriture, ni consentement). */
 export const LECTEUR: Moi = { ...SECRETAIRE, id: '10000000-0000-4000-8000-000000000003', permissions: ['PATIENT_LIRE'] };

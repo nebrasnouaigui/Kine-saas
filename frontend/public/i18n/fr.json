@@ -18,7 +18,9 @@
   "menu": {
     "utilisateurs": "Utilisateurs",
     "audit": "Journal d'accès",
-    "patients": "Patients"
+    "patients": "Patients",
+    "agenda": "Agenda",
+    "parametres": "Paramètres"
   },
   "accueil": {
     "bienvenue": "Bonjour {{nom}}"
@@ -128,7 +130,9 @@
     "NON_AUTHENTIFIE": "Veuillez vous reconnecter.",
     "VERSION_CONFLICT": "La fiche a été modifiée par quelqu'un d'autre. Rechargez-la avant de réessayer.",
     "CONSENTEMENT_DEJA_ACTIF": "Un consentement est déjà actif pour ce patient.",
-    "DOUBLON_PATIENT": "Un patient similaire existe déjà."
+    "DOUBLON_PATIENT": "Un patient similaire existe déjà.",
+    "CRENEAU_OCCUPE": "Ce créneau est déjà occupé chez ce praticien.",
+    "PRATICIEN_INVALIDE": "Praticien invalide : choisissez un praticien actif du cabinet."
   },
   "validation": {
     "REQUIRED": "Champ obligatoire",
@@ -144,7 +148,8 @@
     "INVALID_FORMAT": "Format invalide",
     "OUT_OF_RANGE": "Valeur hors limites",
     "INVALID": "Valeur invalide",
-    "DATE_FUTURE": "La date ne peut pas être dans le futur"
+    "DATE_FUTURE": "La date ne peut pas être dans le futur",
+    "PRATICIEN_INVALIDE": "Praticien invalide"
   },
   "pagination": {
     "parPage": "Lignes par page",
@@ -206,7 +211,8 @@
     },
     "detail": {
       "titre": "Fiche patient"
-    }
+    },
+    "nouvelleSerie": "Nouvelle série de séances"
   },
   "completude": {
     "pastille": "Fiche incomplète",
@@ -255,5 +261,105 @@
     "ouvrir": "Ouvrir la fiche",
     "creerQuandMeme": "Créer quand même",
     "enregistrerQuandMeme": "Enregistrer quand même"
+  },
+  "agenda": {
+    "titre": "Agenda",
+    "navigation": "Naviguer dans l'agenda",
+    "precedent": "Précédent",
+    "suivant": "Suivant",
+    "aujourdhui": "Aujourd'hui",
+    "mode": "Affichage",
+    "jour": "Jour",
+    "semaine": "Semaine",
+    "nouvelleSerie": "Nouvelle série",
+    "vide": "Aucun rendez-vous sur cette période.",
+    "jourVide": "Aucun rendez-vous",
+    "dureeMin": "{{n}} min",
+    "actions": "Actions sur le rendez-vous",
+    "action": {
+      "EFFECTUE": "Effectué",
+      "ABSENT": "Absent",
+      "ANNULE": "Annulé",
+      "PLANIFIE": "Remettre à planifié",
+      "deplacer": "Déplacer",
+      "duree": "Durée"
+    },
+    "actionLabel": {
+      "EFFECTUE": "Marquer effectué : {{patient}}, {{heure}}",
+      "ABSENT": "Marquer absent : {{patient}}, {{heure}}",
+      "ANNULE": "Marquer annulé : {{patient}}, {{heure}}",
+      "PLANIFIE": "Remettre à planifié : {{patient}}, {{heure}}",
+      "deplacer": "Déplacer le rendez-vous : {{patient}}, {{heure}}",
+      "duree": "Modifier la durée : {{patient}}, {{heure}}"
+    },
+    "message": {
+      "serieCreee": "Série créée : {{n}} séance(s).",
+      "serieCreeeSautees": "Série créée : {{n}} séance(s) ; {{s}} date(s) sautée(s) car le créneau était occupé.",
+      "misAJour": "Rendez-vous mis à jour."
+    }
+  },
+  "statut": {
+    "PLANIFIE": "Planifié",
+    "EFFECTUE": "Effectué",
+    "ABSENT": "Absent",
+    "ANNULE": "Annulé",
+    "INCONNU": "Statut inconnu"
+  },
+  "praticien": {
+    "choisir": "Choisir…",
+    "label": "Praticien",
+    "tous": "Tous les praticiens"
+  },
+  "serie": {
+    "titre": "Nouvelle série de séances",
+    "patient": {
+      "label": "Patients trouvés",
+      "recherche": "Rechercher le patient",
+      "changer": "Changer de patient"
+    },
+    "nombre": "Nombre de séances",
+    "nombreAide": "De {{min}} à {{max}}",
+    "jours": "Jours de la semaine",
+    "heure": "Heure de début",
+    "duree": "Durée d'une séance (minutes)",
+    "dureeAide": "Durée par défaut du cabinet : {{n}} min. Modifiable.",
+    "date": "Date de début",
+    "verifier": "Vérifier les dates",
+    "ajuster": "Ajuster",
+    "creer": "Créer la série",
+    "creerSauter": "Créer en sautant les conflits",
+    "resume": "{{nombre}} séance(s) de {{duree}} min",
+    "nombreConflits": "{{n}} date(s) en conflit : créneau déjà occupé.",
+    "aucunConflit": "Aucun conflit : toutes les dates sont libres. Rien n'est créé tant que vous ne cliquez pas sur « Créer la série ».",
+    "conflit": "Créneau occupé",
+    "libre": "Libre",
+    "col": {
+      "date": "Date",
+      "heure": "Heure",
+      "etat": "État"
+    }
+  },
+  "deplacer": {
+    "titre": "Déplacer le rendez-vous",
+    "date": "Date",
+    "heure": "Heure",
+    "duree": "Durée (minutes)",
+    "bouton": "Déplacer"
+  },
+  "duree": {
+    "titre": "Modifier la durée de cette séance",
+    "aide": "Seule cette séance change ; la série et les autres séances ne sont pas modifiées.",
+    "rapides": "Durées usuelles",
+    "label": "Nouvelle durée (minutes)",
+    "bouton": "Enregistrer la durée"
+  },
+  "parametres": {
+    "titre": "Paramètres du cabinet",
+    "duree": {
+      "label": "Durée de séance par défaut (minutes)",
+      "aide": "Utilisée pour les nouvelles séries. Ne modifie pas les séries ni les rendez-vous existants."
+    },
+    "fuseau": "Fuseau horaire du cabinet",
+    "enregistre": "Paramètres enregistrés."
   }
 }

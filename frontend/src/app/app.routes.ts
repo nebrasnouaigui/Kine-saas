@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
-import { permissionGuard } from './core/auth/permission.guard';
+import { accueilParDefautGuard, permissionGuard } from './core/auth/permission.guard';
 
 export const routes: Routes = [
   { path: 'connexion', loadComponent: () => import('./features/auth/connexion.component').then((m) => m.ConnexionComponent) },
@@ -10,10 +10,22 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'always',
     loadComponent: () => import('./core/layout/shell.component').then((m) => m.ShellComponent),
     children: [
-      { path: '', pathMatch: 'full', loadComponent: () => import('./core/layout/accueil.component').then((m) => m.AccueilComponent) },
+      { path: '', pathMatch: 'full', canActivate: [accueilParDefautGuard], loadComponent: () => import('./core/layout/accueil.component').then((m) => m.AccueilComponent) },
       {
         path: 'changer-mot-de-passe',
         loadComponent: () => import('./features/auth/changer-mot-de-passe.component').then((m) => m.ChangerMotDePasseComponent),
+      },
+      {
+        path: 'agenda',
+        canActivate: [permissionGuard],
+        data: { permission: 'AGENDA_LIRE' },
+        loadComponent: () => import('./features/agenda/agenda-page.component').then((m) => m.AgendaPageComponent),
+      },
+      {
+        path: 'parametres',
+        canActivate: [permissionGuard],
+        data: { permission: 'CABINET_PARAMETRER' },
+        loadComponent: () => import('./features/cabinet/parametres.component').then((m) => m.ParametresComponent),
       },
       {
         path: 'patients',

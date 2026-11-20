@@ -18,7 +18,9 @@
   "menu": {
     "utilisateurs": "TODO_AR Utilisateurs",
     "audit": "TODO_AR Journal d'accès",
-    "patients": "TODO_AR Patients"
+    "patients": "TODO_AR Patients",
+    "agenda": "TODO_AR Agenda",
+    "parametres": "TODO_AR Paramètres"
   },
   "accueil": {
     "bienvenue": "TODO_AR Bonjour {{nom}}"
@@ -128,7 +130,9 @@
     "NON_AUTHENTIFIE": "TODO_AR Veuillez vous reconnecter.",
     "VERSION_CONFLICT": "TODO_AR La fiche a été modifiée par quelqu'un d'autre. Rechargez-la avant de réessayer.",
     "CONSENTEMENT_DEJA_ACTIF": "TODO_AR Un consentement est déjà actif pour ce patient.",
-    "DOUBLON_PATIENT": "TODO_AR Un patient similaire existe déjà."
+    "DOUBLON_PATIENT": "TODO_AR Un patient similaire existe déjà.",
+    "CRENEAU_OCCUPE": "TODO_AR Ce créneau est déjà occupé chez ce praticien.",
+    "PRATICIEN_INVALIDE": "TODO_AR Praticien invalide : choisissez un praticien actif du cabinet."
   },
   "validation": {
     "REQUIRED": "TODO_AR Champ obligatoire",
@@ -144,7 +148,8 @@
     "INVALID_FORMAT": "TODO_AR Format invalide",
     "OUT_OF_RANGE": "TODO_AR Valeur hors limites",
     "INVALID": "TODO_AR Valeur invalide",
-    "DATE_FUTURE": "TODO_AR La date ne peut pas être dans le futur"
+    "DATE_FUTURE": "TODO_AR La date ne peut pas être dans le futur",
+    "PRATICIEN_INVALIDE": "TODO_AR Praticien invalide"
   },
   "pagination": {
     "parPage": "TODO_AR Lignes par page",
@@ -206,7 +211,8 @@
     },
     "detail": {
       "titre": "TODO_AR Fiche patient"
-    }
+    },
+    "nouvelleSerie": "TODO_AR Nouvelle série de séances"
   },
   "completude": {
     "pastille": "TODO_AR Fiche incomplète",
@@ -255,5 +261,105 @@
     "ouvrir": "TODO_AR Ouvrir la fiche",
     "creerQuandMeme": "TODO_AR Créer quand même",
     "enregistrerQuandMeme": "TODO_AR Enregistrer quand même"
+  },
+  "agenda": {
+    "titre": "TODO_AR Agenda",
+    "navigation": "TODO_AR Naviguer dans l'agenda",
+    "precedent": "TODO_AR Précédent",
+    "suivant": "TODO_AR Suivant",
+    "aujourdhui": "TODO_AR Aujourd'hui",
+    "mode": "TODO_AR Affichage",
+    "jour": "TODO_AR Jour",
+    "semaine": "TODO_AR Semaine",
+    "nouvelleSerie": "TODO_AR Nouvelle série",
+    "vide": "TODO_AR Aucun rendez-vous sur cette période.",
+    "jourVide": "TODO_AR Aucun rendez-vous",
+    "dureeMin": "TODO_AR {{n}} min",
+    "actions": "TODO_AR Actions sur le rendez-vous",
+    "action": {
+      "EFFECTUE": "TODO_AR Effectué",
+      "ABSENT": "TODO_AR Absent",
+      "ANNULE": "TODO_AR Annulé",
+      "PLANIFIE": "TODO_AR Remettre à planifié",
+      "deplacer": "TODO_AR Déplacer",
+      "duree": "TODO_AR Durée"
+    },
+    "actionLabel": {
+      "EFFECTUE": "TODO_AR Marquer effectué : {{patient}}, {{heure}}",
+      "ABSENT": "TODO_AR Marquer absent : {{patient}}, {{heure}}",
+      "ANNULE": "TODO_AR Marquer annulé : {{patient}}, {{heure}}",
+      "PLANIFIE": "TODO_AR Remettre à planifié : {{patient}}, {{heure}}",
+      "deplacer": "TODO_AR Déplacer le rendez-vous : {{patient}}, {{heure}}",
+      "duree": "TODO_AR Modifier la durée : {{patient}}, {{heure}}"
+    },
+    "message": {
+      "serieCreee": "TODO_AR Série créée : {{n}} séance(s).",
+      "serieCreeeSautees": "TODO_AR Série créée : {{n}} séance(s) ; {{s}} date(s) sautée(s) car le créneau était occupé.",
+      "misAJour": "TODO_AR Rendez-vous mis à jour."
+    }
+  },
+  "statut": {
+    "PLANIFIE": "TODO_AR Planifié",
+    "EFFECTUE": "TODO_AR Effectué",
+    "ABSENT": "TODO_AR Absent",
+    "ANNULE": "TODO_AR Annulé",
+    "INCONNU": "TODO_AR Statut inconnu"
+  },
+  "praticien": {
+    "choisir": "TODO_AR Choisir…",
+    "label": "TODO_AR Praticien",
+    "tous": "TODO_AR Tous les praticiens"
+  },
+  "serie": {
+    "titre": "TODO_AR Nouvelle série de séances",
+    "patient": {
+      "label": "TODO_AR Patients trouvés",
+      "recherche": "TODO_AR Rechercher le patient",
+      "changer": "TODO_AR Changer de patient"
+    },
+    "nombre": "TODO_AR Nombre de séances",
+    "nombreAide": "TODO_AR De {{min}} à {{max}}",
+    "jours": "TODO_AR Jours de la semaine",
+    "heure": "TODO_AR Heure de début",
+    "duree": "TODO_AR Durée d'une séance (minutes)",
+    "dureeAide": "TODO_AR Durée par défaut du cabinet : {{n}} min. Modifiable.",
+    "date": "TODO_AR Date de début",
+    "verifier": "TODO_AR Vérifier les dates",
+    "ajuster": "TODO_AR Ajuster",
+    "creer": "TODO_AR Créer la série",
+    "creerSauter": "TODO_AR Créer en sautant les conflits",
+    "resume": "TODO_AR {{nombre}} séance(s) de {{duree}} min",
+    "nombreConflits": "TODO_AR {{n}} date(s) en conflit : créneau déjà occupé.",
+    "aucunConflit": "TODO_AR Aucun conflit : toutes les dates sont libres. Rien n'est créé tant que vous ne cliquez pas sur « Créer la série ».",
+    "conflit": "TODO_AR Créneau occupé",
+    "libre": "TODO_AR Libre",
+    "col": {
+      "date": "TODO_AR Date",
+      "heure": "TODO_AR Heure",
+      "etat": "TODO_AR État"
+    }
+  },
+  "deplacer": {
+    "titre": "TODO_AR Déplacer le rendez-vous",
+    "date": "TODO_AR Date",
+    "heure": "TODO_AR Heure",
+    "duree": "TODO_AR Durée (minutes)",
+    "bouton": "TODO_AR Déplacer"
+  },
+  "duree": {
+    "titre": "TODO_AR Modifier la durée de cette séance",
+    "aide": "TODO_AR Seule cette séance change ; la série et les autres séances ne sont pas modifiées.",
+    "rapides": "TODO_AR Durées usuelles",
+    "label": "TODO_AR Nouvelle durée (minutes)",
+    "bouton": "TODO_AR Enregistrer la durée"
+  },
+  "parametres": {
+    "titre": "TODO_AR Paramètres du cabinet",
+    "duree": {
+      "label": "TODO_AR Durée de séance par défaut (minutes)",
+      "aide": "TODO_AR Utilisée pour les nouvelles séries. Ne modifie pas les séries ni les rendez-vous existants."
+    },
+    "fuseau": "TODO_AR Fuseau horaire du cabinet",
+    "enregistre": "TODO_AR Paramètres enregistrés."
   }
 }

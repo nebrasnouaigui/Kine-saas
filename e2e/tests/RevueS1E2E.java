@@ -201,8 +201,8 @@ class RevueS1E2E extends E2EBase {
         ShellPage shell = new ShellPage(driver);
         assertThat(shell.nombreReperesMain()).as("connexion").isEqualTo(1);
         shell = c.seConnecter(Config.KINE_A, Config.MDP_DEMO);
-        shell.titreAccueil();
-        assertThat(shell.mainContientLeContenu()).as("l'accueil est dans <main>").isTrue();
+        shell.attendreCharge();
+        assertThat(shell.mainContientAgenda()).as("la page d'arrivée (agenda depuis S3) est dans <main>").isTrue();
         assertThat(shell.nombreReperesMain()).as("accueil").isEqualTo(1);
         shell.ouvrirUtilisateurs();
         assertThat(shell.nombreReperesMain()).as("utilisateurs").isEqualTo(1);

@@ -14,5 +14,7 @@ public enum Permission {
     CLINIQUE_LIRE,
     CLINIQUE_ECRIRE,
     ENCAISSER,
-    BORDEREAU_GERER
+    BORDEREAU_GERER,
+    /** Paramètres du cabinet (S3, ADR-005 amendement v0.3) : KINE seulement. */
+    CABINET_PARAMETRER
 }

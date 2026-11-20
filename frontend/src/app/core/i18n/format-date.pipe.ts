@@ -1,17 +1,8 @@
-import { Pipe, PipeTransform } from '@angular/core';
+import { Pipe, PipeTransform, inject } from '@angular/core';
+import { CabinetStore } from '../cabinet/cabinet.store';
+import { formaterDate } from './dates-cabinet';
 
-/**
- * Formatage unique des dates/heures affichées : dd/MM/yyyy HH:mm[:ss].
- * Fuseau : celui du navigateur (le contrat ne fournit pas de fuseau de cabinet ; ADR-009 à venir).
- */
-export function formaterDate(valeur: string | Date | null | undefined, avecSecondes = false): string {
-  if (!valeur) return '-';
-  const d = valeur instanceof Date ? valeur : new Date(valeur);
-  if (Number.isNaN(d.getTime())) return '-';
-  const p = (n: number) => String(n).padStart(2, '0');
-  const base = `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
-  return avecSecondes ? `${base}:${p(d.getSeconds())}` : base;
-}
+export { formaterDate } from './dates-cabinet';
 
 /** Date seule (yyyy-MM-dd, ex. date de naissance) affichée dd/MM/yyyy, sans conversion de fuseau. */
 export function formaterJour(valeur: string | null | undefined): string {
@@ -26,9 +17,14 @@ export class FormatJourPipe implements PipeTransform {
   }
 }
 
-@Pipe({ name: 'formatDate' })
+/**
+ * dd/MM/yyyy HH:mm[:ss] dans le FUSEAU DU CABINET (E-7). Impur volontairement : le fuseau est un signal chargé après la connexion
+ * et l'affichage doit suivre sans que la valeur d'entrée change.
+ */
+@Pipe({ name: 'formatDate', pure: false })
 export class FormatDatePipe implements PipeTransform {
+  private readonly cabinet = inject(CabinetStore);
   transform(valeur: string | Date | null | undefined, avecSecondes = false): string {
-    return formaterDate(valeur, avecSecondes);
+    return formaterDate(valeur, avecSecondes, this.cabinet.fuseau());
   }
 }

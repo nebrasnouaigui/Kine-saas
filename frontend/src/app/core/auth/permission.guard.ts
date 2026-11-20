@@ -9,3 +9,9 @@ export const permissionGuard: CanActivateFn = (route) => {
   const requise = route.data['permission'] as string | undefined;
   return !requise || auth.a(requise) ? true : router.createUrlTree(['/']);
 };
+
+/** Page d'arrivée après connexion : l'agenda pour qui peut le lire, sinon l'accueil (S3). */
+export const accueilParDefautGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.a('AGENDA_LIRE') ? inject(Router).createUrlTree(['/agenda']) : true;
+};

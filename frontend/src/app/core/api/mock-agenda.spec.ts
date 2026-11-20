@@ -1,0 +1,162 @@
+import { HttpClient, HttpParams, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { ajouterJours, aujourdhuiCabinet, formaterHeure, jourSemaine, lundiDe } from '../i18n/dates-cabinet';
+import { ParametresCabinet, RendezVous, SerieCreee, SimulationSerie } from './agenda.models';
+import { mockBackendInterceptor, reinitialiserMock } from './mock-backend.interceptor';
+import { definirPraticiensMock } from './mock-agenda';
+
+const API = '/api/v1';
+const TZ = 'Africa/Tunis';
+const P08 = '30000000-0000-4000-8000-000000000008';
+
+describe('mock S3 : agenda, séries et paramètres du cabinet (contrat v0.5.0)', () => {
+  let http: HttpClient;
+  const connecter = (email: string) => firstValueFrom(http.post(`${API}/auth/login`, { email, motDePasse: 'motdepasse-demo-12' }));
+  beforeEach(async () => {
+    reinitialiserMock();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([mockBackendInterceptor]))] });
+    http = TestBed.inject(HttpClient);
+    await connecter('secretaire@example.test');
+  });
+
+  const lundiProchain = (): string => ajouterJours(lundiDe(aujourdhuiCabinet(TZ)), 14);
+  const lister = (from: string, to: string, extra = '') =>
+    firstValueFrom(http.get<RendezVous[]>(`${API}/rendez-vous`, { params: new HttpParams({ fromString: `from=${from}&to=${to}${extra}` }) }));
+  const echec = async (p: Promise<unknown>) => (await p.then(() => null, (e: { status: number; error: Record<string, unknown> }) => e))!;
+  const serie = (o: Record<string, unknown> = {}) => ({
+    patientId: P08, nombre: 4, joursSemaine: ['MONDAY', 'WEDNESDAY'], heureDebut: '12:00', dateDebut: lundiProchain(), ...o,
+  });
+
+  it('GET /cabinet/parametres : fuseau et durée par défaut', async () => {
+    const p = await firstValueFrom(http.get<ParametresCabinet>(`${API}/cabinet/parametres`));
+    expect(p).toEqual({ fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 });
+  });
+
+  it('PATCH /cabinet/parametres : 403 pour la secrétaire, 200 pour le kiné, 400 hors bornes', async () => {
+    expect((await echec(firstValueFrom(http.patch(`${API}/cabinet/parametres`, { dureeSeanceDefautMinutes: 20 })))).status).toBe(403);
+    await firstValueFrom(http.post(`${API}/auth/logout`, {}));
+    await connecter('kine@example.test');
+    expect((await echec(firstValueFrom(http.patch(`${API}/cabinet/parametres`, { dureeSeanceDefautMinutes: 4 })))).error['errors']).toEqual([
+      { field: 'dureeSeanceDefautMinutes', code: 'OUT_OF_RANGE', params: {} },
+    ]);
+    const p = await firstValueFrom(http.patch<ParametresCabinet>(`${API}/cabinet/parametres`, { dureeSeanceDefautMinutes: 20 }));
+    expect(p.dureeSeanceDefautMinutes).toBe(20);
+  });
+
+  it('GET /praticiens : un seul KINE actif par défaut', async () => {
+    expect((await firstValueFrom(http.get<unknown[]>(`${API}/praticiens`))).length).toBe(1);
+  });
+
+  it('GET /rendez-vous : trié, avec patient, praticien et dureeMinutes dérivée ; période > 31 jours refusée', async () => {
+    const lundi = ajouterJours(lundiDe(aujourdhuiCabinet(TZ)), -7);
+    const l = await lister(lundi, ajouterJours(lundi, 30));
+    expect(l.length).toBeGreaterThan(10);
+    expect(l.map((r) => r.debut)).toEqual([...l.map((r) => r.debut)].sort());
+    expect(l[0].patient.id).toBeTruthy();
+    expect(l[0].praticien.id).toBeTruthy();
+    expect(l.some((r) => r.dureeMinutes === 45)).toBe(true);
+    expect(l.some((r) => r.dureeMinutes === 90)).toBe(true);
+    expect((await echec(lister(lundi, ajouterJours(lundi, 40)))).error['errors']).toEqual([{ field: 'to', code: 'OUT_OF_RANGE', params: {} }]);
+  });
+
+  it('inclureInactifs=false masque ABSENT et ANNULE', async () => {
+    const lundi = ajouterJours(lundiDe(aujourdhuiCabinet(TZ)), 0);
+    const tous = await lister(lundi, ajouterJours(lundi, 6));
+    const actifs = await lister(lundi, ajouterJours(lundi, 6), '&inclureInactifs=false');
+    expect(tous.some((r) => r.statut === 'ABSENT')).toBe(true);
+    expect(actifs.some((r) => r.statut === 'ABSENT' || r.statut === 'ANNULE')).toBe(false);
+  });
+
+  it('simulation : durée par défaut du cabinet, heure locale, rien n\'est créé', async () => {
+    const lundi = lundiProchain();
+    const avant = (await lister(lundi, ajouterJours(lundi, 20))).length;
+    const s = await firstValueFrom(http.post<SimulationSerie>(`${API}/series/simulation`, serie()));
+    expect(s.dureeMinutes).toBe(30);
+    expect(s.occurrences.length).toBe(4);
+    expect(formaterHeure(s.occurrences[0].debut, TZ)).toBe('12:00');
+    expect(jourSemaine(lundi)).toBe(0);
+    expect((await lister(lundi, ajouterJours(lundi, 20))).length).toBe(avant);
+  });
+
+  it('S3-12 : durée de série explicite 45 ; durée hors bornes refusée par champ', async () => {
+    const lundi = lundiProchain();
+    const avant = (await lister(lundi, ajouterJours(lundi, 20))).length;
+    const c = await firstValueFrom(http.post<SerieCreee>(`${API}/series`, serie({ dureeMinutes: 45 })));
+    expect(c.dureeMinutes).toBe(45);
+    expect(c.rendezVous.every((r) => r.dureeMinutes === 45 && r.statut === 'PLANIFIE')).toBe(true);
+    for (const d of [0, 4, 481]) {
+      expect((await echec(firstValueFrom(http.post(`${API}/series`, serie({ dureeMinutes: d }))))).error['errors']).toEqual([
+        { field: 'dureeMinutes', code: 'OUT_OF_RANGE', params: {} },
+      ]);
+    }
+    expect((await lister(lundi, ajouterJours(lundi, 20))).length).toBe(avant + 4);
+  });
+
+  it('S3-2 : conflit sur la durée réelle, REFUSER par défaut (409, rien créé), SAUTER crée les autres', async () => {
+    const lundi = lundiProchain();
+    await firstValueFrom(http.post(`${API}/series`, serie({ nombre: 2, joursSemaine: ['MONDAY'], heureDebut: '17:00' })));
+    // même créneau de 45 min qui chevauche la séance de 17:00-17:30 le premier lundi
+    const corps = serie({ nombre: 2, joursSemaine: ['MONDAY'], heureDebut: '17:15', dureeMinutes: 45, patientId: '30000000-0000-4000-8000-000000000009' });
+    const sim = await firstValueFrom(http.post<SimulationSerie>(`${API}/series/simulation`, corps));
+    expect(sim.nombreConflits).toBe(2);
+    const refus = await echec(firstValueFrom(http.post(`${API}/series`, corps)));
+    expect(refus.status).toBe(409);
+    expect(refus.error['code']).toBe('CRENEAU_OCCUPE');
+    expect((refus.error['conflits'] as unknown[]).length).toBe(2);
+    const avant = (await lister(lundi, ajouterJours(lundi, 20))).length;
+    const sautee = await firstValueFrom(http.post<SerieCreee>(`${API}/series`, { ...corps, heureDebut: '17:30', surConflit: 'SAUTER' }));
+    expect(sautee.rendezVous.length).toBe(2); // adjacence 17:30 acceptée (S3-14)
+    expect((await lister(lundi, ajouterJours(lundi, 20))).length).toBe(avant + 2);
+  });
+
+  it('S3-13 : PATCH durée seule garde le début ; allongement qui chevauche => 409 ; PATCH vide => 400 corps', async () => {
+    const lundi = lundiProchain();
+    const c = await firstValueFrom(http.post<SerieCreee>(`${API}/series`, serie({ nombre: 2, joursSemaine: ['MONDAY'], heureDebut: '18:00' })));
+    const [r1, r2] = c.rendezVous;
+    const modif = await firstValueFrom(http.patch<RendezVous>(`${API}/rendez-vous/${r1.id}`, { dureeMinutes: 60, version: r1.version }));
+    expect(modif.debut).toBe(r1.debut);
+    expect(modif.dureeMinutes).toBe(60);
+    expect(modif.version).toBe(r1.version + 1);
+    expect((await lister(lundi, ajouterJours(lundi, 20))).find((r) => r.id === r2.id)?.dureeMinutes).toBe(30);
+    // 18:00 + 60 = 19:00 ; allonger le second du même jour (même praticien) à un créneau qui chevauche le premier
+    const conflit = await echec(firstValueFrom(http.patch(`${API}/rendez-vous/${r2.id}`, { debut: r1.debut, version: r2.version })));
+    expect(conflit.status).toBe(409);
+    expect(conflit.error['code']).toBe('CRENEAU_OCCUPE');
+    expect((await echec(firstValueFrom(http.patch(`${API}/rendez-vous/${r1.id}`, { version: modif.version })))).error['errors']).toEqual([
+      { field: 'corps', code: 'REQUIRED', params: {} },
+    ]);
+    expect((await echec(firstValueFrom(http.patch(`${API}/rendez-vous/${r1.id}`, { dureeMinutes: 60, version: 0 })))).error['code']).toBe('VERSION_CONFLICT');
+  });
+
+  it('statut ABSENT libère le créneau ; retour à PLANIFIE sur créneau repris => 409', async () => {
+    const lundi = lundiProchain();
+    const a = (await firstValueFrom(http.post<SerieCreee>(`${API}/series`, serie({ nombre: 1, joursSemaine: ['MONDAY'], heureDebut: '19:00' })))).rendezVous[0];
+    const absent = await firstValueFrom(http.put<RendezVous>(`${API}/rendez-vous/${a.id}/statut`, { statut: 'ABSENT', version: a.version }));
+    expect(absent.statut).toBe('ABSENT');
+    await firstValueFrom(http.post(`${API}/series`, serie({ nombre: 1, joursSemaine: ['MONDAY'], heureDebut: '19:00', patientId: '30000000-0000-4000-8000-000000000009' })));
+    const retour = await echec(firstValueFrom(http.put(`${API}/rendez-vous/${a.id}/statut`, { statut: 'PLANIFIE', version: absent.version })));
+    expect(retour.status).toBe(409);
+    expect((await lister(lundi, ajouterJours(lundi, 3))).length).toBeGreaterThan(0);
+  });
+
+  it('praticien : id inconnu => 400 PRATICIEN_INVALIDE ; deux KINE sans id et secrétaire => 400 REQUIRED ; conflit par praticien', async () => {
+    definirPraticiensMock([{ id: '10000000-0000-4000-8000-000000000001', nom: 'A', prenom: null }, { id: '10000000-0000-4000-8000-0000000000a2', nom: 'B', prenom: null }]);
+    expect((await echec(firstValueFrom(http.post(`${API}/series/simulation`, serie({ praticienId: '10000000-0000-4000-8000-0000000000ff' }))))).error['errors'])
+      .toEqual([{ field: 'praticienId', code: 'PRATICIEN_INVALIDE', params: {} }]);
+    expect((await echec(firstValueFrom(http.post(`${API}/series/simulation`, serie())))).error['errors'])
+      .toEqual([{ field: 'praticienId', code: 'REQUIRED', params: {} }]);
+    const un = serie({ nombre: 1, joursSemaine: ['MONDAY'], heureDebut: '20:00' });
+    await firstValueFrom(http.post(`${API}/series`, { ...un, praticienId: '10000000-0000-4000-8000-000000000001' }));
+    const chezB = await firstValueFrom(http.post<SerieCreee>(`${API}/series`, { ...un, praticienId: '10000000-0000-4000-8000-0000000000a2' }));
+    expect(chezB.rendezVous.length).toBe(1);
+    const lundi = lundiProchain();
+    const filtre = await lister(lundi, lundi, '&praticienId=10000000-0000-4000-8000-0000000000a2');
+    expect(filtre.every((r) => r.praticien.id === '10000000-0000-4000-8000-0000000000a2')).toBe(true);
+  });
+
+  it('secrétaire sans AGENDA_ECRIRE : non couvert ici (permissions du kiné et de la secrétaire identiques) ; non authentifié => 401', async () => {
+    await firstValueFrom(http.post(`${API}/auth/logout`, {}));
+    expect((await echec(firstValueFrom(http.get(`${API}/rendez-vous?from=2026-12-07&to=2026-12-08`)))).status).toBe(401);
+  });
+});

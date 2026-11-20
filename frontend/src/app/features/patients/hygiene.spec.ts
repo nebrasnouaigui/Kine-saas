@@ -39,7 +39,7 @@ describe('hygiène du code front (données de santé, i18n, RTL)', () => {
     const manquantes: string[] = [];
     for (const f of concernes) {
       const s = readFileSync(f, 'utf8');
-      for (const m of s.matchAll(/'((?:patients?|completude|consentement|doublon|audit|common|validation|error|menu)\.[A-Za-z_][\w.]*[A-Za-z0-9_])'/g)) {
+      for (const m of s.matchAll(/'((?:patients?|completude|consentement|doublon|audit|common|validation|error|menu|agenda|serie|statut|praticien|parametres|deplacer|duree)\.[A-Za-z_][\w.]*[A-Za-z0-9_])'/g)) {
         if (!existe(m[1])) manquantes.push(`${f.split(/[\\/]/).pop()} : ${m[1]}`);
       }
     }
@@ -55,6 +55,14 @@ describe('hygiène du code front (données de santé, i18n, RTL)', () => {
     for (const c of ['VERSION_CONFLICT', 'DOUBLON_PATIENT', 'RESSOURCE_INTROUVABLE', 'ACCES_REFUSE']) expect(existe(`error.${c}`)).toBe(true);
     expect(existe('audit.patient_indisponible')).toBe(true);
     for (const e of MENU) expect(existe(e.cle)).toBe(true);
+  });
+
+  it('S3 : clés dynamiques de l’agenda couvertes (statuts, actions, erreurs, menu, champs serveur)', () => {
+    for (const s of ['PLANIFIE', 'EFFECTUE', 'ABSENT', 'ANNULE', 'INCONNU']) expect(existe(`statut.${s}`)).toBe(true);
+    for (const s of ['EFFECTUE', 'ABSENT', 'ANNULE', 'PLANIFIE', 'deplacer', 'duree']) expect(existe(`agenda.action.${s}`)).toBe(true);
+    for (const c of ['CRENEAU_OCCUPE', 'PRATICIEN_INVALIDE', 'VERSION_CONFLICT']) expect(existe(`error.${c}`)).toBe(true);
+    for (const c of ['PRATICIEN_INVALIDE', 'OUT_OF_RANGE', 'REQUIRED']) expect(existe(`validation.${c}`)).toBe(true);
+    for (const k of ['agenda.message.serieCreee', 'agenda.message.serieCreeeSautees', 'agenda.message.misAJour', 'praticien.tous', 'parametres.duree.aide']) expect(existe(k)).toBe(true);
   });
 
   it('le menu Patients exige PATIENT_LIRE', () => {

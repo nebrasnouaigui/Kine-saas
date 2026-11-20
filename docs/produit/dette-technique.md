@@ -97,3 +97,17 @@ Corrigés avant commit : M-1 (index unique `ux_consentement_actif`), M-2 (test d
 | D-19 | Test de la date de retrait affichée | Le spec ne vérifie pas la date de retrait (pas de traduction du libellé dans le spec) | AU FIL DE L'EAU | P3 |
 | D-20 | Contrat : version non relevée | Amendements S2 (page bornée, maxLength, versionTexte, ConsentementDto requis) restent en 0.5.0 ; relever en 0.5.1 | AU COMMIT S2 | P3 |
 | D-21 | Budget du bundle initial dépassé | `ng build` : 646 ko pour un budget de 500 ko (avertissement) ; chargement différé des écrans (patients, audit) et revue des imports Material | AVANT EXPOSITION PUBLIQUE | P2 |
+
+## 7. Dette issue de la revue S3 (`revue-S3.md`, 2026-11-20)
+
+M-1 à M-4 corrigés avant commit (voir `revue-S3.md`). Restent :
+
+| # | Élément | Détail | Seuil | Priorité |
+|---|---|---|---|---|
+| D-24 | Verrou `PESSIMISTIC_WRITE` sur la ligne `utilisateur` | Le `FOR UPDATE` bloque brièvement toute écriture avec FK vers ce praticien (création de patient par le kiné, compteur de connexions) ; alternative : `pg_advisory_xact_lock(hash(cabinet, praticien))` ; cas rare de deadlock avec l'audit rattrapé par le filet 40P01 | AU FIL DE L'EAU | P3 |
+| D-25 | `LIST_RDV` audité à chaque navigation | Volume du journal ; regrouper ou échantillonner | AU FIL DE L'EAU | P3 |
+| D-26 | Minimisation : résumé patient dans chaque rendez-vous | `PatientResumeDto` expose téléphone et date de naissance ; ne renvoyer que nom et prénom si l'écran n'en a pas besoin | AVANT DONNÉE RÉELLE | P2 |
+| D-27 | Contrat | CORRIGÉ le 2026-11-20 : contrat 0.5.1 (`required`, « 31 jours », `surConflit` SAUTER, 409 à `conflits` vide) | Fait | P3 |
+| D-28 | CHECK de `serie_seances` à nommer | CORRIGÉ le 2026-11-20 : `ck_serie_nombre`, `ck_serie_duree`, `ck_rdv_statut`, correspondance exacte par nom | Fait | P3 |
+| D-29 | e2e de S1/S2 trop lâches après S3 | `PatientsE2E` et `SecretaireE2E` acceptent `/` ou `/agenda` après un refus : vérifier qu'on n'est PAS sur l'écran interdit ; `JournalAuditE2E` regarde les 5 lignes les plus récentes | AU FIL DE L'EAU | P3 |
+| D-30 | Couplage `commun.erreur` au driver PostgreSQL | Isoler la lecture de SQLSTATE et du nom de contrainte derrière une petite interface | AU FIL DE L'EAU | P3 |

@@ -34,9 +34,11 @@ class JournalAuditE2E extends E2EBase {
 
         List<String> lignes = audit.lignes();
         assertThat(lignes).isNotEmpty();
+        // depuis S3, la connexion mène à l'agenda dont la consultation est journalisée : la ligne la plus récente n'est plus forcément la connexion
+        assertThat(lignes.stream().limit(5)).as("la connexion qui vient d'avoir lieu figure parmi les lignes les plus récentes")
+                .anyMatch(l -> l.contains("Démo") && l.contains("Connexion") && l.contains("Utilisateur"));
         String premiere = lignes.get(0);
-        assertThat(premiere).as("ligne la plus récente : la connexion qui vient d'avoir lieu")
-                .contains("Démo").contains("Connexion").contains("Utilisateur");
+        assertThat(premiere).contains("Démo");
         assertThat(premiere).containsPattern("\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}:\\d{2}");
         // tri décroissant par horodatage
         JsonNode contenu = Fixtures.kineA().get("/api/v1/audit-logs?size=100").json().path("content");

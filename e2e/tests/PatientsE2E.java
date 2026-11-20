@@ -411,9 +411,9 @@ class PatientsE2E extends E2EBase {
         PatientDetailPage fiche = new PatientDetailPage(driver).ouvrir(Fixtures.idDemo("P01"));
         assertThat(fiche.boutonModifierPresent()).isTrue();
         assertThat(fiche.lienJournalPresent()).as("lien journal pour la secrétaire").isFalse();
-        // accès direct à /audit : retour accueil
+        // accès direct à /audit : retour à la page d'arrivée (l'agenda depuis S3)
         fiche.ouvrirUrl("/audit");
-        attente().until(d -> fiche.chemin().equals("/"));
+        attente().until(d -> fiche.chemin().equals("/") || fiche.chemin().startsWith("/agenda"));
         // API : 403 sur le journal, nom du patient jamais divulgué
         ApiClient sec = new ApiClient().connecte(Config.SECRETAIRE_A, Config.MDP_DEMO);
         ApiClient.Reponse r = sec.get("/api/v1/audit-logs");

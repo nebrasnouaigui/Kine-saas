@@ -1,0 +1,126 @@
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { PraticienResume, RendezVous } from '../../core/api/agenda.models';
+import { cleErreur } from '../../core/api/erreur.util';
+import { CabinetStore } from '../../core/cabinet/cabinet.store';
+import { ajouterJours, aujourdhuiCabinet, jourDe, lundiDe } from '../../core/i18n/dates-cabinet';
+import { AgendaService, CODES_ERREUR_AGENDA } from './agenda.service';
+
+export type ModeAgenda = 'jour' | 'semaine';
+
+export interface JourAgenda {
+  jour: string;
+  rdvs: RendezVous[];
+}
+
+/**
+ * État de l'écran agenda (signals, ADR-011) : une instance par écran, rien n'est conservé ailleurs.
+ * Les jours sont des dates DU CABINET (fuseau de CabinetStore) ; le serveur filtre par période et par praticien.
+ */
+@Injectable()
+export class AgendaStore {
+  private readonly service = inject(AgendaService);
+  private readonly cabinet = inject(CabinetStore);
+  private appel: Subscription | null = null;
+
+  readonly mode = signal<ModeAgenda>('semaine');
+  readonly jourRef = signal(aujourdhuiCabinet(this.cabinet.fuseau()));
+  readonly praticienFiltre = signal<string | null>(null);
+  readonly rendezVous = signal<RendezVous[]>([]);
+  readonly chargement = signal(false);
+  readonly erreur = signal<string | null>(null);
+  /** Vrai après la première réponse (évite d'afficher « aucun rendez-vous » avant d'avoir chargé). */
+  readonly charge = signal(false);
+
+  readonly periode = computed(() => {
+    const ref = this.jourRef();
+    if (this.mode() === 'jour') return { from: ref, to: ref };
+    const lundi = lundiDe(ref);
+    return { from: lundi, to: ajouterJours(lundi, 6) };
+  });
+
+  readonly jours = computed(() => {
+    const { from } = this.periode();
+    return Array.from({ length: this.mode() === 'jour' ? 1 : 7 }, (_, i) => ajouterJours(from, i));
+  });
+
+  /** Rendez-vous groupés par jour du cabinet, triés par heure de début. */
+  readonly parJour = computed<JourAgenda[]>(() => {
+    const fuseau = this.cabinet.fuseau();
+    const liste = this.rendezVous();
+    return this.jours().map((jour) => ({
+      jour,
+      rdvs: liste.filter((r) => jourDe(r.debut, fuseau) === jour).sort((a, b) => a.debut.localeCompare(b.debut)),
+    }));
+  });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.appel?.unsubscribe());
+  }
+
+  precedent(): void {
+    this.decaler(-1);
+  }
+
+  suivant(): void {
+    this.decaler(1);
+  }
+
+  aujourdhui(): void {
+    this.jourRef.set(aujourdhuiCabinet(this.cabinet.fuseau()));
+    this.recharger();
+  }
+
+  basculer(mode: ModeAgenda): void {
+    if (mode === this.mode()) return;
+    this.mode.set(mode);
+    this.recharger();
+  }
+
+  /** Positionne le jour de référence SANS charger (l'appelant décide) ; sert au premier affichage et après une création. */
+  allerA(jour: string): void {
+    this.jourRef.set(jour);
+  }
+
+  choisirPraticien(id: string | null): void {
+    this.praticienFiltre.set(id);
+    this.recharger();
+  }
+
+  /** Défaut du filtre (plan S3) : le praticien connecté s'il y a plusieurs praticiens ; sinon aucun filtre. Sans chargement. */
+  appliquerFiltreParDefaut(moiId: string, praticiens: PraticienResume[]): void {
+    if (praticiens.length > 1 && praticiens.some((p) => p.id === moiId)) this.praticienFiltre.set(moiId);
+  }
+
+  recharger(): void {
+    this.appel?.unsubscribe();
+    this.chargement.set(true);
+    this.erreur.set(null);
+    const { from, to } = this.periode();
+    this.appel = this.service.lister({ from, to, praticienId: this.praticienFiltre() ?? undefined }).subscribe({
+      next: (l) => {
+        this.rendezVous.set(l);
+        this.chargement.set(false);
+        this.charge.set(true);
+      },
+      error: (e: unknown) => {
+        this.rendezVous.set([]);
+        this.erreur.set(cleErreur(e, CODES_ERREUR_AGENDA));
+        this.chargement.set(false);
+        this.charge.set(true);
+      },
+    });
+  }
+
+  /** Remplace un rendez-vous modifié ; le retire de l'écran s'il sort de la période affichée. */
+  remplacer(r: RendezVous): void {
+    const fuseau = this.cabinet.fuseau();
+    const dedans = this.jours().includes(jourDe(r.debut, fuseau));
+    this.rendezVous.update((l) => (dedans ? l.map((x) => (x.id === r.id ? r : x)) : l.filter((x) => x.id !== r.id)));
+  }
+
+  private decaler(sens: 1 | -1): void {
+    this.jourRef.update((j) => ajouterJours(j, sens * (this.mode() === 'jour' ? 1 : 7)));
+    this.recharger();
+  }
+}

@@ -23,7 +23,9 @@ class ConnexionE2E extends E2EBase {
 
         ShellPage shell = new ConnexionPage(driver).ouvrir().seConnecter(Config.KINE_A, Config.MDP_DEMO);
 
-        assertThat(shell.titreAccueil()).contains("Démo");
+        // depuis S3 la page d'arrivée est l'agenda (accueilParDefautGuard) ; l'ancien écran d'accueil n'est plus affiché aux utilisateurs qui lisent l'agenda
+        attente().until(d -> shell.chemin().startsWith("/agenda"));
+        assertThat(shell.texte("agenda-titre")).isEqualTo("Agenda");
         assertThat(shell.nomUtilisateurCourant()).contains("Kiné");
         assertThat(shell.menuUtilisateursPresent()).isTrue();
         assertThat(shell.menuAuditPresent()).isTrue();

@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.kine.audit.AuditAction;
 import tn.kine.audit.TypeRessource;
 import tn.kine.audit.service.AuditService;
+import tn.kine.audit.service.FuseauCabinet;
 import tn.kine.audit.service.PageAudit;
-import tn.kine.cabinet.service.CabinetService;
 import tn.kine.commun.erreur.Exceptions.ValidationMetier;
 import tn.kine.commun.tenant.TenantContext;
 
@@ -37,11 +37,11 @@ public class AuditController {
     public record PageAuditLog(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<AuditLogDto> content, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int page, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int size, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalElements) {}
 
     private final AuditService audit;
-    private final CabinetService cabinets;
+    private final FuseauCabinet fuseaux;
 
-    public AuditController(AuditService audit, CabinetService cabinets) {
+    public AuditController(AuditService audit, FuseauCabinet fuseaux) {
         this.audit = audit;
-        this.cabinets = cabinets;
+        this.fuseaux = fuseaux;
     }
 
     @GetMapping
@@ -59,7 +59,7 @@ public class AuditController {
         }
         UUID cabinetId = TenantContext.courant();
         // Les dates from/to sont interprétées dans le fuseau du cabinet (ADR-009).
-        ZoneId fuseau = cabinets.trouver(cabinetId).map(c -> ZoneId.of(c.fuseau())).orElse(ZoneId.of("Africa/Tunis"));
+        ZoneId fuseau = fuseaux.fuseau(cabinetId);
         PageAudit r = audit.consulter(cabinetId, fuseau, from, to, utilisateurId, patientId, action, page, size);
         return new PageAuditLog(r.content().stream().map(e -> new AuditLogDto(e.id(), e.occurredAt(), e.utilisateurId(),
                 e.utilisateurNom(), e.action(), e.ressourceType(), e.ressourceId(), e.ressourceLibelle(), e.patientId(), e.ip())).toList(),
