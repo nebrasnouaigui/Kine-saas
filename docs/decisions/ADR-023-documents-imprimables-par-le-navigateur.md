@@ -1,6 +1,6 @@
 # ADR-023 : Documents imprimables rendus par le navigateur (pas de PDF serveur au MVP)
 
-Statut : PROPOSÉ (valable pour le reçu de S6a ; à revoir pour la facture S6b si le comptable exige un document figé). Date : 2026-11-15. Stories : S6a (critère 2), S6b, S7a (impressions secondaires).
+Statut : PROPOSÉ (valable pour le reçu de S6a et la facture hors CNAM ; à revoir si le comptable exige un document figé). Date : 2026-11-15. **Amendement v0.2 : 2026-11-21.** Stories : S6a (critère 2), S6b, S7a (impressions secondaires).
 
 ## Contexte
 S6a demande un reçu « en PDF ». Le PRD v0.4 dit que les impressions deviennent secondaires. Les données du reçu sont des données de santé (nom du patient, date de séance). L'interface sera aussi en arabe (RTL).
@@ -20,3 +20,9 @@ S6a demande un reçu « en PDF ». Le PRD v0.4 dit que les impressions deviennen
 - Zéro dépendance, zéro police embarquée, RTL gratuit, aucune donnée de santé supplémentaire côté serveur.
 - Si le comptable ou la CNAM exige un PDF figé et signé, une génération serveur sera décidée dans une nouvelle ADR (le contenu du document est déjà défini par l'API, seule la mise en page changerait).
 - Test : composant front (contenu du reçu pour un cas payé et un cas annulé, classes d'impression, pas de `left/right`) ; e2e : ouverture de la page d'impression.
+
+## Amendement v0.2 (2026-11-21, plan S6a v0.2, ADR-028) : la facture et l'avoir
+- Le principe vaut aussi pour la FACTURE et l'AVOIR : `GET /factures/{id}` (audité `READ_FACTURE`) renvoie les données ; composant front `facture-imprimable` (route `/factures/:id`), mêmes règles d'impression et de RTL. Filigranes : « ESSAI, sans valeur » quand `essai = true` (ADR-028), « ANNULÉE » quand la facture est annulée par un avoir ; un avoir est titré « Avoir ». Le numéro s'affiche en `<bdi dir="ltr">`, les montants en chiffres latins.
+- Pourquoi la réimpression est fiable sans PDF serveur : la facture COPIE à l'émission le taux de TVA, les montants, le nom du patient et l'identification de l'émetteur ; la page rendue ne dépend d'aucune donnée modifiable ensuite (fiche patient, adresse du cabinet). La valeur probante reste la base numérotée (ADR-016, ADR-028).
+- Les mentions légales (QO-42) sont regroupées dans UN fichier front (`facture-mentions.ts`) et des clés `facture.mentions.*`, PROVISOIRES ; tests nommés `..._a_confirmer`. Question à poser au comptable : un document HTML imprimé ou enregistré en PDF par le navigateur suffit-il, ou faut-il un PDF figé ? Réponse « figé » = nouvelle ADR de génération serveur, le contenu étant déjà défini par l'API.
+- Le reçu (patients avec PEC seulement, QO-49 provisoire) reste inchangé : `GET /recus/{id}`, mention « Reçu de paiement, ne tient pas lieu de facture » en clé `recu.mention`, sans TVA.

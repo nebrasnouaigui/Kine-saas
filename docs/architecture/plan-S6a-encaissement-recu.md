@@ -1,149 +1,236 @@
-# Plan S6a : encaissement, reçu patient, caisse du jour
+# Plan S6a : encaissement, facture numérotée hors CNAM, reçu, caisse du jour
 
-Version 0.1 (2026-11-15), NOUVEAU. Aligné sur le PRD v0.4 : S6a couvre TOUS les patients, avec ou sans CNAM (QO-38) ; tarif observé 11,5 DT TTC avec TVA 7 % incluse (QO-8, QO-30 : réponses du CEO, à confirmer par la sœur et un comptable) ; ce qui dépend de « reçu ou facture pour un patient hors CNAM, avec ou sans TVA » reste ISOLÉ et BLOQUÉ (section 0).
-Dépend de : S3 (rendez-vous EFFECTUE), S4 (part CNAM portée par la PEC ; un patient hors CNAM n'a pas de PEC). ADR : 009, 016 (amendement v0.3), 017 (**amendement v0.3 : TVA paramétrable, 7 % par défaut**), 005, 006 (amendement v0.3), **023 (documents imprimables)**, **025 (encaissement)**. Hypothèses : H3, H7, H11, H12, H15. Contrat : `openapi.yaml` v0.3 (tags encaissement, cabinet). Aucune donnée réelle : montants et noms fictifs.
+Version 0.2 (2026-11-21), REMPLACE la v0.1 (2026-11-15). Branche `story/s6a-encaissement` (créée depuis `story/s3b-jours-feries`). Aucune donnée réelle : noms et montants fictifs ; aucun numéro de compte, téléphone ni identifiant fiscal du cabinet dans le code ou les tests (paramètres du cabinet saisis).
+Nom du fichier GARDÉ (`plan-S6a-encaissement-recu.md`) : `stories.md`, `overview.md`, `openapi.yaml` et les ADR le citent ; renommer casserait des liens pour un gain nul. Le titre dit désormais « facture » ; la version est dans l'en-tête.
+Sources lues : PRD, `stories.md` (S6a, S6b, « Proposition de découpage », critères S6a-1 à 12, S6b-1 à 12, H24), `questions-ouvertes.md` (QO-8, 29, 30, 38 RÉPONDUE, 42, 49), ADR-005, 006, 009, 016, 017, 023, 024, 025, `plan-S4` (verrous, compteurs), `plan-S3b`, `overview.md`, `openapi.yaml` 0.7.0, `dette-technique.md` (D-26, D-31, D-36, D-46), code réel (`Permissions`, `Cabinet`, `ParametresCabinet`, `RendezVousLecture`, `PriseEnChargeRepository.findByIdForUpdate`, `PatientResumeLecture`, migrations `V1` à `V4_2`).
+ADR : 002, 005, 006, 009, 016, 017, 020, 023, 024, 025 (tous AMENDÉS, v0.2 ou plus) et **028 (NOUVEAU : facture numérotée, avoir, mode essai)**. Hypothèses : H3, H7, H11, H12, H15, H17, H24. Contrat : `openapi.yaml` 0.7.0 vers **0.8.0** (décrit en section 5, NON modifié avant le code, comme S3b).
 
-## 0. Périmètre et éléments bloqués
+## 0. Décisions du CEO appliquées et périmètre
 
-Critères du PRD couverts : S6a-1 à S6a-10. Hors périmètre : facture PEC numérotée et HT/TVA/TTC (S6b, bloquée par QO-29 et QO-42), mémoire de séances, déclaration, paiement en ligne, remboursement du patient, antidatage d'un paiement.
+Appliquées : découpage OPTION A. Le MOTEUR de facture numérotée (suite annuelle sans trou par cabinet, TVA paramétrable mémorisée par facture, avoir, facture d'une séance hors CNAM) est le premier palier, livré AVANT l'encaissement dans la même branche (tranches T1 à T3, relisibles à part) ; l'encaissement et les paiements suivent (T4 à T9) ; S6b (facture PEC, mémoires de séances) vient ensuite et réutilise le moteur sans le toucher. Le patient hors CNAM reçoit TOUJOURS une FACTURE avec TVA (QO-38 [CC]), jamais un reçu ; tarif observé 11,5 DT TTC avec TVA 7 % incluse ; sans trou, remise à 1 chaque année (QO-29 [CC]). Contenu légal (QO-42) : texte ISOLÉ et PROVISOIRE ; garde-fou : AUCUNE facture « réelle » tant que la confirmation écrite du comptable n'est pas enregistrée (mode essai, section 3.4).
+Couvert : critères S6a-1 à S6a-12 ; S6b-1 à S6b-4 et S6b-8 à S6b-12 pour la facture d'une séance hors CNAM (palier 1) ; S6b-9 (TVA). Hors périmètre : facture PEC et mémoires de séances (S6b palier 2), base `PART_CNAM|TOTAL` (QO-42b), déclaration, paiement en ligne, remboursement du patient, antidatage, surpaiement, catalogue d'actes, méthodes de paiement paramétrables (liste FIXE : espèces, chèque, virement).
 
-**Isolé et BLOQUÉ en attente de QO-38 (reçu ou facture pour un patient hors CNAM, avec ou sans TVA)** : tout vit dans le paquet `facturation.document` et un composant front, rien d'autre de S6a n'en dépend.
+### Ce qui est BLOQUÉ ou ISOLÉ (une classe ou une clé chacun)
 | Élément | Où il vit | État |
 |---|---|---|
-| Texte de la mention du reçu (S6a-8) | `PolitiqueDocumentPatient.cleMention()` -> clé i18n `recu.mention` ; valeur provisoire « Reçu de paiement, ne tient pas lieu de facture » | PROVISOIRE ; non testable en forme finale ; test nommé `..._provisoire` |
-| Type de document pour un patient hors CNAM (reçu ou facture) | `PolitiqueDocumentPatient.typeDocument(...)` : RECU codé | BLOQUÉ |
-| Séquence de numérotation du document hors CNAM (`RECU` ou `FACTURE`, ADR-016) | même classe, appel unique à `Numerotation.allouer` | BLOQUÉ ; à décider avant la première vraie facture |
-| TVA affichée sur le document hors CNAM | `RecuImprimable` (drapeau `afficherTva = false`), `taux_tva_bp_applique` mémorisé en base sans être affiché | BLOQUÉ (affichage seul) |
-Ce qui n'est PAS bloqué : calcul du reste à charge, paiements, annulation, reçu numéroté, caisse du jour, impayés, solde patient, paramètres du cabinet (dont le taux de TVA).
+| Mentions légales de la facture (QO-42a : identification fiscale, adresse, etc.) | composant front `facture-imprimable` + clés `facture.mentions.*` ; données d'émetteur copiées sur la facture | PROVISOIRE ; tests nommés `..._a_confirmer` ; rien d'autre n'en dépend |
+| Gate « facture réelle » | table `validation_facturation` (absente = mode essai) ; lecture par `cabinet.service.FacturationReelle` | ACTIF dès T3 ; levé à la main par le CEO (section 3.4) |
+| Unité de facturation (QO-49) : une facture PAR SÉANCE | `PolitiqueDocumentPatient.unite()` | hypothèse, à confirmer par la sœur |
+| Moment d'émission : automatique quand le solde devient 0, ou sur demande | `PolitiqueDocumentPatient.momentEmission()` | hypothèse, à confirmer |
+| Document pour la part patient d'un patient AVEC PEC (QO-49) : reçu `R-` provisoire « ne tient pas lieu de facture » | `PolitiqueDocumentPatient.typeDocument(...)` + clé `recu.mention` | PROVISOIRE ; à remplacer si la réponse est « facture » |
+| Suite de numéros de l'avoir : MÊME suite que les factures (hypothèse) | `PorteeNumerotation.suiteAvoir()` | à confirmer par écrit (QO-29 point 2) ; avant la première facture réelle |
+| Portée par cabinet ou par praticien (QO-37) | `PorteeNumerotation` | par cabinet ; à décider AVANT la première facture réelle |
+| Base de la facture PEC (QO-42b), moment (QO-34) | S6b palier 2 | non commencé |
+Non bloqués : calcul du reste à charge, créance, paiements, annulation, reçu, caisse, impayés, solde, paramètres, numérotation, TVA, avoir, mode essai.
 
-## 1. Migration Flyway
-`V5__encaissement_recu.sql` (droits explicites au rôle applicatif) :
-- `ALTER TABLE cabinet ADD COLUMN taux_tva_bp INT NOT NULL DEFAULT 700 CONSTRAINT ck_cabinet_tva CHECK (taux_tva_bp BETWEEN 0 AND 10000), ADD COLUMN tarif_seance_defaut_millimes BIGINT CONSTRAINT ck_cabinet_tarif CHECK (tarif_seance_defaut_millimes > 0)` (NULL = saisi à chaque encaissement, QO-8). Les cabinets existants reçoivent 700 (ADR-017 amendement).
-- `compteur_numerotation(cabinet_id UUID REFERENCES cabinet, type CHECK (IN ('FACTURE','RECU','DECLARATION')), cle VARCHAR(40), dernier_numero INT NOT NULL, PRIMARY KEY (cabinet_id, type, cle))` ; droits SELECT, INSERT, UPDATE.
-- `encaissement` : `id`, `cabinet_id`, `rendez_vous_id NOT NULL`, `patient_id NOT NULL`, `pec_id` NULL, `tarif_total_millimes BIGINT NOT NULL CHECK (> 0)`, `part_cnam_millimes BIGINT NOT NULL CHECK (>= 0)`, `reste_a_charge_millimes BIGINT NOT NULL CHECK (>= 0)`, `statut CHECK (IN ('OUVERTE','ABANDONNEE'))`, `created_at`, `updated_at`, `version` ; `UNIQUE (rendez_vous_id)`, `UNIQUE (id, cabinet_id)` ; clés étrangères composites `(rendez_vous_id, patient_id, cabinet_id) -> rendez_vous` et `(pec_id, patient_id, cabinet_id) -> prise_en_charge` (cohérence patient et cabinet) ; index `(cabinet_id, patient_id)`, `(cabinet_id, statut)`. Droits : SELECT, INSERT, UPDATE ; pas de DELETE.
-- `paiement_patient` : `id`, `cabinet_id`, `encaissement_id`, `type CHECK (IN ('PAIEMENT','ANNULATION'))`, `montant_millimes BIGINT NOT NULL CHECK (> 0)`, `mode CHECK (IN ('ESPECES','CHEQUE','VIREMENT'))`, `date_paiement DATE NOT NULL`, `annule_paiement_id UUID` NULL, `cree_par UUID NOT NULL`, `created_at` ; `CHECK ((type = 'ANNULATION') = (annule_paiement_id IS NOT NULL))`, `UNIQUE (annule_paiement_id)`, clé composite vers l'encaissement et vers `paiement_patient(id, cabinet_id)` ; index `(cabinet_id, date_paiement)`. Droits : SELECT, INSERT SEULEMENT (ajout seul, comme `audit_log`) ; test.
-- `recu` : `id`, `cabinet_id`, `paiement_id NOT NULL UNIQUE`, `annee SMALLINT NOT NULL`, `numero INT NOT NULL`, `statut CHECK (IN ('EMIS','ANNULE'))`, `taux_tva_bp_applique INT NOT NULL`, `created_at` ; `UNIQUE (cabinet_id, annee, numero)`. Droits : SELECT, INSERT, `UPDATE (statut)` seulement ; pas de DELETE.
-
-## 2. Back : fichiers
-- `commun/numerotation/` (créé ici, ADR-016) : `Numerotation` (`allouer(UUID cabinetId, TypeNumero type, String cle)`), `PorteeNumerotation`, `TypeNumero`, `FormatNumeroDocument` (affichage `R-2026/0001`, préfixe `R-` pour ne pas confondre avec une facture ; à valider par le PO). SEULE requête native du code (`INSERT ... ON CONFLICT DO UPDATE ... RETURNING`, paramétrée avec `cabinet_id`) ; règle ArchUnit qui l'autorise par nom de paquet.
-- `cabinet/` : `ParametresCabinet` gagne `tauxTvaBp` et `tarifSeanceDefautMillimes` ; `TVA_DEFAUT_BP = 700` ; validations (`OUT_OF_RANGE` sur `tauxTvaBp` hors 0 à 10000 et sur un tarif <= 0) ; `PATCH /cabinet/parametres` audité avec ancienne et nouvelle valeur ; la lecture reste `AGENDA_LIRE` (la secrétaire a besoin du tarif par défaut), l'écriture `CABINET_PARAMETRER`.
-- `priseencharge/service/PecLecture` (petit service public ajouté ici) : `Optional<PecPourEncaissement> pourEncaissement(UUID pecId)` = tarif CNAM de la PEC ou vide ; aucune entité exposée ; 404 hors cabinet.
-- `rendezvous/service/` : `RendezVousLecture.pourEncaissement(UUID id)` (patient, statut, hors accord, PEC, début) et `effectuesDuPatient(UUID patientId)` / `effectuesEntre(from, to)` (identifiants) ; port `GardeStatutSeance` (ADR-025 point 6), appelé avant de quitter EFFECTUE.
-- `facturation/` (module) :
-  - `service/ResteAChargeCalcul` (pure) : `max(0, total - partCnam)` ; `SoldeCalcul` (pure) : reste moins paiements plus annulations ; `CalculFacture` (pure, ADR-017 point 3 : HT et TVA d'un TTC et d'un taux ; testé avec les trois exemples de l'ADR ; PRIORITÉ P2 : sans écran en S6a, elle peut glisser vers S6b) ; tout en `Millimes`/`long`, jamais de `double` ni `BigDecimal`.
-  - `service/EncaissementService` : ouvrir (idempotent), lire, lister les impayés, solde d'un patient, séances à encaisser ; verrou `FOR UPDATE` sur la ligne d'encaissement pour chaque paiement (deux paiements simultanés ne dépassent jamais le reste). Cas d'usage de lecture NON `readOnly` (audit).
-  - `service/PaiementService` : enregistrer (montant 1 à solde, mode, date = jour du cabinet, reçu numéroté dans la MÊME transaction, `taux_tva_bp_applique` = taux du cabinet à cet instant), annuler (ligne ANNULATION de même montant et mode, reçu ANNULE, une seule annulation par paiement).
-  - `service/CaisseService` : totaux par mode et général d'une date (annulations en négatif le jour de leur saisie).
-  - `document/PolitiqueDocumentPatient` (BLOQUÉ QO-38, voir section 0) ; `service/GardeStatutSeanceFacturation` (implémente le port).
-  - `api/` : `EncaissementController`, `PaiementController`, `RecuController`, `CaisseController`, DTO records ; chaque méthode `@PreAuthorize("hasAuthority('ENCAISSER')")`.
-- Audit (ADR-006 amendement) : `CREATE_ENCAISSEMENT`, `READ_ENCAISSEMENT` (détail, solde patient), `LIST_IMPAYES`, `CREATE_PAIEMENT`, `CANCEL_PAIEMENT`, `READ_RECU`, `READ_CAISSE`, `UPDATE_CABINET_PARAMETRES` ; `patient_id` renseigné chaque fois qu'un patient est concerné ; `details` : identifiants, montants en millimes et mode (pas de nom).
-- Règles d'ouverture : séance EFFECTUE (sinon 409 `SEANCE_NON_EFFECTUEE`) ; tarif total = valeur de la requête, sinon `tarif_seance_defaut_millimes` du cabinet, sinon 400 `tarifTotalMillimes` `REQUIRED` (S6a-10) ; part CNAM = tarif CNAM de la PEC si la séance a une PEC ET n'est pas hors accord, sinon 0 ; si la PEC n'a pas de tarif, part 0 et avertissement `TARIF_PEC_MANQUANT` dans la réponse ; reste = `max(0, total - part)`.
-- Règles de paiement : `montantMillimes` entre 1 et le solde (sinon 400 `OUT_OF_RANGE`) ; mode ESPECES, CHEQUE ou VIREMENT ; encaissement OUVERTE ; la date de paiement est le jour courant du cabinet (pas d'antidatage).
-- Hypothèse signalée au PO : une séance HORS ACCORD (S4) a une part CNAM nulle, donc le reste à charge proposé est le tarif complet (modifiable à l'ouverture).
-
-## 3. Contrat d'API (détail dans `openapi.yaml` v0.3)
-| Méthode et chemin | Rôle | Permission |
+## 1. Décisions de ce plan (motifs dans ADR-028 et les amendements)
+| # | Décision | Confirmation |
 |---|---|---|
-| `POST /encaissements` | ouvrir l'encaissement d'une séance (201 ; 200 si déjà ouvert) | ENCAISSER |
-| `GET /encaissements/{id}` | détail avec paiements et solde | ENCAISSER |
-| `GET /encaissements?soldeRestant=true&patientId=&page&size` | impayés patients | ENCAISSER |
-| `GET /encaissements/a-ouvrir?from&to` | séances EFFECTUE sans encaissement (31 jours maximum) | ENCAISSER |
-| `POST /encaissements/{id}/paiements` | enregistrer un paiement (201) avec son reçu | ENCAISSER |
-| `POST /paiements/{id}/annulation` | annuler (écriture inverse) | ENCAISSER |
-| `GET /recus/{id}` | données du reçu à imprimer | ENCAISSER |
-| `GET /caisse?date=` | caisse du jour (défaut : aujourd'hui) | ENCAISSER |
-| `GET /patients/{id}/solde` | montant non payé du patient | ENCAISSER |
-| `GET/PATCH /cabinet/parametres` | durée (S3), `tauxTvaBp` et `tarifSeanceDefautMillimes` (S6a) | AGENDA_LIRE / CABINET_PARAMETRER |
-Nouveaux codes d'erreur : `SEANCE_NON_EFFECTUEE`, `SEANCE_ENCAISSEE`, `PAIEMENT_DEJA_ANNULE`, `ENCAISSEMENT_ABANDONNE`. Aucun `double` : tous les montants sont des entiers en millimes.
+| D1 | Document remis : FACTURE si le patient paie tout (`pec_id` NULL OU séance hors accord) ; sinon REÇU `R-` provisoire pour sa part (QO-49) | OUI (CEO) |
+| D2 | Facture PAR SÉANCE (une par encaissement), émise automatiquement dans la transaction du paiement qui amène le solde à 0, ou sur demande (`POST /encaissements/{id}/facture`, idempotent) | OUI (sœur, QO-49) |
+| D3 | Mode essai par défaut : factures numérotées dans une suite SÉPARÉE `FACTURE_ESSAI`, marquées `essai`, filigrane ; la suite réelle n'est jamais consommée ; levé par une ligne `validation_facturation` (référence de la confirmation écrite) | OUI (CEO) |
+| D4 | Avoir = ligne de `facture` de type AVOIR (montants négatifs), dans la MÊME suite que les factures | OUI (comptable) |
+| D5 | Nouvelle permission `ENCAISSEMENT_ANNULER` (KINE seulement) : annuler un paiement, émettre un avoir, corriger un encaissement. Encaisser, émettre et imprimer une facture, lire la caisse : `ENCAISSER` (KINE et SECRETAIRE) | OUI (CEO) |
+| D6 | La part CNAM est FIGÉE à l'ouverture ; un rattachement ultérieur à une PEC ne modifie rien : un SIGNAL calculé « part CNAM à régulariser » (jamais stocké) ; une action « corriger » (re-figer) existe, sous conditions strictes | OUI (CEO, H24) |
+| D7 | Une facture copie à l'émission : taux de TVA, montants, nom du patient, identification de l'émetteur (instantané) ; un document émis ne change jamais | non |
+| D8 | UNE seule migration `V5__encaissement_facturation.sql` pour toute la story (écrite et testée en T1 ; la modifier avant le commit est permis, après le commit : `V5_1`) | non |
+| D9 | `D-31` (la secrétaire pose « hors accord » sans droit PEC) : correction recommandée DANS cette branche, une ligne (section 6) ; sinon dette bloquante avant donnée réelle | OUI (CEO) |
+| D10 | Le reçu ne mémorise plus de taux de TVA (il n'est pas un document fiscal) ; supprimé du modèle v0.1 | non |
 
-## 4. Tests à écrire en premier
-Unitaires (sans Spring) :
-1. `ResteAChargeCalculTest` : 26 500 et part 11 500 => 15 000 ; hors CNAM 26 500 => 26 500 ; hors CNAM 11 500 (tarif observé) => 11 500 ; part supérieure au total => 0 ; séance hors accord => tarif complet.
-2. `SoldeCalculTest` : aucun paiement, partiel (10 000 sur 15 000 => 5 000), total, avec annulation (retour à 15 000).
-3. `CalculFactureTest` (ADR-017 point 3, P2) : TTC 115 000 -> HT 107 477, TVA 7 523 ; 138 000 -> 128 972 / 9 028 ; 172 500 -> 161 215 / 11 285 ; TTC 0 et 1 ; taux 0 ; propriété `HT + TVA = TTC` sur 10 000 valeurs.
-4. `FormatNumeroDocumentTest` (`R-2026/0001`) ; `PolitiqueDocumentPatientTest` (valeurs provisoires, noms de tests suffixés `_provisoire`).
-5. `ParametresCabinetTest` : TVA par défaut 700 à la création ; la valeur par défaut de la colonne lue dans `information_schema` vaut la constante ; -1 et 10001 refusés ; 0 et 10000 acceptés ; tarif 0 refusé.
-Intégration (Testcontainers, deux cabinets, patients et séances fictifs) :
-6. Numérotation (ADR-016, type RECU) : 20 threads => numéros 1 à 20 distincts sans trou ; échec après allocation => rollback, même numéro au suivant ; 31 décembre 23:30 UTC => numéro 1 de la nouvelle année à Tunis ; annulation => numéro conservé ; deux cabinets indépendants.
-7. S6a-1 : séance EFFECTUE d'un patient avec PEC (tarif CNAM 11 500), ouverture avec tarif total 26 500 => part 11 500, reste 15 000.
-8. S6a-2 : paiement de 15 000 en espèces => paiement créé, reçu `R-<année>/0001` avec nom du patient, date de la séance, montant, mode ; solde 0 ; `CREATE_PAIEMENT` audité avec `patient_id` ; si l'insertion du paiement échoue après l'allocation, aucun numéro n'est consommé.
-9. S6a-3 : paiement partiel de 10 000 => solde 5 000, la séance apparaît dans `GET /encaissements?soldeRestant=true` ; second paiement de 5 000 => solde 0, elle disparaît ; 5 001 => 400 `OUT_OF_RANGE` sur `montantMillimes`.
-10. S6a-4 : paiements espèces et chèque du jour => totaux par mode et total général ; autre date exclue ; limite de fuseau (date du cabinet, pas UTC).
-11. S6a-5 : annulation => aucune ligne supprimée (comptage SQL), ligne ANNULATION de même montant, reçu ANNULE, numéro conservé, solde remonte ; deuxième annulation => 409 `PAIEMENT_DEJA_ANNULE` ; `CANCEL_PAIEMENT` audité ; le rôle applicatif ne peut ni UPDATE ni DELETE `paiement_patient`, ni DELETE `recu`, et ne peut modifier que `recu.statut` ; l'annulation d'un paiement d'un autre jour apparaît en négatif le jour de sa saisie.
-12. S6a-6 : patient sans PEC, tarif 26 500 => part CNAM 0, `pecId` nul, reste 26 500 ; paiement intégral de 26 500 => solde 0 ; même chose avec 11 500 (tarif observé).
-13. S6a-7 : la secrétaire ouvre, encaisse, annule et lit la caisse (200 ou 201) ; sans session 401 ; test paramétré par la matrice `ENCAISSER`.
-14. S6a-8 (`_provisoire`, BLOQUÉ) : `GET /recus/{id}` renvoie `mentionCle = "recu.mention"` ; le texte exact n'est pas testé côté serveur.
-15. S6a-9 : patient avec un encaissement partiel => `GET /patients/{id}/solde` donne le total non payé, le nombre d'encaissements impayés et le nombre de séances à encaisser ; patient sans rien => 0 ; lecture auditée.
-16. S6a-10 : patient sans PEC et cabinet sans tarif par défaut : ouverture sans `tarifTotalMillimes` => 400 `REQUIRED` ; avec 11 500 => enregistré ; cabinet avec tarif par défaut 26 500 : ouverture sans tarif => 26 500 ; le tarif d'une créance ouverte ne change pas quand le paramètre du cabinet change (SQL).
-17. Garde de statut : quitter EFFECTUE d'une séance avec un paiement non annulé => 409 `SEANCE_ENCAISSEE` ; sans paiement => créance ABANDONNEE ; rouvrir => OUVERTE avec nouvel instantané.
-18. Cas limites : PEC sans tarif => part 0 et avertissement `TARIF_PEC_MANQUANT` ; séance hors accord => part 0 ; séance non EFFECTUE => 409 `SEANCE_NON_EFFECTUEE` ; ouverture deux fois => une seule ligne (200 puis la même).
-19. Concurrence : deux paiements simultanés de 15 000 sur un reste de 15 000 => un succès, un 400 ; numéros sans trou.
-20. TVA et reçu : le reçu mémorise `taux_tva_bp_applique` (700) ; changer ensuite le taux du cabinet à 0 ne change pas les reçus existants (SQL) ; `PATCH /cabinet/parametres` `tauxTvaBp` : refusé -1 et 10001, accepté 0, refusé pour la secrétaire (403), audité avec `{ancien, nouveau}`.
-21. Isolation entre cabinets (matrice, 404 identique à un identifiant inexistant, dans les deux sens) : `GET /encaissements/{idA}`, `POST /encaissements/{idA}/paiements`, `POST /paiements/{idA}/annulation`, `GET /recus/{idA}` depuis B => 404 et aucune écriture ; `POST /encaissements` avec un `rendezVousId` de A depuis B => 404 ; `GET /encaissements` et `/caisse` de B sans ligne de A ; `GET /patients/{idA}/solde` depuis B => 404 ; journal de B sans libellé de A ; clés composites : `encaissement` de B visant un rendez-vous de A refusé en SQL ; compteurs de numérotation indépendants.
-22. Contrat : `ContratOpenApiTest` étendu aux préfixes `/encaissements`, `/paiements`, `/recus`, `/caisse`, `/cabinet` et aux schémas S6a.
-23. ArchUnit : aucun `double`, `float` ni `BigDecimal` dans `facturation` (et `declaration`) ; la seule requête native est dans `commun.numerotation` ; `facturation` ne touche aucun repository d'un autre module ; `rendezvous` ne dépend pas de `facturation`.
-24. `LogsSansPiiTest` étendu (aucun nom ni montant nominatif dans les logs).
+## 2. Modèle de données et migration
 
-## 5. Données de démonstration S6a (profil `demo`, fictives)
-Chargées par `EncaissementDemo` (module `facturation`, `@Profile("demo")`, tenant explicite, idempotent) APRÈS `PecDemo`. Cabinet A : `tarif_seance_defaut_millimes = 26 500` (fictif), `taux_tva_bp = 700` (défaut). Les paiements sont écrits avec une date explicite (aujourd'hui ou hier) ; la numérotation passe par `Numerotation` (par année du document).
-| Patient (série) | Séance | Encaissement | Paiements | Solde | Montre |
-|---|---|---|---|---|---|
-| P01 (SA1, PEC E1) | 1 | 26 500 dont CNAM 11 500, reste 15 000 | hier : 15 000 espèces | 0 | S6a-1, S6a-2 |
-| P01 | 2 | idem | aujourd'hui : 10 000 espèces | 5 000 | S6a-3 |
-| P01 | 3 | non ouvert | - | - | « à encaisser » |
-| P08 (SA4, hors CNAM) | 1 | 11 500 saisi, part 0 | hier : 11 500 espèces | 0 | S6a-6, S6a-10 |
-| P08 | 2 | 11 500 | hier : 11 500 chèque | 0 | |
-| P08 | 3 | 11 500 | aujourd'hui : 11 500 espèces, ANNULÉ (écriture inverse, reçu ANNULE), puis 11 500 virement | 0 | S6a-5 |
-| P08 | 4 | non ouvert | - | - | |
-| P09 (SA7, hors CNAM) | 1 | 11 500 | hier : 11 500 virement | 0 | paiement soldé |
-| P09 | 2 | non ouvert | - | - | |
-| P18 (SA8, PEC E8) | 1 | 26 500 dont 11 500, reste 15 000 | hier : 15 000 espèces | 0 | |
-| P18 | 2 | idem | aucun | 15 000 | impayé |
-| P18 | 3 | idem | aujourd'hui : 5 000 chèque | 10 000 | impayé partiel |
-| P05 (SA3, PEC E3) | séance hors accord | 26 500, part CNAM 0, reste 26 500 | aucun | 26 500 | hypothèse « hors accord = tarif complet » |
-Attendus (vérifiés par `DonneesDemoEncaissementTest`, horloge fixe) : 9 reçus émis (P01 2, P08 4, P09 1, P18 2), dont 1 ANNULE ; numéros sans trou par année ; caisse du jour : espèces 10 000 (10 000 de P01 plus 11 500 de P08 moins 11 500 annulés), chèque 5 000, virement 11 500, total 26 500 ; caisse d'hier : espèces 41 500, chèque 11 500, virement 11 500, total 64 500 ; solde patient : P01 5 000 (1 séance à encaisser), P08 0 (1), P09 0 (1), P18 25 000, P05 26 500 ; cabinet B sans encaissement visible.
-Script de démo : encaisser deux séances (une avec PEC, une hors CNAM), imprimer un reçu, annuler une erreur, lire la caisse du jour, ouvrir la liste des impayés.
+### 2.1 Chaîne Flyway (vérifiée sur le dépôt)
+`V1`, `V2`, `V3`, `V4`, `V4_1`, `V4_2` (S3b, jours fériés), puis **`V5`** : l'ordre de version est 4 < 4.1 < 4.2 < 5 ; aucun renumérotage (D-46 soldé). `V9001` et `V9002` restent dans `db/migration-test` (versions supérieures, jamais en production). Après le commit de la story, tout changement = `V5_1`. Chaque contrainte est NOMMÉE (leçon D-28) ; droits explicites par bloc `DO` comme `V3` et `V4_2`.
 
-## 6. Front : fichiers
-- `shared/dt.pipe.ts` (millimes -> « 15,000 DT », 3 décimales, locale active, chiffres latins) ; saisie en DT convertie en millimes entiers (aucun flottant).
-- `core/api/encaissement.models.ts` (types du contrat), `features/encaissement/` :
-  - `encaissement-dialog.component.*` : ouvert par l'action « Encaisser » d'une séance EFFECTUE (agenda) ; champ tarif total prérempli par le tarif par défaut du cabinet, modifiable (obligatoire si aucun défaut, S6a-10) ; la part CNAM n'est affichée QUE si elle est supérieure à 0 (aucune part CNAM hors CNAM, S6a-6) ; reste à charge ; montant proposé = solde ; mode ; avertissement `TARIF_PEC_MANQUANT` ; après paiement, bouton « Imprimer le reçu » ;
-  - `recu-imprimable.component.*` (ADR-023) : numéro, nom du patient, date de la séance, montant, mode, mention (clé `recu.mention`, PROVISOIRE, BLOQUÉ QO-38), filigrane « ANNULÉ » si le reçu l'est ; CSS `@media print`, propriétés logiques ; drapeau `afficherTva = false` (BLOQUÉ) ;
-  - `caisse-jour.component.*` : sélecteur de date, totaux par mode et général, lignes dont annulations en négatif ;
-  - `impayes-liste.component.*` (paginée) et panneau « montant non payé » + « séances à encaisser » dans la fiche patient (S6a-9) ;
-  - action « annuler le paiement » avec confirmation.
-- `features/cabinet/parametres.component.*` (créé en S3) gagne le taux de TVA (affiché en %, envoyé en points de base) et le tarif de séance par défaut, avec une aide « la TVA n'est pas validée par un comptable ».
-- Routes `/caisse`, `/impayes`, `/recus/:id`, gardées par `ENCAISSER` ; entrées de menu `menu.caisse`, `menu.impayes`.
-- i18n : `encaissement.*`, `recu.*` (dont `recu.mention`), `caisse.*`, `error.SEANCE_NON_EFFECTUEE`, `error.SEANCE_ENCAISSEE`, `error.PAIEMENT_DEJA_ANNULE`.
-- Mock du contrat S6a (jeu de la section 5).
-Tests front d'abord : pipe `dt` (15 000 -> « 15,000 DT », 0, 1, grands montants) ; dialogue (tarif préchargé, obligatoire sans défaut, part CNAM masquée hors CNAM, montant maximum = solde, erreur `OUT_OF_RANGE` par champ) ; reçu (cas payé, cas annulé, classes d'impression, pas de `left/right`, mention par clé) ; caisse (totaux, annulation en négatif) ; impayés ; fiche patient (montant non payé) ; RTL ; parité des clés.
+### 2.2 `V5__encaissement_facturation.sql`
+- **`cabinet`** : `taux_tva_bp INT NOT NULL DEFAULT 700` (`ck_cabinet_tva` 0 à 10000) ; `tarif_seance_defaut_millimes BIGINT NULL` (`ck_cabinet_tarif` > 0) ; `identifiant_fiscal VARCHAR(40) NULL` ; `adresse VARCHAR(200) NULL`. Colonnes `NULL` = non renseigné. Pas de changement de droits (UPDATE déjà accordé).
+- **`validation_facturation`** : `cabinet_id UUID PRIMARY KEY REFERENCES cabinet(id)`, `confirmee_le DATE NOT NULL`, `reference VARCHAR(80) NOT NULL` (nature de la confirmation écrite, sans identité). Droit du rôle applicatif : **SELECT SEULEMENT** (aucune écriture par l'API ni par l'application ; la ligne est insérée par l'exploitant avec le rôle propriétaire, runbook). Entité `@TenantId` en lecture.
+- **`compteur_numerotation`** : `cabinet_id` FK, `type CHECK (FACTURE, FACTURE_ESSAI, RECU, DECLARATION)`, `cle VARCHAR(40)` (année), `dernier_numero INT NOT NULL`, PK `(cabinet_id, type, cle)` ; SELECT, INSERT, UPDATE. (Pas de type AVOIR : même suite, D4.)
+- **`encaissement`** (instantané figé) : `id`, `cabinet_id`, `rendez_vous_id NOT NULL`, `patient_id NOT NULL`, `pec_id NULL`, `hors_accord BOOLEAN NOT NULL`, `tarif_total_millimes BIGINT NOT NULL`, `part_cnam_millimes BIGINT NOT NULL`, `reste_a_charge_millimes BIGINT NOT NULL`, `statut CHECK (OUVERTE, ABANDONNEE)`, `created_at`, `updated_at`, `version`. Contraintes : `ux_encaissement_rdv UNIQUE (rendez_vous_id)` (arbitre de l'ouverture concurrente) ; `UNIQUE (id, cabinet_id)` ; FK composites `(rendez_vous_id, patient_id, cabinet_id) -> rendez_vous` et `(pec_id, patient_id, cabinet_id) -> prise_en_charge` ; `ck_encaissement_montants` (total > 0, part >= 0, `reste = GREATEST(0, total - part)`) ; `ck_encaissement_part` (`part = 0 OR (pec_id IS NOT NULL AND NOT hors_accord)`) ; `ck_encaissement_hors_accord` (`NOT hors_accord OR pec_id IS NOT NULL`). Index `(cabinet_id, patient_id)`, `(cabinet_id, statut)`. Droits : SELECT, INSERT, UPDATE ; pas de DELETE.
+- **`paiement_patient`** (AJOUT SEUL) : `id`, `cabinet_id`, `encaissement_id`, `type CHECK (PAIEMENT, ANNULATION)`, `montant_millimes > 0`, `mode CHECK (ESPECES, CHEQUE, VIREMENT)`, `date_paiement DATE NOT NULL` (jour du cabinet), `annule_paiement_id NULL`, `cree_par UUID NOT NULL`, `created_at` ; `ck_paiement_annulation ((type = 'ANNULATION') = (annule_paiement_id IS NOT NULL))`, `ux_paiement_annulation UNIQUE (annule_paiement_id)`, FK composite vers `encaissement (id, cabinet_id)` et vers `paiement_patient (id, cabinet_id)` ; index `(cabinet_id, date_paiement)`, `(encaissement_id)`. Droits : **SELECT, INSERT seulement** (comme `audit_log`).
+- **`recu`** (PEC seulement) : `id`, `cabinet_id`, `paiement_id NOT NULL UNIQUE` (FK composite), `annee SMALLINT`, `numero INT`, `statut CHECK (EMIS, ANNULE)`, `created_at` ; `ux_recu_numero UNIQUE (cabinet_id, annee, numero)`. Droits : SELECT, INSERT, `UPDATE (statut)` ; pas de DELETE.
+- **`facture`** (factures ET avoirs) : `id`, `cabinet_id`, `type CHECK (FACTURE, AVOIR)`, `essai BOOLEAN NOT NULL`, `annee SMALLINT`, `numero INT`, `date_emission DATE` (jour du cabinet ; l'année du numéro en est l'année), `patient_id`, `encaissement_id NOT NULL`, `facture_origine_id NULL`, `statut CHECK (EMISE, ANNULEE)`, `motif_avoir CHECK (ERREUR_MONTANT, ERREUR_PATIENT, SEANCE_NON_REALISEE, REGULARISATION_CNAM, AUTRE) NULL` (LISTE FERMÉE : aucun texte libre, donc aucune donnée personnelle et traduction facile), `taux_tva_bp INT`, `total_ttc_millimes`, `total_ht_millimes`, `total_tva_millimes`, `date_prestation DATE` (jour local de la séance), instantané : `client_nom VARCHAR(160)`, `emetteur_nom VARCHAR(160)`, `emetteur_identifiant_fiscal VARCHAR(40) NULL`, `emetteur_adresse VARCHAR(200) NULL`, `cree_par UUID`, `created_at`. Contraintes : `ux_facture_numero UNIQUE (cabinet_id, essai, annee, numero)` ; `ux_facture_active UNIQUE (encaissement_id) WHERE type = 'FACTURE' AND statut = 'EMISE'` ; `ux_avoir_origine UNIQUE (facture_origine_id) WHERE type = 'AVOIR'` ; `ck_facture_forme` : FACTURE = origine et motif NULL, TTC > 0, `HT + TVA = TTC` ; AVOIR = origine et motif NON NULL, TTC < 0, `HT + TVA = TTC`, statut EMISE ; FK composites `(encaissement_id, patient_id, cabinet_id)` et `(facture_origine_id, cabinet_id)` ; index `(cabinet_id, patient_id)`. Droits : SELECT, INSERT, `UPDATE (statut)` ; pas de DELETE. (S6b palier 2 AJOUTERA `pec_id` et relâchera `encaissement_id` par migration additive.)
+- Test de migration `EncaissementFacturationMigrationTest` (SQL direct, Testcontainers) : voir T1.
 
-## 7. E2E (testeur)
-`EncaissementE2E` : encaisser une séance avec PEC (15 000) et une séance hors CNAM (11 500), ouvrir la page d'impression du reçu, annuler le paiement d'une séance et constater le reçu annulé, lire la caisse du jour ; `IsolationEncaissementE2E` : le kiné de B ne voit ni reçu ni caisse de A ; la secrétaire peut encaisser mais ne voit pas les paramètres du cabinet.
+## 3. Règles métier
 
-## 8. Ordre des tâches
-0. Prérequis : S3 et S4 livrées (part CNAM) ; permission `CABINET_PARAMETRER` (S3).
-1. `Numerotation` en TDD (test 6) ; calculs purs (1 à 5).
-2. `V5` ; entités et repositories ; `EncaissementService` (7, 12, 16, 18) ; `PaiementService` et reçu (8, 9, 19) ; annulation (11) ; caisse (10) ; solde patient (15).
-3. Paramètres du cabinet (20) ; garde de statut (17) ; `PolitiqueDocumentPatient` isolée (14).
-4. Contrôleurs, contrat, isolation, permissions, ArchUnit (13, 21 à 24).
-5. Données de démo (section 5).
-6. Front en parallèle dès l'étape 1 sur `openapi.yaml` (mock).
-7. E2E ; `mvn verify` ; `npm test` ; revue.
+### 3.1 Calculs (purs, sans Spring, `long`/`Millimes`, jamais `double` ni `BigDecimal`)
+- `ResteAChargeCalcul` : `max(0, total - partCnam)`. `SoldeCalcul` : reste moins PAIEMENT plus ANNULATION. `CalculFacture` (ADR-017 point 3) : `HT = (TTC*10000 + (10000+taux)/2) / (10000+taux)`, `TVA = TTC - HT` ; l'avoir REPREND les montants de l'origine en négatif, sans recalcul.
+- Ouverture : séance EFFECTUE (sinon 409 `SEANCE_NON_EFFECTUEE`) ; tarif total = requête, sinon `tarif_seance_defaut_millimes`, sinon 400 `tarifTotalMillimes` `REQUIRED` ; part CNAM = tarif CNAM de la PEC si la séance a une PEC ET n'est pas hors accord, sinon 0 ; PEC sans tarif : part 0 + avertissement `TARIF_PEC_MANQUANT` (document REÇU, pas FACTURE : on ne facture jamais « tout » au patient par défaut d'information) ; total <= part : reste 0 (rien à payer, aucun document). Copie dans l'instantané : `pec_id`, `hors_accord`, tarif, part, reste.
+- Paiement : `montantMillimes` de 1 au solde (sinon 400 `OUT_OF_RANGE`) ; `mode` fixe ; `date_paiement` = jour courant du cabinet (`Clock` et fuseau, jamais UTC) ; pas d'antidatage ; encaissement OUVERTE (sinon 409 `ENCAISSEMENT_ABANDONNE`) ; séance relue EFFECTUE sous verrou (sinon 409 `SEANCE_NON_EFFECTUEE`).
 
-## 9. Définition de fini
-Critères S6a-1 à S6a-7, 9 et 10 testés ; S6a-8 testé dans sa forme PROVISOIRE ; matrice d'isolation verte ; aucune écriture UPDATE ou DELETE possible sur `paiement_patient` pour le rôle applicatif (testé) ; aucun `double` dans `facturation` ; reçus sans trou de numérotation sur le jeu de démo.
+### 3.2 Quel document (`PolitiqueDocumentPatient`, classe unique)
+`typeDocument = FACTURE si pec_id est NULL ou hors_accord ; sinon RECU`. Une séance hors accord est facturée au patient au tarif complet (part 0) : la CNAM ne sera pas facturée, donc c'est une vente hors CNAM (la facture n'est liée à aucune PEC : S7a-11 reste vrai). FACTURE : une par encaissement, aucun reçu. RECU : un reçu par paiement (numéro `R-`), jamais de TVA.
+Aucun document n'est remis pour un paiement partiel d'un patient hors CNAM tant que le solde n'est pas nul (cas rare ; question à la sœur, QO-49).
 
-## 10. Décisions et risques
-- BLOQUÉ QO-38 : voir section 0 ; si la réponse est « facture », seule `PolitiqueDocumentPatient`, la séquence de numérotation et le composant d'impression changent.
-- À valider par le PO (valeur par défaut codée) : séance hors accord = tarif complet pour le patient ; pas d'antidatage ; annulation par tout détenteur de `ENCAISSER` (auditée) ; caisse : annulation comptée le jour de sa saisie ; préfixe `R-` des numéros de reçu.
-- QO-8 : tarif d'une séance avec PEC et d'un patient hors CNAM encore inconnus (11,5 DT observé ; conventionné ou non à confirmer) : tout est saisi ou paramétré, rien en dur.
-- La TVA ne sert qu'à S6b et au taux mémorisé du reçu ; gate de mise en production : validation comptable avant la première vraie facture (runbook, pas du code).
-- Le reçu imprimé est rendu par le navigateur (ADR-023) : un document modifiable n'a pas de valeur probante, la preuve est la base numérotée.
-- Surpaiement et remboursement au patient : hors périmètre ; un trop-perçu se traite par annulation puis nouveau paiement.
+### 3.3 Facture : émission, annulation par avoir
+- `emettre(encaissement)` : sous le verrou de l'encaissement ; relit la facture active AVANT d'allouer (idempotence, aucun numéro consommé sur une redemande) ; refuse un document RECU (409 `DOCUMENT_NON_FACTURABLE`) et une créance ABANDONNEE (409 `ENCAISSEMENT_ABANDONNE`) ; TTC = reste à charge (= tarif total, part 0) ; taux = celui du cabinet à cet instant (mémorisé) ; suite choisie par `FacturationReelle` (3.4) ; numéro alloué par `Numerotation` dans la MÊME transaction que l'INSERT ; date d'émission = jour du cabinet ; audit `CREATE_FACTURE`.
+- Automatique : `PaiementService`, quand le solde devient 0 et que le document est FACTURE, appelle `emettre` dans la même transaction (ordre de verrous : encaissement puis compteur). Sur demande : `POST /encaissements/{id}/facture`, à tout moment tant que la créance est OUVERTE (facture avant paiement permise, paiement non requis ; écart au PO signalé en 14).
+- Avoir : `POST /factures/{id}/avoir {motif}` ; facture EMISE seulement (409 `FACTURE_DEJA_ANNULEE` sinon, ou si la ligne est un avoir) ; crée la ligne AVOIR (montants opposés, SON PROPRE numéro dans la suite de la facture d'origine : essai ou réelle), passe l'origine à ANNULEE (seul UPDATE permis), même transaction ; le numéro d'origine reste utilisé ; audit `CREATE_AVOIR` ; l'avoir n'annule PAS les paiements. Une nouvelle facture pour la même séance se génère ensuite avec un NOUVEAU numéro.
+- Jamais de suppression : aucune route DELETE, `DELETE` retiré au rôle applicatif, contrôle de continuité `1..max` par (cabinet, essai, année) exécuté dans les tests et fourni au runbook (alerte, jamais de correction automatique).
 
-## 11. Points où ce plan s'écarte du PO
-1. S6a-2 : « PDF » devient document imprimable ou enregistrable en PDF par le navigateur (ADR-023).
-2. La TVA et le tarif par défaut du cabinet sont livrés dans S6a (le PRD les attache à S6b), car ils sont des paramètres du même écran et le reçu mémorise le taux.
-3. Le tarif total n'est pas porté par la PEC ni figé sur le rendez-vous : il est figé sur la créance d'encaissement (ADR-025, amende ADR-017 point 8).
-4. Un reçu par paiement (et non par séance) : un paiement partiel puis un solde donnent deux reçus.
+### 3.4 Mode essai (garde-fou QO-42)
+`FacturationReelle.reelle()` = existence d'une ligne `validation_facturation` pour le cabinet courant (une requête, par cabinet). Absente (défaut de TOUS les cabinets, y compris démo) : factures et avoirs `essai = true`, suite `FACTURE_ESSAI` (affichage `E-0001/2026`), filigrane « ESSAI, sans valeur » à l'écran et à l'impression ; la suite `FACTURE` n'est jamais touchée (aucune ligne de compteur créée) donc la première facture réelle sera bien le numéro 1 de l'année. Présente : `essai = false`, suite `FACTURE`. `ParametresCabinet.facturationReelle` (lecture seule) alimente le bandeau. L'API ne peut PAS lever le mode (aucune écriture sur la table, droits SQL) : l'exploitant insère la ligne avec le rôle propriétaire quand le comptable a confirmé par écrit (contenu QO-42, TVA, suite de l'avoir, sans-trou), en y notant la référence. Rappel (D-3, M-5) : tant que le conteneur applicatif reçoit le mot de passe du propriétaire, la garantie SQL est entamée ; la solder avant donnée réelle. Les documents d'essai ne sont jamais convertis.
+
+### 3.5 Part CNAM figée et signal de régularisation (H24, S6a-12, D-36)
+- ADR-025 point 1 inchangé : rien ne recalcule un encaissement quand la PEC ou le rattachement change. `RegularisationCalcul` (pure) compare l'instantané `(pec_id, hors_accord)` à l'état COURANT de la séance (lu par `RendezVousLecture.pourEncaissement`, par lot) : différence = `PART_CNAM_A_REGULARISER` (jamais stocké, jamais d'écriture sur `rendezvous`, ni de dépendance de `rendezvous` vers `facturation`). Visible : détail de l'encaissement, impayés, `SoldePatient.encaissementsARegulariser`, et (P2, T8) avertissement `PART_CNAM_A_REGULARISER` dans la réponse de `PUT /rendez-vous/{id}/pec` via un petit port défini dans `rendezvous`.
+- Aucune modification silencieuse d'un paiement ou d'une facture. Résolution (T8) : `POST /encaissements/{id}/corriger {tarifTotalMillimes?}` (`ENCAISSEMENT_ANNULER`) RE-FIGE l'instantané (nouvelle part CNAM, nouveau reste) SEULEMENT si aucun PAIEMENT non annulé ET aucune facture active n'existent (sinon 409 `ENCAISSEMENT_NON_CORRIGEABLE` avec la raison). Parcours : annuler le paiement, émettre l'avoir, corriger, ré-encaisser. Sert aussi à corriger une faute de frappe du tarif. Audit `UPDATE_ENCAISSEMENT` (`operation = CORRECTION`, `details` = anciens et nouveaux montants et `pec_id` oui/non).
+- Reste hors S6a (D-36) : dire QUELLE séance la CNAM refusera ; D-32 (promotion d'une séance hors accord).
+
+### 3.6 Annulation d'un paiement (jamais de DELETE)
+`POST /paiements/{id}/annulation` (`ENCAISSEMENT_ANNULER`) : INSERT d'une ligne ANNULATION (même montant et mode, `date_paiement` = jour de saisie, `annule_paiement_id`), reçu associé passé à ANNULE (numéro conservé), `version` de l'encaissement incrémentée ; refusé sur une ligne ANNULATION et sur un paiement déjà annulé (409 `PAIEMENT_DEJA_ANNULE`). Une FACTURE n'est pas touchée par l'annulation d'un paiement (elle documente la vente, pas le règlement ; la facture ne porte aucun mode de paiement).
+
+### 3.7 Ordre des verrous (amendement ADR-024 v0.3)
+Ordre GLOBAL, sans exception : (1) praticien, (2) PEC, (3) ligne `rendez_vous`, (4) ligne `encaissement`, (5) ligne `compteur_numerotation`.
+| Flux | Séquence |
+|---|---|
+| Ouvrir l'encaissement | si la séance a une PEC : PEC `FOR UPDATE` (via `PecLecture.verrouillerEtLireTarif`, le contrôle de FK en prendrait un `KEY SHARE` sinon : risque d'interblocage avec `changerStatut`) ; puis rendez-vous `FOR SHARE` (relit statut et `pec_id` ; `pec_id` changé depuis la première lecture : 409 `VERSION_CONFLICT`, l'écran relit) ; INSERT (`ux_encaissement_rdv` arbitre : doublon capté, l'existante est renvoyée) |
+| Payer, annuler, émettre, avoir, corriger | `encaissement` `FOR UPDATE` avec incrément de version (`PESSIMISTIC_FORCE_INCREMENT` : verrou ET détection de double soumission) ; relit le statut de la séance (lecture simple) ; puis compteur (`Numerotation`) |
+| Quitter EFFECTUE (`RendezVousService.changerStatut`) | praticien (si le chemin le prend) ; PEC ; rendez-vous `FOR UPDATE` (nouveau, seulement ce chemin) ; PUIS `GardeStatutSeance` (encaissement `FOR UPDATE`) |
+Interdits (règles ArchUnit) : `facturation` ne prend jamais le verrou praticien ; seul `PecLecture` verrouille une PEC depuis `facturation` ; `priseencharge` n'appelle jamais `facturation`. Les courses restantes sont neutres : une ouverture concurrente d'une sortie d'EFFECTUE donne au pire une créance OUVERTE sans paiement possible (le paiement relit EFFECTUE, 409). Test déterministe d'ordre (une connexion tient l'encaissement, une seconde tente `FOR UPDATE NOWAIT` sur la PEC et le rendez-vous) et deux tests de course (sortie contre paiement ; ouverture contre sortie).
+
+## 4. Back : fichiers
+- `commun/montant/Millimes` (record, ADR-009) ; `commun/numerotation/` : `Numerotation.allouer(cabinetId, TypeNumero, cle)` (SEULE requête native du code, `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`, paramétrée avec `cabinet_id`), `TypeNumero`, `PorteeNumerotation` (clé = année du fuseau du cabinet ; `suiteAvoir()`), `FormatNumeroDocument` (affichage `0001/2026`, essai `E-0001/2026`, reçu `R-0001/2026` : forme « n°/année » observée [CC] ; le stockage reste `annee` + `numero`).
+- `cabinet/` : `Cabinet` et `ParametresCabinet` gagnent `tauxTvaBp`, `tarifSeanceDefautMillimes`, `identifiantFiscal`, `adresse`, `facturationReelle` (lecture seule) ; `TVA_DEFAUT_BP = 700` ; validation `OUT_OF_RANGE` (taux hors 0..10000, tarif <= 0) et `INVALID_LENGTH` ; `PATCH` audité `{champ: {ancien, nouveau}}` (valeurs métier) ; `domain/ValidationFacturation` (`@TenantId`, lecture) et `service/FacturationReelle`.
+- `priseencharge/service/PecLecture` (nouveau, public) : `Optional<PecPourEncaissement> verrouillerEtLireTarif(UUID pecId)` (verrou `findByIdForUpdate`, 404 hors cabinet, tarif CNAM ou vide) ; `PriseEnChargeRepository` inchangé.
+- `rendezvous/service/` : `RendezVousLecture.pourEncaissement(Collection<UUID>)` (patient, statut, `pec_id`, `hors_accord`, début local), `effectuesDuPatient(UUID)`, `effectuesEntre(from, to)` ; verrous `findByIdForShare` et `findByIdForUpdate` sur `RendezVousRepository` (R6 les autorise nommément) ; port `GardeStatutSeance` (`verifierQuitterEffectue(UUID rdvId)`), appelé par `changerStatut` après le verrou de PEC et le verrou du rendez-vous ; (T8, P2) port `SignalRegularisation` pour le rattachement.
+- `facturation/domain` : `Encaissement`, `PaiementPatient` (aucun setter, colonnes `updatable = false`), `Recu`, `Facture` (colonnes `updatable = false` sauf `statut`), repositories qui étendent `Repository` (R6 étendue à `facturation.domain` : ni `delete*` ni `findAll`). Toutes `@TenantId`.
+- `facturation/service` : `ResteAChargeCalcul`, `SoldeCalcul`, `CalculFacture`, `RegularisationCalcul`, `PolitiqueDocumentPatient`, `EncaissementService` (ouvrir, lire, corriger, lister les impayés, séances à ouvrir), `PaiementService` (payer, annuler), `FactureService` (émettre, lire, avoir), `CaisseService`, `SoldePatientService`, `GardeStatutSeanceFacturation` (implémente le port, seule implémentation, R9), `EncaissementDemo` (`@Profile("demo")`, après `PecDemo`). Les cas d'usage de lecture qui auditent ne sont PAS `readOnly` (ADR-006 v0.3).
+- `facturation/api` : `EncaissementController`, `PaiementController`, `FactureController`, `RecuController`, `CaisseController`, `SoldeController` (ou route dans le contrôleur existant de patient SANS que `patient` dépende de `facturation`), DTO records ; `@PreAuthorize` sur chaque méthode (R1) ; `Cache-Control: no-store`.
+- `patient/service` : aucun changement (réutilise `PatientResumeLecture.resumes`) ; les DTO S6a ne portent que `PatientNom(id, nom, prenom)` : minimisation (D-26), jamais téléphone, date de naissance, adresse, pièce ni affiliation.
+- `utilisateur/domain` : `Permission.ENCAISSEMENT_ANNULER` ; `Permissions` : la SECRETAIRE ne l'a pas (le KINE a `allOf`).
+- `audit` : actions `CREATE_FACTURE`, `READ_FACTURE`, `CREATE_AVOIR`, `UPDATE_ENCAISSEMENT` en plus de celles de la v0.1 (`CREATE_ENCAISSEMENT`, `READ_ENCAISSEMENT`, `LIST_IMPAYES`, `CREATE_PAIEMENT`, `CANCEL_PAIEMENT`, `READ_RECU`, `READ_CAISSE`, `UPDATE_CABINET_PARAMETRES`) ; ressources `ENCAISSEMENT`, `PAIEMENT`, `RECU`, `FACTURE`, `CAISSE`, `CABINET` ; `patient_id` renseigné partout où un patient est concerné ; `details` : identifiants, montants en millimes, mode, numéro, jamais de nom.
+- `commun/erreur` : codes ci-dessous, constantes `Contraintes` pour `ux_encaissement_rdv`, `ux_paiement_annulation`, `ux_facture_numero`, `ux_facture_active`, `ux_avoir_origine` (D-30, D-33 : une constante et une ligne chacune).
+
+## 5. Contrat d'API 0.8.0 (à reporter dans `openapi.yaml` par la PREMIÈRE tâche de T1 ; ce plan ne le modifie pas)
+Base : le contrat « cible S6a » déjà présent en 0.7.0 (chemins `/encaissements`, `/paiements`, `/recus`, `/caisse`, `/patients/{id}/solde`), corrigé car non livré. Version 0.8.0 ; en-tête « Changements de la v0.8 ».
+| Méthode et chemin | Rôle | Permission | Tranche |
+|---|---|---|---|
+| `GET/PATCH /cabinet/parametres` | durée (S3) + `tauxTvaBp`, `tarifSeanceDefautMillimes`, `identifiantFiscal`, `adresse` ; `facturationReelle` en lecture | `AGENDA_LIRE` / `CABINET_PARAMETRER` | T1 |
+| `POST /encaissements` | ouvrir (201 ; 200 si déjà ouvert ; réouverture d'une ABANDONNEE : 201) | `ENCAISSER` | T2 |
+| `GET /encaissements/{id}` | détail, paiements, solde, document, facture, régularisation | `ENCAISSER` | T2 |
+| `POST /encaissements/{id}/facture` | émettre la facture (idempotent ; 201 ou 200) | `ENCAISSER` | T3 |
+| `GET /factures/{id}` | données de la facture ou de l'avoir à imprimer | `ENCAISSER` | T3 |
+| `POST /factures/{id}/avoir` `{motif}` | annuler par avoir | `ENCAISSEMENT_ANNULER` | T3 |
+| `POST /encaissements/{id}/paiements` | payer (201) : paiement, reçu OU facture (si solde 0), encaissement | `ENCAISSER` | T4 |
+| `GET /recus/{id}` | données du reçu (PEC seulement) | `ENCAISSER` | T4 |
+| `POST /paiements/{id}/annulation` | annuler (écriture inverse) | `ENCAISSEMENT_ANNULER` | T5 |
+| `GET /caisse?date=` | caisse d'un jour (défaut : aujourd'hui, fuseau du cabinet) | `ENCAISSER` | T6 |
+| `GET /encaissements?soldeRestant=&patientId=&page&size` | impayés | `ENCAISSER` | T7 |
+| `GET /patients/{id}/solde` | total non payé, nombre d'impayés, séances à encaisser, à régulariser | `ENCAISSER` | T7 |
+| `GET /encaissements/a-ouvrir?from&to` (P2, 31 jours max) | séances EFFECTUE sans créance ouverte | `ENCAISSER` | T7 |
+| `POST /encaissements/{id}/corriger` `{tarifTotalMillimes?}` | re-figer l'instantané | `ENCAISSEMENT_ANNULER` | T8 |
+Schémas : AJOUTÉS `PatientNom`, `Facture` (type FACTURE|AVOIR, `essai`, `numeroAffiche`, montants TTC, HT, TVA, `tauxTvaBp`, `datePrestation`, `clientNom`, émetteur, `motifAvoir`, `factureOrigineId`), `FactureRef` (id, numeroAffiche, statut, type, essai), `TypeDocument` (FACTURE|RECU), `MotifAvoir`, `AvoirRequest`, `CorrigerRequest`, `Regularisation` (`requise`, `motif`). MODIFIÉS `Encaissement` (`patient` devient `PatientNom`, + `typeDocument`, `facture` nullable, `regularisation`, `hors accord`), `Recu` (`patient` : `PatientNom` ; `afficherTva` RETIRÉ ; `numeroAffiche` `R-0001/2026`), `PaiementEmis` (`recu` ET `facture` nullables), `SoldePatient` (+ `encaissementsARegulariser`), `ParametresCabinet` et `ModifierParametresCabinet`, `LigneCaisse` (`PatientNom`), `Permission` (+ `ENCAISSEMENT_ANNULER`), `AuditAction`, `TypeRessource`, `CodeErreur`. Montants : entiers en millimes (`int64`), taux en points de base, aucune décimale.
+Codes d'erreur nouveaux : `SEANCE_NON_EFFECTUEE`, `SEANCE_ENCAISSEE`, `SEANCE_FACTUREE` (409, `changerStatut`), `ENCAISSEMENT_ABANDONNE`, `PAIEMENT_DEJA_ANNULE`, `DOCUMENT_NON_FACTURABLE`, `FACTURE_DEJA_ANNULEE`, `ENCAISSEMENT_NON_CORRIGEABLE` (extension `raison`). Existants réutilisés : `VERSION_CONFLICT`, `VALIDATION_ERROR` (`REQUIRED`, `OUT_OF_RANGE`, `INVALID_LENGTH`). Avertissements : `TARIF_PEC_MANQUANT`, `PART_CNAM_A_REGULARISER`. Aucune route `DELETE` ni `PUT` sur ces ressources. Le test `ContratOpenApiTest` est étendu aux préfixes `/encaissements`, `/paiements`, `/factures`, `/recus`, `/caisse`, `/cabinet`, `/patients/{id}/solde` dans la même PR.
+
+## 6. Permissions, audit, minimisation
+- Matrice (ADR-005 amendement v0.4) : `ENCAISSER` = KINE et SECRETAIRE (ouvrir, payer, émettre et imprimer une facture ou un reçu, caisse, impayés, solde). `ENCAISSEMENT_ANNULER` = KINE seulement (annuler un paiement, avoir, corriger) : la caisse est le premier endroit de fraude (encaisser puis annuler) ; la sœur travaille seule (QO-17) donc aucun effet aujourd'hui ; ouvrir la secrétaire = UNE ligne de `Permissions` et son test. Écrire les paramètres : `CABINET_PARAMETRER` (KINE) ; lire : `AGENDA_LIRE`. La secrétaire voit la caisse (tout jour demandé) : à confirmer. S6b-7 est assoupli pour la facture hors CNAM (la secrétaire qui encaisse doit pouvoir remettre la facture) ; les factures PEC (palier 2) resteront au KINE.
+- Lien D-31 : l'encaissement lit `hors_accord` tel que posé ; une séance déclarée hors accord par la secrétaire change ce que le patient paie. Correction proposée DANS cette branche (petite tranche T8b, avec tests S4 mis à jour) : `confirmerHorsAccord = true` exige `PRISE_EN_CHARGE_ECRIRE` (403 sinon). Sans accord du CEO : D-31 reste « avant donnée réelle » et le risque est consigné.
+- Audit : voir section 4 ; la lecture d'un encaissement, d'une facture, d'un reçu, de la caisse et du solde est auditée dans la transaction (`AuditService` `MANDATORY`), échec d'audit = échec fermé.
+- Minimisation : DTO sans téléphone, date de naissance, adresse, pièce, affiliation ; test sur chaque réponse (calqué sur `RattachementRetroactifTest.les_reponses_..._ne_portent_ni_telephone_ni_date_de_naissance`). Les logs ne contiennent ni nom ni montant nominatif (`LogsSansPiiTest` étendu). La facture copie le NOM du patient (document légal, conservé même si la fiche est archivée ou effacée : voir risque R6 et D-15).
+
+## 7. Tranches verticales (chacune : DB, API, écran ; démontrable seule ; `mvn verify` et `npm test` verts avant la suivante)
+Tests d'abord, dans l'ordre de la liste. « Critère » = test d'acceptation nommé. Toutes les intégrations utilisent deux cabinets et des patients fictifs.
+
+### T1. Paramètres de facturation et moteur de numérotation (palier moteur 1/3 ; S6b-9, S6b-1 format, S6b-8 année)
+Contenu : contrat 0.8.0 reporté ; `V5` complète ; `Millimes` ; `commun/numerotation` ; `CalculFacture` ; `ParametresCabinet` étendu ; `FacturationReelle` ; front : écran paramètres (TVA affichée en %, tarif par défaut, identifiant fiscal, adresse), bandeau « mode essai », pipe `dt`. Démo : régler la TVA à 7 puis 0 %, le tarif par défaut ; voir le bandeau.
+Tests : `CalculFactureTest` (115 000 -> 107 477 / 7 523 ; 138 000 -> 128 972 / 9 028 ; 172 500 -> 161 215 / 11 285 ; **26 500 -> 24 766 / 1 734 ; 11 500 -> 10 748 / 752** ; TTC 1 ; taux 0 ; propriété `HT + TVA = TTC` sur 10 000 valeurs ; avoir = opposé exact) ; `FormatNumeroDocumentTest` (`0001/2026`, `E-0001/2026`, `R-0001/2026`, 10 000 et plus) ; `NumerotationTest` (20 threads : 1 à 20 sans trou ; échec après allocation : rollback, même numéro ; 31 décembre 23:30 UTC = numéro 1 de l'année suivante à Tunis ; deux cabinets indépendants ; types indépendants) ; `EncaissementFacturationMigrationTest` (tables vides, valeur par défaut 700 des cabinets existants, chaque CHECK par son nom, FK composites refusent un patient ou un cabinet croisé, `kine_app` : `UPDATE` et `DELETE` refusés sur `paiement_patient`, `DELETE` refusé sur `recu` et `facture`, `UPDATE` d'une autre colonne que `statut` refusé sur `recu` et `facture`, **`INSERT`, `UPDATE` et `DELETE` refusés sur `validation_facturation`**) ; `ParametresCabinetTest` (700 à la création ; `DEFAULT` lu dans `information_schema` = constante ; -1 et 10001 refusés, 0 et 10000 acceptés ; tarif 0 refusé) ; `ParametresApiTest` (403 secrétaire sur PATCH, 200 sur GET ; audit `{ancien, nouveau}` ; `facturationReelle` faux par défaut) ; ArchUnit : aucun `double`, `float`, `BigDecimal` dans `facturation`, `commun.montant`, `commun.numerotation` ; seule requête native dans `commun.numerotation`.
+
+### T2. Ouvrir l'encaissement d'une séance (S6a-1, S6a-6 calcul, S6a-10, S6a-12 instantané)
+Contenu : `PecLecture`, `RendezVousLecture.pourEncaissement`, verrous, `ResteAChargeCalcul`, `PolitiqueDocumentPatient.typeDocument`, `EncaissementService.ouvrir` et `lire`, `EncaissementController` (POST, GET), front : action « Encaisser » sur une séance EFFECTUE de l'agenda, dialogue (tarif prérempli, part CNAM visible SEULEMENT si > 0, reste à charge, avertissement `TARIF_PEC_MANQUANT`). Démo : ouvrir l'encaissement d'une séance avec PEC (15 000) et d'une séance hors CNAM.
+Critères : PEC tarif CNAM 11 500, total 26 500 -> part 11 500, reste 15 000 (S6a-1) ; sans PEC 26 500 -> part 0, `pecId` nul, reste 26 500, aucune part affichée ; 11 500 observé idem (S6a-6) ; séance hors accord -> part 0, reste = tarif complet, `typeDocument = FACTURE` ; PEC sans tarif -> part 0, avertissement, `typeDocument = RECU` ; total <= part -> reste 0 ; séance non EFFECTUE -> 409 `SEANCE_NON_EFFECTUEE` ; ni tarif ni défaut -> 400 `REQUIRED` sur `tarifTotalMillimes` ; défaut 26 500 -> utilisé (S6a-10) ; ouverture deux fois -> 200 et même `id`, une seule ligne ; deux ouvertures concurrentes -> une ligne ; changer le tarif du cabinet ou de la PEC ensuite ne change pas la créance (SQL) ; ordre des verrous (test déterministe) ; audit `CREATE_ENCAISSEMENT` avec `patient_id`.
+
+### T3. Facture d'une séance hors CNAM, avoir, impression (palier moteur 2/3 et 3/3 ; S6a-6 document, S6a-8 ; S6b-1 à 4, 8 à 12)
+Contenu : `FactureService`, `FacturationReelle` appliqué, `GET /factures/{id}`, `POST /encaissements/{id}/facture`, `POST /factures/{id}/avoir`, front `facture-imprimable` (route `/factures/:id`, `@media print`, filigrane essai ou annulée, mentions PROVISOIRES) et dialogue d'avoir (motif par liste). Démo : émettre la facture d'une séance hors CNAM (mode essai, `E-0001/2026`), l'imprimer, l'annuler par un avoir, en rééditer une ; lever le mode essai sur un cabinet de test pour voir `0001/2026`.
+Critères : 26 500 -> TTC 26 500, HT 24 766, TVA 1 734, taux 700 mémorisé ; 11 500 -> 10 748 / 752 ; mode essai : `essai = true`, suite `FACTURE_ESSAI`, aucune ligne `FACTURE` dans `compteur_numerotation` ; avec `validation_facturation` : `essai = false`, suite `FACTURE`, premier numéro 1 ; deux émissions -> même facture, aucun numéro consommé ; document RECU -> 409 `DOCUMENT_NON_FACTURABLE` ; créance ABANDONNEE -> 409 ; taux changé à 0 puis facture de 11 500 -> HT 11 500, TVA 0, la première facture inchangée (SQL) ; avoir : montants opposés, propre numéro dans la même suite, origine ANNULEE avec numéro conservé, motif, auteur, date ; deuxième avoir ou avoir d'un avoir -> 409 `FACTURE_DEJA_ANNULEE` ; nouvelle facture après l'avoir -> nouveau numéro (test `..._suite_avoir_a_confirmer`) ; 31 décembre 23:30 UTC -> `0001` de l'année à Tunis ; échec après allocation -> rollback, même numéro ; 20 threads mêlant factures et avoirs -> continuité `1..max` ; renommer le patient ou changer l'adresse du cabinet ne change pas la facture relue (instantané) ; `UPDATE` d'un montant et `DELETE` refusés en SQL ; aucun chemin `DELETE` au contrat ; secrétaire : émettre et lire 200, avoir 403 ; audit `CREATE_FACTURE`, `READ_FACTURE`, `CREATE_AVOIR` avec `patient_id` ; réponse sans téléphone ni date de naissance ; mentions : test de composant sur clés i18n seulement, noms `..._a_confirmer`.
+
+### T4. Paiements, reçu, facture automatique au solde nul (S6a-2, S6a-3, S6a-11)
+Contenu : `PaiementService.payer`, reçu pour un document RECU, appel de `FactureService.emettre` quand le solde devient 0 pour un document FACTURE, `RecuController`, front : paiement (montant proposé = solde, maximum = solde, mode), « Imprimer le reçu » ou « Imprimer la facture ». Démo : encaisser 15 000 (PEC) puis 11 500 (hors CNAM) et obtenir le bon document.
+Critères : PEC 15 000 espèces -> paiement, reçu `R-0001/<année>` avec nom du patient, date de la séance, montant, mode ; solde 0 ; hors CNAM 11 500 -> solde 0 ET facture émise dans la même transaction, aucun reçu ; paiement partiel hors CNAM -> aucun document ; partiel 10 000 puis 5 000 (PEC) -> deux reçus, solde 0 ; 5 001 sur un solde de 5 000 -> 400 `OUT_OF_RANGE` sur `montantMillimes` ; modes ESPECES, CHEQUE, VIREMENT acceptés, autre -> 400 (S6a-11) ; mode enregistré visible sur le reçu et la caisse ; `date_paiement` = jour du cabinet (31 décembre 23:30 UTC = 1er janvier à Tunis) ; double soumission avec la même `version` -> 409 `VERSION_CONFLICT` ; deux paiements simultanés de 15 000 sur un reste de 15 000 -> un succès, un 400 ; rollback de l'INSERT après allocation -> aucun numéro consommé ; créance ABANDONNEE -> 409 ; séance relue non EFFECTUE -> 409 ; audit `CREATE_PAIEMENT` avec `patient_id`.
+
+### T5. Annuler un paiement (S6a-5)
+Contenu : `PaiementService.annuler`, `ENCAISSEMENT_ANNULER`, front : action « annuler le paiement » avec confirmation, reçu ANNULE en filigrane.
+Critères : aucune ligne supprimée (comptage SQL), ligne ANNULATION même montant et mode, reçu ANNULE, numéro conservé, solde remonté ; deuxième annulation -> 409 `PAIEMENT_DEJA_ANNULE` ; annuler une ANNULATION -> 409 ; la facture hors CNAM reste EMISE ; `kine_app` ne peut ni `UPDATE` ni `DELETE` `paiement_patient` (déjà T1, rejoué par l'API) ; secrétaire -> 403 ; audit `CANCEL_PAIEMENT`.
+
+### T6. Caisse du jour (S6a-4, S6a-7)
+Contenu : `CaisseService`, `GET /caisse`, front `caisse-jour` (sélecteur de date, totaux par mode et général, lignes, annulations en négatif). Démo : caisse d'hier et d'aujourd'hui.
+Critères : espèces et chèque du jour -> totaux par mode et général ; autre date exclue ; limite de fuseau ; une annulation d'un paiement d'un autre jour compte en négatif le jour de sa saisie ; `date` hors 2000..2100 -> 400 ; la secrétaire lit la caisse ; sans session 401 ; audit `READ_CAISSE`.
+
+### T7. Impayés, solde du patient, séances à encaisser (S6a-3, S6a-9)
+Critères : partiel 10 000 sur 15 000 -> la séance figure dans `?soldeRestant=true` avec solde 5 000 ; solde 0 -> disparaît ; `GET /patients/{id}/solde` -> total non payé, nombre d'impayés, séances à encaisser (EFFECTUE sans créance OUVERTE), à régulariser ; patient sans rien -> 0 ; patient d'un autre cabinet -> 404 ; liste paginée sans requête par ligne (compteur de requêtes) ; audit `LIST_IMPAYES`, `READ_ENCAISSEMENT` avec `patient_id`. Front : liste des impayés, panneau « montant non payé » de la fiche patient. `a-ouvrir` (P2).
+
+### T8. Garde du statut de séance, régularisation, correction (S6a-12, D-36 pour la part paiement)
+Critères : quitter EFFECTUE avec un paiement non annulé -> 409 `SEANCE_ENCAISSEE` (rien d'écrit) ; avec une facture active -> 409 `SEANCE_FACTUREE` ; sans paiement ni facture -> créance ABANDONNEE dans la même transaction ; rouvrir (POST) -> OUVERTE avec un nouvel instantané ; séance encaissée hors CNAM (facture émise) puis rattachée à une PEC -> `regularisation.requise = true`, paiement, créance et facture INCHANGÉS (comparaison SQL avant et après), `encaissementsARegulariser = 1`, détail et impayés l'affichent ; (P2) la réponse de `PUT /rendez-vous/{id}/pec` porte `PART_CNAM_A_REGULARISER` ; corriger refusé tant qu'un paiement non annulé ou une facture active existe (409 `ENCAISSEMENT_NON_CORRIGEABLE`) ; parcours complet annuler, avoir, corriger -> part 11 500, reste 15 000, signal levé, audit `{ancien, nouveau}` ; corriger une faute de frappe du tarif ; `ENCAISSEMENT_ANNULER` requis (secrétaire 403) ; courses : sortie contre paiement (un seul gagne, état cohérent) et ouverture contre sortie (aucun paiement possible ensuite). T8b (si D9 accepté) : `confirmerHorsAccord = true` sans `PRISE_EN_CHARGE_ECRIRE` -> 403, tests S4 mis à jour.
+
+### T9. Démo, isolation, e2e, finitions
+Données de démo (section 9), matrice d'isolation complète, `ContratOpenApiTest`, ArchUnit, `LogsSansPiiTest`, e2e (section 11), alignement des documents (section 13), `mvn verify`, `npm test`, revue.
+Matrice d'isolation (deux cabinets, deux sens, 404 identique à un identifiant inexistant, aucune écriture) : `GET /encaissements/{idA}`, `POST /encaissements/{idA}/facture`, `.../paiements`, `.../corriger`, `POST /paiements/{idA}/annulation`, `GET /factures/{idA}`, `POST /factures/{idA}/avoir`, `GET /recus/{idA}` depuis B ; `POST /encaissements` avec un `rendezVousId` de A depuis B ; listes et caisse de B sans ligne de A ; `GET /patients/{idA}/solde` depuis B ; journal de B sans libellé de A ; clés composites : un `encaissement`, un `paiement_patient` ou une `facture` de B visant une ressource de A refusé en SQL ; compteurs et suites de numéros indépendants par cabinet ; `validation_facturation` d'un cabinet sans effet sur l'autre.
+
+## 8. Front (Angular standalone, signals, Material)
+- `shared/dt.pipe.ts` (millimes -> « 15,000 DT », 3 décimales, locale active, chiffres latins) ; saisie en DT convertie en millimes entiers (aucun flottant) ; `shared/numero-document` (numéro en `<bdi dir="ltr">`).
+- `core/api/encaissement.models.ts`, `facture.models.ts` ; `features/encaissement/` : `encaissement-dialog`, `paiement-form`, `recu-imprimable`, `caisse-jour`, `impayes-liste`, `solde-patient-panneau` (fiche patient) ; `features/facture/` : `facture-imprimable` (mentions regroupées dans UN fichier `facture-mentions.ts` marqué PROVISOIRE), `avoir-dialog` (motif par liste, clés `avoir.motif.*`) ; `features/cabinet/parametres.component` étendu (TVA en %, tarif par défaut, identifiant fiscal, adresse, bandeau mode essai, aide « la TVA n'est pas validée par un comptable »).
+- Routes gardées par permission : `/caisse`, `/impayes`, `/recus/:id`, `/factures/:id` (`ENCAISSER`) ; actions d'annulation, d'avoir et de correction masquées sans `ENCAISSEMENT_ANNULER` (le serveur reste l'autorité) ; menus `menu.caisse`, `menu.impayes`.
+- i18n FR/AR : clés `encaissement.*`, `facture.*`, `avoir.*`, `recu.*`, `caisse.*`, `impayes.*`, `mode.*`, `devise.dt`, `error.<code>` pour chaque code de la section 5, `facture.essai`, `facture.annulee`. L'ARABE reste MASQUÉ (`arabeActif` éteint, `TODO_AR`, D-17) ; propriétés CSS logiques partout, pas de `left/right`, numéros et montants en `dir="ltr"` dans une phrase RTL, document imprimé : `dir` hérité de la langue (ADR-023). Test de parité des clés FR/AR.
+- Impression (ADR-023 amendement) : rendu HTML par le navigateur, aucun PDF serveur ; la valeur probante est la base numérotée ; l'instantané copié sur la facture rend la réimpression identique. Si le comptable exige un document figé, nouvelle ADR (le contenu est déjà défini par l'API).
+- Tests front d'abord : pipe `dt` (15 000, 0, 1, grands montants) ; dialogue (tarif préchargé, obligatoire sans défaut, part CNAM masquée si 0, maximum = solde, `OUT_OF_RANGE` par champ) ; facture (cas essai, annulée, avoir, classes d'impression, mentions par clés) ; reçu (payé, annulé) ; caisse ; impayés ; panneau solde ; garde de permission ; RTL (ignoré tant que l'arabe est masqué, D-35) ; parité des clés ; mock du contrat 0.8.0 avec le jeu de la section 9.
+
+## 9. Données de démonstration (profil `demo`, fictives)
+`EncaissementDemo` (module `facturation`, tenant explicite, idempotent, APRÈS `PecDemo`, horloge injectable). Cabinet A : tarif par défaut 26 500, TVA 700, identifiant fiscal et adresse FICTIFS, **mode essai** (aucune ligne `validation_facturation`) : les factures s'affichent `E-000n/année` avec filigrane, ce qui est l'état honnête de la démo. Cabinet B : rien.
+Ordre de création (les paiements portent une date explicite) :
+| # | Quand | Séance | Fait | Document |
+|---|---|---|---|---|
+| 1 | hier | P01 s1 (PEC E1) : 26 500, CNAM 11 500, reste 15 000 | paiement 15 000 espèces, solde 0 | reçu R-0001 |
+| 2 | hier | P08 s1 (hors CNAM) : 11 500 | 11 500 espèces | facture E-0001 |
+| 3 | hier | P08 s2 : 11 500 | 11 500 chèque | facture E-0002 |
+| 4 | hier | P09 s1 (hors CNAM) : 11 500 | 11 500 virement | facture E-0003 |
+| 5 | hier | P18 s1 (PEC E8) : 26 500 / 11 500 / 15 000 | 15 000 espèces | reçu R-0002 |
+| 6 | aujourd'hui | P01 s2 | 10 000 espèces, solde 5 000 | reçu R-0003 |
+| 7 | aujourd'hui | P08 s3 : 11 500 | 11 500 espèces (facture E-0004), ANNULÉ, puis 11 500 virement | facture E-0004 conservée |
+| 8 | aujourd'hui | P18 s2 | 15 000 espèces saisi par erreur puis ANNULÉ (reçu R-0004 ANNULE) | |
+| 9 | aujourd'hui | P18 s3 | 5 000 chèque | reçu R-0005 |
+| 10 | aujourd'hui | P09 s2 : 11 500 | aucun paiement ; facture E-0005 émise à tort, annulée par l'avoir E-0006 (`ERREUR_MONTANT`) | |
+| 11 | - | P05 (SA3, PEC E3) séance hors accord : 26 500, part 0 | aucun paiement, aucune facture | type FACTURE |
+Non ouvertes : P01 s3, P08 s4. Attendus (`DonneesDemoEncaissementTest`, horloge fixe) : 5 reçus dont 1 ANNULE, numéros 1 à 5 sans trou ; suite `FACTURE_ESSAI` 1 à 6 sans trou (4 factures EMISE, 1 ANNULEE, 1 avoir) ; suite `FACTURE` : aucun compteur ; caisse d'hier : espèces 41 500, chèque 11 500, virement 11 500, total 64 500 ; caisse d'aujourd'hui : espèces 10 000, chèque 5 000, virement 11 500, total 26 500 ; soldes : P01 5 000 (1 séance à encaisser), P08 0 (1), P09 11 500 (0), P18 25 000 (0), P05 26 500 ; cabinet B vide. Le scénario de régularisation n'est PAS pré-chargé (il modifierait les compteurs de `PecDemo`) : il est joué par le script et l'e2e.
+Script de démo : encaisser une séance avec PEC et une hors CNAM, imprimer reçu puis facture, annuler un paiement, annuler une facture par un avoir, lire la caisse, ouvrir les impayés, créer une PEC pour P08 et y rattacher une séance déjà payée pour voir « part CNAM à régulariser ».
+
+## 10. Ordre des tâches
+0. Prérequis : S3, S3b, S4 livrées (le dépôt les contient) ; `CABINET_PARAMETRER` existe.
+1. T1 (contrat d'abord, puis tests, puis code) ; le front de T1 démarre en parallèle sur le mock.
+2. T2, T3 (revue intermédiaire possible : moteur de facture seul, livrable comme palier S6b 1).
+3. T4, T5, T6, T7 (back et front en parallèle sur le contrat 0.8.0).
+4. T8 (et T8b si accepté), T9.
+5. Un commit par tranche sur la branche ; décision du CEO : garder la suite ou la regrouper en deux commits (moteur T1 à T3, encaissement T4 à T9) avant fusion.
+
+## 11. E2E (testeur)
+`FactureE2E` : encaisser un patient hors CNAM (11 500), imprimer la facture (filigrane essai, numéro `E-0001/...`), l'annuler par un avoir, vérifier le statut ; `EncaissementE2E` : séance avec PEC (15 000, reçu), annulation, caisse du jour ; `RegularisationE2E` : séance payée hors CNAM puis rattachée à une PEC, signal visible, parcours annuler, avoir, corriger ; `PermissionsEncaissementE2E` : la secrétaire encaisse, imprime et lit la caisse mais ne voit pas les actions d'annulation, d'avoir et de correction (et l'API répond 403) et ne voit pas les paramètres ; `IsolationEncaissementE2E` : le kiné de B ne voit ni encaissement, ni facture, ni caisse de A. Pile locale `e2e/scripts/stack.sh` ; données de démo uniquement.
+
+## 12. Risques, dette, bloqué
+| # | Risque ou dette | Traitement |
+|---|---|---|
+| R1 | Contenu légal (QO-42), suite de l'avoir, unité et moment (QO-49), portée par praticien (QO-37) : non confirmés | isolés (section 0), mode essai ; aucune facture réelle avant la confirmation écrite |
+| R2 | Le garde-fou repose sur une ligne SQL posée par l'exploitant : un cabinet pourrait être levé par erreur | référence obligatoire (`NOT NULL`), audit d'exploitation dans le runbook ; solder D-3 avant donnée réelle |
+| R3 | Une facture d'essai imprimée peut être prise pour une vraie | filigrane et préfixe `E-` à l'écran et à l'impression ; tests |
+| R4 | Facture émise avant paiement (D2) : divergence avec « séance payée » du PO | écart signalé (section 14) ; réversible par `PolitiqueDocumentPatient.momentEmission()` |
+| R5 | Verrous multiples (ouvrir, sortir d'EFFECTUE) : interblocage ou latence | ordre global testé ; verrous brefs, échelle d'un cabinet ; D-24 reste vrai |
+| R6 | Le nom du patient est copié sur la facture : conflit possible avec le droit à l'effacement (D-15) | la conservation comptable prime ; à trancher avec l'avis juridique (G-DATA) |
+| R7 | Restauration de sauvegarde et numéros déjà imprimés (ADR-016) | runbook : comparer avant de rouvrir ; test de continuité fourni |
+| R8 | D-31 (secrétaire et « hors accord ») : décision financière sans droit PEC | T8b proposée ; sinon avant donnée réelle |
+| R9 | D-36 : « quelle séance la CNAM refusera » non traité ; D-32 non traité | hors S6a, consignés |
+| R10 | Surpaiement, remboursement, acompte, paiement partiel hors CNAM sans document | hors périmètre ; un trop-perçu se traite par annulation puis nouveau paiement |
+| R11 | Corriger un encaissement écrase l'instantané : l'historique n'est que dans l'audit | acceptable : conditions strictes (aucun paiement actif, aucune facture active) |
+| R12 | La liste des méthodes de paiement est figée (S6a-11) | migration additive si la sœur cite carte ou autre |
+Dette à enregistrer par le PO dans `dette-technique.md` (cette session n'écrit pas ce fichier) : D-48 minimisation de la facture (nom copié) vs effacement ; D-49 un journal des factures (liste, export, contrôle de continuité en écran) arrivera avec S6b ; D-50 permissions fines de la caisse (historique réservé au KINE) si la secrétaire devient réelle ; D-51 lever le mode essai par un outil d'administration audité plutôt que par SQL.
+
+## 13. Définition de fini et documents à aligner
+Fini : critères S6a-1 à 12 et S6b palier 1 testés dans leur forme provisoire ; matrice d'isolation verte ; aucune écriture `UPDATE` ou `DELETE` possible sur `paiement_patient`, `recu` (hors `statut`) et `facture` (hors `statut`) pour le rôle applicatif ; aucune écriture sur `validation_facturation` ; aucun `double`, `float`, `BigDecimal` dans `facturation` ; continuité des numéros sur le jeu de démo ; `mvn verify` et `npm test` verts ; revue du reviewer.
+À aligner (hors de ce livrable, non modifiés ici) : `openapi.yaml` (première tâche de T1), `overview.md` (bloc V5 de la section 3 : tables `facture`, `validation_facturation`, colonnes du cabinet ; sections 10 et 12 lignes 4 et 5 ; section 14 ligne « V4_1 / V5 » soldée), `stories.md` (statut S6a, impacts v0.5 points 1, 2, 5), `questions-ouvertes.md` (décisions 4, 5 ; ajouter la question sur l'unité et le moment d'émission, et l'avoir), `dette-technique.md` (D-46 soldée, D-48 à D-51), `deploy/RUNBOOK.md` (gate : insertion de `validation_facturation`, contrôle de continuité, restauration).
+
+## 14. Écarts avec le PO
+1. S6a-2 : « PDF » devient document imprimable par le navigateur (ADR-023) ; le reçu n'existe que pour un patient AVEC PEC (QO-49 provisoire).
+2. S6b-10 : « séance payée » : la facture peut être émise sur demande avant tout paiement ; l'émission est automatique au solde nul.
+3. Le moteur de facture est livré dans la branche de S6a, tranches T1 à T3 (option A), et non dans une story S6b séparée ; relecture intermédiaire possible.
+4. TVA et tarif par défaut livrés ici (même écran de paramètres) ; `identifiant_fiscal` et `adresse` ajoutés aux paramètres (provisoires, QO-42).
+5. Mode essai : une facture n'est « réelle » qu'après la confirmation écrite ; le PO proposait un simple rappel de runbook (ADR-017 v0.3), écarté par le CEO.
+6. Le tarif total est figé sur la créance (ADR-025), pas sur le rendez-vous (ADR-017 point 8 amendé).
+7. Un reçu par paiement (PEC), une facture par séance (hors CNAM).
+8. La secrétaire peut remettre une facture hors CNAM (S6b-7 assoupli) mais ne peut ni annuler ni émettre un avoir.
