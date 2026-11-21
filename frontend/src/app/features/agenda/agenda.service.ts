@@ -2,8 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  ChangerStatut, FiltreAgenda, ModifierRendezVous, ProblemeConflits, RendezVous, SerieCreation, SerieCreee, SerieRequest, SimulationSerie,
-  StatutRendezVous,
+  ChangerStatut, FiltreAgenda, ModifierRendezVous, ProblemeConflits, RattacherRendezVous, RendezVous, SerieCreation, SerieCreee, SerieRequest,
+  SerieResume, SimulationSerie, StatutRendezVous,
 } from '../../core/api/agenda.models';
 import { problemeDe } from '../../core/api/erreur.util';
 import { API } from '../../core/auth/auth.service';
@@ -11,6 +11,7 @@ import { API } from '../../core/auth/auth.service';
 /** Codes d'erreur de premier niveau que les écrans de l'agenda savent traduire (error.<code>). */
 export const CODES_ERREUR_AGENDA: readonly string[] = [
   'VALIDATION_ERROR', 'ACCES_REFUSE', 'RESSOURCE_INTROUVABLE', 'VERSION_CONFLICT', 'CRENEAU_OCCUPE', 'CSRF_INVALIDE', 'NON_AUTHENTIFIE',
+  'PEC_VERROUILLEE', 'RDV_DEJA_RATTACHE', 'HORS_ACCORD_CONFIRMATION_REQUISE',
 ];
 
 /** Renvoie le problème si c'est un 409 CRENEAU_OCCUPE, sinon null. */
@@ -44,8 +45,20 @@ export class AgendaService {
     return this.http.patch<RendezVous>(`${API}/rendez-vous/${encodeURIComponent(id)}`, body);
   }
 
-  changerStatut(id: string, statut: StatutRendezVous, version: number): Observable<RendezVous> {
-    const body: ChangerStatut = { statut, version };
+  /** `confirmerHorsAccord` rejoue la requête après un 409 HORS_ACCORD_CONFIRMATION_REQUISE (S4-6). */
+  changerStatut(id: string, statut: StatutRendezVous, version: number, confirmerHorsAccord = false): Observable<RendezVous> {
+    const body: ChangerStatut = confirmerHorsAccord ? { statut, confirmerHorsAccord: true, version } : { statut, version };
     return this.http.put<RendezVous>(`${API}/rendez-vous/${encodeURIComponent(id)}/statut`, body);
+  }
+
+  /** S4-19 : rattache (pecId) ou détache (null) UN rendez-vous, y compris après la séance. */
+  rattacherRendezVous(id: string, pecId: string | null, version: number, confirmerHorsAccord = false): Observable<RendezVous> {
+    const body: RattacherRendezVous = confirmerHorsAccord ? { pecId, confirmerHorsAccord: true, version } : { pecId, version };
+    return this.http.put<RendezVous>(`${API}/rendez-vous/${encodeURIComponent(id)}/pec`, body);
+  }
+
+  /** S4-19 : séries d'un patient avec leurs comptes (choix de la série à rattacher à une PEC). */
+  listerSeries(patientId: string): Observable<SerieResume[]> {
+    return this.http.get<SerieResume[]>(`${API}/series`, { params: new HttpParams().set('patientId', patientId) });
   }
 }

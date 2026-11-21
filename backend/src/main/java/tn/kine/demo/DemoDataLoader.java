@@ -18,6 +18,7 @@ import tn.kine.commun.config.EnvironnementKine;
 import tn.kine.demo.JournalDemo.Compte;
 import tn.kine.demo.JournalDemo.LigneJournal;
 import tn.kine.patient.service.PatientDemo;
+import tn.kine.priseencharge.service.PecDemo;
 import tn.kine.rendezvous.service.AgendaDemo;
 import tn.kine.utilisateur.domain.Role;
 import tn.kine.utilisateur.service.UtilisateurDemo;
@@ -57,18 +58,20 @@ public class DemoDataLoader {
     private final AuditAmorcageDemo audit;
     private final PatientDemo patients;
     private final AgendaDemo agenda;
+    private final PecDemo pecs;
     private final PlatformTransactionManager transactions;
     private final Clock clock;
     private final String motDePasse;
 
     public DemoDataLoader(CabinetService cabinets, UtilisateurDemo utilisateurs, AuditAmorcageDemo audit, PatientDemo patients,
-                          AgendaDemo agenda, PlatformTransactionManager transactions, Clock clock,
+                          AgendaDemo agenda, PecDemo pecs, PlatformTransactionManager transactions, Clock clock,
                           @Value("${kine.demo.mot-de-passe:Demo-Fictif-2026}") String motDePasse) {
         this.cabinets = cabinets;
         this.utilisateurs = utilisateurs;
         this.audit = audit;
         this.patients = patients;
         this.agenda = agenda;
+        this.pecs = pecs;
         this.transactions = transactions;
         this.clock = clock;
         this.motDePasse = motDePasse;
@@ -93,6 +96,7 @@ public class DemoDataLoader {
         Cabinets c = new TransactionTemplate(transactions).execute(statut -> chargerComptesEtJournal());
         patients.charger(c.a(), c.secretaireA(), c.b(), c.kineB());
         agenda.charger(c.a(), c.kineA(), c.b(), c.kineB()); // après les patients : l'agenda les référence
+        pecs.charger(c.a(), c.kineA()); // après l'agenda : les PEC rattachent ses séries (S4)
     }
 
     private Cabinets chargerComptesEtJournal() {

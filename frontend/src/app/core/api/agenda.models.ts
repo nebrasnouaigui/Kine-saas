@@ -1,6 +1,6 @@
-// Types alignés à la main sur docs/architecture/openapi.yaml v0.5.0 (tags agenda et cabinet, partie S3), ADR-011.
+// Types alignés à la main sur docs/architecture/openapi.yaml v0.6.0 (tags agenda, cabinet et pec), ADR-011.
 import { Probleme } from './models';
-import { PatientResume } from './patient.models';
+import type { StatutAccord } from './pec.models';
 
 export const STATUTS_RDV = ['PLANIFIE', 'EFFECTUE', 'ABSENT', 'ANNULE'] as const;
 /** Un statut inconnu (futur serveur) est toléré à l'affichage. */
@@ -33,15 +33,36 @@ export interface ModifierParametresCabinet {
   dureeSeanceDefautMinutes?: number | null;
 }
 
+/** Référence minimale d'un patient (D-26) : ni téléphone ni date de naissance. Nom et prénom vides = patient archivé ou indisponible. */
+export interface PatientRef {
+  id: string;
+  nom: string;
+  prenom: string;
+  consentementRecueilli: boolean;
+}
+
+/** Résumé de la PEC d'un rendez-vous (pastille de l'agenda) ; absent ou nul sans PEC. */
+export interface ResumePec {
+  id: string;
+  code: string;
+  statutAccord: StatutAccord | (string & {});
+  /** Nul tant que l'accord est EN_ATTENTE. */
+  restantes?: number | null;
+  alerte: boolean;
+}
+
 export interface RendezVous {
   id: string;
   serieId?: string | null;
-  patient: PatientResume;
+  patient: PatientRef;
   praticien: PraticienResume;
   debut: string;
   fin: string;
   dureeMinutes: number;
   statut: StatutRendezVous | (string & {});
+  pec?: ResumePec | null;
+  /** Séance EFFECTUE marquée hors accord après confirmation ; toujours faux sans PEC. */
+  horsAccord: boolean;
   version: number;
 }
 
@@ -54,12 +75,36 @@ export interface ModifierRendezVous {
 
 export interface ChangerStatut {
   statut: StatutRendezVous;
+  /** Rejoue la requête après un 409 HORS_ACCORD_CONFIRMATION_REQUISE. */
+  confirmerHorsAccord?: boolean;
   version: number;
+}
+
+/** PUT /rendez-vous/{id}/pec : pecId nul détache. */
+export interface RattacherRendezVous {
+  pecId: string | null;
+  confirmerHorsAccord?: boolean;
+  version: number;
+}
+
+/** GET /series?patientId= : série d'un patient avec ses comptes (choix de la série à rattacher, S4-19). */
+export interface SerieResume {
+  id: string;
+  praticien: PraticienResume;
+  nombre: number;
+  dureeMinutes: number;
+  dateDebut: string;
+  pecId?: string | null;
+  nbRendezVous: number;
+  nbEffectues: number;
+  nbSansPec: number;
 }
 
 export interface SerieRequest {
   patientId: string;
   praticienId?: string;
+  /** PEC du même patient (facultatif) ; ignorée par la simulation. */
+  pecId?: string;
   nombre: number;
   joursSemaine: JourSemaine[];
   /** Heure locale du cabinet, HH:mm. */

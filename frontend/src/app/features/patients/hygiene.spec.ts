@@ -2,6 +2,9 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { CHAMPS_MANQUANTS_CONNUS, TYPES_ASSURE, TYPES_PIECE } from '../../core/api/patient.models';
 import { MENU } from '../../core/layout/shell.component';
+import { QUALITES_PEC, STATUTS_ACCORD, STATUTS_CYCLE } from '../../core/api/pec.models';
+import { AUDIT_ACTIONS, TYPES_RESSOURCE } from '../../core/api/models';
+import { CODES_ERREUR_PEC } from '../prise-en-charge/erreurs-pec';
 
 const racine = resolve(process.cwd(), 'src/app');
 const fichiers = (dir: string): string[] =>
@@ -63,6 +66,32 @@ describe('hygiène du code front (données de santé, i18n, RTL)', () => {
     for (const c of ['CRENEAU_OCCUPE', 'PRATICIEN_INVALIDE', 'VERSION_CONFLICT']) expect(existe(`error.${c}`)).toBe(true);
     for (const c of ['PRATICIEN_INVALIDE', 'OUT_OF_RANGE', 'REQUIRED']) expect(existe(`validation.${c}`)).toBe(true);
     for (const k of ['agenda.message.serieCreee', 'agenda.message.serieCreeeSautees', 'agenda.message.misAJour', 'praticien.tous', 'parametres.duree.aide']) expect(existe(k)).toBe(true);
+  });
+
+  it('S4 : toutes les clés i18n littérales de la PEC, du sélecteur de bureau et de l’agenda existent dans fr.json', () => {
+    const concernes = sources.filter((f) => /(features[\\/](prise-en-charge|agenda)|shared)[\\/]/.test(f));
+    const manquantes: string[] = [];
+    for (const f of concernes) {
+      const s = readFileSync(f, 'utf8');
+      for (const m of s.matchAll(/'((?:pec|cycle|accord|qualite|bureauCnam|avertissement|horsAccord|rattachement|error|validation|common|praticien|serie|agenda|statut|patient|audit)\.[A-Za-z_][\w.]*[A-Za-z0-9_])'/g)) {
+        if (!existe(m[1])) manquantes.push(`${f.split(/[\\/]/).pop()} : ${m[1]}`);
+      }
+    }
+    expect(manquantes).toEqual([]);
+  });
+
+  it('S4 : clés dynamiques couvertes (statuts, qualités, champs de PEC, erreurs, audit)', () => {
+    for (const x of STATUTS_CYCLE) expect(existe(`cycle.${x}`), x).toBe(true);
+    for (const x of STATUTS_ACCORD) expect(existe(`accord.${x}`), x).toBe(true);
+    for (const x of QUALITES_PEC) expect(existe(`qualite.${x}`), x).toBe(true);
+    for (const x of ['EN_ATTENTE', 'ACCORDEE', 'REFUSEE']) expect(existe(`accord.decision.${x}`), x).toBe(true);
+    for (const x of CODES_ERREUR_PEC) expect(existe(`error.${x}`), x).toBe(true);
+    for (const x of ['responsableId', 'bureauCnam', 'annee', 'numeroOrdre', 'qualite', 'affiliationRacine', 'affiliationCle', 'nomAssure', 'nbPrescrites', 'tarifCnamMillimes', 'frequenceParSemaine', 'referenceOrdonnance']) {
+      expect(existe(`pec.champ.${x}`), x).toBe(true);
+    }
+    for (const a of AUDIT_ACTIONS) expect(existe(`audit.actions.${a}`), a).toBe(true);
+    for (const t of TYPES_RESSOURCE) expect(existe(`audit.ressource.${t}`), t).toBe(true);
+    for (const k of ['pec.alerte', 'pec.alerteZero', 'cycle.INCONNU', 'accord.INCONNU', 'avertissement.BUREAU_CNAM_INCONNU', 'bureauCnam.inconnu']) expect(existe(k), k).toBe(true);
   });
 
   it('le menu Patients exige PATIENT_LIRE', () => {

@@ -16,6 +16,7 @@ describe('PatientDetailComponent', () => {
   let el: HTMLElement;
   let http: HttpTestingController;
   const dialogOpen = vi.fn();
+  let pecs: unknown[] = [];
   const q = <T extends HTMLElement>(id: string) => el.querySelector(`[data-testid="${id}"]`) as T | null;
   const maj = async () => {
     await fixture.whenStable();
@@ -24,6 +25,7 @@ describe('PatientDetailComponent', () => {
 
   async function monter(p: Patient | null, moi: Moi = SECRETAIRE, avecTraductions = false) {
     dialogOpen.mockReset();
+    pecs = [];
     await TestBed.configureTestingModule({
       imports: [PatientDetailComponent],
       providers: [...providersTest(), { provide: MatDialog, useValue: { open: dialogOpen } }],
@@ -35,7 +37,12 @@ describe('PatientDetailComponent', () => {
     fixture.componentRef.setInput('id', ID_P1);
     el = fixture.nativeElement;
     await fixture.whenStable();
-    if (p) http.expectOne(URL_P).flush(p);
+    if (p) {
+      http.expectOne(URL_P).flush(p);
+      await maj();
+      // S4 : la liste des PEC du patient se charge avec la fiche (page vide = patient hors CNAM).
+      http.match((r) => r.url === '/api/v1/pec').forEach((r) => r.flush({ content: pecs, page: 0, size: 100, totalElements: pecs.length }));
+    }
     await maj();
   }
   afterEach(() => http.verify());
@@ -50,6 +57,23 @@ describe('PatientDetailComponent', () => {
     expect(q('consentement-brouillon-badge')).toBeTruthy();
     expect(q('bandeau-consentement')).toBeNull();
     expect(q('bandeau-incomplete')).toBeNull();
+  });
+
+  it('S4 : la fiche montre les PEC du patient ; sans PEC, seul « Créer une PEC » (kiné) apparaît, sans compteur ni alerte', async () => {
+    await monter(patient(), KINE, true);
+    expect(q('pec-aucune')).toBeTruthy();
+    expect(q('pec-creer')).toBeTruthy();
+    expect(q('pec-compteurs')).toBeNull();
+    expect(q('pec-alerte')).toBeNull();
+  });
+
+  it('S4 : la secrétaire voit les PEC sans « Créer une PEC » ; sans permission PEC, la section est absente', async () => {
+    await monter(patient(), SECRETAIRE, true);
+    expect(q('pec-liste')).toBeTruthy();
+    expect(q('pec-creer')).toBeNull();
+    TestBed.resetTestingModule();
+    await monter(patient(), LECTEUR, true);
+    expect(q('pec-liste')).toBeNull();
   });
 
   it('S2-4 : bandeau « consentement non recueilli » ; enregistrer le consentement le fait disparaître', async () => {
@@ -179,6 +203,7 @@ describe('PatientDetailComponent', () => {
     await fixture.whenStable();
     http.expectOne(URL_P).flush(patient());
     await maj();
+    http.match((r) => r.url === '/api/v1/pec').forEach((r) => r.flush({ content: [], page: 0, size: 100, totalElements: 0 }));
     expect(q('detail-nom')).toBeTruthy();
   });
 
@@ -188,6 +213,7 @@ describe('PatientDetailComponent', () => {
     expect(q('detail-chargement')).toBeTruthy();
     http.expectOne(URL_P).flush(patient());
     await maj();
+    http.match((r) => r.url === '/api/v1/pec').forEach((r) => r.flush({ content: [], page: 0, size: 100, totalElements: 0 }));
     expect(q('detail-chargement')).toBeNull();
     expect(el.querySelector('main')).toBeNull();
   });

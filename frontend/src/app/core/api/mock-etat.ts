@@ -1,0 +1,97 @@
+import { PraticienResume, ResumePec, StatutRendezVous } from './agenda.models';
+import { Compteurs, QualitePec, StatutAccord, StatutCycle } from './pec.models';
+
+// État partagé des mocks agenda (S3) et PEC (S4) : un seul endroit pour les rendez-vous, séries et PEC, afin que les compteurs
+// calculés (ADR-024) et le rattachement restent cohérents sans import circulaire entre mock-agenda.ts et mock-pec.ts.
+// Importé uniquement par le mock : absent du build de production. DONNÉES FICTIVES.
+
+export const KINE_PRATICIEN_ID = '10000000-0000-4000-8000-000000000001';
+export const PRATICIEN_UNIQUE: PraticienResume = { id: KINE_PRATICIEN_ID, nom: 'Démo', prenom: 'Kiné' };
+
+export interface RdvMock {
+  id: string;
+  serieId: string | null;
+  patientId: string;
+  praticienId: string;
+  debut: number;
+  fin: number;
+  statut: StatutRendezVous;
+  pecId: string | null;
+  horsAccord: boolean;
+  version: number;
+}
+
+export interface SerieMock {
+  id: string;
+  patientId: string;
+  praticienId: string;
+  nombre: number;
+  dureeMinutes: number;
+  /** yyyy-MM-dd (jour du cabinet). */
+  dateDebut: string;
+  pecId: string | null;
+}
+
+export interface PecMock {
+  id: string;
+  patientId: string;
+  responsableId: string;
+  bureauCnam: string;
+  annee: number;
+  numeroOrdre: number;
+  qualite: QualitePec | null;
+  affiliationRacine: string | null;
+  affiliationCle: string | null;
+  nomAssure: string | null;
+  nbPrescrites: number;
+  nbAutorisees: number;
+  statutAccord: StatutAccord;
+  statutCycle: StatutCycle;
+  tarifCnamMillimes: number | null;
+  frequenceParSemaine: number | null;
+  referenceOrdonnance: string | null;
+  version: number;
+  createdAt: string;
+}
+
+// Tableaux mutés en place (jamais réassignés) : les deux modules partagent les mêmes références.
+export const rdvs: RdvMock[] = [];
+export const series: SerieMock[] = [];
+export const pecs: PecMock[] = [];
+export const praticiens: PraticienResume[] = [PRATICIEN_UNIQUE];
+
+/** Seuil unique côté serveur (alerte si restantes <= 2). */
+export const SEUIL_ALERTE = 2;
+
+export const pecParId = (id: string | null | undefined): PecMock | undefined => (id ? pecs.find((p) => p.id === id) : undefined);
+
+export const codePec = (p: Pick<PecMock, 'bureauCnam' | 'annee' | 'numeroOrdre'>): string =>
+  `${p.bureauCnam}/${p.annee}/${String(p.numeroOrdre).padStart(4, '0')}`;
+
+/** Compteurs calculés à la lecture, jamais stockés (ADR-024). */
+export function compteursDe(p: PecMock): Compteurs {
+  const siens = rdvs.filter((r) => r.pecId === p.id);
+  const faites = siens.filter((r) => r.statut === 'EFFECTUE' && !r.horsAccord).length;
+  const horsAccord = siens.filter((r) => r.statut === 'EFFECTUE' && r.horsAccord).length;
+  const planifiees = siens.filter((r) => r.statut === 'PLANIFIE').length;
+  const enAttente = p.statutAccord === 'EN_ATTENTE';
+  const restantes = enAttente ? null : Math.max(0, p.nbAutorisees - faites);
+  return {
+    prescrites: p.nbPrescrites, autorisees: p.nbAutorisees, faites, horsAccord, planifiees, restantes,
+    aPlanifier: restantes === null ? null : Math.max(0, restantes - planifiees),
+    depassement: enAttente ? 0 : Math.max(0, faites - p.nbAutorisees),
+    alerte: restantes !== null && restantes <= SEUIL_ALERTE,
+  };
+}
+
+export function resumePecDe(pecId: string | null): ResumePec | null {
+  const p = pecParId(pecId);
+  if (!p) return null;
+  const c = compteursDe(p);
+  return { id: p.id, code: codePec(p), statutAccord: p.statutAccord, restantes: c.restantes, alerte: c.alerte };
+}
+
+/** Places « normales » encore disponibles (0 si accord refusé ou épuisé) ; accord en attente : jamais hors accord. */
+export function placesPec(p: PecMock): { accordEnAttente: boolean; places: number } {
+  return { accordEnAttente: p.statutAccord === 'EN_ATTENTE', places: Math.max(0, p.nbAutorisees - compteursDe(p).faites) };
+}

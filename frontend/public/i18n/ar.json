@@ -101,7 +101,11 @@
       "UPDATE_CONSENTEMENT": "TODO_AR Modification de consentement",
       "CREATE_SERIE": "TODO_AR Création de série de séances",
       "LIST_RDV": "TODO_AR Consultation de l'agenda",
-      "UPDATE_RDV": "TODO_AR Modification de rendez-vous"
+      "UPDATE_RDV": "TODO_AR Modification de rendez-vous",
+      "CREATE_PEC": "TODO_AR Création de PEC",
+      "READ_PEC": "TODO_AR Consultation de PEC",
+      "LIST_PEC": "TODO_AR Liste des PEC",
+      "UPDATE_PEC": "TODO_AR Modification de PEC"
     },
     "ressource": {
       "UTILISATEUR": "TODO_AR Utilisateur",
@@ -109,7 +113,8 @@
       "PATIENT": "TODO_AR Patient",
       "CONSENTEMENT": "TODO_AR Consentement",
       "SERIE": "TODO_AR Série de séances",
-      "RENDEZ_VOUS": "TODO_AR Rendez-vous"
+      "RENDEZ_VOUS": "TODO_AR Rendez-vous",
+      "PEC": "TODO_AR Prise en charge"
     },
     "patient_indisponible": "TODO_AR patient indisponible",
     "filtrePatient": "TODO_AR Filtre : un seul patient",
@@ -132,7 +137,15 @@
     "CONSENTEMENT_DEJA_ACTIF": "TODO_AR Un consentement est déjà actif pour ce patient.",
     "DOUBLON_PATIENT": "TODO_AR Un patient similaire existe déjà.",
     "CRENEAU_OCCUPE": "TODO_AR Ce créneau est déjà occupé chez ce praticien.",
-    "PRATICIEN_INVALIDE": "TODO_AR Praticien invalide : choisissez un praticien actif du cabinet."
+    "PRATICIEN_INVALIDE": "TODO_AR Praticien invalide : choisissez un praticien actif du cabinet.",
+    "CODE_PEC_DEJA_UTILISE": "TODO_AR Une PEC avec ce bureau, cette année et ce n° d'ordre existe déjà dans le cabinet.",
+    "PEC_INCOMPLETE": "TODO_AR Cette PEC est incomplète : elle ne peut pas encore être confirmée.",
+    "PEC_REFUSEE": "TODO_AR L'accord est refusé : cette PEC ne peut pas être confirmée.",
+    "PEC_FIGEE": "TODO_AR Cette PEC est confirmée : ces champs ne sont plus modifiables. Rouvrez-la d'abord.",
+    "PEC_VERROUILLEE": "TODO_AR Cette PEC est déposée ou remboursée : elle n'est plus modifiable.",
+    "TRANSITION_INTERDITE": "TODO_AR Cette opération n'est pas possible dans l'état actuel de la PEC. Rechargez-la.",
+    "HORS_ACCORD_CONFIRMATION_REQUISE": "TODO_AR Une confirmation « hors accord » est nécessaire.",
+    "RDV_DEJA_RATTACHE": "TODO_AR Ce rendez-vous est déjà rattaché à une autre PEC : détachez-le d'abord."
   },
   "validation": {
     "REQUIRED": "TODO_AR Champ obligatoire",
@@ -149,7 +162,8 @@
     "OUT_OF_RANGE": "TODO_AR Valeur hors limites",
     "INVALID": "TODO_AR Valeur invalide",
     "DATE_FUTURE": "TODO_AR La date ne peut pas être dans le futur",
-    "PRATICIEN_INVALIDE": "TODO_AR Praticien invalide"
+    "PRATICIEN_INVALIDE": "TODO_AR Praticien invalide",
+    "CODE_PEC_DEJA_UTILISE": "TODO_AR Ce code de PEC existe déjà"
   },
   "pagination": {
     "parPage": "TODO_AR Lignes par page",
@@ -295,7 +309,12 @@
     "message": {
       "serieCreee": "TODO_AR Série créée : {{n}} séance(s).",
       "serieCreeeSautees": "TODO_AR Série créée : {{n}} séance(s) ; {{s}} date(s) sautée(s) car le créneau était occupé.",
-      "misAJour": "TODO_AR Rendez-vous mis à jour."
+      "misAJour": "TODO_AR Rendez-vous mis à jour.",
+      "horsAccordConfirme": "TODO_AR Séance marquée hors accord."
+    },
+    "badge": {
+      "sansAccord": "TODO_AR sans accord",
+      "horsAccord": "TODO_AR hors accord"
     }
   },
   "statut": {
@@ -337,7 +356,9 @@
       "date": "TODO_AR Date",
       "heure": "TODO_AR Heure",
       "etat": "TODO_AR État"
-    }
+    },
+    "pec": "TODO_AR PEC (facultatif)",
+    "pecAucune": "TODO_AR Aucune PEC"
   },
   "deplacer": {
     "titre": "TODO_AR Déplacer le rendez-vous",
@@ -361,5 +382,173 @@
     },
     "fuseau": "TODO_AR Fuseau horaire du cabinet",
     "enregistre": "TODO_AR Paramètres enregistrés."
+  },
+  "bureauCnam": {
+    "label": "TODO_AR Bureau CNAM",
+    "aide": "TODO_AR Tapez le code ou le nom du bureau (par exemple 13 ou ben)",
+    "inconnu": "TODO_AR bureau inconnu"
+  },
+  "avertissement": {
+    "BUREAU_CNAM_INCONNU": "TODO_AR Ce bureau n'est pas dans la liste (liste non officielle) : vérifiez le code."
+  },
+  "pec": {
+    "titre": "TODO_AR Prises en charge CNAM",
+    "creer": "TODO_AR Créer une PEC",
+    "creerLabel": "TODO_AR Créer une PEC pour {{patient}}",
+    "aucune": "TODO_AR Aucune prise en charge pour ce patient.",
+    "aucuneAide": "TODO_AR Un patient peut être soigné sans PEC (hors CNAM) : aucun compteur n'est alors suivi.",
+    "ouvrir": "TODO_AR Ouvrir",
+    "ouvrirLabel": "TODO_AR Ouvrir la PEC {{code}}",
+    "retourPatient": "TODO_AR Retour à la fiche patient",
+    "alerte": "TODO_AR {{n}} séance(s) restante(s)",
+    "alerteZero": "TODO_AR 0 séance restante : toute nouvelle séance sera hors accord",
+    "pastilleLabel": "TODO_AR PEC {{code}} : {{n}} séance(s) restante(s)",
+    "restantesCourt": "TODO_AR {{n}} rest.",
+    "sansAccordCourt": "TODO_AR sans accord",
+    "sansAccord": "TODO_AR {{n}} séance(s) faite(s) sans accord : l'accord de la CNAM n'est pas encore enregistré.",
+    "horsAccordSeance": "TODO_AR hors accord",
+    "depassement": "TODO_AR {{n}} séance(s) faite(s) au-delà de l'accord de la CNAM.",
+    "bureau": "TODO_AR Bureau CNAM",
+    "assure": "TODO_AR Assuré",
+    "affiliation": "TODO_AR N° d'affiliation",
+    "responsable": "TODO_AR Responsable",
+    "tarif": "TODO_AR Tarif CNAM par séance",
+    "tarifValeur": "TODO_AR {{dt}} DT",
+    "frequenceValeur": "TODO_AR {{n}} par semaine",
+    "premiereSeance": "TODO_AR Première séance",
+    "derniereSeance": "TODO_AR Dernière séance",
+    "patient": "TODO_AR Patient",
+    "refuseeNonConfirmable": "TODO_AR Accord refusé : cette PEC ne peut pas être confirmée.",
+    "consentementNonRecueilli": "TODO_AR Consentement non recueilli pour ce patient. La PEC peut être créée, mais pensez à le recueillir.",
+    "ouvrirFiche": "TODO_AR Ouvrir la fiche patient",
+    "compteur": {
+      "prescrites": "TODO_AR Prescrites",
+      "autorisees": "TODO_AR Autorisées",
+      "faites": "TODO_AR Faites",
+      "planifiees": "TODO_AR Planifiées",
+      "restantes": "TODO_AR Restantes",
+      "aPlanifier": "TODO_AR À planifier",
+      "horsAccord": "TODO_AR Hors accord",
+      "attenteAccord": "TODO_AR en attente de l'accord"
+    },
+    "champ": {
+      "responsableId": "TODO_AR Responsable",
+      "bureauCnam": "TODO_AR Bureau CNAM",
+      "annee": "TODO_AR Année",
+      "numeroOrdre": "TODO_AR N° d'ordre",
+      "qualite": "TODO_AR Qualité",
+      "affiliationRacine": "TODO_AR N° d'affiliation (racine)",
+      "affiliationCle": "TODO_AR Clé d'affiliation",
+      "nomAssure": "TODO_AR Nom de l'assuré",
+      "nbPrescrites": "TODO_AR Séances prescrites",
+      "tarifCnamMillimes": "TODO_AR Tarif CNAM par séance",
+      "frequenceParSemaine": "TODO_AR Fréquence par semaine",
+      "referenceOrdonnance": "TODO_AR Référence de l'ordonnance"
+    },
+    "formulaire": {
+      "titreCreation": "TODO_AR Nouvelle prise en charge",
+      "titreModification": "TODO_AR Modifier la prise en charge",
+      "annee": "TODO_AR Année",
+      "numeroOrdre": "TODO_AR N° d'ordre",
+      "affiliationRacine": "TODO_AR N° d'affiliation (racine)",
+      "affiliationCle": "TODO_AR Clé",
+      "affiliationAide": "TODO_AR Repris de la fiche patient, modifiable. Il faut la racine ET la clé pour confirmer.",
+      "nomAssure": "TODO_AR Nom de l'assuré (si différent du patient)",
+      "nbPrescrites": "TODO_AR Séances prescrites",
+      "tarif": "TODO_AR Tarif CNAM par séance (DT)",
+      "frequence": "TODO_AR Fréquence par semaine (indicative)",
+      "reference": "TODO_AR Référence de l'ordonnance",
+      "figee": "TODO_AR Cette PEC est confirmée : seuls la fréquence et la référence de l'ordonnance sont modifiables. Rouvrez la PEC pour changer le reste.",
+      "enregistrer": "TODO_AR Enregistrer la PEC",
+      "chargement": "TODO_AR Chargement du formulaire...",
+      "codeDejaUtilise": "TODO_AR Ce code de PEC existe déjà"
+    },
+    "action": {
+      "accord": "TODO_AR Enregistrer l'accord",
+      "confirmer": "TODO_AR Confirmer",
+      "rouvrir": "TODO_AR Rouvrir",
+      "modifier": "TODO_AR Modifier",
+      "rattacherSerie": "TODO_AR Rattacher une série",
+      "recharger": "TODO_AR Recharger la PEC"
+    },
+    "actionLabel": {
+      "accord": "TODO_AR Enregistrer l'accord de la PEC {{code}}",
+      "confirmer": "TODO_AR Confirmer la PEC {{code}} (validation interne)",
+      "rouvrir": "TODO_AR Rouvrir la PEC {{code}}",
+      "modifier": "TODO_AR Modifier la PEC {{code}}",
+      "rattacherSerie": "TODO_AR Rattacher une série à la PEC {{code}}"
+    },
+    "message": {
+      "accordEnregistre": "TODO_AR Accord enregistré.",
+      "confirmee": "TODO_AR PEC confirmée (validation interne : l'accord de la CNAM n'est pas modifié).",
+      "rouverte": "TODO_AR PEC rouverte : elle est de nouveau modifiable.",
+      "serieRattachee": "TODO_AR Série rattachée à la PEC."
+    },
+    "incomplete": "TODO_AR Pour confirmer, il manque :",
+    "figee": "TODO_AR Ces champs ne sont plus modifiables après la confirmation :"
+  },
+  "cycle": {
+    "BROUILLON": "TODO_AR Brouillon",
+    "CONFIRMEE": "TODO_AR Confirmée (validation interne)",
+    "DEPOSEE": "TODO_AR Déposée",
+    "REMBOURSEE": "TODO_AR Remboursée",
+    "INCONNU": "TODO_AR Statut inconnu"
+  },
+  "accord": {
+    "EN_ATTENTE": "TODO_AR Accord en attente",
+    "ACCORDEE": "TODO_AR Accord reçu",
+    "REDUITE": "TODO_AR Accord réduit",
+    "REFUSEE": "TODO_AR Accord refusé",
+    "INCONNU": "TODO_AR Accord inconnu",
+    "titre": "TODO_AR Accord de la CNAM",
+    "aide": "TODO_AR Séances prescrites : {{n}}. Le statut « réduit » est déduit automatiquement si l'accord est inférieur.",
+    "decision": {
+      "label": "TODO_AR Décision",
+      "ACCORDEE": "TODO_AR Accordée",
+      "REFUSEE": "TODO_AR Refusée",
+      "EN_ATTENTE": "TODO_AR En attente"
+    },
+    "nbAutorisees": "TODO_AR Séances autorisées",
+    "nbAutoriseesAide": "TODO_AR De 1 à 200",
+    "valider": "TODO_AR Enregistrer l'accord"
+  },
+  "qualite": {
+    "libelle": "TODO_AR Qualité",
+    "aucune": "TODO_AR Non précisée",
+    "ASSURE": "TODO_AR Assuré lui-même",
+    "CONJOINT": "TODO_AR Conjoint(e)",
+    "AUTRE": "TODO_AR Autre"
+  },
+  "horsAccord": {
+    "titre": "TODO_AR Séance hors accord",
+    "message": "TODO_AR {{n}} séance(s) dépasseraient le nombre de séances accordées par la CNAM.",
+    "messageSansNombre": "TODO_AR Cette séance dépasserait le nombre de séances accordées par la CNAM.",
+    "consequence": "TODO_AR Elle sera marquée « hors accord » et exclue du montant dû par la CNAM. Rien n'est enregistré tant que vous ne confirmez pas.",
+    "confirmer": "TODO_AR Confirmer hors accord",
+    "badge": "TODO_AR Hors accord"
+  },
+  "rattachement": {
+    "serie": {
+      "titre": "TODO_AR Rattacher une série à la PEC {{code}}",
+      "aide": "TODO_AR Choisissez la série dont les séances (même déjà faites) doivent compter dans cette PEC. Les séances déjà faites ne sont pas « hors accord » du seul fait de leur date.",
+      "liste": "TODO_AR Séries du patient",
+      "option": "TODO_AR Série du {{date}} : {{n}} séance(s), {{faites}} faite(s), {{sansPec}} sans PEC",
+      "aucune": "TODO_AR Aucune série de ce patient n'a de séance sans PEC.",
+      "valider": "TODO_AR Rattacher"
+    },
+    "rdv": {
+      "titre": "TODO_AR Rattacher à une PEC",
+      "aide": "TODO_AR Choisissez la PEC qui doit compter cette séance.",
+      "aucune": "TODO_AR Ce patient n'a aucune PEC rattachable.",
+      "option": "TODO_AR PEC {{code}}",
+      "valider": "TODO_AR Rattacher",
+      "choisir": "TODO_AR Choisir…"
+    },
+    "action": "TODO_AR Rattacher à une PEC",
+    "detacher": "TODO_AR Détacher de la PEC",
+    "actionLabel": "TODO_AR Rattacher à une PEC : {{patient}}, {{heure}}",
+    "detacherLabel": "TODO_AR Détacher de la PEC : {{patient}}, {{heure}}",
+    "messageRattache": "TODO_AR Rendez-vous rattaché à la PEC.",
+    "messageDetache": "TODO_AR Rendez-vous détaché de la PEC."
   }
 }

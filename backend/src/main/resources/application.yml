@@ -77,3 +77,12 @@ logging:
     # FilterChainProxy journalise « Securing GET /api/v1/patients?q=... » avec la query string en DEBUG : le terme recherché, un n° de pièce
     # ou d'affiliation iraient dans les logs. Verrouillé à warn même si un opérateur monte org.springframework.security en DEBUG.
     org.springframework.security.web.FilterChainProxy: warn
+    # Même défaut côté web : HandlerMethod journalise en DEBUG la valeur REJETÉE d'un paramètre ou d'un corps (qualité, décision, statutCycle...),
+    # DispatcherServlet les paramètres de la requête. Verrouillés à warn même si un opérateur monte org.springframework.web en DEBUG (D-37).
+    org.springframework.web.method.HandlerMethod: warn
+    org.springframework.web.servlet.DispatcherServlet: warn
+    # Les résolveurs d'exceptions journalisent en DEBUG « Resolved [HttpMessageNotReadableException: ... from String "<valeur rejetée>" ...] » (observé par
+    # PecConfidentialiteTest) : même défaut, même épinglage.
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: warn
+    org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: warn
+    org.springframework.web.servlet.mvc.annotation.ResponseStatusExceptionResolver: warn

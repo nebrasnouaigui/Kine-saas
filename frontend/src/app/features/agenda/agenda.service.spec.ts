@@ -29,6 +29,42 @@ describe('AgendaService (contrat openapi v0.5.0)', () => {
     r2.flush([]);
   });
 
+  it('S4-6 : changerStatut sans confirmation n’envoie pas confirmerHorsAccord ; avec confirmation, l’envoie à vrai', () => {
+    service.changerStatut('r1', 'EFFECTUE', 3).subscribe();
+    const r = http.expectOne('/api/v1/rendez-vous/r1/statut');
+    expect(r.request.method).toBe('PUT');
+    expect(r.request.body).toEqual({ statut: 'EFFECTUE', version: 3 });
+    r.flush({});
+    service.changerStatut('r1', 'EFFECTUE', 3, true).subscribe();
+    const r2 = http.expectOne('/api/v1/rendez-vous/r1/statut');
+    expect(r2.request.body).toEqual({ statut: 'EFFECTUE', confirmerHorsAccord: true, version: 3 });
+    r2.flush({});
+  });
+
+  it('S4-19 : rattacherRendezVous = PUT /rendez-vous/{id}/pec ; détacher envoie pecId nul', () => {
+    service.rattacherRendezVous('r1', 'pec-1', 4).subscribe();
+    const r = http.expectOne('/api/v1/rendez-vous/r1/pec');
+    expect(r.request.method).toBe('PUT');
+    expect(r.request.body).toEqual({ pecId: 'pec-1', version: 4 });
+    r.flush({});
+    service.rattacherRendezVous('r1', null, 5).subscribe();
+    const r2 = http.expectOne('/api/v1/rendez-vous/r1/pec');
+    expect(r2.request.body).toEqual({ pecId: null, version: 5 });
+    r2.flush({});
+    service.rattacherRendezVous('r1', 'pec-1', 6, true).subscribe();
+    const r3 = http.expectOne('/api/v1/rendez-vous/r1/pec');
+    expect(r3.request.body).toEqual({ pecId: 'pec-1', confirmerHorsAccord: true, version: 6 });
+    r3.flush({});
+  });
+
+  it('S4-19 : listerSeries = GET /series?patientId=', () => {
+    service.listerSeries('p1').subscribe();
+    const r = http.expectOne((x) => x.url === '/api/v1/series');
+    expect(r.request.method).toBe('GET');
+    expect(r.request.params.get('patientId')).toBe('p1');
+    r.flush([]);
+  });
+
   it('simuler : POST /series/simulation avec le corps tel quel (durée facultative)', () => {
     const body = { patientId: 'p', nombre: 10, joursSemaine: ['MONDAY' as const], heureDebut: '09:00', dateDebut: '2026-12-07' };
     service.simuler(body).subscribe();

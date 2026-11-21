@@ -8,6 +8,7 @@ import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { ID_PRATICIEN_1, ID_PRATICIEN_2, PRATICIEN_1, PRATICIEN_2 } from '../../testing/agenda.fixtures';
 import { KINE, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
 import { ID_P1, ID_P2, resume } from '../../testing/patients.fixtures';
+import { ID_PEC, ID_PEC_2, page, resumePec } from '../../testing/pec.fixtures';
 import { SerieDialogComponent, SerieDialogData } from './serie-dialog.component';
 
 const URL_SIM = '/api/v1/series/simulation';
@@ -39,7 +40,7 @@ describe('SerieDialogComponent (S3-1, S3-2, S3-11, S3-12, S3-16)', () => {
     await maj();
   };
 
-  async function monter(o: { data?: SerieDialogData; defautCabinet?: number; praticiens?: typeof PRATICIEN_1[]; moi?: typeof KINE; traductions?: boolean; cabinetNonCharge?: boolean } = {}) {
+  async function monter(o: { data?: SerieDialogData; defautCabinet?: number; praticiens?: typeof PRATICIEN_1[]; moi?: typeof KINE; traductions?: boolean; cabinetNonCharge?: boolean; pecs?: unknown[] } = {}) {
     close.mockClear();
     await TestBed.configureTestingModule({
       imports: [SerieDialogComponent],
@@ -55,6 +56,9 @@ describe('SerieDialogComponent (S3-1, S3-2, S3-11, S3-12, S3-16)', () => {
     fixture = TestBed.createComponent(SerieDialogComponent);
     el = fixture.nativeElement;
     await maj();
+    // S4 : les PEC du patient choisi se chargent (liste facultative « PEC » du dialogue).
+    http.match((r) => r.url === '/api/v1/pec').forEach((r) => r.flush(page(o.pecs ?? [])));
+    await maj();
   }
   /** Formulaire valide : lundi et mercredi, 10 séances (défaut), durée du cabinet. */
   const remplir = async () => {
@@ -63,6 +67,51 @@ describe('SerieDialogComponent (S3-1, S3-2, S3-11, S3-12, S3-16)', () => {
     await saisir('serie-date', '2026-12-07');
   };
   afterEach(() => http.verify());
+
+  it('S4 : PEC du patient proposée (facultative), « Aucune PEC » par défaut même avec une seule PEC ; le choix part dans la création', async () => {
+    await monter({ pecs: [resumePec(), resumePec({ id: ID_PEC_2, code: '13/2026/0002', statutCycle: 'DEPOSEE' })], traductions: true });
+    const sel = q<HTMLSelectElement>('serie-pec')!;
+    expect(sel.value).toBe('');
+    expect(Array.from(sel.options).map((o) => o.value)).toEqual(['', ID_PEC]);
+    await remplir();
+    sel.value = ID_PEC;
+    sel.dispatchEvent(new Event('change'));
+    await maj();
+    await cliquer('serie-verifier');
+    http.expectOne(URL_SIM).flush(simulation());
+    await maj();
+    await cliquer('serie-creer');
+    const r = http.expectOne(URL_SERIE);
+    expect(r.request.body.pecId).toBe(ID_PEC);
+    r.flush({ serieId: 's', dureeMinutes: 30, rendezVous: [], datesSautees: [] });
+  });
+
+  it('S4 : sans choix de PEC, aucun pecId n’est envoyé ; patient sans PEC : aucun sélecteur', async () => {
+    await monter({ pecs: [resumePec()] });
+    await remplir();
+    await cliquer('serie-verifier');
+    http.expectOne(URL_SIM).flush(simulation());
+    await maj();
+    await cliquer('serie-creer');
+    const r = http.expectOne(URL_SERIE);
+    expect('pecId' in r.request.body).toBe(false);
+    r.flush({ serieId: 's', dureeMinutes: 30, rendezVous: [], datesSautees: [] });
+    TestBed.resetTestingModule();
+    await monter({ pecs: [] });
+    expect(q('serie-pec')).toBeNull();
+  });
+
+  it('S4 : 409 PEC_VERROUILLEE à la création : message traduit', async () => {
+    await monter({ pecs: [resumePec()], traductions: true });
+    await remplir();
+    await cliquer('serie-verifier');
+    http.expectOne(URL_SIM).flush(simulation());
+    await maj();
+    await cliquer('serie-creer');
+    http.expectOne(URL_SERIE).flush({ status: 409, code: 'PEC_VERROUILLEE' }, { status: 409, statusText: 'KO' });
+    await maj();
+    expect(q('serie-erreur')?.textContent).toContain('déposée ou remboursée');
+  });
 
   it('S3-11 : la durée est préremplie avec la durée par défaut du cabinet (30, puis 45) et modifiable', async () => {
     await monter({ defautCabinet: 45 });
@@ -301,6 +350,7 @@ describe('SerieDialogComponent (S3-1, S3-2, S3-11, S3-12, S3-16)', () => {
     r.flush({ content: [resume({ id: ID_P2, nom: 'Imaginaire', prenom: 'Sami' })], page: 0, size: 10, totalElements: 1 });
     await maj();
     await cliquer(`serie-patient-option-${ID_P2}`);
+    http.expectOne((x) => x.url === '/api/v1/pec').flush(page([]));
     expect(q('serie-patient-choisi')?.textContent).toContain('Imaginaire Sami');
     await cliquer('serie-patient-changer');
     expect(q('serie-patient-recherche')).toBeTruthy();

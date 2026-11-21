@@ -42,15 +42,19 @@ class ContratOpenApiTest extends AbstractApiTest {
     static final List<String> SCHEMAS_S3 = List.of("PraticienResume", "ParametresCabinet", "ModifierParametresCabinet", "SerieRequest", "Occurrence",
             "SimulationSerie", "SerieCreee", "RendezVous", "ModifierRendezVous", "ChangerStatut");
 
+    /** S4 (PEC, référentiel, rattachement rétroactif, PatientRef). PecEcriture n'est pas un schéma généré (allOf) : voir pec_ecriture_est_le_socle_de_creation_et_modification. */
+    static final List<String> SCHEMAS_S4 = List.of("Pec", "PecResume", "PagePecResume", "PecCreation", "PecModification", "AccordRequest", "VersionRequest",
+            "Compteurs", "PecPreSaisie", "CentreCnam", "PatientRef", "SerieResume", "RattacherRendezVous", "RattacherSerie", "ResumePec");
+
+    static final Set<String> CHEMINS_S4 = Set.of("/pec/pre-saisie", "/pec", "/pec/{id}", "/pec/{id}/accord", "/pec/{id}/confirmation",
+            "/pec/{id}/reouverture", "/pec/{id}/rattachements", "/referentiels/centres-cnam", "/rendez-vous/{id}/pec");
+
     /** Propriétés du contrat qui appartiennent à S4 ou S6a (non codées en S3), par schéma. */
     static final Map<String, Set<String>> PROPRIETES_HORS_S3 = Map.of(
             "ParametresCabinet", Set.of("tauxTvaBp", "tarifSeanceDefautMillimes"),
-            "ModifierParametresCabinet", Set.of("tauxTvaBp", "tarifSeanceDefautMillimes"),
-            "SerieRequest", Set.of("pecId"),
-            "RendezVous", Set.of("pec", "horsAccord"),
-            "ChangerStatut", Set.of("confirmerHorsAccord"));
+            "ModifierParametresCabinet", Set.of("tauxTvaBp", "tarifSeanceDefautMillimes"));
 
-    /** Chemins S3 explicites : /rendez-vous/{id}/pec est S4, pas encore codé. */
+    /** Chemins S3 explicites (les chemins de S4 sont dans CHEMINS_S4). */
     static final Set<String> CHEMINS_S3 = Set.of("/series/simulation", "/series", "/rendez-vous", "/rendez-vous/{id}", "/rendez-vous/{id}/statut",
             "/praticiens", "/cabinet/parametres");
 
@@ -195,6 +199,12 @@ class ContratOpenApiTest extends AbstractApiTest {
             // nullable : seulement les propriétés déclarées directement (une propriété $ref ne peut pas porter nullable en OAS 3.0)
             Set<String> nullablesAttendus = nullables(attendu.get("properties"));
             Set<String> nullablesReels = nullables(reel.get("properties"));
+            // une propriété du contrat écrite « allOf: [$ref] + nullable » (référence nullable) s'exprime en $ref côté springdoc (OAS 3.0 : pas de nullable sur un $ref)
+            attendu.get("properties").fields().forEachRemaining(e -> {
+                if (e.getValue().has("allOf") && reel.get("properties").has(e.getKey()) && reel.get("properties").get(e.getKey()).has("$ref")) {
+                    nullablesAttendus.remove(e.getKey());
+                }
+            });
             if (!nullablesReels.containsAll(nullablesAttendus)) {
                 Set<String> manquants = new TreeSet<>(nullablesAttendus);
                 manquants.removeAll(nullablesReels);
@@ -240,6 +250,37 @@ class ContratOpenApiTest extends AbstractApiTest {
         comparerChemins(contrat, genere, CHEMINS_S3::contains, true, ecarts);
         comparerSchemas(contrat, genere, SCHEMAS_S3, PROPRIETES_HORS_S3, ecarts);
         assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void chemins_methodes_parametres_et_schemas_S4_conformes_au_contrat() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere();
+        List<String> ecarts = new ArrayList<>();
+        comparerChemins(contrat, genere, CHEMINS_S4::contains, true, ecarts);
+        comparerSchemas(contrat, genere, SCHEMAS_S4, ecarts);
+        assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void pec_ecriture_est_le_socle_de_creation_et_modification_et_les_enumerations_de_la_pec_correspondent() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere().get("components").get("schemas");
+        Set<String> socle = noms(aplatir(contrat, contrat.get("components").get("schemas").get("PecEcriture")).get("properties"));
+        Set<String> creation = noms(genere.get("PecCreation").get("properties"));
+        Set<String> modification = noms(genere.get("PecModification").get("properties"));
+        Set<String> attenduCreation = new TreeSet<>(socle);
+        attenduCreation.add("patientId");
+        Set<String> attenduModification = new TreeSet<>(socle);
+        attenduModification.add("version");
+        assertThat(creation).isEqualTo(attenduCreation);
+        assertThat(modification).isEqualTo(attenduModification);
+        JsonNode schemas = contrat.get("components").get("schemas");
+        assertThat(valeurs(schemas.get("StatutAccord").get("enum"))).isEqualTo(noms(tn.kine.priseencharge.domain.StatutAccord.values()));
+        assertThat(valeurs(schemas.get("StatutCycle").get("enum"))).isEqualTo(noms(tn.kine.priseencharge.domain.StatutCycle.values()));
+        assertThat(valeurs(schemas.get("QualitePec").get("enum"))).isEqualTo(noms(tn.kine.priseencharge.domain.QualitePec.values()));
+        assertThat(valeurs(schemas.get("DecisionAccord").get("enum"))).isEqualTo(noms(tn.kine.priseencharge.domain.DecisionAccord.values()));
+        assertThat(valeurs(schemas.get("AvertissementPec").get("enum"))).isEqualTo(noms(tn.kine.priseencharge.domain.AvertissementPec.values()));
     }
 
     @Test

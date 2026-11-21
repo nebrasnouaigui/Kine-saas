@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import tn.kine.patient.service.PatientResume;
-import tn.kine.rendezvous.api.AgendaDtos.PatientResumeDto;
 import tn.kine.rendezvous.api.AgendaDtos.RendezVousDto;
 import tn.kine.rendezvous.api.AgendaDtos.SerieRequest;
 import tn.kine.rendezvous.domain.RendezVous;
@@ -35,12 +34,12 @@ class ToStringAgendaSansDonneesTest {
 
     @Test
     void les_vues_les_dto_et_les_entites_ne_revelent_ni_nom_ni_telephone_ni_naissance() {
-        RendezVousVue vue = new RendezVousVue(ID, null, PATIENT, PRATICIEN, DEBUT, DEBUT.plusSeconds(1800), 30, StatutRendezVous.PLANIFIE, 0);
+        RendezVousVue vue = new RendezVousVue(ID, null, PATIENT, PRATICIEN, DEBUT, DEBUT.plusSeconds(1800), 30, StatutRendezVous.PLANIFIE, null, false, 0);
         sansDonnees(vue);
         sansDonnees(RendezVousDto.de(vue));
-        sansDonnees(PatientResumeDto.de(PATIENT));
+        sansDonnees(new tn.kine.commun.api.PatientRefDto(ID, "Nomfictif", "Prenomfictif", true));
         sansDonnees(new DemandeSerie(ID, null, 3, List.of(DayOfWeek.MONDAY), LocalTime.of(9, 0), 30, LocalDate.of(2026, 12, 7)));
-        sansDonnees(new SerieRequest(ID, null, 3, List.of(DayOfWeek.MONDAY), LocalTime.of(9, 0), 30, LocalDate.of(2026, 12, 7)));
+        sansDonnees(new SerieRequest(ID, null, 3, List.of(DayOfWeek.MONDAY), LocalTime.of(9, 0), 30, LocalDate.of(2026, 12, 7), null));
         sansDonnees(RendezVous.planifier(ID, UUID.randomUUID(), null, DEBUT, DEBUT.plusSeconds(1800), DEBUT));
         sansDonnees(new SerieSeances(ID, UUID.randomUUID(), 3, java.util.Set.of(DayOfWeek.MONDAY), LocalTime.of(9, 0), 30, LocalDate.of(2026, 12, 7), ID, DEBUT));
         assertThat(vue.toString()).contains(ID.toString());

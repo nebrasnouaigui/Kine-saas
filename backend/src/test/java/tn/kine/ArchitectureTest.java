@@ -30,6 +30,12 @@ class ArchitectureTest {
     static final Set<String> ENTITES_SANS_TENANT = Set.of("tn.kine.cabinet.domain.Cabinet", "tn.kine.utilisateur.domain.Utilisateur",
             "tn.kine.audit.domain.AuditLog");
 
+    /**
+     * R2 amendée (ADR-026) : les entités du paquet {@code referentiel} (référentiels globaux publics, hors cabinet) sont dispensées de
+     * {@code @TenantId} ; elles sont protégées par R10 (lecture seule : @Immutable, repository Repository + find*, SELECT seul en SQL).
+     */
+    static final Set<String> PAQUETS_REFERENTIELS_DISPENSES = Set.of("tn.kine.referentiel..");
+
     static final String PAQUET_SQL_AUTORISE = "tn.kine.commun.numerotation..";
     static final String BASE_CONVERTERS = "tn.kine.commun.crypto.ChampChiffreConverter";
 
@@ -37,7 +43,7 @@ class ArchitectureTest {
             ReglesArchitecture.preAuthorizeSurControleurs(CONTROLEURS_EXEMPTES);
 
     @ArchTest static final ArchRule r2_tenantid_sur_chaque_entite_metier =
-            ReglesArchitecture.tenantIdSurEntites(ENTITES_SANS_TENANT);
+            ReglesArchitecture.tenantIdSurEntites(ENTITES_SANS_TENANT, PAQUETS_REFERENTIELS_DISPENSES);
 
     @ArchTest static final ArchRule r3_aucune_requete_native_ni_jdbc_direct =
             ReglesArchitecture.aucuneRequeteNative(PAQUET_SQL_AUTORISE);
@@ -59,13 +65,16 @@ class ArchitectureTest {
     @ArchTest static final ArchRule r5c_tout_converter_est_un_champ_chiffre_sans_autoapply =
             ReglesArchitecture.convertersSontDesChampsChiffres(BASE_CONVERTERS);
 
-    @ArchTest static final ArchRule r6_repositories_utilisateur_audit_patient_et_rendezvous_sans_acces_generique =
+    @ArchTest static final ArchRule r6_repositories_sans_acces_generique =
             ReglesArchitecture.repositoriesSansAccesGenerique("tn.kine.utilisateur.domain..", "tn.kine.audit.domain..", "tn.kine.patient.domain..",
-                    "tn.kine.rendezvous.domain..");
+                    "tn.kine.rendezvous.domain..", "tn.kine.referentiel.domain..", "tn.kine.priseencharge.domain..");
+
+    /** R10 (ADR-026, plan S4) : le référentiel est en lecture seule (entités @Immutable, Repository + find*, aucun @Modifying). */
+    @ArchTest static final ArchRule r10_referentiel_en_lecture_seule = ReglesArchitecture.referentielEnLectureSeule("tn.kine.referentiel..");
 
     @ArchTest static final ArchRule r7_chemins_d_ecriture_de_demo_reserves_au_paquet_demo =
             ReglesArchitecture.cheminsDemoReserves("tn.kine.demo..", "tn.kine.audit.service.AuditAmorcageDemo",
-                    "tn.kine.utilisateur.service.UtilisateurDemo", "tn.kine.patient.service.PatientDemo", "tn.kine.rendezvous.service.AgendaDemo");
+                    "tn.kine.utilisateur.service.UtilisateurDemo", "tn.kine.patient.service.PatientDemo", "tn.kine.rendezvous.service.AgendaDemo", "tn.kine.priseencharge.service.PecDemo");
 
     /** R8 (ADR-021) : seul commun.crypto touche AesGcmCipher ; tout le reste chiffre par un convertisseur de colonne. */
     @ArchTest static final ArchRule r8_seul_commun_crypto_utilise_aesgcmcipher =
@@ -106,6 +115,33 @@ class ArchitectureTest {
             .that().resideInAPackage("tn.kine.patient..")
             .should().dependOnClassesThat().resideInAnyPackage("tn.kine.utilisateur.domain..", "tn.kine.audit.domain..", "tn.kine.cabinet.domain..");
 
+    // Règles propres à S4 (plan S4 test 26)
+
+    /** S4 : rendez-vous ne dépend ni de la PEC ni du référentiel (les ports ControleAccord et ResumesPec sont définis côté rendez-vous). */
+    @ArchTest static final ArchRule rendezvous_ne_depend_ni_de_priseencharge_ni_de_referentiel = noClasses()
+            .that().resideInAPackage("tn.kine.rendezvous..")
+            .should().dependOnClassesThat().resideInAnyPackage("tn.kine.priseencharge..", "tn.kine.referentiel..");
+
+    /** S4 : la PEC ne touche ni repository ni entité de rendez-vous, patient ou référentiel : seulement leurs services (ports). */
+    @ArchTest static final ArchRule priseencharge_ne_touche_aucun_repository_ni_entite_d_un_autre_module = noClasses()
+            .that().resideInAPackage("tn.kine.priseencharge..")
+            .should().dependOnClassesThat().resideInAnyPackage("tn.kine.rendezvous.domain..", "tn.kine.patient.domain..", "tn.kine.referentiel.domain..",
+                    "tn.kine.utilisateur.domain..", "tn.kine.audit.domain..", "tn.kine.cabinet.domain..");
+
+    /** S4-17 : DEPOSEE et REMBOURSEE ne sont référencés que par l'énumération StatutCycle elle-même (la migration SQL mise à part ; S7a viendra). */
+    @ArchTest static final ArchRule deposee_et_remboursee_ne_sont_references_que_par_statutcycle =
+            ReglesArchitecture.constantesReservees("tn.kine.priseencharge.domain.StatutCycle", Set.of("DEPOSEE", "REMBOURSEE"));
+
+    /** Ordre des verrous (ADR-024 amendé) : praticien, PEC, rendez-vous. La PEC ne prend JAMAIS le verrou praticien. Règle directe, NON transitive (voir jamaisAppeler) : VerrouPecPraticienTest la complète. */
+    @ArchTest static final ArchRule priseencharge_n_appelle_jamais_praticiens_verrouiller = ReglesArchitecture.jamaisAppeler("tn.kine.priseencharge..",
+            "tn.kine.utilisateur.service.Praticiens", "verrouiller", "java.util.UUID", "java.util.UUID");
+
+    @ArchTest static final ArchRule r9_controleaccord_n_est_implemente_que_par_controleaccordpec =
+            ReglesArchitecture.uneSeuleImplementation("tn.kine.rendezvous.service.ControleAccord", "tn.kine.priseencharge.service.ControleAccordPec");
+
+    @ArchTest static final ArchRule r9_resumespec_n_est_implemente_que_par_resumespecagenda =
+            ReglesArchitecture.uneSeuleImplementation("tn.kine.rendezvous.service.ResumesPec", "tn.kine.priseencharge.service.ResumesPecAgenda");
+
     @ArchTest static final ArchRule pas_d_entite_dans_les_dto = noClasses().that().resideInAPackage("..api..")
             .should().dependOnClassesThat().areAnnotatedWith(jakarta.persistence.Entity.class);
 
@@ -115,7 +151,7 @@ class ArchitectureTest {
         var classes = new com.tngtech.archunit.core.importer.ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages("tn.kine");
         long n = classes.stream().filter(c -> c.isAnnotatedWith(org.springframework.web.bind.annotation.RestController.class)).count();
-        assertThat(n).isGreaterThanOrEqualTo(10); // Audit, Auth, Config, Utilisateur, Patient, Consentement, Cabinet, Praticien, Serie, RendezVous
+        assertThat(n).isGreaterThanOrEqualTo(12); // + Referentiel, Pec
     }
 
     /** Une exception qui ne désigne plus rien est une règle affaiblie sans que personne le sache. */

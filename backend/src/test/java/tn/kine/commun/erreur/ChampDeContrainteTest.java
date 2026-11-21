@@ -17,6 +17,18 @@ class ChampDeContrainteTest {
     }
 
     @Test
+    void les_check_nommes_de_la_pec_correspondent_a_leur_champ() {
+        assertThat(ApiExceptionHandler.champDeContrainte("ck_pec_annee")).isEqualTo(new ErreurChamp("annee", "OUT_OF_RANGE"));
+        assertThat(ApiExceptionHandler.champDeContrainte("ck_pec_numero")).isEqualTo(new ErreurChamp("numeroOrdre", "OUT_OF_RANGE"));
+        assertThat(ApiExceptionHandler.champDeContrainte("ck_pec_prescrites")).isEqualTo(new ErreurChamp("nbPrescrites", "OUT_OF_RANGE"));
+        assertThat(ApiExceptionHandler.champDeContrainte("ck_pec_autorisees")).isEqualTo(new ErreurChamp("nbAutorisees", "OUT_OF_RANGE"));
+        assertThat(ApiExceptionHandler.champDeContrainte("ck_pec_tarif")).isEqualTo(new ErreurChamp("tarifCnamMillimes", "OUT_OF_RANGE"));
+        assertThat(ApiExceptionHandler.champDeContrainte("ck_pec_frequence")).isEqualTo(new ErreurChamp("frequenceParSemaine", "OUT_OF_RANGE"));
+        assertThat(ApiExceptionHandler.champDeContrainte("ck_pec_bureau")).isEqualTo(new ErreurChamp("bureauCnam", "REQUIRED"));
+        assertThat(ApiExceptionHandler.champDeContrainte("ck_pec_qualite")).isEqualTo(new ErreurChamp("qualite", "INVALID_FORMAT"));
+    }
+
+    @Test
     void un_nom_inconnu_ou_voisin_ne_correspond_a_rien() {
         assertThat(ApiExceptionHandler.champDeContrainte("ck_rdv_statut")).isEqualTo(new ErreurChamp("corps", "INVALID"));
         assertThat(ApiExceptionHandler.champDeContrainte("ck_autre_duree_xyz")).isEqualTo(new ErreurChamp("corps", "INVALID"));

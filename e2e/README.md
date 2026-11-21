@@ -6,7 +6,7 @@ Ils testent l'application RÉELLE : front Angular (`ng serve`, configuration par
 
 ```bash
 bash e2e/scripts/stack.sh up      # base jetable + back (profil demo, qui crée aussi le cabinet B) + ng serve. ~3 min
-cd e2e && mvn test                # 103 tests (2 ignorés : RTL arabe, S2 et S3), ~16 min
+cd e2e && mvn test                # 146 tests (3 ignorés : RTL arabe, S2, S3 et S4), ~30 min
 bash e2e/scripts/stack.sh down    # arrête tout (ATTENTION : tue ce qui écoute sur 8080 et 4200, supprime le conteneur kine-e2e-pg)
 ```
 
@@ -17,7 +17,7 @@ Les journaux de la pile sont dans `e2e/.run/` (ignoré par git). `stack.sh statu
 
 ## Organisation
 
-- `pages/` : Page Objects (`ConnexionPage`, `ShellPage`, `ChangerMotDePassePage`, `UtilisateursPage`, `AuditPage`, `PatientsListePage`, `PatientFormulairePage`, `PatientDetailPage`, S3 : `AgendaPage`, `SerieDialogPage`, `DeplacerDialogPage`, `DureeDialogPage`, `ParametresPage`), sélecteurs `data-testid` uniquement (une exception documentée : les `mat-option` du filtre d'action, voir `AuditPage`, `PatientsListePage`, `PatientFormulairePage`, `PatientDetailPage`).
+- `pages/` : Page Objects (`ConnexionPage`, `ShellPage`, `ChangerMotDePassePage`, `UtilisateursPage`, `AuditPage`, `PatientsListePage`, `PatientFormulairePage`, `PatientDetailPage`, S3 : `AgendaPage`, `SerieDialogPage`, `DeplacerDialogPage`, `DureeDialogPage`, `ParametresPage`, S4 : `PecListePage`, `PecDetailPage`, `PecFormulairePage`, `AccordDialogPage`, `HorsAccordDialogPage`, `RattacherDialogsPage`, `PecAgendaPage`), sélecteurs `data-testid` uniquement (une exception documentée : les `mat-option` du filtre d'action, voir `AuditPage`, `PatientsListePage`, `PatientFormulairePage`, `PatientDetailPage`).
 - `support/` : `ApiClient` (HTTP réel, cookies gérés à la main car le JDK n'envoie pas un cookie Secure en http), `Db` (lecture SQL de vérification, vieillissement de sessions), `Fixtures`, `AgendaApi` (S3 : séries et rendez-vous par l'API, dates calculées à l'horloge au fuseau de Tunis, nettoyage), `E2EBase`, `AgendaE2EBase` (S3 : annule en fin de test les rendez-vous créés, remet la durée par défaut à 30 min) (Chrome headless, `WebDriverWait` uniquement, pas de `Thread.sleep`).
 - `tests/` : un test par critère, nommé et décrit d'après le critère (`@DisplayName`).
 
@@ -30,3 +30,11 @@ Quatre classes (21 tests, 1 ignoré) : `AgendaE2E` (12), `IsolationAgendaE2E` (3
 - L'API limite une liste de rendez-vous à 31 jours : `AgendaApi.listerPeriode` découpe en tranches.
 - `-De2e.tours10=40` augmente le nombre de tours du test de création simultanée (`AgendaE2E.critere10_...`, défaut 10), qui détecte une anomalie intermittente du back (voir BUG-1 de la recette S3).
 - Depuis S3, la page d'arrivée après connexion est l'agenda (`/agenda`) : les tests S1 et S2 qui attendaient l'écran d'accueil ont été mis à jour.
+
+## S4 (prise en charge CNAM)
+
+Sept classes (43 tests, 1 ignoré) : `PecE2E` (13 : création, pré-saisie, bureau et référentiel, doublon, consentement, qualité, hors CNAM), `PecSuiviE2E` (9 : accord, compteurs, alerte, hors accord, sans accord, recalcul), `PecConfirmationE2E` (6 : confirmation, incomplète, refusée, réouverture, champs figés, cycle CNAM), `RattachementRetroactifE2E` (4 : S4-19 dont la démo E9), `PecAgendaE2E` (3 : pastille), `IsolationPecE2E` (6 : cabinet B, secrétaire en lecture seule), `PecRtlE2E` (2 dont 1 ignoré). Voir `docs/produit/recette-S4.md`. Dernière exécution complète sur pile neuve : 146 tests, 143 verts, 3 ignorés. `PecApi.remplacement` construit le corps complet d'un PUT /pec (remplacement).
+- `support/PecApi` prépare les PEC, accords et rattachements par l'API ; les numéros d'ordre sont uniques par exécution (le code d'une PEC est unique par cabinet et il n'existe pas de suppression) et l'année vient de l'horloge. Les PEC créées par les tests restent en base (rejouable sur la même pile).
+- Les tests qui modifient des données utilisent des patients fictifs UNIQUES (`patientUnique()`) ; les patients de démo ne sont que lus, sauf P12 (reçoit une PEC, démo prévue par le plan) et P09/E9 (`RattachementRetroactifE2E.critere19_demo_e9_...`) : ce dernier rattache la série SA7 et n'est donc rejouable que sur une pile NEUVE (`stack.sh up`) ; sinon il est ignoré (`Assumptions`).
+- Les compteurs répétés d'une page (plusieurs PEC dans la fiche, pastille de chaque carte d'agenda) sont lus DANS leur ligne ou leur carte (`pec-ligne-<id>`, `rdv-<id>`), car leurs `data-testid` sont identiques d'une PEC à l'autre.
+- Les champs du formulaire de PEC sont saisis sans clic préalable (`PecFormulairePage.saisir`) : le libellé flottant d'un champ vide intercepte le clic de Selenium.

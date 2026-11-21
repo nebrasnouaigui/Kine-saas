@@ -26,6 +26,10 @@ public class RendezVous {
     @Column(name = "patient_id", nullable = false, updatable = false) private UUID patientId;
     @Column(name = "praticien_id", nullable = false) private UUID praticienId;
     @Column(name = "serie_id", updatable = false) private UUID serieId;
+    /** PEC rattachée (S4) : nulle pour un patient hors CNAM ou une PEC pas encore reçue ; se pose et se retire après coup (S4-19). */
+    @Column(name = "pec_id") private UUID pecId;
+    /** Séance EFFECTUE au-delà de l'accord, confirmée (ADR-024) ; toujours faux hors EFFECTUE ou sans PEC (CHECK de la base). */
+    @Column(name = "hors_accord", nullable = false) private boolean horsAccord;
     @Column(nullable = false) private Instant debut;
     @Column(nullable = false) private Instant fin;
     @Enumerated(EnumType.STRING) @Column(nullable = false) private StatutRendezVous statut;
@@ -37,7 +41,12 @@ public class RendezVous {
 
     /** Identifiant imposé : réservé au jeu de démonstration (le reste du code passe par {@link #planifier}). */
     public static RendezVous planifier(UUID id, UUID patientId, UUID praticienId, UUID serieId, Instant debut, Instant fin, Instant maintenant) {
+        return planifier(id, patientId, praticienId, serieId, null, debut, fin, maintenant);
+    }
+
+    public static RendezVous planifier(UUID id, UUID patientId, UUID praticienId, UUID serieId, UUID pecId, Instant debut, Instant fin, Instant maintenant) {
         RendezVous r = new RendezVous();
+        r.pecId = pecId;
         r.id = id;
         r.patientId = patientId;
         r.praticienId = praticienId;
@@ -51,7 +60,11 @@ public class RendezVous {
     }
 
     public static RendezVous planifier(UUID patientId, UUID praticienId, UUID serieId, Instant debut, Instant fin, Instant maintenant) {
-        return planifier(UUID.randomUUID(), patientId, praticienId, serieId, debut, fin, maintenant);
+        return planifier(UUID.randomUUID(), patientId, praticienId, serieId, null, debut, fin, maintenant);
+    }
+
+    public static RendezVous planifierAvecPec(UUID patientId, UUID praticienId, UUID serieId, UUID pecId, Instant debut, Instant fin, Instant maintenant) {
+        return planifier(UUID.randomUUID(), patientId, praticienId, serieId, pecId, debut, fin, maintenant);
     }
 
     /** Déplace, change la durée (via {@code fin}) et/ou réaffecte CE rendez-vous ; la série n'est jamais touchée. */
@@ -63,7 +76,27 @@ public class RendezVous {
     }
 
     public void changerStatut(StatutRendezVous nouveau, Instant maintenant) {
+        changerStatut(nouveau, false, maintenant);
+    }
+
+    /** {@code horsAccord} n'est retenu qu'en entrant en EFFECTUE ; quitter EFFECTUE le remet toujours à faux (ADR-024 point 3). */
+    public void changerStatut(StatutRendezVous nouveau, boolean horsAccord, Instant maintenant) {
         this.statut = nouveau;
+        this.horsAccord = nouveau == StatutRendezVous.EFFECTUE && pecId != null && horsAccord;
+        this.updatedAt = maintenant;
+    }
+
+    /** Rattache à une PEC (même patient, vérifié par le port et la clé composite) ; {@code horsAccord} seulement pour un rendez-vous EFFECTUE. */
+    public void rattacher(UUID nouvellePecId, boolean horsAccord, Instant maintenant) {
+        this.pecId = nouvellePecId;
+        this.horsAccord = statut == StatutRendezVous.EFFECTUE && horsAccord;
+        this.updatedAt = maintenant;
+    }
+
+    /** Détache de la PEC : {@code pec_id} NULL ET {@code hors_accord} faux (la contrainte de la base l'exige). */
+    public void detacher(Instant maintenant) {
+        this.pecId = null;
+        this.horsAccord = false;
         this.updatedAt = maintenant;
     }
 
@@ -79,6 +112,8 @@ public class RendezVous {
     public UUID getPatientId() { return patientId; }
     public UUID getPraticienId() { return praticienId; }
     public UUID getSerieId() { return serieId; }
+    public UUID getPecId() { return pecId; }
+    public boolean isHorsAccord() { return horsAccord; }
     public Instant getDebut() { return debut; }
     public Instant getFin() { return fin; }
     public StatutRendezVous getStatut() { return statut; }

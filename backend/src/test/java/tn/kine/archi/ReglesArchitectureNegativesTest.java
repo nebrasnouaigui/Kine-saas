@@ -11,13 +11,16 @@ import archfictif.cyc.b.ClasseB;
 import archfictif.demo.ReserveAuDemo;
 import archfictif.demo.UsageDemo;
 import archfictif.horsdemo.UsageFautif;
+import archfictif.enumres.Etat;
 import archfictif.jpa.FixturesJpa;
+import archfictif.jpa.FixturesJpaAutrePaquet;
 import archfictif.jpa.FixturesNatif;
 import archfictif.mod.alpha.service.AlphaServiceConforme;
 import archfictif.mod.alpha.service.AlphaServiceFautif;
 import archfictif.mod.beta.service.BetaService;
 import archfictif.mod.commun.CommunConforme;
 import archfictif.mod.commun.CommunFautif;
+import archfictif.referentiel.FixturesReferentiel;
 import archfictif.web.FixturesControleurs;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -80,6 +83,39 @@ class ReglesArchitectureNegativesTest {
     void r2_accepte_une_entite_avec_tenantid_et_une_exception_listee() {
         doitPasser(ReglesArchitecture.tenantIdSurEntites(Set.of()), importer(FixturesJpa.AvecTenant.class));
         doitPasser(ReglesArchitecture.tenantIdSurEntites(Set.of(FixturesJpa.Exceptee.class.getName())), importer(FixturesJpa.Exceptee.class));
+    }
+
+
+    @Test
+    void r2_amendee_accepte_une_entite_sans_tenantid_dans_un_paquet_dispense_et_la_refuse_ailleurs() {
+        ArchRule regle = ReglesArchitecture.tenantIdSurEntites(Set.of(), Set.of("archfictif.referentiel.."));
+        doitPasser(regle, importer(FixturesReferentiel.Conforme.class));
+        doitEchouer(regle, importer(FixturesJpaAutrePaquet.HorsReferentiel.class), "HorsReferentiel", "@TenantId");
+        doitEchouer(regle, importer(FixturesJpa.SansTenant.class), "SansTenant");
+    }
+
+    // R10 (ADR-026) : référentiel en lecture seule
+
+    @Test
+    void r10_accepte_une_entite_immutable_et_un_repository_en_lecture_seule() {
+        ArchRule regle = ReglesArchitecture.referentielEnLectureSeule("archfictif.referentiel..");
+        doitPasser(regle, importer(FixturesReferentiel.Conforme.class, FixturesReferentiel.RepoConforme.class));
+    }
+
+    @Test
+    void r10_detecte_une_entite_non_immutable() {
+        ArchRule regle = ReglesArchitecture.referentielEnLectureSeule("archfictif.referentiel..");
+        doitEchouer(regle, importer(FixturesReferentiel.ModifiableFautive.class), "ModifiableFautive", "@Immutable");
+    }
+
+    @Test
+    void r10_detecte_crudrepository_save_delete_modifying_et_methode_hors_find() {
+        ArchRule regle = ReglesArchitecture.referentielEnLectureSeule("archfictif.referentiel..");
+        doitEchouer(regle, importer(FixturesReferentiel.RepoCrud.class), "CrudRepository");
+        doitEchouer(regle, importer(FixturesReferentiel.RepoAvecSave.class), "save");
+        doitEchouer(regle, importer(FixturesReferentiel.RepoAvecDelete.class), "deleteByCode");
+        doitEchouer(regle, importer(FixturesReferentiel.RepoAvecModifying.class), "findEtModifie", "@Modifying");
+        doitEchouer(regle, importer(FixturesReferentiel.RepoMethodeNonFind.class), "compterTout");
     }
 
     // R3
@@ -211,5 +247,32 @@ class ReglesArchitectureNegativesTest {
         ArchRule regle = ReglesArchitecture.uneSeuleImplementation("archfictif.port.Port", "archfictif.port.PortImplConforme");
         doitEchouer(regle, importer(archfictif.port.PortImplFautive.class, archfictif.port.Port.class), "PortImplFautive");
         doitPasser(regle, importer(archfictif.port.PortImplConforme.class, archfictif.port.Port.class));
+    }
+
+    // S4-17
+
+    @Test
+    void constantes_reservees_detecte_la_reference_a_une_constante_interdite() {
+        ArchRule regle = ReglesArchitecture.constantesReservees(Etat.class.getName(), Set.of("B"));
+        doitEchouer(regle, importer(archfictif.enumres.UsageFautif.class, Etat.class), "UsageFautif", "constante réservée");
+        doitPasser(regle, importer(archfictif.enumres.UsageConforme.class, Etat.class));
+    }
+
+    // Ordre des verrous : la PEC ne prend jamais le verrou praticien
+
+    private static final String FAUX_PRATICIENS = "archfictif.verrou.FauxPraticiens";
+
+    @Test
+    void jamais_appeler_detecte_un_appel_direct_et_accepte_une_classe_sans_appel() {
+        ArchRule regle = ReglesArchitecture.jamaisAppeler("archfictif.verrou.pec..", FAUX_PRATICIENS, "verrouiller", "java.util.UUID", "java.util.UUID");
+        doitEchouer(regle, importer(archfictif.verrou.pec.Fautif.class, archfictif.verrou.FauxPraticiens.class), "Fautif", "verrouiller");
+        doitPasser(regle, importer(archfictif.verrou.pec.Conforme.class, archfictif.verrou.FauxPraticiens.class));
+    }
+
+    /** Limite connue et assumée : la règle ne suit PAS les appels transitifs. Les tests de verrou déterministes (VerrouPecPraticienTest) les couvrent. */
+    @Test
+    void jamais_appeler_n_est_pas_transitive_un_intermediaire_hors_du_paquet_n_est_pas_vu() {
+        ArchRule regle = ReglesArchitecture.jamaisAppeler("archfictif.verrou.pec..", FAUX_PRATICIENS, "verrouiller", "java.util.UUID", "java.util.UUID");
+        doitPasser(regle, importer(archfictif.verrou.pec.Transitif.class, archfictif.verrou.Intermediaire.class, archfictif.verrou.FauxPraticiens.class));
     }
 }

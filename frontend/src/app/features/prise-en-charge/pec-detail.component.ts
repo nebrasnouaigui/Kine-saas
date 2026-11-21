@@ -1,0 +1,219 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Pec, formaterDt, pecVerrouillee } from '../../core/api/pec.models';
+import { nomPraticien } from '../../core/api/praticiens.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
+import { BureauCnamPipe } from '../../shared/bureau-cnam/bureau-cnam.pipe';
+import { AccordDialogComponent, AccordDialogData, AccordDialogResultat } from './accord-dialog.component';
+import { PecCompteursComponent } from './pec-compteurs.component';
+import { PecStatutsComponent } from './pec-statuts.component';
+import { PecStore } from './pec.store';
+import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './rattacher-serie-dialog.component';
+
+/**
+ * Détail d'une PEC : badge de cycle et pastille d'accord distincts, bureau « 13 (Ben Arous) », compteurs et alerte, signal « sans accord »,
+ * actions selon le cycle et la permission (la secrétaire est en lecture seule). Confirmer = validation interne (n'exige pas d'accord reçu,
+ * refusée si l'accord est REFUSEE).
+ */
+@Component({
+  selector: 'app-pec-detail',
+  providers: [PecStore],
+  imports: [BureauCnamPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, PecCompteursComponent, PecStatutsComponent, RouterLink, TranslatePipe],
+  template: `
+    @if (store.chargement()) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="pec-chargement" />
+    }
+    @if (store.introuvable()) {
+      <p role="alert" data-testid="pec-introuvable">{{ 'error.RESSOURCE_INTROUVABLE' | translate }}</p>
+    } @else if (store.erreur(); as cle) {
+      <p class="erreur" role="alert" data-testid="pec-chargement-erreur">{{ cle | translate }}</p>
+      <button mat-button type="button" (click)="charger()" data-testid="pec-reessayer">{{ 'common.reessayer' | translate }}</button>
+    } @else if (store.pec(); as p) {
+      <div class="entete">
+        <div>
+          <h1 data-testid="pec-code" dir="ltr">{{ p.code }}</h1>
+          <bdi data-testid="pec-bureau">{{ p.bureauCnam | bureauCnam: p.bureauCnamNom }}</bdi>
+        </div>
+        <app-pec-statuts [cycle]="p.statutCycle" [accord]="p.statutAccord" />
+      </div>
+      <p>
+        <a [routerLink]="['/patients', p.patient.id]" data-testid="pec-retour">{{ 'pec.retourPatient' | translate }}</a>
+        : <span data-testid="pec-patient">{{ p.patient.nom }} {{ p.patient.prenom }}</span>
+      </p>
+
+      <div aria-live="polite">
+        @if (message(); as m) {
+          <p class="bandeau info" role="status" data-testid="pec-message">{{ m | translate }}</p>
+        }
+        @if (!p.patient.consentementRecueilli) {
+          <section class="bandeau alerte" data-testid="pec-bandeau-consentement">
+            <span>{{ 'pec.consentementNonRecueilli' | translate }}</span>
+            <a mat-button [routerLink]="['/patients', p.patient.id]" data-testid="pec-bandeau-consentement-lien">{{ 'pec.ouvrirFiche' | translate }}</a>
+          </section>
+        }
+        @if (p.avertissements.includes('BUREAU_CNAM_INCONNU')) {
+          <p class="bandeau attention" role="status" data-testid="pec-avertissement-bureau">{{ 'avertissement.BUREAU_CNAM_INCONNU' | translate }}</p>
+        }
+        @if (sansAccord(p) > 0) {
+          <p class="bandeau attention" role="status" data-testid="pec-sans-accord">{{ 'pec.sansAccord' | translate: { n: sansAccord(p) } }}</p>
+        }
+        @if (store.erreurAction(); as e) {
+          <section class="bandeau erreur-bandeau" role="alert" data-testid="pec-erreur">
+            <span>{{ e.cle | translate }}</span>
+            @if (e.champs.length) {
+              <span>{{ (e.cle === 'error.PEC_FIGEE' ? 'pec.figee' : 'pec.incomplete') | translate }}</span>
+              <ul>
+                @for (c of e.champs; track c) {
+                  <li [attr.data-testid]="'pec-champ-' + c">{{ 'pec.champ.' + c | translate }}</li>
+                }
+              </ul>
+            }
+            @if (e.cle === 'error.VERSION_CONFLICT') {
+              <button mat-button type="button" (click)="charger()" data-testid="pec-recharger">{{ 'pec.action.recharger' | translate }}</button>
+            }
+          </section>
+        }
+      </div>
+
+      <section class="carte" [attr.aria-label]="'pec.compteur.faites' | translate">
+        <app-pec-compteurs [compteurs]="p.compteurs" />
+      </section>
+
+      <section class="carte">
+        <dl>
+          <dt>{{ 'pec.affiliation' | translate }}</dt>
+          <dd data-testid="pec-affiliation" dir="ltr">{{ p.affiliationRacine || '-' }} / {{ p.affiliationCle || '-' }}</dd>
+          <dt>{{ 'qualite.libelle' | translate }}</dt>
+          <dd data-testid="pec-qualite">{{ p.qualite ? ('qualite.' + p.qualite | translate) : ('qualite.aucune' | translate) }}</dd>
+          @if (p.nomAssure) {
+            <dt>{{ 'pec.champ.nomAssure' | translate }}</dt><dd data-testid="pec-nom-assure">{{ p.nomAssure }}</dd>
+          }
+          <dt>{{ 'pec.tarif' | translate }}</dt><dd data-testid="pec-tarif">{{ tarif(p) }}</dd>
+          @if (p.frequenceParSemaine) {
+            <dt>{{ 'pec.champ.frequenceParSemaine' | translate }}</dt>
+            <dd data-testid="pec-frequence">{{ 'pec.frequenceValeur' | translate: { n: p.frequenceParSemaine } }}</dd>
+          }
+          @if (p.referenceOrdonnance) {
+            <dt>{{ 'pec.champ.referenceOrdonnance' | translate }}</dt><dd data-testid="pec-ordonnance">{{ p.referenceOrdonnance }}</dd>
+          }
+          <dt>{{ 'pec.responsable' | translate }}</dt><dd data-testid="pec-responsable">{{ nomResp(p) }}</dd>
+          <dt>{{ 'pec.premiereSeance' | translate }}</dt><dd data-testid="pec-premiere">{{ p.premiereSeance | formatJour }}</dd>
+          <dt>{{ 'pec.derniereSeance' | translate }}</dt><dd data-testid="pec-derniere">{{ p.derniereSeance | formatJour }}</dd>
+        </dl>
+      </section>
+
+      @if (auth.a('PRISE_EN_CHARGE_ECRIRE') && !verrouillee()) {
+        <div class="actions" role="group" [attr.aria-label]="'pec.titre' | translate">
+          <button mat-stroked-button type="button" [disabled]="store.occupe()" (click)="ouvrirAccord()"
+            [attr.aria-label]="'pec.actionLabel.accord' | translate: { code: p.code }" data-testid="pec-accord-ouvrir">{{ 'pec.action.accord' | translate }}</button>
+          @if (p.statutCycle === 'BROUILLON') {
+            @if (p.statutAccord === 'REFUSEE') {
+              <span data-testid="pec-refusee-info">{{ 'pec.refuseeNonConfirmable' | translate }}</span>
+            } @else {
+              <button mat-flat-button type="button" [disabled]="store.occupe()" (click)="confirmer()"
+                [attr.aria-label]="'pec.actionLabel.confirmer' | translate: { code: p.code }" data-testid="pec-confirmer">{{ 'pec.action.confirmer' | translate }}</button>
+            }
+          }
+          @if (p.statutCycle === 'CONFIRMEE') {
+            <button mat-stroked-button type="button" [disabled]="store.occupe()" (click)="rouvrir()"
+              [attr.aria-label]="'pec.actionLabel.rouvrir' | translate: { code: p.code }" data-testid="pec-rouvrir">{{ 'pec.action.rouvrir' | translate }}</button>
+          }
+          <a mat-stroked-button [routerLink]="['/pec', p.id, 'modifier']" [attr.aria-label]="'pec.actionLabel.modifier' | translate: { code: p.code }" data-testid="pec-modifier">{{ 'pec.action.modifier' | translate }}</a>
+          <button mat-stroked-button type="button" [disabled]="store.occupe()" (click)="rattacherSerie()"
+            [attr.aria-label]="'pec.actionLabel.rattacherSerie' | translate: { code: p.code }" data-testid="pec-rattacher-serie">{{ 'pec.action.rattacherSerie' | translate }}</button>
+        </div>
+      }
+    }
+  `,
+  styles: `
+    :host { display: block; padding: 1rem; max-inline-size: 60rem; }
+    .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    h1 { margin: 0; }
+    .carte { border: 1px solid var(--mat-sys-outline-variant); border-radius: 0.5rem; padding: 1rem; margin-block-end: 1rem; }
+    dl { display: grid; grid-template-columns: minmax(10rem, max-content) 1fr; gap: 0.4rem 1.5rem; margin: 0; }
+    dt { font-weight: 600; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .actions button, .actions a { min-block-size: 2.75rem; }
+    .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; margin-block-end: 0.75rem; border-radius: 0.5rem; border-inline-start: 6px solid; }
+    .alerte, .erreur-bandeau { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+    .attention { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
+    .info { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    .erreur { color: var(--mat-sys-error); }
+  `,
+})
+export class PecDetailComponent {
+  /** Paramètre de route `:id` (withComponentInputBinding). */
+  readonly id = input.required<string>();
+
+  protected readonly store = inject(PecStore);
+  protected readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  protected readonly message = signal<string | null>(null);
+  protected readonly verrouillee = computed(() => pecVerrouillee(this.store.pec()?.statutCycle ?? ''));
+
+  constructor() {
+    effect(() => {
+      this.id();
+      untracked(() => this.charger());
+    });
+  }
+
+  protected charger(): void {
+    this.message.set(null);
+    this.store.charger(this.id());
+  }
+
+  protected tarif(p: Pec): string {
+    return formaterDt(p.tarifCnamMillimes);
+  }
+
+  protected nomResp(p: Pec): string {
+    return nomPraticien(p.responsable);
+  }
+
+  /** Séances faites alors que l'accord est en attente : signal « sans accord » (S4-7), calculé à l'affichage. */
+  protected sansAccord(p: Pec): number {
+    return p.statutAccord === 'EN_ATTENTE' ? p.compteurs.faites : 0;
+  }
+
+  protected ouvrirAccord(): void {
+    const pec = this.store.pec();
+    if (!pec) return;
+    this.dialog
+      .open<AccordDialogComponent, AccordDialogData, AccordDialogResultat>(AccordDialogComponent, { width: '32rem', maxWidth: '96vw', data: { pec } })
+      .afterClosed()
+      .subscribe((r) => {
+        if (!r) return;
+        this.store.accorder(r.decision, r.nbAutorisees).subscribe(() => this.message.set('pec.message.accordEnregistre'));
+      });
+  }
+
+  protected confirmer(): void {
+    this.message.set(null);
+    this.store.confirmer().subscribe(() => this.message.set('pec.message.confirmee'));
+  }
+
+  protected rouvrir(): void {
+    this.message.set(null);
+    this.store.rouvrir().subscribe(() => this.message.set('pec.message.rouverte'));
+  }
+
+  protected rattacherSerie(): void {
+    const pec = this.store.pec();
+    if (!pec) return;
+    this.dialog
+      .open<RattacherSerieDialogComponent, RattacherSerieDialogData, Pec>(RattacherSerieDialogComponent, { width: '42rem', maxWidth: '96vw', data: { pec } })
+      .afterClosed()
+      .subscribe((p) => {
+        if (!p) return;
+        this.store.remplacer(p);
+        this.message.set('pec.message.serieRattachee');
+      });
+  }
+}

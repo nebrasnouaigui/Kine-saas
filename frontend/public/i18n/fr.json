@@ -101,7 +101,11 @@
       "UPDATE_CONSENTEMENT": "Modification de consentement",
       "CREATE_SERIE": "Création de série de séances",
       "LIST_RDV": "Consultation de l'agenda",
-      "UPDATE_RDV": "Modification de rendez-vous"
+      "UPDATE_RDV": "Modification de rendez-vous",
+      "CREATE_PEC": "Création de PEC",
+      "READ_PEC": "Consultation de PEC",
+      "LIST_PEC": "Liste des PEC",
+      "UPDATE_PEC": "Modification de PEC"
     },
     "ressource": {
       "UTILISATEUR": "Utilisateur",
@@ -109,7 +113,8 @@
       "PATIENT": "Patient",
       "CONSENTEMENT": "Consentement",
       "SERIE": "Série de séances",
-      "RENDEZ_VOUS": "Rendez-vous"
+      "RENDEZ_VOUS": "Rendez-vous",
+      "PEC": "Prise en charge"
     },
     "patient_indisponible": "patient indisponible",
     "filtrePatient": "Filtre : un seul patient",
@@ -132,7 +137,15 @@
     "CONSENTEMENT_DEJA_ACTIF": "Un consentement est déjà actif pour ce patient.",
     "DOUBLON_PATIENT": "Un patient similaire existe déjà.",
     "CRENEAU_OCCUPE": "Ce créneau est déjà occupé chez ce praticien.",
-    "PRATICIEN_INVALIDE": "Praticien invalide : choisissez un praticien actif du cabinet."
+    "PRATICIEN_INVALIDE": "Praticien invalide : choisissez un praticien actif du cabinet.",
+    "CODE_PEC_DEJA_UTILISE": "Une PEC avec ce bureau, cette année et ce n° d'ordre existe déjà dans le cabinet.",
+    "PEC_INCOMPLETE": "Cette PEC est incomplète : elle ne peut pas encore être confirmée.",
+    "PEC_REFUSEE": "L'accord est refusé : cette PEC ne peut pas être confirmée.",
+    "PEC_FIGEE": "Cette PEC est confirmée : ces champs ne sont plus modifiables. Rouvrez-la d'abord.",
+    "PEC_VERROUILLEE": "Cette PEC est déposée ou remboursée : elle n'est plus modifiable.",
+    "TRANSITION_INTERDITE": "Cette opération n'est pas possible dans l'état actuel de la PEC. Rechargez-la.",
+    "HORS_ACCORD_CONFIRMATION_REQUISE": "Une confirmation « hors accord » est nécessaire.",
+    "RDV_DEJA_RATTACHE": "Ce rendez-vous est déjà rattaché à une autre PEC : détachez-le d'abord."
   },
   "validation": {
     "REQUIRED": "Champ obligatoire",
@@ -149,7 +162,8 @@
     "OUT_OF_RANGE": "Valeur hors limites",
     "INVALID": "Valeur invalide",
     "DATE_FUTURE": "La date ne peut pas être dans le futur",
-    "PRATICIEN_INVALIDE": "Praticien invalide"
+    "PRATICIEN_INVALIDE": "Praticien invalide",
+    "CODE_PEC_DEJA_UTILISE": "Ce code de PEC existe déjà"
   },
   "pagination": {
     "parPage": "Lignes par page",
@@ -295,7 +309,12 @@
     "message": {
       "serieCreee": "Série créée : {{n}} séance(s).",
       "serieCreeeSautees": "Série créée : {{n}} séance(s) ; {{s}} date(s) sautée(s) car le créneau était occupé.",
-      "misAJour": "Rendez-vous mis à jour."
+      "misAJour": "Rendez-vous mis à jour.",
+      "horsAccordConfirme": "Séance marquée hors accord."
+    },
+    "badge": {
+      "sansAccord": "sans accord",
+      "horsAccord": "hors accord"
     }
   },
   "statut": {
@@ -337,7 +356,9 @@
       "date": "Date",
       "heure": "Heure",
       "etat": "État"
-    }
+    },
+    "pec": "PEC (facultatif)",
+    "pecAucune": "Aucune PEC"
   },
   "deplacer": {
     "titre": "Déplacer le rendez-vous",
@@ -361,5 +382,173 @@
     },
     "fuseau": "Fuseau horaire du cabinet",
     "enregistre": "Paramètres enregistrés."
+  },
+  "bureauCnam": {
+    "label": "Bureau CNAM",
+    "aide": "Tapez le code ou le nom du bureau (par exemple 13 ou ben)",
+    "inconnu": "bureau inconnu"
+  },
+  "avertissement": {
+    "BUREAU_CNAM_INCONNU": "Ce bureau n'est pas dans la liste (liste non officielle) : vérifiez le code."
+  },
+  "pec": {
+    "titre": "Prises en charge CNAM",
+    "creer": "Créer une PEC",
+    "creerLabel": "Créer une PEC pour {{patient}}",
+    "aucune": "Aucune prise en charge pour ce patient.",
+    "aucuneAide": "Un patient peut être soigné sans PEC (hors CNAM) : aucun compteur n'est alors suivi.",
+    "ouvrir": "Ouvrir",
+    "ouvrirLabel": "Ouvrir la PEC {{code}}",
+    "retourPatient": "Retour à la fiche patient",
+    "alerte": "{{n}} séance(s) restante(s)",
+    "alerteZero": "0 séance restante : toute nouvelle séance sera hors accord",
+    "pastilleLabel": "PEC {{code}} : {{n}} séance(s) restante(s)",
+    "restantesCourt": "{{n}} rest.",
+    "sansAccordCourt": "sans accord",
+    "sansAccord": "{{n}} séance(s) faite(s) sans accord : l'accord de la CNAM n'est pas encore enregistré.",
+    "horsAccordSeance": "hors accord",
+    "depassement": "{{n}} séance(s) faite(s) au-delà de l'accord de la CNAM.",
+    "bureau": "Bureau CNAM",
+    "assure": "Assuré",
+    "affiliation": "N° d'affiliation",
+    "responsable": "Responsable",
+    "tarif": "Tarif CNAM par séance",
+    "tarifValeur": "{{dt}} DT",
+    "frequenceValeur": "{{n}} par semaine",
+    "premiereSeance": "Première séance",
+    "derniereSeance": "Dernière séance",
+    "patient": "Patient",
+    "refuseeNonConfirmable": "Accord refusé : cette PEC ne peut pas être confirmée.",
+    "consentementNonRecueilli": "Consentement non recueilli pour ce patient. La PEC peut être créée, mais pensez à le recueillir.",
+    "ouvrirFiche": "Ouvrir la fiche patient",
+    "compteur": {
+      "prescrites": "Prescrites",
+      "autorisees": "Autorisées",
+      "faites": "Faites",
+      "planifiees": "Planifiées",
+      "restantes": "Restantes",
+      "aPlanifier": "À planifier",
+      "horsAccord": "Hors accord",
+      "attenteAccord": "en attente de l'accord"
+    },
+    "champ": {
+      "responsableId": "Responsable",
+      "bureauCnam": "Bureau CNAM",
+      "annee": "Année",
+      "numeroOrdre": "N° d'ordre",
+      "qualite": "Qualité",
+      "affiliationRacine": "N° d'affiliation (racine)",
+      "affiliationCle": "Clé d'affiliation",
+      "nomAssure": "Nom de l'assuré",
+      "nbPrescrites": "Séances prescrites",
+      "tarifCnamMillimes": "Tarif CNAM par séance",
+      "frequenceParSemaine": "Fréquence par semaine",
+      "referenceOrdonnance": "Référence de l'ordonnance"
+    },
+    "formulaire": {
+      "titreCreation": "Nouvelle prise en charge",
+      "titreModification": "Modifier la prise en charge",
+      "annee": "Année",
+      "numeroOrdre": "N° d'ordre",
+      "affiliationRacine": "N° d'affiliation (racine)",
+      "affiliationCle": "Clé",
+      "affiliationAide": "Repris de la fiche patient, modifiable. Il faut la racine ET la clé pour confirmer.",
+      "nomAssure": "Nom de l'assuré (si différent du patient)",
+      "nbPrescrites": "Séances prescrites",
+      "tarif": "Tarif CNAM par séance (DT)",
+      "frequence": "Fréquence par semaine (indicative)",
+      "reference": "Référence de l'ordonnance",
+      "figee": "Cette PEC est confirmée : seuls la fréquence et la référence de l'ordonnance sont modifiables. Rouvrez la PEC pour changer le reste.",
+      "enregistrer": "Enregistrer la PEC",
+      "chargement": "Chargement du formulaire...",
+      "codeDejaUtilise": "Ce code de PEC existe déjà"
+    },
+    "action": {
+      "accord": "Enregistrer l'accord",
+      "confirmer": "Confirmer",
+      "rouvrir": "Rouvrir",
+      "modifier": "Modifier",
+      "rattacherSerie": "Rattacher une série",
+      "recharger": "Recharger la PEC"
+    },
+    "actionLabel": {
+      "accord": "Enregistrer l'accord de la PEC {{code}}",
+      "confirmer": "Confirmer la PEC {{code}} (validation interne)",
+      "rouvrir": "Rouvrir la PEC {{code}}",
+      "modifier": "Modifier la PEC {{code}}",
+      "rattacherSerie": "Rattacher une série à la PEC {{code}}"
+    },
+    "message": {
+      "accordEnregistre": "Accord enregistré.",
+      "confirmee": "PEC confirmée (validation interne : l'accord de la CNAM n'est pas modifié).",
+      "rouverte": "PEC rouverte : elle est de nouveau modifiable.",
+      "serieRattachee": "Série rattachée à la PEC."
+    },
+    "incomplete": "Pour confirmer, il manque :",
+    "figee": "Ces champs ne sont plus modifiables après la confirmation :"
+  },
+  "cycle": {
+    "BROUILLON": "Brouillon",
+    "CONFIRMEE": "Confirmée (validation interne)",
+    "DEPOSEE": "Déposée",
+    "REMBOURSEE": "Remboursée",
+    "INCONNU": "Statut inconnu"
+  },
+  "accord": {
+    "EN_ATTENTE": "Accord en attente",
+    "ACCORDEE": "Accord reçu",
+    "REDUITE": "Accord réduit",
+    "REFUSEE": "Accord refusé",
+    "INCONNU": "Accord inconnu",
+    "titre": "Accord de la CNAM",
+    "aide": "Séances prescrites : {{n}}. Le statut « réduit » est déduit automatiquement si l'accord est inférieur.",
+    "decision": {
+      "label": "Décision",
+      "ACCORDEE": "Accordée",
+      "REFUSEE": "Refusée",
+      "EN_ATTENTE": "En attente"
+    },
+    "nbAutorisees": "Séances autorisées",
+    "nbAutoriseesAide": "De 1 à 200",
+    "valider": "Enregistrer l'accord"
+  },
+  "qualite": {
+    "libelle": "Qualité",
+    "aucune": "Non précisée",
+    "ASSURE": "Assuré lui-même",
+    "CONJOINT": "Conjoint(e)",
+    "AUTRE": "Autre"
+  },
+  "horsAccord": {
+    "titre": "Séance hors accord",
+    "message": "{{n}} séance(s) dépasseraient le nombre de séances accordées par la CNAM.",
+    "messageSansNombre": "Cette séance dépasserait le nombre de séances accordées par la CNAM.",
+    "consequence": "Elle sera marquée « hors accord » et exclue du montant dû par la CNAM. Rien n'est enregistré tant que vous ne confirmez pas.",
+    "confirmer": "Confirmer hors accord",
+    "badge": "Hors accord"
+  },
+  "rattachement": {
+    "serie": {
+      "titre": "Rattacher une série à la PEC {{code}}",
+      "aide": "Choisissez la série dont les séances (même déjà faites) doivent compter dans cette PEC. Les séances déjà faites ne sont pas « hors accord » du seul fait de leur date.",
+      "liste": "Séries du patient",
+      "option": "Série du {{date}} : {{n}} séance(s), {{faites}} faite(s), {{sansPec}} sans PEC",
+      "aucune": "Aucune série de ce patient n'a de séance sans PEC.",
+      "valider": "Rattacher"
+    },
+    "rdv": {
+      "titre": "Rattacher à une PEC",
+      "aide": "Choisissez la PEC qui doit compter cette séance.",
+      "aucune": "Ce patient n'a aucune PEC rattachable.",
+      "option": "PEC {{code}}",
+      "valider": "Rattacher",
+      "choisir": "Choisir…"
+    },
+    "action": "Rattacher à une PEC",
+    "detacher": "Détacher de la PEC",
+    "actionLabel": "Rattacher à une PEC : {{patient}}, {{heure}}",
+    "detacherLabel": "Détacher de la PEC : {{patient}}, {{heure}}",
+    "messageRattache": "Rendez-vous rattaché à la PEC.",
+    "messageDetache": "Rendez-vous détaché de la PEC."
   }
 }

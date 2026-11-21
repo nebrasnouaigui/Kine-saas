@@ -17,6 +17,8 @@ import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { aujourdhuiCabinet, formaterHeure, formaterJourLong, jourDe, nomJourSemaine } from '../../core/i18n/dates-cabinet';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { PatientsStore } from '../patients/patients.store';
+import { PecService } from '../prise-en-charge/pec.service';
+import { PecResume, pecVerrouillee } from '../../core/api/pec.models';
 import { AgendaService, CODES_ERREUR_AGENDA, conflitsDe } from './agenda.service';
 import { appliquerErreursServeur, cleChamp, entier } from './erreurs-agenda';
 
@@ -114,6 +116,18 @@ export const NOMBRE_DEFAUT = 10;
           </fieldset>
           @if (soumis() && jours().size === 0) {
             <p class="erreur" role="alert" data-testid="serie-jours-erreur">{{ 'validation.REQUIRED' | translate }}</p>
+          }
+
+          @if (pecsProposees().length > 0) {
+            <mat-form-field appearance="outline" class="large">
+              <mat-label>{{ 'serie.pec' | translate }}</mat-label>
+              <select matNativeControl formControlName="pecId" data-testid="serie-pec">
+                <option value="">{{ 'serie.pecAucune' | translate }}</option>
+                @for (p of pecsProposees(); track p.id) {
+                  <option [value]="p.id">{{ p.code }}</option>
+                }
+              </select>
+            </mat-form-field>
           }
 
           @if (praticiens.plusieurs()) {
@@ -233,6 +247,10 @@ export class SerieDialogComponent {
   protected readonly champsErreur = ['nombre', 'heureDebut', 'dureeMinutes', 'dateDebut'] as const;
 
   protected readonly patient = signal<PatientResume | null>(this.data.patient ?? null);
+  private readonly pecService = inject(PecService);
+  private readonly pecsPatient = signal<PecResume[]>([]);
+  /** PEC du patient choisi qui acceptent encore des séances (déposées et remboursées exclues). Aucune n'est choisie d'office. */
+  protected readonly pecsProposees = computed(() => this.pecsPatient().filter((p) => !pecVerrouillee(p.statutCycle)));
   protected readonly jours = signal<ReadonlySet<JourSemaine>>(new Set());
   protected readonly phase = signal<'saisie' | 'simulation'>('saisie');
   protected readonly simulation = signal<SimulationSerie | null>(null);
@@ -252,11 +270,21 @@ export class SerieDialogComponent {
     dureeMinutes: new FormControl<number | null>(this.cabinet.dureeSeanceDefautMinutes(), [Validators.required, Validators.min(DUREE_MIN), Validators.max(DUREE_MAX), entier]),
     dateDebut: new FormControl(aujourdhuiCabinet(this.cabinet.fuseau()), { nonNullable: true, validators: Validators.required }),
     praticienId: new FormControl('', { nonNullable: true }),
+    pecId: new FormControl('', { nonNullable: true }),
   });
 
   constructor() {
     this.cabinet.charger();
     this.praticiens.charger();
+    // PEC du patient (S4) : liste facultative, chargée pour le patient courant (lecture PEC requise).
+    effect(() => {
+      const p = this.patient();
+      untracked(() => {
+        this.pecsPatient.set([]);
+        this.form.controls.pecId.setValue('');
+        if (p && this.auth.a('PRISE_EN_CHARGE_LIRE')) this.pecService.lister(p.id).subscribe({ next: (l) => this.pecsPatient.set(l), error: () => undefined });
+      });
+    });
     effect(() => {
       const liste = this.praticiens.liste();
       untracked(() => this.choisirPraticienParDefaut(liste));
@@ -347,6 +375,7 @@ export class SerieDialogComponent {
       dateDebut: v.dateDebut,
     };
     if (this.praticiens.plusieurs() && v.praticienId) corps.praticienId = v.praticienId;
+    if (v.pecId && this.pecsProposees().some((x) => x.id === v.pecId)) corps.pecId = v.pecId;
     return corps;
   }
 

@@ -16,6 +16,8 @@ import { AgendaPageComponent } from './agenda-page.component';
 import { DeplacerDialogComponent } from './deplacer-dialog.component';
 import { DureeDialogComponent } from './duree-dialog.component';
 import { SerieDialogComponent } from './serie-dialog.component';
+import { HorsAccordDialogComponent } from '../prise-en-charge/hors-accord-dialog.component';
+import { RattacherRdvDialogComponent } from './rattacher-rdv-dialog.component';
 
 const MARDI_8 = '2026-12-08T00:00:00Z';
 
@@ -308,5 +310,110 @@ describe('AgendaPageComponent', () => {
     TestBed.inject(I18nService).utiliser('fr');
     document.documentElement.setAttribute('dir', 'ltr');
     localStorage.clear();
+  });
+
+  describe('S4 : PEC dans l’agenda', () => {
+    const pecResume = (o: object = {}) => ({ id: 'pec-1', code: '13/2026/0001', statutAccord: 'REDUITE', restantes: 2, alerte: true, ...o });
+
+    it('S4-5 : pastille de PEC (code, restantes, alerte) sur la carte ; absente sans PEC (S4-16)', async () => {
+      await monter({ rdvs: [rdv('a', '09:00', 30, { pec: pecResume() }), rdv('b', '10:00', 30)], traductions: true });
+      const a = q('rdv-a')!;
+      expect(a.querySelector('[data-testid="pec-pastille-code"]')?.textContent).toBe('13/2026/0001');
+      expect(a.querySelector('[data-testid="pec-pastille-restantes"]')?.textContent).toBe('2 rest.');
+      expect(a.querySelector('.pastille.alerte')).toBeTruthy();
+      expect(q('rdv-b')!.querySelector('[data-testid="pec-pastille"]')).toBeNull();
+    });
+
+    it('S4-7 et S4-6 : séance effectuée avec accord en attente = « sans accord » ; séance hors accord signalée', async () => {
+      await monter({
+        rdvs: [
+          rdv('a', '09:00', 30, { statut: 'EFFECTUE', pec: pecResume({ statutAccord: 'EN_ATTENTE', restantes: null, alerte: false }) }),
+          rdv('b', '10:00', 30, { statut: 'EFFECTUE', horsAccord: true, pec: pecResume() }),
+          rdv('c', '11:00', 30, { statut: 'PLANIFIE', pec: pecResume({ statutAccord: 'EN_ATTENTE', restantes: null, alerte: false }) }),
+        ],
+        traductions: true,
+      });
+      expect(q('rdv-sans-accord-a')?.textContent).toContain('sans accord');
+      expect(q('rdv-hors-accord-a')).toBeNull();
+      expect(q('rdv-hors-accord-b')?.textContent).toContain('hors accord');
+      expect(q('rdv-sans-accord-c')).toBeNull();
+    });
+
+    it('S4-6 : 409 HORS_ACCORD_CONFIRMATION_REQUISE : dialogue avec le nombre, confirmé => même PUT avec confirmerHorsAccord', async () => {
+      await monter({ rdvs: [rdv('a', '09:00', 30, { version: 4, pec: pecResume({ restantes: 0 }) })], traductions: true });
+      dialogOpen.mockReturnValue({ afterClosed: () => of(true) });
+      q('rdv-action-EFFECTUE-a')!.click();
+      http.expectOne('/api/v1/rendez-vous/a/statut').flush({ status: 409, code: 'HORS_ACCORD_CONFIRMATION_REQUISE', nbHorsAccord: 1 }, { status: 409, statusText: 'KO' });
+      await maj();
+      expect(dialogOpen.mock.calls[0][0]).toBe(HorsAccordDialogComponent);
+      expect(dialogOpen.mock.calls[0][1].data).toEqual({ nbHorsAccord: 1 });
+      const r2 = http.expectOne('/api/v1/rendez-vous/a/statut');
+      expect(r2.request.body).toEqual({ statut: 'EFFECTUE', confirmerHorsAccord: true, version: 4 });
+      r2.flush({ ...rdv('a', '09:00', 30, { statut: 'EFFECTUE', horsAccord: true, version: 5, pec: pecResume({ restantes: 0 }) }) });
+      await maj();
+      expect(q('rdv-hors-accord-a')).toBeTruthy();
+    });
+
+    it('S4-6 : refus dans le dialogue : aucune seconde requête, statut inchangé, pas d’erreur affichée', async () => {
+      await monter({ rdvs: [rdv('a', '09:00', 30, { pec: pecResume({ restantes: 0 }) })], traductions: true });
+      dialogOpen.mockReturnValue({ afterClosed: () => of(false) });
+      q('rdv-action-EFFECTUE-a')!.click();
+      http.expectOne('/api/v1/rendez-vous/a/statut').flush({ status: 409, code: 'HORS_ACCORD_CONFIRMATION_REQUISE', nbHorsAccord: 1 }, { status: 409, statusText: 'KO' });
+      await maj();
+      http.expectNone('/api/v1/rendez-vous/a/statut');
+      expect(q('agenda-erreur-action')).toBeNull();
+      expect(q('rdv-statut-a')?.textContent).toContain('Planifié');
+    });
+
+    it('PEC_VERROUILLEE au changement de statut : message traduit', async () => {
+      await monter({ rdvs: [rdv('a', '09:00', 30, { pec: pecResume() })], traductions: true });
+      q('rdv-action-EFFECTUE-a')!.click();
+      http.expectOne('/api/v1/rendez-vous/a/statut').flush({ status: 409, code: 'PEC_VERROUILLEE' }, { status: 409, statusText: 'KO' });
+      http.expectOne(URL_RDV).flush([rdv('a', '09:00', 30, { pec: pecResume() })]);
+      await maj();
+      expect(q('agenda-erreur-action')?.textContent).toContain('déposée ou remboursée');
+    });
+
+    it('S4-19 : « Rattacher à une PEC » (rendez-vous sans PEC) ouvre le dialogue ; le résultat met la carte à jour', async () => {
+      await monter({ rdvs: [rdv('a', '09:00', 30, { statut: 'EFFECTUE' })], traductions: true });
+      expect(q('rdv-detacher-a')).toBeNull();
+      const maj1 = rdv('a', '09:00', 30, { statut: 'EFFECTUE', version: 1, pec: pecResume({ restantes: 5, alerte: false }) });
+      dialogOpen.mockReturnValue({ afterClosed: () => of(maj1) });
+      q('rdv-rattacher-a')!.click();
+      await maj();
+      expect(dialogOpen.mock.calls[0][0]).toBe(RattacherRdvDialogComponent);
+      expect(dialogOpen.mock.calls[0][1].data.rdv.id).toBe('a');
+      expect(q('rdv-a')!.querySelector('[data-testid="pec-pastille-code"]')).toBeTruthy();
+      expect(q('rdv-rattacher-a')).toBeNull();
+    });
+
+    it('S4-19 : « Détacher de la PEC » : PUT /pec {pecId: null, version} puis la pastille disparaît', async () => {
+      await monter({ rdvs: [rdv('a', '09:00', 30, { version: 3, pec: pecResume() })], traductions: true });
+      expect(q('rdv-rattacher-a')).toBeNull();
+      q('rdv-detacher-a')!.click();
+      const r = http.expectOne('/api/v1/rendez-vous/a/pec');
+      expect(r.request.method).toBe('PUT');
+      expect(r.request.body).toEqual({ pecId: null, version: 3 });
+      r.flush(rdv('a', '09:00', 30, { version: 4, pec: null }));
+      await maj();
+      expect(q('rdv-a')!.querySelector('[data-testid="pec-pastille"]')).toBeNull();
+      expect(q('agenda-message')?.textContent).toContain('détaché');
+    });
+
+    it('aria-labels contextuels (patient et heure) sur Rattacher et Détacher', async () => {
+      await monter({ rdvs: [rdv('a', '09:00', 30), rdv('b', '10:00', 30, { pec: pecResume() })], traductions: true });
+      expect(q('rdv-rattacher-a')!.getAttribute('aria-label')).toBe('Rattacher à une PEC : Fictif Amel, 09:00');
+      expect(q('rdv-detacher-b')!.getAttribute('aria-label')).toBe('Détacher de la PEC : Fictif Amel, 10:00');
+    });
+
+    it('sans PRISE_EN_CHARGE_LIRE : ni Rattacher ni Détacher ; la secrétaire (qui l’a) rattache', async () => {
+      await monter({ moi: { ...SECRETAIRE, permissions: ['PATIENT_LIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE'] }, rdvs: [rdv('a', '09:00', 30)] });
+      expect(q('rdv-rattacher-a')).toBeNull();
+    });
+
+    it('la secrétaire peut rattacher un rendez-vous', async () => {
+      await monter({ moi: SECRETAIRE, rdvs: [rdv('a', '09:00', 30)] });
+      expect(q('rdv-rattacher-a')).toBeTruthy();
+    });
   });
 });

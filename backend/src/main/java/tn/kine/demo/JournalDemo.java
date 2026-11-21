@@ -117,6 +117,10 @@ final class JournalDemo {
         l.add(lignePatient(j0, 2, 10, 10, AuditAction.READ_PATIENT, Compte.KINE, "P08", Map.of()));
         l.add(lignePatient(j0, 6, 15, 0, AuditAction.UPDATE_PATIENT, Compte.SECRETAIRE, "P16", Map.of("champs", List.of("telephone"))));
         l.add(lignePatient(j0, 1, 9, 45, AuditAction.READ_PATIENT, Compte.SECRETAIRE, "P01", Map.of()));
+        // S4 : quelques accès aux PEC (identifiants et statuts seulement, jamais de n° d'assuré)
+        l.add(lignePec(j0, 4, 9, 50, AuditAction.CREATE_PEC, Compte.KINE, "P01", Map.of("nbPrescrites", 10)));
+        l.add(lignePec(j0, 2, 10, 20, AuditAction.READ_PEC, Compte.KINE, "P01", Map.of()));
+        l.add(lignePec(j0, 1, 11, 5, AuditAction.READ_PEC, Compte.SECRETAIRE, "P04", Map.of()));
 
         // Routine quotidienne : connexions et déconnexions. Fenêtres d'activité = [création, désactivation / verrouillage].
         Compte[] actifs = {Compte.SECRETAIRE, Compte.SANA, Compte.RIM, Compte.DESACTIVEE, Compte.VERROUILLEE};
@@ -166,6 +170,12 @@ final class JournalDemo {
                                              Map<String, Object> details) {
         Instant t = j0.minus(jour, ChronoUnit.DAYS).plus(heure * 60L + minute, ChronoUnit.MINUTES);
         return new LigneJournal(t, action, acteur, null, TypeRessource.PATIENT, acteur.ip, details, patient);
+    }
+
+    private static LigneJournal lignePec(Instant j0, int jour, int heure, int minute, AuditAction action, Compte acteur, String patient,
+                                         Map<String, Object> details) {
+        Instant t = j0.minus(jour, ChronoUnit.DAYS).plus(heure * 60L + minute, ChronoUnit.MINUTES);
+        return new LigneJournal(t, action, acteur, null, TypeRessource.PEC, acteur.ip, details, patient);
     }
 
     private static LigneJournal ligne(Instant j0, int jour, int heure, int minute, AuditAction action, Compte acteur, Compte cible,

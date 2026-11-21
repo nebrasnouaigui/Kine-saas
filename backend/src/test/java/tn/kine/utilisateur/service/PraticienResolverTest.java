@@ -70,4 +70,20 @@ class PraticienResolverTest {
         assertThatThrownBy(() -> resolver.resoudre(CABINET, null, SECRETAIRE)).satisfies(e -> assertErreur(e, "PRATICIEN_INVALIDE"));
         assertThatThrownBy(() -> resolver.resoudre(CABINET, K1.id(), SECRETAIRE)).satisfies(e -> assertErreur(e, "PRATICIEN_INVALIDE"));
     }
+
+    @Test
+    void le_nom_du_champ_d_erreur_est_parametrable_pour_le_responsable_de_pec() {
+        actifs(K1, K2);
+        assertThatThrownBy(() -> resolver.resoudre(CABINET, UUID.randomUUID(), K1.id(), "responsableId")).satisfies(e ->
+                assertThat(e).isInstanceOfSatisfying(ValidationMetier.class, v -> {
+                    assertThat(v.erreurs().get(0).field()).isEqualTo("responsableId");
+                    assertThat(v.erreurs().get(0).code()).isEqualTo("PRATICIEN_INVALIDE");
+                }));
+        assertThatThrownBy(() -> resolver.resoudre(CABINET, null, SECRETAIRE, "responsableId")).satisfies(e ->
+                assertThat(e).isInstanceOfSatisfying(ValidationMetier.class, v -> {
+                    assertThat(v.erreurs().get(0).field()).isEqualTo("responsableId");
+                    assertThat(v.erreurs().get(0).code()).isEqualTo("REQUIRED");
+                }));
+        assertThat(resolver.resoudre(CABINET, K2.id(), SECRETAIRE, "responsableId")).isEqualTo(K2.id());
+    }
 }

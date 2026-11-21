@@ -12,6 +12,7 @@ import { cleChampManquant } from './completude';
 import {
   ConsentementDialogComponent, ConsentementDialogData, ConsentementDialogResultat,
 } from './consentement-dialog.component';
+import { PecListeComponent } from '../prise-en-charge/pec-liste.component';
 import { CODES_ERREUR_PATIENT, PatientsService } from './patients.service';
 
 /**
@@ -21,7 +22,7 @@ import { CODES_ERREUR_PATIENT, PatientsService } from './patients.service';
  */
 @Component({
   selector: 'app-patient-detail',
-  imports: [FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, RouterLink, TranslatePipe],
+  imports: [FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, PecListeComponent, RouterLink, TranslatePipe],
   template: `
     @if (chargement()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="detail-chargement" />
@@ -106,6 +107,10 @@ import { CODES_ERREUR_PATIENT, PatientsService } from './patients.service';
             <dd data-testid="detail-typeAssure">{{ p.typeAssure ? ('patient.typeAssure.' + p.typeAssure | translate) : '-' }}</dd>
           </dl>
         </section>
+      }
+
+      @if (auth.a('PRISE_EN_CHARGE_LIRE')) {
+        <app-pec-liste [patientId]="p.id" [patientNom]="p.nom + ' ' + p.prenom" />
       }
 
       <section class="carte" data-testid="detail-consentement" [attr.aria-label]="'consentement.titre' | translate">

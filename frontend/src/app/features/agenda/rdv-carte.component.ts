@@ -7,11 +7,14 @@ import { PraticiensService, nomPraticien } from '../../core/api/praticiens.servi
 import { AuthService } from '../../core/auth/auth.service';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { formaterHeure } from '../../core/i18n/dates-cabinet';
+import { PecPastilleComponent } from '../prise-en-charge/pec-pastille.component';
 
 export type ActionRdv =
   | { type: 'statut'; statut: StatutRendezVous; rdv: RendezVous }
   | { type: 'deplacer'; rdv: RendezVous }
-  | { type: 'duree'; rdv: RendezVous };
+  | { type: 'duree'; rdv: RendezVous }
+  | { type: 'rattacher'; rdv: RendezVous }
+  | { type: 'detacher'; rdv: RendezVous };
 
 /** Hauteur minimale d'un bloc : proportionnelle à la durée (0,16 rem par minute : 30 min = 4,8 rem, 45 min = 7,2 rem). */
 export const REM_PAR_MINUTE = 0.16;
@@ -22,7 +25,7 @@ export const REM_PAR_MINUTE = 0.16;
  */
 @Component({
   selector: 'app-rdv-carte',
-  imports: [MatButtonModule, RouterLink, TranslatePipe],
+  imports: [MatButtonModule, PecPastilleComponent, RouterLink, TranslatePipe],
   template: `
     @let r = rdv();
     <article class="carte" [class.inactif]="!actif()" [attr.data-statut]="r.statut" [attr.data-duree]="r.dureeMinutes"
@@ -32,6 +35,16 @@ export const REM_PAR_MINUTE = 0.16;
         <span class="duree" [attr.data-testid]="'rdv-duree-' + r.id">{{ 'agenda.dureeMin' | translate: { n: r.dureeMinutes } }}</span>
         <span class="pastille" [class]="'pastille statut-' + r.statut" [attr.data-testid]="'rdv-statut-' + r.id">{{ statutCle() | translate }}</span>
       </header>
+      @if (r.pec) {
+        <div class="pec">
+          <app-pec-pastille [pec]="r.pec" />
+          @if (r.horsAccord) {
+            <span class="signal hors" [attr.data-testid]="'rdv-hors-accord-' + r.id">{{ 'agenda.badge.horsAccord' | translate }}</span>
+          } @else if (r.statut === 'EFFECTUE' && r.pec.statutAccord === 'EN_ATTENTE') {
+            <span class="signal" [attr.data-testid]="'rdv-sans-accord-' + r.id">{{ 'agenda.badge.sansAccord' | translate }}</span>
+          }
+        </div>
+      }
       @if (nomPatient()) {
         <a class="patient" [routerLink]="['/patients', r.patient.id]" [attr.data-testid]="'rdv-patient-' + r.id">{{ nomPatient() }}</a>
       } @else {
@@ -46,6 +59,13 @@ export const REM_PAR_MINUTE = 0.16;
             <button mat-stroked-button type="button" (click)="action.emit({ type: 'statut', statut: s, rdv: r })" [attr.aria-label]="libelleAction('agenda.action.' + s) | translate: contexte()" [attr.data-testid]="'rdv-action-' + s + '-' + r.id">
               {{ 'agenda.action.' + s | translate }}
             </button>
+          }
+          @if (auth.a('PRISE_EN_CHARGE_LIRE')) {
+            @if (r.pec) {
+              <button mat-stroked-button type="button" (click)="action.emit({ type: 'detacher', rdv: r })" [attr.aria-label]="'rattachement.detacherLabel' | translate: contexte()" [attr.data-testid]="'rdv-detacher-' + r.id">{{ 'rattachement.detacher' | translate }}</button>
+            } @else {
+              <button mat-stroked-button type="button" (click)="action.emit({ type: 'rattacher', rdv: r })" [attr.aria-label]="'rattachement.actionLabel' | translate: contexte()" [attr.data-testid]="'rdv-rattacher-' + r.id">{{ 'rattachement.action' | translate }}</button>
+            }
           }
           @if (actif()) {
             <button mat-stroked-button type="button" (click)="action.emit({ type: 'deplacer', rdv: r })" [attr.aria-label]="'agenda.actionLabel.deplacer' | translate: contexte()" [attr.data-testid]="'rdv-deplacer-' + r.id">{{ 'agenda.action.deplacer' | translate }}</button>
@@ -71,6 +91,9 @@ export const REM_PAR_MINUTE = 0.16;
     .statut-ANNULE { background: var(--mat-sys-surface-variant); color: var(--mat-sys-on-surface-variant); }
     .patient { display: block; padding-block: 0.4rem; font-weight: 600; color: inherit; }
     .praticien { font-size: 0.85rem; opacity: 0.8; }
+    .pec { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+    .signal { padding: 0.1rem 0.6rem; border-radius: 1rem; font-size: 0.8rem; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
+    .signal.hors { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-weight: 700; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-block-start: auto; }
     .actions button { min-block-size: 2.5rem; }
   `,

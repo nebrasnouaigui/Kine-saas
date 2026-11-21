@@ -34,7 +34,7 @@ public final class ReglesArchitecture {
 
     /** Modules métier de l'ADR-001 (dont ceux à venir : les règles les couvrent dès leur création). */
     public static final Set<String> MODULES = Set.of("cabinet", "utilisateur", "audit", "patient", "rendezvous", "priseencharge",
-            "seance", "facturation");
+            "seance", "facturation", "referentiel");
 
     private static final Set<String> SOUS_PAQUETS_INTERNES = Set.of("domain", "api");
 
@@ -74,9 +74,23 @@ public final class ReglesArchitecture {
 
     /** R2 : toute @Entity (hors exceptions justifiées) porte un champ @TenantId. */
     public static ArchRule tenantIdSurEntites(Set<String> exceptions) {
+        return tenantIdSurEntites(exceptions, Set.of());
+    }
+
+    /**
+     * R2 amendée (ADR-026) : en plus des classes d'exceptions, les entités d'un PAQUET dispensé (référentiels globaux, hors cabinet) n'ont
+     * pas à porter @TenantId ; ce paquet est protégé par R10 (lecture seule). Les paquets s'écrivent au format ArchUnit ({@code "a.b.."}).
+     */
+    public static ArchRule tenantIdSurEntites(Set<String> exceptions, Set<String> paquetsDispenses) {
+        String[] paquets = paquetsDispenses.toArray(String[]::new);
         return classes().that().areAnnotatedWith(jakarta.persistence.Entity.class)
                 .and(new DescribedPredicate<JavaClass>("ne sont pas dans la liste d'exceptions") {
                     @Override public boolean test(JavaClass c) { return !exceptions.contains(c.getName()); }
+                })
+                .and(new DescribedPredicate<JavaClass>("ne sont pas dans un paquet de référentiel dispensé") {
+                    @Override public boolean test(JavaClass c) {
+                        return paquets.length == 0 || !JavaClass.Predicates.resideInAnyPackage(paquets).test(c);
+                    }
                 })
                 .should(new ArchCondition<JavaClass>("porter un champ @TenantId") {
                     @Override public void check(JavaClass c, ConditionEvents ev) {
@@ -85,6 +99,39 @@ public final class ReglesArchitecture {
                     }
                 })
                 .allowEmptyShould(true); // vide tant que S2 n'a pas créé d'entité métier ; ArchitectureTest vérifie les exceptions
+    }
+
+    /**
+     * R10 (ADR-026, plan S4) : le paquet des référentiels est en lecture seule. Entités {@code @Immutable} ; repositories qui étendent
+     * {@code Repository} (jamais CrudRepository ni JpaRepository, ni aucun support générique) ; méthodes {@code find*} seulement ; aucun
+     * {@code @Modifying}. R3 (aucune requête native) s'applique par ailleurs.
+     */
+    public static ArchRule referentielEnLectureSeule(String... paquets) {
+        return classes().that().resideInAnyPackage(paquets)
+                .and(new DescribedPredicate<JavaClass>("sont une entité ou une interface") {
+                    @Override public boolean test(JavaClass c) { return c.isAnnotatedWith(jakarta.persistence.Entity.class) || c.isInterface(); }
+                })
+                .should(new ArchCondition<JavaClass>("être en lecture seule") {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        if (c.isAnnotatedWith(jakarta.persistence.Entity.class) && !c.isAnnotatedWith(org.hibernate.annotations.Immutable.class)) {
+                            ev.add(violated(c, c.getName() + " est une @Entity de référentiel sans @Immutable"));
+                        }
+                        if (!c.isInterface()) return;
+                        if (!c.isAssignableTo(org.springframework.data.repository.Repository.class)) {
+                            ev.add(violated(c, c.getName() + " est une interface qui n'étend pas Repository"));
+                        }
+                        for (String interdit : SUPPORTS_SPRING_DATA_GENERIQUES) {
+                            if (c.isAssignableTo(interdit)) ev.add(violated(c, c.getName() + " hérite de " + interdit));
+                        }
+                        for (JavaMethod m : c.getMethods()) {
+                            if (!m.getName().startsWith("find")) ev.add(violated(m, m.getFullName() + " n'est pas une méthode find* (lecture seule)"));
+                            if (m.isAnnotatedWith(org.springframework.data.jpa.repository.Modifying.class)) {
+                                ev.add(violated(m, m.getFullName() + " porte @Modifying"));
+                            }
+                        }
+                    }
+                })
+                .allowEmptyShould(true);
     }
 
     /**
@@ -249,6 +296,29 @@ public final class ReglesArchitecture {
     public static ArchRule uneSeuleImplementation(String port, String implementation) {
         return classes().that().implement(port).and().areNotInterfaces()
                 .should().haveFullyQualifiedName(implementation)
+                .allowEmptyShould(true);
+    }
+
+    /** S4-17 : seules les méthodes de l'énumération elle-même peuvent référencer ces constantes (ex. DEPOSEE et REMBOURSEE de StatutCycle). */
+    /**
+     * Aucune classe du paquet n'appelle DIRECTEMENT {@code classe#methode(types)}. Règle NON transitive : un appel par une classe intermédiaire
+     * située hors du paquet n'est pas vu ; l'ordre des verrous est donc aussi prouvé par des tests déterministes (VerrouPecPraticienTest).
+     */
+    public static ArchRule jamaisAppeler(String paquet, String classe, String methode, String... typesParametres) {
+        return noClasses().that().resideInAPackage(paquet).should().callMethod(classe, methode, typesParametres);
+    }
+
+    public static ArchRule constantesReservees(String enumeration, Set<String> constantes) {
+        return classes().that().doNotHaveFullyQualifiedName(enumeration)
+                .should(new ArchCondition<JavaClass>("ne pas référencer " + constantes + " de " + enumeration) {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        c.getFieldAccessesFromSelf().forEach(a -> {
+                            if (a.getTargetOwner().getName().equals(enumeration) && constantes.contains(a.getTarget().getName())) {
+                                ev.add(violated(a, a.getDescription() + " : constante réservée"));
+                            }
+                        });
+                    }
+                })
                 .allowEmptyShould(true);
     }
 }

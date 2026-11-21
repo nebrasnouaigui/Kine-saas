@@ -806,8 +806,13 @@ paths:
       x-livraison: S4
       summary: Modifier une PEC (audit UPDATE_PEC, opération CHAMPS ; verrou optimiste)
       description: |
-        En BROUILLON : tous les champs de `PecModification`. En CONFIRMEE : seuls `frequenceParSemaine` et `referenceOrdonnance` ; toute autre
-        modification (dont la qualité) est refusée (409 PEC_FIGEE avec les champs concernés) : rouvrir la PEC d'abord. En DEPOSEE et REMBOURSEE : 409 PEC_VERROUILLEE.
+        REMPLACEMENT COMPLET (et non une modification partielle) : le corps porte tous les champs de la PEC. `bureauCnam`, `annee`, `numeroOrdre`
+        et `nbPrescrites` sont obligatoires comme à la création (400 REQUIRED s'il en manque ou s'ils sont nuls ; un bureau vide ou fait d'espaces est refusé).
+        Pour un champ facultatif (`qualite`, `affiliationRacine`, `affiliationCle`, `nomAssure`, `tarifCnamMillimes`, `frequenceParSemaine`,
+        `referenceOrdonnance`), `null` ou l'absence du champ EFFACE la valeur ; une chaîne vide efface aussi un texte. `responsableId` absent ou nul laisse le
+        responsable inchangé (un responsable est toujours défini). Le client envoie donc toujours l'état complet qu'il veut obtenir.
+        En BROUILLON : tous les champs sont modifiables. En CONFIRMEE : seuls `frequenceParSemaine` et `referenceOrdonnance` ; tout écart sur un autre champ
+        (dont la qualité) est refusé (409 PEC_FIGEE avec les champs concernés) : rouvrir la PEC d'abord. En DEPOSEE et REMBOURSEE : 409 PEC_VERROUILLEE.
         Le statut de cycle n'est JAMAIS modifiable par cette opération (une propriété `statutCycle` éventuelle est ignorée).
       requestBody:
         required: true
@@ -1328,10 +1333,10 @@ components:
              UPDATE_CABINET_PARAMETRES]
     AuditLog:
       type: object
-      required: [id, createdAt, action, ressourceType]
+      required: [id, occurredAt, action]
       properties:
         id: { type: string, format: uuid }
-        createdAt: { type: string, format: date-time }
+        occurredAt: { type: string, format: date-time }
         utilisateurId: { type: string, format: uuid, nullable: true }
         utilisateurNom: { type: string, nullable: true, description: Nom de l'auteur, résolu à la lecture ; nul si l'événement n'a pas d'auteur (échec de connexion) }
         action: { $ref: '#/components/schemas/AuditAction' }
@@ -1666,7 +1671,7 @@ components:
         alerte: { type: boolean, description: Vrai si restantes <= 2 (seuil unique côté serveur) ; faux si restantes est nul }
     PecEcriture:
       type: object
-      description: Champs modifiables d'une PEC. En CONFIRMEE seuls frequenceParSemaine et referenceOrdonnance le sont.
+      description: Champs d'une PEC, à la création et au remplacement (PUT). En CONFIRMEE seuls frequenceParSemaine et referenceOrdonnance peuvent changer. Au PUT, null efface un champ facultatif.
       properties:
         responsableId: { type: string, format: uuid, description: Praticien responsable ; résolu comme pour une série (ADR-020) ; erreurs sur ce champ }
         bureauCnam: { type: string, minLength: 1, maxLength: 10, example: "13", description: Code du bureau CNAM, normalement l'un des codes de GET /referentiels/centres-cnam ; un code hors liste est accepté avec l'avertissement BUREAU_CNAM_INCONNU }
@@ -1695,7 +1700,8 @@ components:
       allOf:
         - $ref: '#/components/schemas/PecEcriture'
         - type: object
-          required: [version]
+          required: [bureauCnam, annee, numeroOrdre, nbPrescrites, version]
+          description: Remplacement complet ; les quatre champs obligatoires de la création le sont aussi ; null efface un champ facultatif
           properties:
             version: { type: integer, format: int64 }
     AccordRequest:
@@ -1707,11 +1713,12 @@ components:
         version: { type: integer, format: int64 }
     PecResume:
       type: object
-      required: [id, patientId, code, statutAccord, statutCycle, compteurs]
+      required: [id, patientId, code, bureauCnam, statutAccord, statutCycle, compteurs]
       description: Sans n° d'assuré, racine, clé ni nom de l'assuré
       properties:
         id: { type: string, format: uuid }
         patientId: { type: string, format: uuid }
+        bureauCnam: { type: string, example: "13", description: Code du bureau CNAM (premier segment de code) ; le front ne découpe plus le code }
         code: { type: string, example: "13/2026/0001", description: bureau/année/n° d'ordre sur 4 chiffres }
         bureauCnamNom: { type: string, nullable: true, example: "Ben Arous", description: Nom du bureau dans le référentiel ; nul si le code est absent de la liste (le front affiche alors 99 (bureau inconnu)) }
         statutAccord: { $ref: '#/components/schemas/StatutAccord' }

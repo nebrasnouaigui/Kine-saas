@@ -6,7 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { RendezVous, SerieCreee } from '../../core/api/agenda.models';
+import { RendezVous, SerieCreee, StatutRendezVous } from '../../core/api/agenda.models';
 import { cleErreur } from '../../core/api/erreur.util';
 import { PraticiensService, nomPraticien } from '../../core/api/praticiens.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -21,6 +21,9 @@ import { AgendaService, CODES_ERREUR_AGENDA } from './agenda.service';
 import { AgendaStore } from './agenda.store';
 import { DeplacerDialogComponent, DeplacerDialogData } from './deplacer-dialog.component';
 import { DureeDialogComponent, DureeDialogData } from './duree-dialog.component';
+import { horsAccordDe } from '../prise-en-charge/erreurs-pec';
+import { HorsAccordDialogComponent, HorsAccordDialogData } from '../prise-en-charge/hors-accord-dialog.component';
+import { RattacherRdvDialogComponent, RattacherRdvDialogData } from './rattacher-rdv-dialog.component';
 import { ActionRdv } from './rdv-carte.component';
 import { SerieDialogComponent, SerieDialogData } from './serie-dialog.component';
 
@@ -191,13 +194,28 @@ export class AgendaPageComponent {
     this.message.set(null);
     this.erreurAction.set(null);
     if (a.type === 'statut') {
-      this.service.changerStatut(a.rdv.id, a.statut, a.rdv.version).subscribe({
-        next: (r) => this.apresModification(r),
-        error: (e: unknown) => {
-          this.erreurAction.set(cleErreur(e, CODES_ERREUR_AGENDA));
-          this.store.recharger(); // version périmée ou créneau repris : l'écran est resynchronisé
+      this.changerStatut(a.rdv, a.statut, false);
+      return;
+    }
+    if (a.type === 'detacher') {
+      this.service.rattacherRendezVous(a.rdv.id, null, a.rdv.version).subscribe({
+        next: (r) => {
+          this.store.remplacer(r);
+          this.message.set({ cle: 'rattachement.messageDetache', params: {} });
         },
+        error: (e: unknown) => this.surErreurAction(e),
       });
+      return;
+    }
+    if (a.type === 'rattacher') {
+      this.dialog
+        .open<RattacherRdvDialogComponent, RattacherRdvDialogData, RendezVous>(RattacherRdvDialogComponent, { ...OPTIONS_DIALOGUE, data: { rdv: a.rdv } })
+        .afterClosed()
+        .subscribe((r) => {
+          if (!r) return;
+          this.store.remplacer(r);
+          this.message.set({ cle: 'rattachement.messageRattache', params: {} });
+        });
       return;
     }
     const ouverture = a.type === 'deplacer'
@@ -206,6 +224,31 @@ export class AgendaPageComponent {
     ouverture.afterClosed().subscribe((r) => {
       if (r) this.apresModification(r);
     });
+  }
+
+  /** Changement de statut ; un 409 HORS_ACCORD_CONFIRMATION_REQUISE ouvre la confirmation, puis rejoue avec confirmerHorsAccord (S4-6). */
+  private changerStatut(rdv: RendezVous, statut: StatutRendezVous, confirmer: boolean): void {
+    this.service.changerStatut(rdv.id, statut, rdv.version, confirmer).subscribe({
+      next: (r) => this.apresModification(r),
+      error: (e: unknown) => {
+        const h = horsAccordDe(e);
+        if (h) {
+          this.dialog
+            .open<HorsAccordDialogComponent, HorsAccordDialogData, boolean>(HorsAccordDialogComponent, { data: { nbHorsAccord: h.nbHorsAccord } })
+            .afterClosed()
+            .subscribe((oui) => {
+              if (oui) this.changerStatut(rdv, statut, true);
+            });
+          return;
+        }
+        this.surErreurAction(e);
+      },
+    });
+  }
+
+  private surErreurAction(e: unknown): void {
+    this.erreurAction.set(cleErreur(e, CODES_ERREUR_AGENDA));
+    this.store.recharger(); // version périmée, créneau repris ou PEC verrouillée : l'écran est resynchronisé
   }
 
   private apresModification(r: RendezVous): void {

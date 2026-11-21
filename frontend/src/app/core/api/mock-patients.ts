@@ -95,6 +95,12 @@ export const resumePatient = (id: string): PatientResume | null => {
   return p ? versResume(p) : null;
 };
 
+/** Données de la fiche utiles à la pré-saisie d'une PEC (affiliation par défaut et type d'assuré) ; null si introuvable ou archivé. */
+export const donneesPourPec = (id: string): { resume: PatientResume; numeroAffiliation: string | null; typeAssure: Patient['typeAssure'] } | null => {
+  const p = patients.find((x) => x.id === id && !x.archive);
+  return p ? { resume: versResume(p), numeroAffiliation: p.numeroAffiliation, typeAssure: p.typeAssure } : null;
+};
+
 // --- Règles du mock ---------------------------------------------------------------------------------------------
 
 const courant = (p: PatientMock): Consentement | undefined => p.consentements.find((c) => !c.retireLe);

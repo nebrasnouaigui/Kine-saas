@@ -1,0 +1,217 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
+import { afterEach, vi } from 'vitest';
+import { Moi } from '../../core/api/models';
+import { Pec } from '../../core/api/pec.models';
+import { KINE, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
+import { ID_P1 } from '../../testing/patients.fixtures';
+import { ID_PEC, compteurs, pec } from '../../testing/pec.fixtures';
+import { PecDetailComponent } from './pec-detail.component';
+
+const URL_D = `/api/v1/pec/${ID_PEC}`;
+
+describe('PecDetailComponent', () => {
+  const ouvrir = vi.fn();
+  let fixture: ComponentFixture<PecDetailComponent>;
+  let el: HTMLElement;
+  let http: HttpTestingController;
+  const q = <T extends HTMLElement>(id: string) => el.querySelector(`[data-testid="${id}"]`) as T | null;
+  const maj = async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  async function monter(p: Pec | null, moi: Moi = KINE) {
+    ouvrir.mockReset();
+    await TestBed.configureTestingModule({
+      imports: [PecDetailComponent],
+      providers: [...providersTest(), { provide: MatDialog, useValue: { open: ouvrir } }],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    connecterEn(moi);
+    chargerTraductionsFr();
+    fixture = TestBed.createComponent(PecDetailComponent);
+    fixture.componentRef.setInput('id', ID_PEC);
+    el = fixture.nativeElement;
+    await fixture.whenStable();
+    if (p) http.expectOne(URL_D).flush(p);
+    await maj();
+  }
+  afterEach(() => http.verify());
+
+  it('affiche le code, le bureau « 13 (Ben Arous) », les deux statuts, les compteurs et les informations (tarif en DT)', async () => {
+    await monter(pec());
+    expect(q('pec-code')?.textContent).toContain('13/2026/0001');
+    expect(q('pec-bureau')?.textContent).toContain('13 (Ben Arous)');
+    expect(q('pec-cycle')?.textContent).toContain('Brouillon');
+    expect(q('pec-accord')?.textContent).toContain('Accord réduit');
+    expect(q('pec-restantes')?.textContent).toBe('5');
+    expect(q('pec-aPlanifier')?.textContent).toBe('1');
+    expect(q('pec-affiliation')?.textContent).toContain('99000001');
+    expect(q('pec-affiliation')?.textContent).toContain('12');
+    expect(q('pec-qualite')?.textContent).toContain('Assuré lui-même');
+    expect(q('pec-tarif')?.textContent).toContain('11,500 DT');
+    expect(q('pec-patient')?.textContent).toContain('Fictif Amel');
+    expect(q('pec-retour')?.getAttribute('href')).toBe(`/patients/${ID_P1}`);
+  });
+
+  it('S4-18 : bureau hors liste affiché « 99 (bureau inconnu) » avec avertissement NON bloquant ; la confirmation reste proposée', async () => {
+    await monter(pec({ bureauCnam: '99', bureauCnamNom: null, code: '99/2026/0001', avertissements: ['BUREAU_CNAM_INCONNU'] }));
+    expect(q('pec-bureau')?.textContent).toContain('99 (bureau inconnu)');
+    expect(q('pec-avertissement-bureau')?.textContent).toContain('liste non officielle');
+    expect(q('pec-confirmer')).toBeTruthy();
+  });
+
+  it('S4-7 : séances faites alors que l’accord est en attente : signal « sans accord », pas d’alerte', async () => {
+    await monter(pec({ statutAccord: 'EN_ATTENTE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 2, restantes: null, aPlanifier: null }) }));
+    expect(q('pec-sans-accord')?.textContent).toContain('2 séance(s) faite(s) sans accord');
+    expect(q('pec-alerte')).toBeNull();
+    await TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('S4-5 : alerte à 2 restantes, pas à 3', async () => {
+    await monter(pec({ compteurs: compteurs({ restantes: 2, alerte: true }) }));
+    expect(q('pec-alerte')?.textContent).toContain('2 séance(s) restante(s)');
+  });
+
+  it('S4-13 : bandeau « consentement non recueilli » non bloquant, avec lien vers la fiche', async () => {
+    await monter(pec({ patient: { id: ID_P1, nom: 'Fictif', prenom: 'Amel', consentementRecueilli: false } }));
+    expect(q('pec-bandeau-consentement')?.textContent).toContain('Consentement non recueilli');
+    expect(q('pec-bandeau-consentement-lien')?.getAttribute('href')).toBe(`/patients/${ID_P1}`);
+    expect(q('pec-confirmer')).toBeTruthy();
+  });
+
+  it('BROUILLON (kiné) : accord, confirmer, modifier et rattacher une série ; pas de « Rouvrir » ; aria-labels contextuels', async () => {
+    await monter(pec());
+    for (const a of ['pec-accord-ouvrir', 'pec-confirmer', 'pec-modifier', 'pec-rattacher-serie']) expect(q(a), a).toBeTruthy();
+    expect(q('pec-rouvrir')).toBeNull();
+    expect(q('pec-confirmer')?.getAttribute('aria-label')).toBe('Confirmer la PEC 13/2026/0001 (validation interne)');
+    expect(q('pec-rattacher-serie')?.getAttribute('aria-label')).toBe('Rattacher une série à la PEC 13/2026/0001');
+    expect(q('pec-modifier')?.getAttribute('href')).toBe(`/pec/${ID_PEC}/modifier`);
+  });
+
+  it('CONFIRMEE : « Rouvrir » remplace « Confirmer » ; l’accord et le rattachement restent possibles', async () => {
+    await monter(pec({ statutCycle: 'CONFIRMEE' }));
+    expect(q('pec-rouvrir')).toBeTruthy();
+    expect(q('pec-confirmer')).toBeNull();
+    expect(q('pec-accord-ouvrir')).toBeTruthy();
+    expect(q('pec-rattacher-serie')).toBeTruthy();
+  });
+
+  it('accord REFUSE : la PEC ne se confirme pas (message à la place du bouton)', async () => {
+    await monter(pec({ statutAccord: 'REFUSEE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, restantes: 0, alerte: true }) }));
+    expect(q('pec-confirmer')).toBeNull();
+    expect(q('pec-refusee-info')?.textContent).toContain('ne peut pas être confirmée');
+  });
+
+  it('DEPOSEE ou REMBOURSEE : aucune action d’écriture (PEC verrouillée)', async () => {
+    await monter(pec({ statutCycle: 'DEPOSEE' }));
+    for (const a of ['pec-accord-ouvrir', 'pec-confirmer', 'pec-rouvrir', 'pec-modifier', 'pec-rattacher-serie']) expect(q(a), a).toBeNull();
+    expect(q('pec-cycle')?.textContent).toContain('Déposée');
+  });
+
+  it('la secrétaire voit la PEC sans aucun bouton d’écriture', async () => {
+    await monter(pec(), SECRETAIRE);
+    expect(q('pec-code')).toBeTruthy();
+    for (const a of ['pec-accord-ouvrir', 'pec-confirmer', 'pec-rouvrir', 'pec-modifier', 'pec-rattacher-serie']) expect(q(a), a).toBeNull();
+  });
+
+  it('S4-12 : confirmer appelle POST /confirmation et affiche la PEC confirmée, accord inchangé', async () => {
+    await monter(pec({ statutAccord: 'EN_ATTENTE', nbAutorisees: 0, version: 5, compteurs: compteurs({ autorisees: 0, restantes: null, aPlanifier: null }) }));
+    q('pec-confirmer')!.click();
+    const r = http.expectOne(`${URL_D}/confirmation`);
+    expect(r.request.body).toEqual({ version: 5 });
+    r.flush(pec({ statutAccord: 'EN_ATTENTE', statutCycle: 'CONFIRMEE', version: 6, nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, restantes: null, aPlanifier: null }) }));
+    await maj();
+    expect(q('pec-cycle')?.textContent).toContain('Confirmée (validation interne)');
+    expect(q('pec-accord')?.textContent).toContain('Accord en attente');
+    expect(q('pec-message')?.textContent).toContain('validation interne');
+    expect(q('pec-rouvrir')).toBeTruthy();
+  });
+
+  it('PEC_INCOMPLETE : liste des champs manquants traduits, la PEC reste en brouillon', async () => {
+    await monter(pec({ affiliationCle: null }));
+    q('pec-confirmer')!.click();
+    http.expectOne(`${URL_D}/confirmation`).flush(
+      { status: 409, code: 'PEC_INCOMPLETE', champsManquants: ['affiliationCle', 'tarifCnamMillimes'] }, { status: 409, statusText: 'KO' },
+    );
+    await maj();
+    expect(q('pec-erreur')?.textContent).toContain('incomplète');
+    expect(q('pec-champ-affiliationCle')?.textContent).toContain('Clé d\'affiliation');
+    expect(q('pec-champ-tarifCnamMillimes')?.textContent).toContain('Tarif CNAM par séance');
+    expect(q('pec-cycle')?.textContent).toContain('Brouillon');
+  });
+
+  it('PEC_REFUSEE et PEC_VERROUILLEE : messages dédiés', async () => {
+    await monter(pec());
+    q('pec-confirmer')!.click();
+    http.expectOne(`${URL_D}/confirmation`).flush({ status: 409, code: 'PEC_REFUSEE' }, { status: 409, statusText: 'KO' });
+    await maj();
+    expect(q('pec-erreur')?.textContent).toContain('ne peut pas être confirmée');
+    q('pec-confirmer')!.click();
+    http.expectOne(`${URL_D}/confirmation`).flush({ status: 409, code: 'PEC_VERROUILLEE' }, { status: 409, statusText: 'KO' });
+    await maj();
+    expect(q('pec-erreur')?.textContent).toContain('déposée ou remboursée');
+  });
+
+  it('VERSION_CONFLICT : message et bouton pour recharger la PEC', async () => {
+    await monter(pec());
+    q('pec-confirmer')!.click();
+    http.expectOne(`${URL_D}/confirmation`).flush({ status: 409, code: 'VERSION_CONFLICT' }, { status: 409, statusText: 'KO' });
+    await maj();
+    q('pec-recharger')!.click();
+    http.expectOne(URL_D).flush(pec({ version: 9 }));
+  });
+
+  it('S4-2 : l’accord se saisit dans un dialogue puis POST /accord ; les compteurs sont ceux de la réponse', async () => {
+    await monter(pec({ statutAccord: 'EN_ATTENTE', nbAutorisees: 0, version: 5, compteurs: compteurs({ autorisees: 0, restantes: null, aPlanifier: null }) }));
+    ouvrir.mockReturnValue({ afterClosed: () => of({ decision: 'ACCORDEE', nbAutorisees: 8 }) });
+    q('pec-accord-ouvrir')!.click();
+    expect(ouvrir.mock.calls[0][1].data.pec.id).toBe(ID_PEC);
+    const r = http.expectOne(`${URL_D}/accord`);
+    expect(r.request.body).toEqual({ decision: 'ACCORDEE', nbAutorisees: 8, version: 5 });
+    r.flush(pec({ version: 6 }));
+    await maj();
+    expect(q('pec-accord')?.textContent).toContain('Accord réduit');
+    expect(q('pec-restantes')?.textContent).toBe('5');
+    expect(q('pec-message')?.textContent).toContain('Accord enregistré');
+  });
+
+  it('accord annulé dans le dialogue : aucun appel', async () => {
+    await monter(pec());
+    ouvrir.mockReturnValue({ afterClosed: () => of(undefined) });
+    q('pec-accord-ouvrir')!.click();
+    http.expectNone(`${URL_D}/accord`);
+  });
+
+  it('« Rouvrir » : POST /reouverture, retour en brouillon', async () => {
+    await monter(pec({ statutCycle: 'CONFIRMEE', version: 7 }));
+    q('pec-rouvrir')!.click();
+    const r = http.expectOne(`${URL_D}/reouverture`);
+    expect(r.request.body).toEqual({ version: 7 });
+    r.flush(pec({ statutCycle: 'BROUILLON', version: 8 }));
+    await maj();
+    expect(q('pec-cycle')?.textContent).toContain('Brouillon');
+    expect(q('pec-message')?.textContent).toContain('rouverte');
+  });
+
+  it('S4-19 : « Rattacher une série » ouvre le dialogue ; la PEC retournée remplace les compteurs affichés', async () => {
+    await monter(pec({ statutAccord: 'EN_ATTENTE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 0, planifiees: 0, restantes: null, aPlanifier: null }) }));
+    ouvrir.mockReturnValue({ afterClosed: () => of(pec({ version: 9, statutAccord: 'EN_ATTENTE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 2, planifiees: 2, restantes: null, aPlanifier: null }) })) });
+    q('pec-rattacher-serie')!.click();
+    await maj();
+    expect(ouvrir.mock.calls[0][1].data.pec.id).toBe(ID_PEC);
+    expect(q('pec-faites')?.textContent).toBe('2');
+    expect(q('pec-sans-accord')?.textContent).toContain('2 séance(s) faite(s) sans accord');
+    expect(q('pec-message')?.textContent).toContain('Série rattachée');
+  });
+
+  it('PEC d’un autre cabinet ou inconnue (404) : « introuvable », pas d’erreur générique', async () => {
+    await monter(null);
+    http.expectOne(URL_D).flush({ status: 404, code: 'RESSOURCE_INTROUVABLE' }, { status: 404, statusText: 'KO' });
+    await maj();
+    expect(q('pec-introuvable')?.textContent).toContain('introuvable');
+  });
+});

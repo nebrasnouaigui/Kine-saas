@@ -11,20 +11,22 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
-import tn.kine.patient.ChampManquant;
+import tn.kine.commun.api.PatientRefDto;
+import tn.kine.commun.api.PraticienResumeDto;
 import tn.kine.rendezvous.SurConflit;
 import tn.kine.rendezvous.domain.StatutRendezVous;
 import tn.kine.rendezvous.service.DemandeSerie;
 import tn.kine.rendezvous.service.ModificationRendezVous;
 import tn.kine.rendezvous.service.Occurrence;
+import tn.kine.rendezvous.service.ResumePec;
+import tn.kine.rendezvous.service.SerieResumeVue;
 import tn.kine.rendezvous.service.RendezVousVue;
 import tn.kine.rendezvous.service.SerieCreeeVue;
 import tn.kine.rendezvous.service.SimulationVue;
-import tn.kine.utilisateur.service.PraticienResume;
 
 /**
- * DTO de l'agenda (S3), en {@code record} : aucune entité n'est exposée. Contrat : openapi.yaml v0.5 (tag agenda). Les propriétés de S4
- * ({@code pecId}, {@code pec}, {@code horsAccord}, {@code confirmerHorsAccord}) n'existent pas encore ici. Les {@code toString()} ne
+ * DTO de l'agenda (S3), en {@code record} : aucune entité n'est exposée. Contrat : openapi.yaml v0.5 (tag agenda). S4 : {@code pecId}, {@code pec}, {@code horsAccord},
+ * {@code confirmerHorsAccord}, {@code PatientRef} (D-26). Les {@code toString()} ne
  * révèlent aucun nom de patient.
  */
 public final class AgendaDtos {
@@ -39,9 +41,10 @@ public final class AgendaDtos {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotEmpty List<DayOfWeek> joursSemaine,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, type = "string", example = "09:00", description = "Heure locale du cabinet") @NotNull LocalTime heureDebut,
             @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "5", maximum = "480", description = "Absente : durée par défaut du cabinet") Integer dureeMinutes,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull LocalDate dateDebut) {
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull LocalDate dateDebut,
+            @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "PEC du même patient (facultatif) ; ignorée par la simulation") UUID pecId) {
         DemandeSerie demande() {
-            return new DemandeSerie(patientId, praticienId, nombre, joursSemaine, heureDebut, dureeMinutes, dateDebut);
+            return new DemandeSerie(patientId, praticienId, nombre, joursSemaine, heureDebut, dureeMinutes, dateDebut, pecId);
         }
 
         @Override public String toString() { return "SerieRequest[patient " + patientId + "]"; }
@@ -57,9 +60,10 @@ public final class AgendaDtos {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, type = "string", example = "09:00") @NotNull LocalTime heureDebut,
             @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "5", maximum = "480") Integer dureeMinutes,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull LocalDate dateDebut,
+            @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID pecId,
             @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "REFUSER") SurConflit surConflit) {
         DemandeSerie demande() {
-            return new DemandeSerie(patientId, praticienId, nombre, joursSemaine, heureDebut, dureeMinutes, dateDebut);
+            return new DemandeSerie(patientId, praticienId, nombre, joursSemaine, heureDebut, dureeMinutes, dateDebut, pecId);
         }
 
         SurConflit conflit() {
@@ -69,33 +73,24 @@ public final class AgendaDtos {
         @Override public String toString() { return "CreerSerie[patient " + patientId + "]"; }
     }
 
-    @Schema(name = "PraticienResume")
-    public record PraticienResumeDto(
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String nom,
-            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) String prenom) {
-        static PraticienResumeDto de(PraticienResume p) {
-            return p == null ? null : new PraticienResumeDto(p.id(), p.nom(), p.prenom());
-        }
-
-        @Override public String toString() { return "PraticienResumeDto[" + id + "]"; }
+    static PraticienResumeDto versPraticienDto(tn.kine.utilisateur.service.PraticienResume p) {
+        return p == null ? null : new PraticienResumeDto(p.id(), p.nom(), p.prenom());
     }
 
-    /** Même schéma que celui de la fiche patient (module patient) : un résumé, jamais de pièce ni d'affiliation. */
-    @Schema(name = "PatientResume")
-    public record PatientResumeDto(
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String nom,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String prenom,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String telephone,
-            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate dateNaissance,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean consentementRecueilli,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<ChampManquant> champsManquants) {
-        public static PatientResumeDto de(tn.kine.patient.service.PatientResume r) {
-            return new PatientResumeDto(r.id(), r.nom(), r.prenom(), r.telephone(), r.dateNaissance(), r.consentementRecueilli(), r.champsManquants());
-        }
+    static PatientRefDto ref(tn.kine.patient.service.PatientResume r) {
+        return new PatientRefDto(r.id(), r.nom(), r.prenom(), r.consentementRecueilli());
+    }
 
-        @Override public String toString() { return "PatientResumeDto[" + id + "]"; }
+    @Schema(name = "ResumePec")
+    public record ResumePecDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String code,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String statutAccord,
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) Integer restantes,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean alerte) {
+        static ResumePecDto de(ResumePec r) {
+            return r == null ? null : new ResumePecDto(r.id(), r.code(), r.statutAccord(), r.restantes(), r.alerte());
+        }
     }
 
     @Schema(name = "Occurrence")
@@ -112,16 +107,18 @@ public final class AgendaDtos {
     public record RendezVousDto(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID serieId,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PatientResumeDto patient,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PatientRefDto patient,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PraticienResumeDto praticien,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant debut,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant fin,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Dérivée de fin moins début (jamais stockée)") int dureeMinutes,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) StatutRendezVous statut,
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) ResumePecDto pec,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Séance EFFECTUE marquée hors accord après confirmation") boolean horsAccord,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version) {
         public static RendezVousDto de(RendezVousVue v) {
-            return new RendezVousDto(v.id(), v.serieId(), PatientResumeDto.de(v.patient()), PraticienResumeDto.de(v.praticien()), v.debut(), v.fin(),
-                    v.dureeMinutes(), v.statut(), v.version());
+            return new RendezVousDto(v.id(), v.serieId(), ref(v.patient()), versPraticienDto(v.praticien()), v.debut(), v.fin(),
+                    v.dureeMinutes(), v.statut(), ResumePecDto.de(v.pec()), v.horsAccord(), v.version());
         }
 
         @Override public String toString() { return "RendezVousDto[" + id + "]"; }
@@ -134,7 +131,7 @@ public final class AgendaDtos {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<OccurrenceDto> occurrences,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int nombreConflits) {
         static SimulationSerieDto de(SimulationVue v) {
-            return new SimulationSerieDto(PraticienResumeDto.de(v.praticien()), v.dureeMinutes(),
+            return new SimulationSerieDto(versPraticienDto(v.praticien()), v.dureeMinutes(),
                     v.occurrences().stream().map(OccurrenceDto::de).toList(), v.nombreConflits());
         }
     }
@@ -165,5 +162,37 @@ public final class AgendaDtos {
     @Schema(name = "ChangerStatut")
     public record ChangerStatut(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull StatutRendezVous statut,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull Long version) {}
+            @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "false") Boolean confirmerHorsAccord,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull Long version) {
+        boolean confirmer() {
+            return Boolean.TRUE.equals(confirmerHorsAccord);
+        }
+    }
+
+    @Schema(name = "RattacherRendezVous")
+    public record RattacherRendezVous(
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Nul = détacher (remet horsAccord à faux)") UUID pecId,
+            @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "false") Boolean confirmerHorsAccord,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull Long version) {
+        boolean confirmer() {
+            return Boolean.TRUE.equals(confirmerHorsAccord);
+        }
+    }
+
+    @Schema(name = "SerieResume")
+    public record SerieResumeDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PraticienResumeDto praticien,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int nombre,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int dureeMinutes,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LocalDate dateDebut,
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID pecId,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int nbRendezVous,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int nbEffectues,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int nbSansPec) {
+        static SerieResumeDto de(SerieResumeVue v) {
+            return new SerieResumeDto(v.id(), versPraticienDto(v.praticien()), v.nombre(), v.dureeMinutes(), v.dateDebut(), v.pecId(),
+                    v.nbRendezVous(), v.nbEffectues(), v.nbSansPec());
+        }
+    }
 }

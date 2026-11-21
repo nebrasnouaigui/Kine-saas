@@ -36,6 +36,23 @@ public interface RendezVousRepository extends Repository<RendezVous, UUID>, Rend
                                                   @Param("statuts") List<StatutRendezVous> statuts, @Param("debut") Instant debut,
                                                   @Param("fin") Instant fin, @Param("exclu") UUID exclu);
 
+    /** Rendez-vous d'une série SANS PEC (tout statut), triés par début puis identifiant : le lot d'un rattachement de série (S4-19). */
+    List<RendezVous> findByCabinetIdAndSerieIdAndPecIdIsNullOrderByDebutAscIdAsc(UUID cabinetId, UUID serieId);
+
+    /**
+     * Comptes bruts par PEC, en UNE requête groupée (ADR-024) : une ligne par (PEC, statut, hors accord). Colonnes : pecId, statut,
+     * horsAccord, nombre, premier début, dernier début.
+     */
+    @Query("select r.pecId, r.statut, r.horsAccord, count(r), min(r.debut), max(r.debut) from RendezVous r"
+            + " where r.cabinetId = :cabinetId and r.pecId in :pecIds group by r.pecId, r.statut, r.horsAccord")
+    List<Object[]> compterParPec(@Param("cabinetId") UUID cabinetId, @Param("pecIds") java.util.Collection<UUID> pecIds);
+
+    /** Comptes par série, en UNE requête groupée. Colonnes : serieId, nombre de rendez-vous, nombre EFFECTUE, nombre sans PEC. */
+    @Query("select r.serieId, count(r), sum(case when r.statut = tn.kine.rendezvous.domain.StatutRendezVous.EFFECTUE then 1 else 0 end),"
+            + " sum(case when r.pecId is null then 1 else 0 end) from RendezVous r where r.cabinetId = :cabinetId and r.serieId in :serieIds"
+            + " group by r.serieId")
+    List<Object[]> compterParSerie(@Param("cabinetId") UUID cabinetId, @Param("serieIds") java.util.Collection<UUID> serieIds);
+
     default List<RendezVous> findOverlapping(UUID cabinetId, UUID praticienId, Instant debut, Instant fin) {
         return chercherChevauchants(cabinetId, praticienId, StatutRendezVous.ACTIFS, debut, fin);
     }

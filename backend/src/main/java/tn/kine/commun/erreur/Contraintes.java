@@ -12,6 +12,9 @@ public final class Contraintes {
 
     /** Contrainte d'exclusion des créneaux d'un praticien (V3, ADR-022). */
     public static final String CRENEAU = "ex_rendez_vous_creneau";
+    /** Unicité du code d'une PEC par cabinet (V4, S4-11) : 23505 sur ce nom = 409 CODE_PEC_DEJA_UTILISE. */
+    public static final String CODE_PEC = "ux_pec_code";
+    public static final String SQLSTATE_UNICITE = "23505";
     public static final String SQLSTATE_EXCLUSION = "23P01";
     public static final String SQLSTATE_CHECK = "23514";
 

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.kine.rendezvous.api.AgendaDtos.ChangerStatut;
 import tn.kine.rendezvous.api.AgendaDtos.ModifierRendezVous;
+import tn.kine.rendezvous.api.AgendaDtos.RattacherRendezVous;
 import tn.kine.rendezvous.api.AgendaDtos.RendezVousDto;
 import tn.kine.rendezvous.service.RendezVousService;
 
@@ -50,6 +51,13 @@ public class RendezVousController {
     @PutMapping("/{id}/statut")
     @PreAuthorize("hasAuthority('AGENDA_ECRIRE')")
     public RendezVousDto changerStatut(@PathVariable UUID id, @Valid @RequestBody ChangerStatut corps) {
-        return RendezVousDto.de(service.changerStatut(id, corps.statut(), corps.version()));
+        return RendezVousDto.de(service.changerStatut(id, corps.statut(), corps.version(), corps.confirmer()));
+    }
+
+    /** S4-19 : rattacher ou détacher UN rendez-vous d'une PEC, y compris après la séance. */
+    @PutMapping("/{id}/pec")
+    @PreAuthorize("hasAuthority('AGENDA_ECRIRE') and hasAuthority('PRISE_EN_CHARGE_LIRE')")
+    public RendezVousDto rattacher(@PathVariable UUID id, @Valid @RequestBody RattacherRendezVous corps) {
+        return RendezVousDto.de(service.rattacher(id, corps.pecId(), corps.confirmer(), corps.version()));
     }
 }

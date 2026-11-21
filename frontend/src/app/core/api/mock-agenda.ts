@@ -2,29 +2,18 @@ import { HttpEvent } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ajouterJours, aujourdhuiCabinet, jourDe, jourSemaine, lundiDe, versInstant } from '../i18n/dates-cabinet';
 import {
-  DUREE_MAX, DUREE_MIN, JOURS_SEMAINE, NOMBRE_MAX, NOMBRE_MIN, Occurrence, ParametresCabinet, PraticienResume, RendezVous, SerieCreee,
-  SimulationSerie, StatutRendezVous, STATUTS_RDV,
+  DUREE_MAX, DUREE_MIN, JOURS_SEMAINE, NOMBRE_MAX, NOMBRE_MIN, Occurrence, ParametresCabinet, PatientRef, PraticienResume, RendezVous, SerieCreee,
+  SerieResume, SimulationSerie, StatutRendezVous, STATUTS_RDV,
 } from './agenda.models';
 import { ok, probleme } from './mock-http';
+import { KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, RdvMock, SerieMock, pecParId, placesPec, praticiens, rdvs, resumePecDe, series } from './mock-etat';
 import { ContexteMock, patientId, resumePatient } from './mock-patients';
 
-// Mock du contrat S3 (openapi v0.5.0, tags agenda et cabinet) pour développer sans back (ng serve --configuration mock).
+// Mock du contrat S3 (openapi v0.6.0, tags agenda et cabinet ; rattachement à une PEC et GET /series de S4) pour développer sans back (ng serve --configuration mock).
 // Importé uniquement par le mock : absent du build de production. DONNÉES FICTIVES, dates relatives à l'horloge.
 // Les règles (durée résolue, conflit par praticien sur [debut, fin), statuts actifs) imitent le serveur POUR LE MOCK.
 
-export const KINE_PRATICIEN_ID = '10000000-0000-4000-8000-000000000001';
-export const PRATICIEN_UNIQUE: PraticienResume = { id: KINE_PRATICIEN_ID, nom: 'Démo', prenom: 'Kiné' };
-
-interface RdvMock {
-  id: string;
-  serieId: string | null;
-  patientId: string;
-  praticienId: string;
-  debut: number;
-  fin: number;
-  statut: StatutRendezVous;
-  version: number;
-}
+export { KINE_PRATICIEN_ID, PRATICIEN_UNIQUE };
 
 const MIN = 60_000;
 const rdvId = (n: number): string => `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -33,15 +22,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
 let parametres: ParametresCabinet = { fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 };
-let praticiens: PraticienResume[] = [PRATICIEN_UNIQUE];
-let rdvs: RdvMock[] = [];
 let seqRdv = 0;
 let seqSerie = 0;
 
 const actif = (s: string): boolean => s === 'PLANIFIE' || s === 'EFFECTUE';
 
 function poser(patient: number, praticienId: string, debut: number, dureeMin: number, statut: StatutRendezVous, serieId: string | null): RdvMock {
-  const r: RdvMock = { id: rdvId(++seqRdv), serieId, patientId: patientId(patient), praticienId, debut, fin: debut + dureeMin * MIN, statut, version: 0 };
+  const r: RdvMock = {
+    id: rdvId(++seqRdv), serieId, patientId: patientId(patient), praticienId, debut, fin: debut + dureeMin * MIN, statut, pecId: null, horsAccord: false, version: 0,
+  };
   rdvs.push(r);
   return r;
 }
@@ -49,15 +38,17 @@ function poser(patient: number, praticienId: string, debut: number, dureeMin: nu
 /** (Ré)initialise l'agenda fictif : séries SA1, SA2, SA4, SA6 et trois rendez-vous isolés (plan S3, section 4, version réduite). */
 export function reinitialiserAgenda(maintenant: Date = new Date()): void {
   parametres = { fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 };
-  praticiens = [PRATICIEN_UNIQUE];
-  rdvs = [];
+  praticiens.splice(0, praticiens.length, PRATICIEN_UNIQUE);
+  rdvs.length = 0;
+  series.length = 0;
   seqRdv = 0;
   seqSerie = 0;
   const tz = parametres.fuseau;
   const lundi = ajouterJours(lundiDe(aujourdhuiCabinet(tz, maintenant)), -7);
   const statutDe = (fin: number): StatutRendezVous => (fin < maintenant.getTime() ? 'EFFECTUE' : 'PLANIFIE');
-  const serie = (patient: number, nombre: number, jours: number[], heure: string, duree: number, surcharge: Record<number, number> = {}) => {
+  const serie = (patient: number, nombre: number, jours: number[], heure: string, duree: number, surcharge: Record<number, number> = {}, statuts: StatutRendezVous[] = []) => {
     const id = serieIdDe(++seqSerie);
+    series.push({ id, patientId: patientId(patient), praticienId: KINE_PRATICIEN_ID, nombre, dureeMinutes: duree, dateDebut: lundi, pecId: null });
     let n = 0;
     for (let i = 0; n < nombre && i < 120; i++) {
       const jour = ajouterJours(lundi, i);
@@ -65,13 +56,15 @@ export function reinitialiserAgenda(maintenant: Date = new Date()): void {
       n++;
       const debut = new Date(versInstant(jour, heure, tz)).getTime();
       const d = surcharge[n] ?? duree;
-      poser(patient, KINE_PRATICIEN_ID, debut, d, statutDe(debut + d * MIN), id);
+      poser(patient, KINE_PRATICIEN_ID, debut, d, statuts[n - 1] ?? statutDe(debut + d * MIN), id);
     }
   };
   serie(1, 7, [0, 2, 4], '09:00', 30);
   serie(4, 10, [1, 3], '10:00', 45);
   serie(8, 10, [0, 2, 4], '11:00', 30); // patient hors CNAM : série de 10 sans PEC
   serie(7, 6, [0], '14:00', 60, { 4: 90 }); // durée par séance (S3-13)
+  // Séances déjà faites sans PEC (S4-19, E9) : la PEC sera créée après coup. Statuts fixés pour une démo identique chaque jour.
+  serie(9, 4, [1, 3], '15:00', 30, {}, ['EFFECTUE', 'EFFECTUE', 'PLANIFIE', 'PLANIFIE']);
   const semaine = ajouterJours(lundi, 7);
   poser(15, KINE_PRATICIEN_ID, new Date(versInstant(ajouterJours(semaine, 1), '16:00', tz)).getTime(), 30, 'ABSENT', null);
   poser(16, KINE_PRATICIEN_ID, new Date(versInstant(ajouterJours(semaine, 2), '16:00', tz)).getTime(), 30, 'ANNULE', null);
@@ -81,14 +74,20 @@ reinitialiserAgenda();
 
 /** Pour les tests et la démo « deux praticiens » : remplace la liste des praticiens actifs du cabinet. */
 export const definirPraticiensMock = (liste: PraticienResume[]): void => {
-  praticiens = liste;
+  praticiens.splice(0, praticiens.length, ...liste);
 };
 
 const versRdv = (r: RdvMock): RendezVous => ({
-  id: r.id, serieId: r.serieId, patient: resumePatient(r.patientId)!, praticien: praticiens.find((p) => p.id === r.praticienId) ?? PRATICIEN_UNIQUE,
+  id: r.id, serieId: r.serieId, patient: refPatient(r.patientId), praticien: praticiens.find((p) => p.id === r.praticienId) ?? PRATICIEN_UNIQUE,
   debut: new Date(r.debut).toISOString(), fin: new Date(r.fin).toISOString(), dureeMinutes: Math.round((r.fin - r.debut) / MIN),
-  statut: r.statut, version: r.version,
+  statut: r.statut, pec: resumePecDe(r.pecId), horsAccord: r.horsAccord, version: r.version,
 });
+
+/** PatientRef (D-26) : ni téléphone ni date de naissance ; nom et prénom vides si le patient est indisponible. */
+const refPatient = (id: string): PatientRef => {
+  const p = resumePatient(id);
+  return p ? { id: p.id, nom: p.nom, prenom: p.prenom, consentementRecueilli: p.consentementRecueilli } : { id, nom: '', prenom: '', consentementRecueilli: false };
+};
 
 const versOccurrence = (debut: number, fin: number, conflit?: boolean): Occurrence => ({
   debut: new Date(debut).toISOString(), fin: new Date(fin).toISOString(), ...(conflit === undefined ? {} : { conflit }),
@@ -159,6 +158,42 @@ function generer(v: SerieValide): { debut: number; fin: number }[] {
   return out;
 }
 
+/** PUT /rendez-vous/{id}/pec (S4-19) : rattacher ou détacher UN rendez-vous, aucune comparaison avec la date de la PEC. */
+function rattacherRdv(ctx: ContexteMock, r: RdvMock, b: Record<string, unknown>): Observable<HttpEvent<unknown>> {
+  if (!ctx.moi.permissions.includes('PRISE_EN_CHARGE_LIRE')) return probleme(403, 'ACCES_REFUSE');
+  if (b['version'] !== r.version) return probleme(409, 'VERSION_CONFLICT');
+  const demande = b['pecId'];
+  if (demande === undefined || demande === null) {
+    if (!r.pecId) return ok(versRdv(r));
+    const actuelle = pecParId(r.pecId)!;
+    if (actuelle.statutCycle === 'DEPOSEE' || actuelle.statutCycle === 'REMBOURSEE') return probleme(409, 'PEC_VERROUILLEE');
+    r.pecId = null;
+    r.horsAccord = false;
+    r.version += 1;
+    ctx.auditer('UPDATE_RDV', 'RENDEZ_VOUS', r.patientId);
+    return ok(versRdv(r));
+  }
+  const pec = typeof demande === 'string' && UUID.test(demande) ? pecParId(demande) : undefined;
+  if (!pec) return probleme(404, 'RESSOURCE_INTROUVABLE');
+  if (pec.patientId !== r.patientId) return probleme(400, 'VALIDATION_ERROR', [e('pecId', 'INVALID')]);
+  if (r.pecId === pec.id) return ok(versRdv(r));
+  if (r.pecId) return probleme(409, 'RDV_DEJA_RATTACHE');
+  if (pec.statutCycle === 'DEPOSEE' || pec.statutCycle === 'REMBOURSEE') return probleme(409, 'PEC_VERROUILLEE');
+  let horsAccord = false;
+  if (r.statut === 'EFFECTUE') {
+    const { accordEnAttente, places } = placesPec(pec);
+    if (!accordEnAttente && places < 1) {
+      if (b['confirmerHorsAccord'] !== true) return probleme(409, 'HORS_ACCORD_CONFIRMATION_REQUISE', undefined, { nbHorsAccord: 1 });
+      horsAccord = true;
+    }
+  }
+  r.pecId = pec.id;
+  r.horsAccord = horsAccord;
+  r.version += 1;
+  ctx.auditer('UPDATE_RDV', 'RENDEZ_VOUS', r.patientId);
+  return ok(versRdv(r));
+}
+
 export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>> | null {
   const { req, path, moi } = ctx;
   const peut = (perm: string) => moi.permissions.includes(perm as (typeof moi.permissions)[number]);
@@ -193,18 +228,53 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
     if ('erreur' in v) return v.erreur;
     const sur = lire(req.body)['surConflit'] ?? 'REFUSER';
     if (sur !== 'REFUSER' && sur !== 'SAUTER') return probleme(400, 'VALIDATION_ERROR', [e('surConflit', 'INVALID')]);
+    const pecIdDemande = lire(req.body)['pecId'];
+    let pecSerie: string | null = null;
+    if (pecIdDemande !== undefined && pecIdDemande !== null) {
+      const pec = typeof pecIdDemande === 'string' && UUID.test(pecIdDemande) ? pecParId(pecIdDemande) : undefined;
+      if (!pec) return probleme(404, 'RESSOURCE_INTROUVABLE');
+      if (pec.patientId !== patientId(v.patient!)) return probleme(400, 'VALIDATION_ERROR', [e('pecId', 'INVALID')]);
+      if (pec.statutCycle === 'DEPOSEE' || pec.statutCycle === 'REMBOURSEE') return probleme(409, 'PEC_VERROUILLEE');
+      pecSerie = pec.id;
+    }
     const toutes = generer(v);
     const conflits = toutes.filter((o) => enConflit(v.praticien!.id, o.debut, o.fin).length > 0);
     if (conflits.length && sur === 'REFUSER') {
       return probleme(409, 'CRENEAU_OCCUPE', undefined, { conflits: conflits.map((o) => versOccurrence(o.debut, o.fin, true)) });
     }
     const id = serieIdDe(++seqSerie + 100);
-    const crees = toutes.filter((o) => !conflits.includes(o)).map((o) => poser(v.patient!, v.praticien!.id, o.debut, v.duree, 'PLANIFIE', id));
+    series.push({ id, patientId: patientId(v.patient!), praticienId: v.praticien!.id, nombre: v.nombre, dureeMinutes: v.duree, dateDebut: v.dateDebut, pecId: pecSerie });
+    const crees = toutes.filter((o) => !conflits.includes(o)).map((o) => {
+      const r = poser(v.patient!, v.praticien!.id, o.debut, v.duree, 'PLANIFIE', id);
+      r.pecId = pecSerie;
+      return r;
+    });
     ctx.auditer('CREATE_SERIE', 'SERIE', patientId(v.patient!));
     const corps: SerieCreee = {
       serieId: id, dureeMinutes: v.duree, rendezVous: crees.map(versRdv), datesSautees: conflits.map((o) => versOccurrence(o.debut, o.fin, true)),
     };
     return ok(corps, 201);
+  }
+  if (path === '/series' && req.method === 'GET') {
+    if (!peut('AGENDA_LIRE')) return probleme(403, 'ACCES_REFUSE');
+    const pid = req.params.get('patientId');
+    if (!pid) return probleme(400, 'VALIDATION_ERROR', [e('patientId', 'REQUIRED')]);
+    if (!UUID.test(pid)) return probleme(400, 'VALIDATION_ERROR', [e('patientId', 'INVALID_FORMAT')]);
+    ctx.auditer('LIST_RDV', 'RENDEZ_VOUS', pid);
+    // Patient inconnu, archivé ou d'un autre cabinet : liste vide (comme GET /pec).
+    if (!resumePatient(pid)) return ok([]);
+    const liste: SerieResume[] = series
+      .filter((x) => x.patientId === pid)
+      .map((x) => {
+        const siens = rdvs.filter((r) => r.serieId === x.id);
+        return {
+          id: x.id, praticien: praticiens.find((p) => p.id === x.praticienId) ?? PRATICIEN_UNIQUE, nombre: x.nombre, dureeMinutes: x.dureeMinutes,
+          dateDebut: x.dateDebut, pecId: x.pecId, nbRendezVous: siens.length, nbEffectues: siens.filter((r) => r.statut === 'EFFECTUE').length,
+          nbSansPec: siens.filter((r) => !r.pecId).length,
+        };
+      })
+      .sort((a, b) => b.dateDebut.localeCompare(a.dateDebut));
+    return ok(liste);
   }
   if (path === '/rendez-vous' && req.method === 'GET') {
     if (!peut('AGENDA_LIRE')) return probleme(403, 'ACCES_REFUSE');
@@ -231,7 +301,7 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
     ctx.auditer('LIST_RDV', 'RENDEZ_VOUS', null);
     return ok(liste);
   }
-  const m = /^\/rendez-vous\/([^/]+)(\/statut)?$/.exec(path);
+  const m = /^\/rendez-vous\/([^/]+)(\/statut|\/pec)?$/.exec(path);
   if (!m) return null;
   if (!peut('AGENDA_ECRIRE')) return probleme(403, 'ACCES_REFUSE');
   const r = UUID.test(m[1]) ? rdvs.find((x) => x.id === m[1]) : undefined;
@@ -242,7 +312,8 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
     const c = enConflit(praticienId, debut, fin, r.id);
     return c.length ? probleme(409, 'CRENEAU_OCCUPE', undefined, { conflits: c.map((x) => versOccurrence(x.debut, x.fin, true)) }) : null;
   };
-  if (m[2] && req.method === 'PUT') {
+  if (m[2] === '/pec' && req.method === 'PUT') return rattacherRdv(ctx, r, b);
+  if (m[2] === '/statut' && req.method === 'PUT') {
     const statut = b['statut'];
     if (!(STATUTS_RDV as readonly unknown[]).includes(statut)) return probleme(400, 'VALIDATION_ERROR', [e('statut', 'INVALID')]);
     if (b['version'] !== r.version) return probleme(409, 'VERSION_CONFLICT');
@@ -250,6 +321,22 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
       const refus = refuserConflit(r.praticienId, r.debut, r.fin);
       if (refus) return refus;
     }
+    const entre = statut === 'EFFECTUE' && r.statut !== 'EFFECTUE';
+    const quitte = r.statut === 'EFFECTUE' && statut !== 'EFFECTUE';
+    const pec = pecParId(r.pecId);
+    if (pec && (entre || quitte)) {
+      if (pec.statutCycle === 'DEPOSEE' || pec.statutCycle === 'REMBOURSEE') return probleme(409, 'PEC_VERROUILLEE');
+    }
+    let horsAccord = quitte ? false : r.horsAccord;
+    if (pec && entre) {
+      // S4-6 : séances autorisées épuisées (ou accord refusé) : confirmation explicite ; accord en attente : jamais hors accord (S4-7).
+      const { accordEnAttente, places } = placesPec(pec);
+      if (!accordEnAttente && places < 1) {
+        if (b['confirmerHorsAccord'] !== true) return probleme(409, 'HORS_ACCORD_CONFIRMATION_REQUISE', undefined, { nbHorsAccord: 1 });
+        horsAccord = true;
+      }
+    }
+    r.horsAccord = horsAccord;
     r.statut = statut as StatutRendezVous;
     r.version += 1;
     ctx.auditer('UPDATE_RDV', 'RENDEZ_VOUS', r.patientId);

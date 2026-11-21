@@ -3,7 +3,12 @@ package tn.kine.rendezvous.api;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import tn.kine.rendezvous.api.AgendaDtos.SerieResumeDto;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -23,6 +28,13 @@ public class SerieController {
 
     public SerieController(SerieService service) {
         this.service = service;
+    }
+
+    /** S4-19 : séries d'un patient avec leurs comptes (pour choisir la série à rattacher après coup). */
+    @GetMapping
+    @PreAuthorize("hasAuthority('AGENDA_LIRE')")
+    public List<SerieResumeDto> lister(@RequestParam UUID patientId) {
+        return service.lister(patientId).stream().map(SerieResumeDto::de).toList();
     }
 
     @PostMapping("/simulation")

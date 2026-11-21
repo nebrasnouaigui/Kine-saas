@@ -123,11 +123,20 @@ class AgendaE2E extends AgendaE2EBase {
         assertThat(agenda.dureeMinutes(premier)).isEqualTo("45");
         assertThat(agenda.heure(premier)).isEqualTo("13:00");
 
-        // critère 15 : ni compteur ni alerte « séances restantes » (écran agenda et fiche patient)
-        assertThat(agenda.nombreElementsPec()).as("aucun élément PEC dans l'agenda").isZero();
-        assertThat(agenda.texteComplet().toLowerCase()).doesNotContain("restante").doesNotContain("pec");
+        // critère 15 (adapté S4 : la démo contient désormais des PEC d'autres patients, et l'action « Rattacher à une PEC » existe) :
+        // ni pastille, ni compteur, ni alerte PEC dans les cartes de P08, ni sur sa fiche (seul le bloc « Prises en charge » vide et « Créer une PEC »)
+        for (JsonNode n : creees) {
+            String id = n.path("id").asText();
+            assertThat(driver.findElements(org.openqa.selenium.By.cssSelector("[data-testid='rdv-" + id + "'] [data-testid^='pec-'], [data-testid='rdv-" + id
+                    + "'] [data-testid^='rdv-sans-accord'], [data-testid='rdv-" + id + "'] [data-testid^='rdv-hors-accord']"))).as("aucun élément PEC dans la carte de P08").isEmpty();
+        }
+        assertThat(agenda.texte("rdv-" + premier).toLowerCase()).doesNotContain("restante").doesNotContain("sans accord").doesNotContain("hors accord");
         fiche.ouvrir(p08);
-        assertThat(driver.findElements(org.openqa.selenium.By.cssSelector("[data-testid*='pec' i], [data-testid*='restantes' i]"))).isEmpty();
+        pages.PecListePage pecs = new pages.PecListePage(driver).attendreCharge();
+        assertThat(pecs.lignes()).as("P08 n'a aucune PEC (aucun pec-ligne-*)").isEmpty();
+        assertThat(pecs.aucune()).as("pec-aucune présent").isTrue();
+        assertThat(driver.findElements(org.openqa.selenium.By.cssSelector(
+                "[data-testid='pec-compteurs'], [data-testid='pec-alerte'], [data-testid='pec-depassement'], [data-testid*='restantes' i]"))).isEmpty();
         assertThat(driver.getPageSource().toLowerCase()).doesNotContain("séances restantes");
     }
 

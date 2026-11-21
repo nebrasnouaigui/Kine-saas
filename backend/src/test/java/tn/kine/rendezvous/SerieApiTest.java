@@ -282,13 +282,14 @@ class SerieApiTest extends AgendaTestBase {
     // ---- S3-15 : série sans PEC ----
 
     @Test
-    void S3_15_serie_de_dix_sans_PEC_aucun_compteur_ni_champ_pec_dans_la_reponse() throws Exception {
+    void S3_15_serie_de_dix_sans_PEC_aucun_compteur_pec_nul_dans_la_reponse() throws Exception {
         ClientHttp sec = connecte(SECRETAIRE_A);
         UUID horsCnam = patient(sec, "Exemple");
         ResultActions r = creerSerie(sec, serie(horsCnam, 10, LUN_MER_VEN, "11:00", "2026-12-07"));
         r.andExpect(status().isCreated()).andExpect(jsonPath("$.rendezVous", hasSize(10)));
         String corps = json(r);
-        assertThat(corps).doesNotContain("\"pec\"").doesNotContain("horsAccord").doesNotContain("restantes").doesNotContain("pecId");
+        // S4 : « pec » est nul et « horsAccord » faux pour un patient sans PEC ; aucun compteur
+        assertThat(corps).contains("\"pec\":null").contains("\"horsAccord\":false").doesNotContain("restantes").doesNotContain("pecId");
     }
 
     // ---- multi-praticiens (ADR-020) ----

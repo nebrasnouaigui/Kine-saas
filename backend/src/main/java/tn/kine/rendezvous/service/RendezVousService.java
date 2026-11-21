@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,11 +52,13 @@ public class RendezVousService {
     private final CabinetService cabinets;
     private final AuditService audit;
     private final VuesRendezVous vues;
+    private final ControleAccord controleAccord;
     private final PlatformTransactionManager transactions;
     private final Clock clock;
 
     public RendezVousService(RendezVousRepository rendezVous, PraticienResolver resolver, Praticiens praticiens, CabinetService cabinets, AuditService audit,
-                             VuesRendezVous vues, PlatformTransactionManager transactions, Clock clock) {
+                             VuesRendezVous vues, ControleAccord controleAccord, PlatformTransactionManager transactions, Clock clock) {
+        this.controleAccord = controleAccord;
         this.rendezVous = rendezVous;
         this.resolver = resolver;
         this.praticiens = praticiens;
@@ -138,18 +141,23 @@ public class RendezVousService {
 
     // ---- statut ----
 
-    public RendezVousVue changerStatut(UUID id, StatutRendezVous nouveau, long version) {
+    /**
+     * Change le statut. Un rendez-vous rattaché à une PEC qui entre en EFFECTUE ou en sort verrouille la PEC (port {@link ControleAccord}) APRÈS
+     * le verrou praticien (ordre global : praticien, PEC, rendez-vous) ; entrer en EFFECTUE au-delà des séances autorisées exige
+     * {@code confirmerHorsAccord} (sinon 409 HORS_ACCORD_CONFIRMATION_REQUISE, rien n'est écrit).
+     */
+    public RendezVousVue changerStatut(UUID id, StatutRendezVous nouveau, long version, boolean confirmerHorsAccord) {
         UtilisateurCourant u = acteur();
         AtomicReference<Occurrence> candidat = new AtomicReference<>();
         try {
-            return new TransactionTemplate(transactions).execute(statut -> changerStatutEnTransaction(u, id, nouveau, version, candidat));
+            return new TransactionTemplate(transactions).execute(statut -> changerStatutEnTransaction(u, id, nouveau, version, confirmerHorsAccord, candidat));
         } catch (RuntimeException e) {
             if (Contraintes.perdantDeCourseSurCreneau(e) && candidat.get() != null) throw conflit(candidat.get());
             throw e;
         }
     }
 
-    private RendezVousVue changerStatutEnTransaction(UtilisateurCourant u, UUID id, StatutRendezVous nouveau, long version,
+    private RendezVousVue changerStatutEnTransaction(UtilisateurCourant u, UUID id, StatutRendezVous nouveau, long version, boolean confirmerHorsAccord,
                                                      AtomicReference<Occurrence> candidat) {
         RendezVous r = charger(u.cabinetId(), id, version);
         StatutRendezVous ancien = r.getStatut();
@@ -161,11 +169,72 @@ public class RendezVousService {
             candidat.set(new Occurrence(r.getDebut(), r.getFin(), true));
             verifierDisponibilite(u.cabinetId(), r.getPraticienId(), r.getDebut(), r.getFin(), r.getId());
         }
-        r.changerStatut(nouveau, clock.instant());
+        boolean horsAccord = false;
+        if (r.getPecId() != null && (ancien == StatutRendezVous.EFFECTUE || nouveau == StatutRendezVous.EFFECTUE)) {
+            PlacesPec places = controleAccord.verrouillerEtLire(r.getPecId(), r.getPatientId()); // après le verrou praticien ci-dessus
+            if (nouveau == StatutRendezVous.EFFECTUE) {
+                Repartition.Resultat repartition = Repartition.repartir(places, 1);
+                if (repartition.horsAccord() > 0) {
+                    if (!confirmerHorsAccord) throw new ConflitAvecDetails("HORS_ACCORD_CONFIRMATION_REQUISE", Map.of("nbHorsAccord", repartition.horsAccord()));
+                    horsAccord = true;
+                }
+            }
+        }
+        r.changerStatut(nouveau, horsAccord, clock.instant());
         rendezVous.saveAndFlush(r);
-        audit.enregistrer(AuditAction.UPDATE_RDV, TypeRessource.RENDEZ_VOUS, r.getId(), r.getPatientId(),
-                Map.of("statut", Map.of("ancien", ancien.name(), "nouveau", nouveau.name())));
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("statut", Map.of("ancien", ancien.name(), "nouveau", nouveau.name()));
+        if (horsAccord) details.put("horsAccord", true);
+        audit.enregistrer(AuditAction.UPDATE_RDV, TypeRessource.RENDEZ_VOUS, r.getId(), r.getPatientId(), details);
         return vues.de(u.cabinetId(), List.of(r)).get(0);
+    }
+
+    // ---- rattachement à une PEC (S4-19) ----
+
+    /**
+     * Rattache ou détache UN rendez-vous, y compris après la séance (aucune comparaison entre la date du rendez-vous et celle de la PEC).
+     * {@code pecId} nul détache (hors_accord remis à faux). Un rendez-vous déjà rattaché à une AUTRE PEC se détache d'abord
+     * (409 RDV_DEJA_RATTACHE : jamais deux verrous de PEC). Un rendez-vous EFFECTUE dont le rattachement dépasse les séances autorisées exige
+     * {@code confirmerHorsAccord}. Verrou PEC par le port, jamais de verrou praticien ici.
+     */
+    @Transactional
+    public RendezVousVue rattacher(UUID id, UUID pecId, boolean confirmerHorsAccord, long version) {
+        UtilisateurCourant u = acteur();
+        RendezVous r = charger(u.cabinetId(), id, version);
+        UUID ancienne = r.getPecId();
+        if (pecId == null) {
+            if (ancienne == null) return vues.de(u.cabinetId(), List.of(r)).get(0); // rien à détacher : ni écriture ni audit
+            controleAccord.verrouillerEtLire(ancienne, r.getPatientId()); // verrou, PEC_VERROUILLEE
+            r.detacher(clock.instant());
+            rendezVous.saveAndFlush(r);
+            auditerRattachement(r, ancienne, null, false);
+            return vues.de(u.cabinetId(), List.of(r)).get(0);
+        }
+        if (pecId.equals(ancienne)) return vues.de(u.cabinetId(), List.of(r)).get(0); // déjà rattaché à cette PEC
+        if (ancienne != null) throw new Conflit("RDV_DEJA_RATTACHE");
+        PlacesPec places = controleAccord.verrouillerEtLire(pecId, r.getPatientId());
+        boolean horsAccord = false;
+        if (r.getStatut() == StatutRendezVous.EFFECTUE) {
+            Repartition.Resultat repartition = Repartition.repartir(places, 1);
+            if (repartition.horsAccord() > 0) {
+                if (!confirmerHorsAccord) throw new ConflitAvecDetails("HORS_ACCORD_CONFIRMATION_REQUISE", Map.of("nbHorsAccord", repartition.horsAccord()));
+                horsAccord = true;
+            }
+        }
+        r.rattacher(pecId, horsAccord, clock.instant());
+        rendezVous.saveAndFlush(r);
+        auditerRattachement(r, null, pecId, horsAccord);
+        return vues.de(u.cabinetId(), List.of(r)).get(0);
+    }
+
+    private void auditerRattachement(RendezVous r, UUID ancienne, UUID nouvelle, boolean horsAccord) {
+        Map<String, Object> pec = new HashMap<>();
+        pec.put("ancien", ancienne == null ? null : ancienne.toString());
+        pec.put("nouveau", nouvelle == null ? null : nouvelle.toString());
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("pecId", pec);
+        details.put("horsAccord", horsAccord);
+        audit.enregistrer(AuditAction.UPDATE_RDV, TypeRessource.RENDEZ_VOUS, r.getId(), r.getPatientId(), details);
     }
 
     // ---- communs ----

@@ -40,6 +40,24 @@ export const routes: Routes = [
         loadComponent: () => import('./features/patients/patient-formulaire.component').then((m) => m.PatientFormulaireComponent),
       },
       {
+        path: 'patients/:id/pec/nouveau',
+        canActivate: [permissionGuard],
+        data: { permission: 'PRISE_EN_CHARGE_ECRIRE' },
+        loadComponent: () => import('./features/prise-en-charge/pec-formulaire.component').then((m) => m.PecFormulaireComponent),
+      },
+      {
+        path: 'pec/:id/modifier',
+        canActivate: [permissionGuard],
+        data: { permission: 'PRISE_EN_CHARGE_ECRIRE', mode: 'modification' },
+        loadComponent: () => import('./features/prise-en-charge/pec-formulaire.component').then((m) => m.PecFormulaireComponent),
+      },
+      {
+        path: 'pec/:id',
+        canActivate: [permissionGuard],
+        data: { permission: 'PRISE_EN_CHARGE_LIRE' },
+        loadComponent: () => import('./features/prise-en-charge/pec-detail.component').then((m) => m.PecDetailComponent),
+      },
+      {
         path: 'patients/:id/modifier',
         canActivate: [permissionGuard],
         data: { permission: 'PATIENT_ECRIRE' },

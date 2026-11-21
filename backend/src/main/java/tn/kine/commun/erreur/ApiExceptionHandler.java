@@ -88,7 +88,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex, HttpHeaders headers,
                                                                   HttpStatusCode status, WebRequest request) {
-        return reponse(Problemes.validation(List.of(new ErreurChamp("corps", "INVALID_FORMAT"))));
+        // Une valeur hors énumération ou d'un type inattendu désigne le CHAMP fautif (jamais la valeur reçue) ; sinon le corps entier.
+        String champ = "corps";
+        if (ex.getCause() instanceof com.fasterxml.jackson.databind.exc.InvalidFormatException f && !f.getPath().isEmpty()
+                && f.getPath().get(f.getPath().size() - 1).getFieldName() != null) {
+            champ = f.getPath().get(f.getPath().size() - 1).getFieldName();
+        }
+        return reponse(Problemes.validation(List.of(new ErreurChamp(champ, "INVALID_FORMAT"))));
     }
 
     @Override
@@ -160,6 +166,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<Object> integrite(DataIntegrityViolationException ex) {
         for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
             if (t instanceof SQLException s) {
+                if (Contraintes.SQLSTATE_UNICITE.equals(s.getSQLState()) && Contraintes.CODE_PEC.equals(Contraintes.nom(s))) {
+                    return reponse(Problemes.creer(HttpStatus.CONFLICT, "CODE_PEC_DEJA_UTILISE"));
+                }
                 if ("23505".equals(s.getSQLState())) {
                     return reponse(Problemes.creer(HttpStatus.CONFLICT, "CONFLIT_UNICITE"));
                 }
@@ -184,6 +193,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             case "ck_cabinet_duree_defaut" -> new ErreurChamp("dureeSeanceDefautMinutes", "OUT_OF_RANGE");
             case "ck_serie_duree", "ck_rdv_fin_apres_debut" -> new ErreurChamp("dureeMinutes", "OUT_OF_RANGE");
             case "ck_serie_nombre" -> new ErreurChamp("nombre", "OUT_OF_RANGE");
+            case "ck_pec_bureau" -> new ErreurChamp("bureauCnam", "REQUIRED");
+            case "ck_pec_annee" -> new ErreurChamp("annee", "OUT_OF_RANGE");
+            case "ck_pec_numero" -> new ErreurChamp("numeroOrdre", "OUT_OF_RANGE");
+            case "ck_pec_prescrites" -> new ErreurChamp("nbPrescrites", "OUT_OF_RANGE");
+            case "ck_pec_autorisees" -> new ErreurChamp("nbAutorisees", "OUT_OF_RANGE");
+            case "ck_pec_tarif" -> new ErreurChamp("tarifCnamMillimes", "OUT_OF_RANGE");
+            case "ck_pec_frequence" -> new ErreurChamp("frequenceParSemaine", "OUT_OF_RANGE");
+            case "ck_pec_qualite" -> new ErreurChamp("qualite", "INVALID_FORMAT");
             default -> new ErreurChamp("corps", "INVALID");
         };
     }

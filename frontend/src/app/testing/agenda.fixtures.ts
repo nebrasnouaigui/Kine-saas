@@ -19,7 +19,7 @@ export const rdv = (id: string, heureLocale: string, duree = 30, o: Partial<Rend
   const debut = Date.UTC(Number(jour.slice(0, 4)), Number(jour.slice(5, 7)) - 1, Number(jour.slice(8, 10)), h - 1, m);
   return {
     id, serieId: 's1', patient: resume({ id: ID_P1 }), praticien: PRATICIEN_1,
-    debut: new Date(debut).toISOString(), fin: new Date(debut + duree * 60_000).toISOString(), dureeMinutes: duree, statut: 'PLANIFIE', version: 0, ...o,
+    debut: new Date(debut).toISOString(), fin: new Date(debut + duree * 60_000).toISOString(), dureeMinutes: duree, statut: 'PLANIFIE', horsAccord: false, version: 0, ...o,
   };
 };
 

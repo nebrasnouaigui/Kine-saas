@@ -28,14 +28,19 @@ public class PraticienResolver {
      *                          (plusieurs KINE actifs, aucun id et l'acteur n'est pas un KINE actif)
      */
     public UUID resoudre(UUID cabinetId, UUID fourni, UUID acteurId) {
+        return resoudre(cabinetId, fourni, acteurId, CHAMP);
+    }
+
+    /** Idem, avec le nom du champ d'erreur du corps de requête (S4 : {@code responsableId} pour le responsable d'une PEC). */
+    public UUID resoudre(UUID cabinetId, UUID fourni, UUID acteurId, String champ) {
         List<PraticienResume> actifs = praticiens.actifs(cabinetId);
         if (fourni != null) {
-            if (actifs.stream().noneMatch(p -> p.id().equals(fourni))) throw new ValidationMetier(CHAMP, "PRATICIEN_INVALIDE");
+            if (actifs.stream().noneMatch(p -> p.id().equals(fourni))) throw new ValidationMetier(champ, "PRATICIEN_INVALIDE");
             return fourni;
         }
-        if (actifs.isEmpty()) throw new ValidationMetier(CHAMP, "PRATICIEN_INVALIDE");
+        if (actifs.isEmpty()) throw new ValidationMetier(champ, "PRATICIEN_INVALIDE");
         if (actifs.size() == 1) return actifs.get(0).id();
         if (actifs.stream().anyMatch(p -> p.id().equals(acteurId))) return acteurId;
-        throw new ValidationMetier(CHAMP, "REQUIRED");
+        throw new ValidationMetier(champ, "REQUIRED");
     }
 }

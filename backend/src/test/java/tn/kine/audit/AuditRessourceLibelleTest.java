@@ -49,6 +49,16 @@ class AuditRessourceLibelleTest extends AbstractApiTest {
     }
 
     @Test
+    void une_ligne_de_pec_porte_le_nom_du_patient_comme_libelle_jamais_un_numero_d_assure() throws Exception {
+        UUID patient = UUID.randomUUID();
+        UUID pec = UUID.randomUUID();
+        Mockito.when(nomsPatients.noms(ArgumentMatchers.eq(cabinetA.id()), ArgumentMatchers.anyCollection())).thenReturn(Map.of(patient, "Patient Fictif"));
+        inserer(cabinetA.id(), kineA.id(), "READ_PEC", "PEC", pec, patient, instant("2026-11-01T10:00:00Z"));
+        connecte("kine.a@a.example.test").get("/api/v1/audit-logs?to=2026-11-02").andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].ressourceType").value("PEC")).andExpect(jsonPath("$.content[0].ressourceLibelle").value("Patient Fictif"));
+    }
+
+    @Test
     void le_libelle_n_est_jamais_stocke() {
         assertThat(proprietaire().queryForList(
                 "select column_name from information_schema.columns where table_name = 'audit_log'", String.class))

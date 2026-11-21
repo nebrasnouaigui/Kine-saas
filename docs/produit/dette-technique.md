@@ -104,10 +104,26 @@ M-1 à M-4 corrigés avant commit (voir `revue-S3.md`). Restent :
 
 | # | Élément | Détail | Seuil | Priorité |
 |---|---|---|---|---|
-| D-24 | Verrou `PESSIMISTIC_WRITE` sur la ligne `utilisateur` | Le `FOR UPDATE` bloque brièvement toute écriture avec FK vers ce praticien (création de patient par le kiné, compteur de connexions) ; alternative : `pg_advisory_xact_lock(hash(cabinet, praticien))` ; cas rare de deadlock avec l'audit rattrapé par le filet 40P01 | AU FIL DE L'EAU | P3 |
+| D-24 | Verrou `PESSIMISTIC_WRITE` sur la ligne `utilisateur` | Le `FOR UPDATE` bloque brièvement toute écriture avec FK vers ce praticien (création de patient par le kiné, compteur de connexions) ; alternative : `pg_advisory_xact_lock(hash(cabinet, praticien))` ; cas rare de deadlock avec l'audit rattrapé par le filet 40P01 ; l'insertion d'une PEC dont `responsable_id` est un praticien prend un verrou `KEY SHARE` sur sa ligne `utilisateur` et attend brièvement un verrou praticien en cours (sans cycle, plan S4 2.6) | AU FIL DE L'EAU | P3 |
 | D-25 | `LIST_RDV` audité à chaque navigation | Volume du journal ; regrouper ou échantillonner | AU FIL DE L'EAU | P3 |
-| D-26 | Minimisation : résumé patient dans chaque rendez-vous | `PatientResumeDto` expose téléphone et date de naissance ; ne renvoyer que nom et prénom si l'écran n'en a pas besoin | AVANT DONNÉE RÉELLE | P2 |
+| D-26 | Minimisation : résumé patient dans chaque rendez-vous | TRAITÉE le 2026-11-21 pour l'agenda et la PEC (`PatientRef`, test `RattachementRetroactifTest.les_reponses_de_l_agenda_et_de_la_pec_ne_portent_ni_telephone_ni_date_de_naissance`) ; reste : fiche patient et `PatientResume` de S6a | AVANT DONNÉE RÉELLE | P2 |
 | D-27 | Contrat | CORRIGÉ le 2026-11-20 : contrat 0.5.1 (`required`, « 31 jours », `surConflit` SAUTER, 409 à `conflits` vide) | Fait | P3 |
 | D-28 | CHECK de `serie_seances` à nommer | CORRIGÉ le 2026-11-20 : `ck_serie_nombre`, `ck_serie_duree`, `ck_rdv_statut`, correspondance exacte par nom | Fait | P3 |
 | D-29 | e2e de S1/S2 trop lâches après S3 | `PatientsE2E` et `SecretaireE2E` acceptent `/` ou `/agenda` après un refus : vérifier qu'on n'est PAS sur l'écran interdit ; `JournalAuditE2E` regarde les 5 lignes les plus récentes | AU FIL DE L'EAU | P3 |
 | D-30 | Couplage `commun.erreur` au driver PostgreSQL | Isoler la lecture de SQLSTATE et du nom de contrainte derrière une petite interface | AU FIL DE L'EAU | P3 |
+
+## 8. Dette issue de la revue S4 (`revue-S4.md`, 2026-11-21)
+
+M-1 à M-4 et m-1 à m-5, m-8, m-9 corrigés avant commit (PUT = remplacement complet, `ck_pec_bureau`, logs épinglés à `warn`, `bureauCnam` dans `PecResume`). Restent :
+
+| # | Élément | Détail | Seuil | Priorité |
+|---|---|---|---|---|
+| D-31 | Permissions : secrétaire et « hors accord » | La secrétaire peut marquer EFFECTUE avec `confirmerHorsAccord`, rattacher un rendez-vous et valider un dépassement (décision financière) ; piste : `confirmerHorsAccord = true` exige `PRISE_EN_CHARGE_ECRIRE` (403 sinon) ; l'audit porte déjà `details.horsAccord` ; à trancher avec la sœur (QO-17) | AVANT DONNÉE RÉELLE | P2 |
+| D-32 | Pas de « régularisation » d'une séance hors accord | Quand l'accord augmente ou qu'une séance normale est détachée ; action « régulariser » si la sœur le demande | AU FIL DE L'EAU | P3 |
+| D-33 | Mapping des contraintes | `Contraintes` / `ApiExceptionHandler.champDeContrainte` : 7 correspondances de plus par nom ; isoler derrière une interface (D-30 grossit) | AU FIL DE L'EAU | P3 |
+| D-34 | Libellés au pluriel | `pec.alerte`, `pec.depassement` en « séance(s) » ; clés `une` / `plusieurs` ou ICU, avec l'arabe | AU FIL DE L'EAU | P3 |
+| D-35 | e2e | Démo E9 non rejouable sur la même pile ; arabe masqué donc test RTL ignoré (D-17) ; S4-14 « plusieurs kinés » non testable (S1c) | AU FIL DE L'EAU | P3 |
+| D-36 | Séance hors accord | Ne dit pas « quelle séance la CNAM refusera » ; H24 / S6a-12 (paiement déjà encaissé) | AVANT S6a | P2 |
+| D-37 | Valeur rejetée dans les logs | CORRIGÉ le 2026-11-21 : loggers Spring épinglés à `warn`, test étendu | Fait | P1 |
+| D-38 | `PEC_FIGEE` renvoie `champsManquants` | Nom hérité de `PEC_INCOMPLETE` ; renommer `champs` à la prochaine révision du contrat | AU FIL DE L'EAU | P3 |
+| D-39 | Migration V4 modifiée avant commit | Une base de dev où V4 est déjà appliquée a un écart de checksum Flyway : la recréer | Fait | P3 |

@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,12 +53,14 @@ public class SerieService {
     private final CabinetService cabinets;
     private final AuditService audit;
     private final VuesRendezVous vues;
+    private final ControleAccord controleAccord;
     private final PlatformTransactionManager transactions;
     private final Clock clock;
 
     public SerieService(RendezVousRepository rendezVous, SerieSeancesRepository series, PatientResumeLecture patients, Praticiens praticiens,
                         PraticienResolver resolver, CabinetService cabinets, AuditService audit, VuesRendezVous vues,
-                        PlatformTransactionManager transactions, Clock clock) {
+                        ControleAccord controleAccord, PlatformTransactionManager transactions, Clock clock) {
+        this.controleAccord = controleAccord;
         this.rendezVous = rendezVous;
         this.series = series;
         this.patients = patients;
@@ -121,12 +124,16 @@ public class SerieService {
         if (!enConflit.isEmpty() && (surConflit != SurConflit.SAUTER || acreer.isEmpty())) {
             throw conflit(enConflit); // l'exception annule la transaction : rien n'est créé
         }
+        // PEC : verrou APRÈS le verrou praticien pris par preparer (ordre global : praticien, PEC, rendez-vous) ; les rendez-vous créés sont PLANIFIE
+        if (demande.pecId() != null) controleAccord.verrouillerEtLire(demande.pecId(), demande.patientId());
         Instant maintenant = clock.instant();
         SerieSeances serie = series.saveAndFlush(new SerieSeances(demande.patientId(), plan.praticienId(), demande.nombre(),
-                java.util.EnumSet.copyOf(demande.jours()), demande.heureDebut(), plan.dureeMinutes(), demande.dateDebut(), acteurId, maintenant));
+                java.util.EnumSet.copyOf(demande.jours()), demande.heureDebut(), plan.dureeMinutes(), demande.dateDebut(), acteurId, maintenant,
+                demande.pecId()));
         List<RendezVous> crees = new ArrayList<>();
         for (Occurrence o : acreer) {
-            crees.add(rendezVous.saveAndFlush(RendezVous.planifier(demande.patientId(), plan.praticienId(), serie.getId(), o.debut(), o.fin(), maintenant)));
+            crees.add(rendezVous.saveAndFlush(RendezVous.planifierAvecPec(demande.patientId(), plan.praticienId(), serie.getId(), demande.pecId(), o.debut(),
+                    o.fin(), maintenant)));
         }
         if (auditer) {
             Map<String, Object> details = new LinkedHashMap<>();
@@ -147,6 +154,39 @@ public class SerieService {
             List<Occurrence> conflits = lecture.execute(statut -> preparer(cabinetId, acteurId, demande, false).occurrences().stream().filter(Occurrence::conflit).toList());
             return conflits == null ? List.<Occurrence>of() : conflits;
         });
+    }
+
+    // ---- séries d'un patient (S4-19) ----
+
+    /**
+     * Séries du patient avec leurs comptes (une requête groupée). Patient inconnu, archivé ou d'un autre cabinet : liste VIDE. Audit LIST_RDV
+     * avec {@code details.serie = true} et {@code patient_id}.
+     */
+    @Transactional
+    public List<SerieResumeVue> lister(UUID patientId) {
+        UtilisateurCourant u = acteur();
+        List<SerieResumeVue> resultat = List.of();
+        boolean patientDuCabinet = patients.resume(patientId).isPresent();
+        if (patientDuCabinet) {
+            List<SerieSeances> trouvees = series.findByCabinetIdAndPatientIdOrderByDateDebutDescCreatedAtDescIdAsc(u.cabinetId(), patientId);
+            if (!trouvees.isEmpty()) {
+                List<UUID> ids = trouvees.stream().map(SerieSeances::getId).toList();
+                Map<UUID, int[]> comptes = new HashMap<>();
+                for (Object[] l : rendezVous.compterParSerie(u.cabinetId(), ids)) {
+                    comptes.put((UUID) l[0], new int[] {((Number) l[1]).intValue(), ((Number) l[2]).intValue(), ((Number) l[3]).intValue()});
+                }
+                Map<UUID, PraticienResume> praticiensParId = praticiens.resumes(u.cabinetId(), trouvees.stream().map(SerieSeances::getPraticienId).toList());
+                resultat = trouvees.stream().map(s -> {
+                    int[] c = comptes.getOrDefault(s.getId(), new int[3]);
+                    return new SerieResumeVue(s.getId(), praticiensParId.getOrDefault(s.getPraticienId(), new PraticienResume(s.getPraticienId(), "", null)),
+                            s.getNombre(), s.getDureeMinutes(), s.getDateDebut(), s.getPecId(), c[0], c[1], c[2]);
+                }).toList();
+            }
+        }
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("serie", true);
+        audit.enregistrer(AuditAction.LIST_RDV, TypeRessource.RENDEZ_VOUS, null, patientDuCabinet ? patientId : null, details);
+        return resultat;
     }
 
     // ---- préparation commune (simulation et création) ----
