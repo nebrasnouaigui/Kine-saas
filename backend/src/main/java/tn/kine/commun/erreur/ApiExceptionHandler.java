@@ -169,6 +169,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 if (Contraintes.SQLSTATE_UNICITE.equals(s.getSQLState()) && Contraintes.CODE_PEC.equals(Contraintes.nom(s))) {
                     return reponse(Problemes.creer(HttpStatus.CONFLICT, "CODE_PEC_DEJA_UTILISE"));
                 }
+                if (Contraintes.SQLSTATE_UNICITE.equals(s.getSQLState()) && Contraintes.JOUR_FERIE_JOUR.equals(Contraintes.nom(s))) {
+                    return reponse(Problemes.creer(HttpStatus.CONFLICT, "JOUR_FERIE_DEJA_EXISTANT"));
+                }
                 if ("23505".equals(s.getSQLState())) {
                     return reponse(Problemes.creer(HttpStatus.CONFLICT, "CONFLIT_UNICITE"));
                 }
@@ -201,6 +204,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             case "ck_pec_tarif" -> new ErreurChamp("tarifCnamMillimes", "OUT_OF_RANGE");
             case "ck_pec_frequence" -> new ErreurChamp("frequenceParSemaine", "OUT_OF_RANGE");
             case "ck_pec_qualite" -> new ErreurChamp("qualite", "INVALID_FORMAT");
+            case "ck_jour_ferie_jour" -> new ErreurChamp("jour", "OUT_OF_RANGE");
+            case "ck_jour_ferie_libelle" -> new ErreurChamp("libelle", "REQUIRED");
             default -> new ErreurChamp("corps", "INVALID");
         };
     }

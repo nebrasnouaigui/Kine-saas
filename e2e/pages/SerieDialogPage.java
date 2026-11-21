@@ -46,6 +46,20 @@ public class SerieDialogPage extends ChampsAgendaPage {
         return this;
     }
 
+    // ---- S3b : jours fériés du cabinet ----
+    public boolean caseSauterFeriesCochee() { return visible("serie-sauter-feries").isSelected(); }
+
+    public SerieDialogPage decocherSauterFeries() {
+        if (caseSauterFeriesCochee()) cliquer("serie-sauter-feries");
+        attente.until(d -> !caseSauterFeriesCochee());
+        return this;
+    }
+
+    public boolean feriesSautesAffiches() { return present("serie-feries-sautes"); }
+    public boolean ferieSauteAffiche(LocalDate jour) { return present("serie-ferie-saute-" + jour); }
+    public String ferieSaute(LocalDate jour) { return texte("serie-ferie-saute-" + jour); }
+    public int nombreFeriesSautes() { return trouver("serie-ferie-saute-").size(); }
+
     public boolean selecteurPraticienPresent() { return present("serie-praticien"); }
     public void verifier() { cliquer("serie-verifier"); }
     public boolean erreurChampAffichee(String champ) { return present("serie-" + champ + "-erreur"); }

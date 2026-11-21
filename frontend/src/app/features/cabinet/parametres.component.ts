@@ -9,14 +9,15 @@ import { cleErreur, problemeDe } from '../../core/api/erreur.util';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { CODES_ERREUR_AGENDA } from '../agenda/agenda.service';
 import { cleChamp, entier } from '../agenda/erreurs-agenda';
+import { JoursFeriesComponent } from './jours-feries.component';
 
 /**
- * Paramètres du cabinet (route /parametres, permission CABINET_PARAMETRER) : durée de séance par défaut.
+ * Paramètres du cabinet (route /parametres, permission CABINET_PARAMETRER) : durée de séance par défaut et jours fériés (S3b).
  * Elle ne s'applique qu'aux NOUVELLES séries (S3-12) : l'aide l'indique. Le fuseau est en lecture seule.
  */
 @Component({
   selector: 'app-parametres',
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
+  imports: [JoursFeriesComponent, MatButtonModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
   template: `
     <h1 data-testid="parametres-titre">{{ 'parametres.titre' | translate }}</h1>
     <form (submit)="$event.preventDefault(); enregistrer()" data-testid="parametres-form">
@@ -41,9 +42,10 @@ import { cleChamp, entier } from '../agenda/erreurs-agenda';
       </div>
       <button mat-flat-button type="submit" [disabled]="enCours()" data-testid="parametres-enregistrer">{{ 'common.enregistrer' | translate }}</button>
     </form>
+    <app-jours-feries />
   `,
   styles: `
-    :host { display: block; padding: 1rem; max-inline-size: 36rem; }
+    :host { display: block; padding: 1rem; max-inline-size: 44rem; }
     .champ { inline-size: 100%; }
     .erreur { color: var(--mat-sys-error); }
     .ok { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-primary); background: var(--mat-sys-primary-container); }

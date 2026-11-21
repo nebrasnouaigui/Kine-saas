@@ -2,14 +2,14 @@ import { HttpEvent } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ajouterJours, aujourdhuiCabinet, jourDe, jourSemaine, lundiDe, versInstant } from '../i18n/dates-cabinet';
 import {
-  DUREE_MAX, DUREE_MIN, JOURS_SEMAINE, NOMBRE_MAX, NOMBRE_MIN, Occurrence, ParametresCabinet, PatientRef, PraticienResume, RendezVous, SerieCreee,
+  DUREE_MAX, DUREE_MIN, JOURS_SEMAINE, JourFerie, JourFerieSaute, LIBELLE_FERIE_MAX, NOMBRE_MAX, NOMBRE_MIN, Occurrence, ParametresCabinet, PatientRef, PraticienResume, RendezVous, SerieCreee,
   SerieResume, SimulationSerie, StatutRendezVous, STATUTS_RDV,
 } from './agenda.models';
 import { ok, probleme } from './mock-http';
 import { KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, RdvMock, SerieMock, pecParId, placesPec, praticiens, rdvs, resumePecDe, series } from './mock-etat';
 import { ContexteMock, patientId, resumePatient } from './mock-patients';
 
-// Mock du contrat S3 (openapi v0.6.0, tags agenda et cabinet ; rattachement à une PEC et GET /series de S4) pour développer sans back (ng serve --configuration mock).
+// Mock du contrat S3 (openapi v0.7.0, tags agenda et cabinet ; rattachement à une PEC et GET /series de S4 ; jours fériés S3b) pour développer sans back (ng serve --configuration mock).
 // Importé uniquement par le mock : absent du build de production. DONNÉES FICTIVES, dates relatives à l'horloge.
 // Les règles (durée résolue, conflit par praticien sur [debut, fin), statuts actifs) imitent le serveur POUR LE MOCK.
 
@@ -22,6 +22,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
 let parametres: ParametresCabinet = { fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 };
+/** Jours fériés du cabinet (S3b) : aucun préchargé (ADR-027 D7). */
+const joursFeries: JourFerie[] = [];
+let seqFerie = 0;
+const HORIZON_JOURS = 400;
+/** Écart maximal entre `from` et `to` pour GET /cabinet/jours-feries (comme le back : OUT_OF_RANGE sur `to`). */
+const PERIODE_FERIES_MAX_JOURS = 366;
+const ecartJours = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 let seqRdv = 0;
 let seqSerie = 0;
 
@@ -37,6 +44,8 @@ function poser(patient: number, praticienId: string, debut: number, dureeMin: nu
 
 /** (Ré)initialise l'agenda fictif : séries SA1, SA2, SA4, SA6 et trois rendez-vous isolés (plan S3, section 4, version réduite). */
 export function reinitialiserAgenda(maintenant: Date = new Date()): void {
+  joursFeries.length = 0;
+  seqFerie = 0;
   parametres = { fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 };
   praticiens.splice(0, praticiens.length, PRATICIEN_UNIQUE);
   rdvs.length = 0;
@@ -106,7 +115,7 @@ function lire(corps: unknown): Record<string, unknown> {
 
 const dureeValide = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= DUREE_MIN && (v as number) <= DUREE_MAX;
 
-interface SerieValide { erreurs: Champ[]; praticien?: PraticienResume; duree: number; jours: string[]; nombre: number; dateDebut: string; heure: string; patient: number | null }
+interface SerieValide { sauter: boolean; erreurs: Champ[]; praticien?: PraticienResume; duree: number; jours: string[]; nombre: number; dateDebut: string; heure: string; patient: number | null }
 
 function validerSerie(ctx: ContexteMock): SerieValide | { erreur: Observable<HttpEvent<unknown>> } {
   const b = lire(ctx.req.body);
@@ -141,21 +150,75 @@ function validerSerie(ctx: ContexteMock): SerieValide | { erreur: Observable<Htt
   if (typeof pid !== 'string' || !UUID.test(pid) || !resumePatient(pid)) return { erreur: probleme(404, 'RESSOURCE_INTROUVABLE') };
   const duree = d === undefined || d === null ? parametres.dureeSeanceDefautMinutes : (d as number);
   return {
-    erreurs, praticien, duree, jours, nombre: nombre as number, dateDebut: dateDebut as string, heure: heure as string,
+    sauter: b['sauterJoursFeries'] !== false, erreurs, praticien, duree, jours, nombre: nombre as number, dateDebut: dateDebut as string, heure: heure as string,
     patient: Number(pid.slice(-12)),
   };
 }
 
-function generer(v: SerieValide): { debut: number; fin: number }[] {
-  const out: { debut: number; fin: number }[] = [];
+interface Generation { occurrences: { debut: number; fin: number }[]; feries: JourFerieSaute[] }
+
+/** Le saut conserve `nombre` (ADR-027 D3) : un jour férié rencontré n'est ni une occurrence ni un conflit ; arrêt à `nombre` occurrences. */
+function generer(v: SerieValide): Generation | 'TROP_DE_JOURS_FERIES' {
+  const occurrences: { debut: number; fin: number }[] = [];
+  const feries: JourFerieSaute[] = [];
   const indices = v.jours.map((j) => (JOURS_SEMAINE as readonly string[]).indexOf(j));
-  for (let i = 0; out.length < v.nombre && i < 730; i++) {
+  for (let i = 0; occurrences.length < v.nombre && i <= HORIZON_JOURS; i++) {
     const jour = ajouterJours(v.dateDebut, i);
     if (!indices.includes(jourSemaine(jour))) continue;
+    const ferie = v.sauter ? joursFeries.find((f) => f.jour === jour) : undefined;
+    if (ferie) {
+      feries.push({ jour, libelle: ferie.libelle });
+      continue;
+    }
     const debut = new Date(versInstant(jour, v.heure, parametres.fuseau)).getTime();
-    out.push({ debut, fin: debut + v.duree * MIN });
+    occurrences.push({ debut, fin: debut + v.duree * MIN });
   }
-  return out;
+  return occurrences.length < v.nombre ? 'TROP_DE_JOURS_FERIES' : { occurrences, feries };
+}
+
+/** Traite /cabinet/jours-feries (S3b) : lecture AGENDA_LIRE, écriture CABINET_PARAMETRER, DELETE physique. */
+function traiterJoursFeries(ctx: ContexteMock): Observable<HttpEvent<unknown>> | null {
+  const { req, path, moi } = ctx;
+  const peut = (perm: string) => moi.permissions.includes(perm as (typeof moi.permissions)[number]);
+  const m = /^\/cabinet\/jours-feries(?:\/([^/]+))?$/.exec(path);
+  if (!m) return null;
+  if (!m[1] && req.method === 'GET') {
+    if (!peut('AGENDA_LIRE')) return probleme(403, 'ACCES_REFUSE');
+    const from = req.params.get('from'), to = req.params.get('to');
+    const erreurs: Champ[] = [];
+    if (!from || !JOUR.test(from)) erreurs.push(e('from', from ? 'INVALID_FORMAT' : 'REQUIRED'));
+    if (!to || !JOUR.test(to)) erreurs.push(e('to', to ? 'INVALID_FORMAT' : 'REQUIRED'));
+    if (!erreurs.length && (to! < from! || ecartJours(from!, to!) > PERIODE_FERIES_MAX_JOURS)) erreurs.push(e('to', 'OUT_OF_RANGE'));
+    if (erreurs.length) return probleme(400, 'VALIDATION_ERROR', erreurs);
+    return ok(joursFeries.filter((f) => f.jour >= from! && f.jour <= to!).sort((a, b) => a.jour.localeCompare(b.jour)).map((f) => ({ ...f })));
+  }
+  if (!m[1] && req.method === 'POST') {
+    if (!peut('CABINET_PARAMETRER')) return probleme(403, 'ACCES_REFUSE');
+    const b = lire(req.body);
+    const erreurs: Champ[] = [];
+    const jour = b['jour'];
+    if (typeof jour !== 'string' || !jour) erreurs.push(e('jour', 'REQUIRED'));
+    else if (!JOUR.test(jour)) erreurs.push(e('jour', 'INVALID_FORMAT'));
+    else if (jour < '2000-01-01' || jour > '2100-12-31') erreurs.push(e('jour', 'OUT_OF_RANGE'));
+    const libelle = typeof b['libelle'] === 'string' ? (b['libelle'] as string).trim() : '';
+    if (!libelle) erreurs.push(e('libelle', 'REQUIRED'));
+    else if (libelle.length > LIBELLE_FERIE_MAX) erreurs.push(e('libelle', 'INVALID_LENGTH'));
+    if (erreurs.length) return probleme(400, 'VALIDATION_ERROR', erreurs);
+    if (joursFeries.some((f) => f.jour === jour)) return probleme(409, 'JOUR_FERIE_DEJA_EXISTANT');
+    const cree: JourFerie = { id: `42000000-0000-4000-8000-${String(++seqFerie).padStart(12, '0')}`, jour: jour as string, libelle };
+    joursFeries.push(cree);
+    ctx.auditer('CREATE_JOUR_FERIE', 'JOUR_FERIE', null);
+    return ok({ ...cree }, 201);
+  }
+  if (m[1] && req.method === 'DELETE') {
+    if (!peut('CABINET_PARAMETRER')) return probleme(403, 'ACCES_REFUSE');
+    const i = joursFeries.findIndex((f) => f.id === m[1]);
+    if (i < 0) return probleme(404, 'RESSOURCE_INTROUVABLE');
+    joursFeries.splice(i, 1);
+    ctx.auditer('DELETE_JOUR_FERIE', 'JOUR_FERIE', null);
+    return ok(null, 204);
+  }
+  return null;
 }
 
 /** PUT /rendez-vous/{id}/pec (S4-19) : rattacher ou détacher UN rendez-vous, aucune comparaison avec la date de la PEC. */
@@ -201,6 +264,8 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
   if (path === '/praticiens' && req.method === 'GET') {
     return peut('AGENDA_LIRE') ? ok([...praticiens].sort((a, b) => a.nom.localeCompare(b.nom))) : probleme(403, 'ACCES_REFUSE');
   }
+  const reponseFeries = traiterJoursFeries(ctx);
+  if (reponseFeries) return reponseFeries;
   if (path === '/cabinet/parametres') {
     if (req.method === 'GET') return peut('AGENDA_LIRE') ? ok({ ...parametres }) : probleme(403, 'ACCES_REFUSE');
     if (req.method === 'PATCH') {
@@ -216,9 +281,12 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
     if (!peut('AGENDA_ECRIRE')) return probleme(403, 'ACCES_REFUSE');
     const v = validerSerie(ctx);
     if ('erreur' in v) return v.erreur;
-    const occ = generer(v).map((o) => versOccurrence(o.debut, o.fin, enConflit(v.praticien!.id, o.debut, o.fin).length > 0));
+    const g = generer(v);
+    if (g === 'TROP_DE_JOURS_FERIES') return probleme(400, 'VALIDATION_ERROR', [e('joursSemaine', 'TROP_DE_JOURS_FERIES')]);
+    const occ = g.occurrences.map((o) => versOccurrence(o.debut, o.fin, enConflit(v.praticien!.id, o.debut, o.fin).length > 0));
     const corps: SimulationSerie = {
       praticien: v.praticien, dureeMinutes: v.duree, occurrences: occ, nombreConflits: occ.filter((o) => o.conflit).length,
+      joursFeriesSautes: g.feries,
     };
     return ok(corps);
   }
@@ -237,7 +305,9 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
       if (pec.statutCycle === 'DEPOSEE' || pec.statutCycle === 'REMBOURSEE') return probleme(409, 'PEC_VERROUILLEE');
       pecSerie = pec.id;
     }
-    const toutes = generer(v);
+    const g = generer(v);
+    if (g === 'TROP_DE_JOURS_FERIES') return probleme(400, 'VALIDATION_ERROR', [e('joursSemaine', 'TROP_DE_JOURS_FERIES')]);
+    const toutes = g.occurrences;
     const conflits = toutes.filter((o) => enConflit(v.praticien!.id, o.debut, o.fin).length > 0);
     if (conflits.length && sur === 'REFUSER') {
       return probleme(409, 'CRENEAU_OCCUPE', undefined, { conflits: conflits.map((o) => versOccurrence(o.debut, o.fin, true)) });
@@ -252,6 +322,7 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
     ctx.auditer('CREATE_SERIE', 'SERIE', patientId(v.patient!));
     const corps: SerieCreee = {
       serieId: id, dureeMinutes: v.duree, rendezVous: crees.map(versRdv), datesSautees: conflits.map((o) => versOccurrence(o.debut, o.fin, true)),
+      joursFeriesSautes: g.feries,
     };
     return ok(corps, 201);
   }

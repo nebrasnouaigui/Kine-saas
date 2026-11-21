@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { afterEach } from 'vitest';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
-import { PARAMETRES, URL_CABINET } from '../../testing/agenda.fixtures';
+import { PARAMETRES, URL_CABINET, URL_FERIES } from '../../testing/agenda.fixtures';
 import { chargerTraductionsFr, providersTest } from '../../testing/fixtures';
 import { ParametresComponent } from './parametres.component';
 
@@ -29,6 +29,8 @@ describe('ParametresComponent (S3-12 : durée de séance par défaut)', () => {
     if (traductions) chargerTraductionsFr();
     fixture = TestBed.createComponent(ParametresComponent);
     el = fixture.nativeElement;
+    await maj();
+    http.match(URL_FERIES).forEach((r) => r.flush([])); // S3b : la section jours fériés lit sa liste à l'ouverture
     await maj();
   }
   afterEach(() => http.verify());
@@ -77,6 +79,13 @@ describe('ParametresComponent (S3-12 : durée de séance par défaut)', () => {
     );
     await maj();
     expect(q('parametres-duree-erreur')?.textContent).toContain('validation.OUT_OF_RANGE');
+  });
+
+  it('S3b-1 : la section « Jours fériés du cabinet » est intégrée à l\'écran (aucun nouveau point de menu)', async () => {
+    await monter(true, true);
+    expect(q('jours-feries')).toBeTruthy();
+    expect(q('jours-feries-titre')?.textContent).toContain('Jours fériés du cabinet');
+    expect(q('parametres-form')).toBeTruthy();
   });
 
   it('403 : message error.ACCES_REFUSE', async () => {

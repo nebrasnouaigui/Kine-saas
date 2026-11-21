@@ -142,6 +142,14 @@ class ArchitectureTest {
     @ArchTest static final ArchRule r9_resumespec_n_est_implemente_que_par_resumespecagenda =
             ReglesArchitecture.uneSeuleImplementation("tn.kine.rendezvous.service.ResumesPec", "tn.kine.priseencharge.service.ResumesPecAgenda");
 
+    // Règles propres à S3b (plan test 5, ADR-027)
+
+    /** S3b : le repository des jours fériés autorise un delete ciblé (cabinet.domain n'est pas sous R6) mais jamais l'accès générique (findById, findAll, deleteAll). */
+    @ArchTest static final ArchRule jourferierepository_n_etend_ni_crudrepository_ni_jparepository = noClasses()
+            .that().haveFullyQualifiedName("tn.kine.cabinet.domain.JourFerieRepository")
+            .should().beAssignableTo(org.springframework.data.repository.CrudRepository.class)
+            .orShould().beAssignableTo(org.springframework.data.jpa.repository.JpaRepository.class);
+
     @ArchTest static final ArchRule pas_d_entite_dans_les_dto = noClasses().that().resideInAPackage("..api..")
             .should().dependOnClassesThat().areAnnotatedWith(jakarta.persistence.Entity.class);
 

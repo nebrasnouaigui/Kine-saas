@@ -1,6 +1,6 @@
 # ADR-027 : Jours fériés du cabinet, saisis à la main, sautés à la génération d'une série (le nombre de séances est conservé)
 
-Statut : PROPOSÉ (à valider par le CEO sur les points 3 et 5 ; le reste applique ses décisions du 2026-11-21). Date : 2026-11-21. Hypothèse : H27. Question : QO-47 (non répondue, sans effet sur ce choix). Story : S3b (ex S3-17). Complète ADR-012 (génération de série), ADR-020 et ADR-022 (verrou praticien, conflit sur l'intervalle réel) ; s'appuie sur ADR-002 (multi-tenant) et ADR-006 (audit).
+Statut : ACCEPTÉ le 2026-11-21 (CEO : nombre de séances conservé, champ `sauterJoursFeries`, DELETE physique audité, aucune donnée préchargée, V4_2). Date : 2026-11-21. Hypothèse : H27. Question : QO-47 (non répondue, sans effet sur ce choix). Story : S3b (ex S3-17). Complète ADR-012 (génération de série), ADR-020 et ADR-022 (verrou praticien, conflit sur l'intervalle réel) ; s'appuie sur ADR-002 (multi-tenant) et ADR-006 (audit).
 
 ## Contexte
 Une kiné ne travaille pas les jours fériés. Aujourd'hui `GenerateurSerie` place une séance à chaque jour demandé : une série lun/mer/ven de 10 séances tombe sur un férié et la kiné décale à la main (observé chez le concurrent : menu Ressources > Jours fériés, OC 3). Les jours fériés tunisiens, surtout les fêtes religieuses, se décident chaque année par annonce officielle : AUCUNE source fiable n'est disponible dans ce dépôt. Une date fausse préremplie par le code ferait sauter à tort des séances de patients réels : la règle de la story est donc « jamais de date fériée préremplie sans source ».

@@ -8,7 +8,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { PraticienResume } from '../../core/api/agenda.models';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import {
-  ID_PRATICIEN_1, ID_PRATICIEN_2, PARAMETRES, PRATICIEN_1, PRATICIEN_2, URL_PRATICIENS, URL_RDV, rdv,
+  ID_PRATICIEN_1, ID_PRATICIEN_2, PARAMETRES, PRATICIEN_1, PRATICIEN_2, URL_FERIES, URL_PRATICIENS, URL_RDV, jourFerie, rdv,
 } from '../../testing/agenda.fixtures';
 import { KINE, LECTEUR, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
 import { ID_P1, ID_P2, patient, resume } from '../../testing/patients.fixtures';
@@ -33,7 +33,7 @@ describe('AgendaPageComponent', () => {
   };
 
   /** Monte la page un mercredi 9 décembre 2026 (semaine du 7 au 13) ; `praticiens` = réponse de GET /praticiens. */
-  async function monter(opts: { moi?: Moi; praticiens?: PraticienResume[]; rdvs?: ReturnType<typeof rdv>[]; traductions?: boolean } = {}) {
+  async function monter(opts: { moi?: Moi; praticiens?: PraticienResume[]; rdvs?: ReturnType<typeof rdv>[]; traductions?: boolean; feries?: ReturnType<typeof jourFerie>[] } = {}) {
     dialogOpen.mockReset();
     await TestBed.configureTestingModule({
       imports: [AgendaPageComponent],
@@ -52,6 +52,9 @@ describe('AgendaPageComponent', () => {
     const reqs = http.match(URL_RDV);
     reqs.slice(0, -1).forEach((r) => expect(r.cancelled).toBe(true));
     reqs[reqs.length - 1].flush(opts.rdvs ?? []);
+    // S3b-3 : les jours fériés de la période sont lus avec les rendez-vous (une requête par rechargement)
+    const feries = http.match(URL_FERIES).filter((r) => !r.cancelled);
+    feries[feries.length - 1].flush(opts.feries ?? []);
     await maj();
   }
 
@@ -60,8 +63,49 @@ describe('AgendaPageComponent', () => {
     vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
   });
   afterEach(() => {
+    http.match(URL_FERIES).filter((r) => !r.cancelled).forEach((r) => r.flush([]));
     http.verify();
     vi.useRealTimers();
+  });
+
+  describe('S3b-3 : bandeau « Férié » dans la page', () => {
+    it('vue semaine : le mercredi férié porte « Férié : libellé » avec ses séances, qui restent affichées', async () => {
+      await monter({ traductions: true, feries: [jourFerie('2026-12-09', 'Férié de test')], rdvs: [rdv('a', '09:00', 30, { debut: '2026-12-09T00:00:00Z' })] });
+      expect(q('jour-ferie-2026-12-09')?.textContent).toContain('Férié : Férié de test');
+      expect(q('jour-ferie-seances-2026-12-09')?.textContent).toContain('1 séance planifiée ce jour');
+      expect(el.querySelectorAll('app-rdv-carte').length).toBe(1);
+      expect(el.querySelectorAll('[data-testid^="jour-ferie-2026"]').length).toBe(1);
+    });
+
+    it('vue jour : le bandeau suit le jour affiché (une requête de fériés bornée à ce jour)', async () => {
+      await monter({ traductions: true, feries: [jourFerie('2026-12-09', 'Férié de test')] });
+      q<HTMLButtonElement>('agenda-mode-jour')!.click();
+      await maj();
+      const f = http.expectOne(URL_FERIES);
+      expect(f.request.params.get('from')).toBe('2026-12-09');
+      expect(f.request.params.get('to')).toBe('2026-12-09');
+      f.flush([jourFerie('2026-12-09', 'Férié de test')]);
+      http.expectOne(URL_RDV).flush([]);
+      await maj();
+      expect(q('jour-ferie-2026-12-09')?.textContent).toContain('Férié de test');
+    });
+
+    it('échec de la lecture des fériés : l\'agenda s\'affiche quand même, sans bandeau ni message d\'erreur', async () => {
+      await monter({ traductions: true, rdvs: [rdv('a', '09:00')] });
+      q<HTMLButtonElement>('agenda-suivant')!.click();
+      await maj();
+      http.expectOne(URL_FERIES).flush({}, { status: 500, statusText: 'KO' });
+      http.expectOne(URL_RDV).flush([rdv('b', '09:00', 30, { debut: '2026-12-14T00:00:00Z' })]);
+      await maj();
+      expect(q('agenda-erreur')).toBeNull();
+      expect(el.querySelector('[data-testid^="jour-ferie-"]')).toBeNull();
+      expect(el.querySelectorAll('app-rdv-carte').length).toBe(1);
+    });
+
+    it('un cabinet sans férié : aucun bandeau', async () => {
+      await monter({ traductions: true });
+      expect(el.querySelector('[data-testid^="jour-ferie-"]')).toBeNull();
+    });
   });
 
   it('charge la semaine du jour (lundi 7 au dimanche 13) et affiche sept jours', async () => {

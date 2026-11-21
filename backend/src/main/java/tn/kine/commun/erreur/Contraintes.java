@@ -14,6 +14,8 @@ public final class Contraintes {
     public static final String CRENEAU = "ex_rendez_vous_creneau";
     /** Unicité du code d'une PEC par cabinet (V4, S4-11) : 23505 sur ce nom = 409 CODE_PEC_DEJA_UTILISE. */
     public static final String CODE_PEC = "ux_pec_code";
+    /** Unicité d'un jour férié par cabinet (V4_2, S3b) : 23505 sur ce nom = 409 JOUR_FERIE_DEJA_EXISTANT. */
+    public static final String JOUR_FERIE_JOUR = "ux_jour_ferie_cabinet_jour";
     public static final String SQLSTATE_UNICITE = "23505";
     public static final String SQLSTATE_EXCLUSION = "23P01";
     public static final String SQLSTATE_CHECK = "23514";

@@ -15,7 +15,7 @@ const URL_SIM = '/api/v1/series/simulation';
 const URL_SERIE = '/api/v1/series';
 const occ = (jour: string, conflit = false): Occurrence => ({ debut: `${jour}T08:00:00Z`, fin: `${jour}T08:45:00Z`, conflit });
 const simulation = (conflits: number[] = [], n = 3): SimulationSerie => ({
-  praticien: PRATICIEN_1, dureeMinutes: 45, nombreConflits: conflits.length,
+  praticien: PRATICIEN_1, dureeMinutes: 45, nombreConflits: conflits.length, joursFeriesSautes: [],
   occurrences: ['2026-12-07', '2026-12-09', '2026-12-11', '2026-12-14'].slice(0, n).map((j, i) => occ(j, conflits.includes(i))),
 });
 
@@ -354,6 +354,93 @@ describe('SerieDialogComponent (S3-1, S3-2, S3-11, S3-12, S3-16)', () => {
     expect(q('serie-patient-choisi')?.textContent).toContain('Imaginaire Sami');
     await cliquer('serie-patient-changer');
     expect(q('serie-patient-recherche')).toBeTruthy();
+  });
+
+  describe('S3b-2 : jours fériés du cabinet', () => {
+    const case_ = () => q<HTMLInputElement>('serie-sauter-feries')!;
+    const avecFeries = (n = 3): SimulationSerie => ({ ...simulation([], n), joursFeriesSautes: [{ jour: '2026-12-09', libelle: 'Férié de test' }] });
+
+    it('la case « Sauter les jours fériés du cabinet » est cochée par défaut et décochable', async () => {
+      await monter({ traductions: true });
+      expect(case_().checked).toBe(true);
+      expect(q('serie-sauter-feries-libelle')?.textContent).toContain('Sauter les jours fériés du cabinet');
+      case_().click();
+      await maj();
+      expect(case_().checked).toBe(false);
+    });
+
+    it('cochée (défaut) : le champ n\'est pas envoyé (le serveur applique vrai) ; décochée : sauterJoursFeries false dans la simulation ET la création', async () => {
+      await monter();
+      await remplir();
+      await cliquer('serie-verifier');
+      const r1 = http.expectOne(URL_SIM);
+      expect('sauterJoursFeries' in r1.request.body).toBe(false);
+      r1.flush(simulation());
+      await maj();
+      await cliquer('serie-ajuster');
+      case_().click();
+      await maj();
+      await cliquer('serie-verifier');
+      const r2 = http.expectOne(URL_SIM);
+      expect(r2.request.body.sauterJoursFeries).toBe(false);
+      r2.flush(simulation());
+      await maj();
+      await cliquer('serie-creer');
+      const r3 = http.expectOne(URL_SERIE);
+      expect(r3.request.body.sauterJoursFeries).toBe(false);
+      r3.flush({ serieId: 's', dureeMinutes: 30, rendezVous: [], datesSautees: [], joursFeriesSautes: [] });
+    });
+
+    it('simulation : jours fériés sautés listés (date et libellé) à part des conflits ; le décompte reste celui de la série', async () => {
+      await monter({ traductions: true });
+      await remplir();
+      await cliquer('serie-verifier');
+      http.expectOne(URL_SIM).flush(avecFeries(3));
+      await maj();
+      const liste = q('serie-feries-sautes')!;
+      expect(liste).toBeTruthy();
+      expect(liste.textContent).toContain('Férié de test');
+      expect(liste.textContent).toContain('9');
+      expect(q('serie-ferie-saute-2026-12-09')).toBeTruthy();
+      expect(q('serie-resume')?.textContent).toContain('3 séance(s) de 45 min');
+      expect(q('serie-aucun-conflit')).toBeTruthy(); // un férié n'est pas un conflit
+      expect(q('serie-nombre-conflits')).toBeNull();
+      expect(el.querySelectorAll('[data-testid^="serie-conflit-"]').length).toBe(0);
+      expect(el.textContent).not.toMatch(/\b(serie|agenda|common)\.[A-Za-z]/);
+    });
+
+    it('simulation sans jour férié sauté : aucune liste', async () => {
+      await monter();
+      await remplir();
+      await cliquer('serie-verifier');
+      http.expectOne(URL_SIM).flush(simulation());
+      await maj();
+      expect(q('serie-feries-sautes')).toBeNull();
+    });
+
+    it('création : jamais appelée avant « Créer » malgré les fériés ; la série créée est renvoyée à l\'appelant', async () => {
+      await monter();
+      await remplir();
+      await cliquer('serie-verifier');
+      http.expectOne(URL_SIM).flush(avecFeries());
+      await maj();
+      http.expectNone(URL_SERIE);
+      await cliquer('serie-creer');
+      const creee = { serieId: 's', dureeMinutes: 45, rendezVous: [], datesSautees: [], joursFeriesSautes: [{ jour: '2026-12-09', libelle: 'Férié de test' }] };
+      http.expectOne(URL_SERIE).flush(creee);
+      expect(close).toHaveBeenCalledWith(creee);
+    });
+
+    it('400 TROP_DE_JOURS_FERIES : message dédié, retour à la saisie possible', async () => {
+      await monter({ traductions: true });
+      await remplir();
+      await cliquer('serie-verifier');
+      http.expectOne(URL_SIM).flush(
+        { status: 400, code: 'VALIDATION_ERROR', errors: [{ field: 'joursSemaine', code: 'TROP_DE_JOURS_FERIES' }] }, { status: 400, statusText: 'KO' });
+      await maj();
+      expect(q('serie-erreur')?.textContent).toContain('Trop de jours fériés');
+      expect(q('serie-saisie')).toBeTruthy();
+    });
   });
 
   it('annuler : aucune requête', async () => {

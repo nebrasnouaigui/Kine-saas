@@ -9,7 +9,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
   DUREE_MAX, DUREE_MIN, JOURS_SEMAINE, JourSemaine, NOMBRE_MAX, NOMBRE_MIN, Occurrence, SerieCreee, SerieRequest, SimulationSerie, SurConflit,
 } from '../../core/api/agenda.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { cleErreur, problemeDe } from '../../core/api/erreur.util';
 import { PatientResume } from '../../core/api/patient.models';
 import { PraticiensService, nomPraticien } from '../../core/api/praticiens.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -31,7 +31,7 @@ export interface SerieDialogData {
 export const NOMBRE_DEFAUT = 10;
 
 /**
- * Nouvelle série de séances (S3-1, S3-2, S3-11, S3-12, S3-16). Deux étapes : saisie, puis simulation (POST /series/simulation,
+ * Nouvelle série de séances (S3-1, S3-2, S3-11, S3-12, S3-16, S3b-2 jours fériés). Deux étapes : saisie, puis simulation (POST /series/simulation,
  * rien n'est écrit) avec les conflits en évidence. Rien n'est créé avant « Créer » (POST /series). Conflits : « Ajuster » ou
  * « Créer en sautant les conflits » (surConflit SAUTER). Résultat : la série créée ; fermeture sans valeur = annulation.
  * La durée est PRÉREMPLIE avec la durée par défaut du cabinet et reste modifiable (envoyée explicitement).
@@ -118,6 +118,14 @@ export const NOMBRE_DEFAUT = 10;
             <p class="erreur" role="alert" data-testid="serie-jours-erreur">{{ 'validation.REQUIRED' | translate }}</p>
           }
 
+          <label class="feries" data-testid="serie-sauter-feries-libelle">
+            <input type="checkbox" [checked]="sauterFeries()" (change)="sauterFeries.set(!sauterFeries())" data-testid="serie-sauter-feries" />
+            <span>
+              {{ 'serie.sauterJoursFeries' | translate }}
+              <small class="aide">{{ 'serie.sauterJoursFeriesAide' | translate }}</small>
+            </span>
+          </label>
+
           @if (pecsProposees().length > 0) {
             <mat-form-field appearance="outline" class="large">
               <mat-label>{{ 'serie.pec' | translate }}</mat-label>
@@ -156,6 +164,16 @@ export const NOMBRE_DEFAUT = 10;
               <p class="alerte" role="alert" data-testid="serie-nombre-conflits">{{ 'serie.nombreConflits' | translate: { n: nombreConflits() } }}</p>
             } @else {
               <p class="ok" data-testid="serie-aucun-conflit">{{ 'serie.aucunConflit' | translate }}</p>
+            }
+            @if (s.joursFeriesSautes.length > 0) {
+              <div class="feries-sautes" data-testid="serie-feries-sautes">
+                <p>{{ 'serie.joursFeriesSautes' | translate }}</p>
+                <ul>
+                  @for (f of s.joursFeriesSautes; track f.jour) {
+                    <li [attr.data-testid]="'serie-ferie-saute-' + f.jour">{{ jourFerieLibelle(f.jour) }} : {{ f.libelle }}</li>
+                  }
+                </ul>
+              </div>
             }
             <div class="defile">
               <table [attr.aria-label]="'serie.titre' | translate" data-testid="serie-occurrences">
@@ -225,6 +243,12 @@ export const NOMBRE_DEFAUT = 10;
     .pastille { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 1rem; font-size: 0.85rem; }
     .conflit-pastille { background: var(--mat-sys-error); color: var(--mat-sys-on-error); }
     .libre-pastille { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    .feries { display: flex; align-items: flex-start; gap: 0.6rem; min-block-size: 2.75rem; margin-block-end: 1rem; cursor: pointer; }
+    .feries input { inline-size: 1.4rem; block-size: 1.4rem; margin-block-start: 0.2rem; }
+    .feries .aide { display: block; opacity: 0.75; }
+    .feries-sautes { padding: 0.25rem 0.75rem; margin-block-end: 0.75rem; border-inline-start: 4px solid var(--mat-sys-tertiary); background: var(--mat-sys-tertiary-container); }
+    .feries-sautes p { margin-block: 0.25rem; font-weight: 600; }
+    .feries-sautes ul { margin-block: 0.25rem; padding-inline-start: 1.25rem; }
     .alerte, .erreur { color: var(--mat-sys-error); font-weight: 600; }
   `,
 })
@@ -252,6 +276,8 @@ export class SerieDialogComponent {
   /** PEC du patient choisi qui acceptent encore des séances (déposées et remboursées exclues). Aucune n'est choisie d'office. */
   protected readonly pecsProposees = computed(() => this.pecsPatient().filter((p) => !pecVerrouillee(p.statutCycle)));
   protected readonly jours = signal<ReadonlySet<JourSemaine>>(new Set());
+  /** S3b-2 : saute les jours fériés du cabinet (défaut vrai) ; envoyé seulement s'il est décoché (absent = vrai côté serveur). */
+  protected readonly sauterFeries = signal(true);
   protected readonly phase = signal<'saisie' | 'simulation'>('saisie');
   protected readonly simulation = signal<SimulationSerie | null>(null);
   protected readonly soumis = signal(false);
@@ -321,6 +347,10 @@ export class SerieDialogComponent {
     return formaterJourLong(jourDe(o.debut, this.cabinet.fuseau()), this.i18n.langue());
   }
 
+  protected jourFerieLibelle(jour: string): string {
+    return formaterJourLong(jour, this.i18n.langue());
+  }
+
   protected plage(o: Occurrence): string {
     return `${formaterHeure(o.debut, this.cabinet.fuseau())} - ${formaterHeure(o.fin, this.cabinet.fuseau())}`;
   }
@@ -374,6 +404,7 @@ export class SerieDialogComponent {
       dureeMinutes: v.dureeMinutes!,
       dateDebut: v.dateDebut,
     };
+    if (!this.sauterFeries()) corps.sauterJoursFeries = false;
     if (this.praticiens.plusieurs() && v.praticienId) corps.praticienId = v.praticienId;
     if (v.pecId && this.pecsProposees().some((x) => x.id === v.pecId)) corps.pecId = v.pecId;
     return corps;
@@ -381,6 +412,10 @@ export class SerieDialogComponent {
 
   private surErreur(e: unknown, creation: boolean): void {
     this.enCours.set(false);
+    if (problemeDe(e)?.errors?.some((x) => x.code === 'TROP_DE_JOURS_FERIES')) {
+      this.erreur.set('error.TROP_DE_JOURS_FERIES');
+      return;
+    }
     const conflits = conflitsDe(e);
     if (creation && conflits) {
       // Un créneau a été pris entre la simulation et la création : on marque les conflits annoncés et on revient à l'écran de simulation.

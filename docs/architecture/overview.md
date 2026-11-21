@@ -117,6 +117,8 @@ serie_seances + pec_id NULL ; rendez_vous + pec_id NULL, hors_accord BOOLEAN DEF
   FK composite (pec_id, patient_id, cabinet_id) -> prise_en_charge ; CHECK (NOT hors_accord OR (statut = 'EFFECTUE' AND pec_id IS NOT NULL))
 -- compteurs : calculés par requête groupée, jamais stockés (ADR-024)
 
+-- V4_2 (S3b, ADR-027) : jour_ferie(id, cabinet_id @TenantId, jour DATE, libelle VARCHAR(80), created_by ; UNIQUE (cabinet_id, jour)), table vide, GRANT SELECT/INSERT/DELETE (DELETE physique audité, sur cette seule table)
+
 -- V4_1 (S4, ADR-026) : donnée de référence GLOBALE, sans cabinet_id, SELECT seul pour le rôle applicatif
 centre_cnam(code CHAR(2) PRIMARY KEY CHECK (code ~ '^[0-9]{2}$'), nom VARCHAR(80) NOT NULL, code_postal VARCHAR(10) NULL,
   actif BOOLEAN NOT NULL DEFAULT TRUE, source VARCHAR(60) NOT NULL, verifie_officiellement BOOLEAN NOT NULL DEFAULT FALSE)

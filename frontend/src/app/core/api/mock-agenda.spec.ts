@@ -1,8 +1,8 @@
 import { HttpClient, HttpParams, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { ajouterJours, aujourdhuiCabinet, formaterHeure, jourSemaine, lundiDe } from '../i18n/dates-cabinet';
-import { ParametresCabinet, RendezVous, SerieCreee, SimulationSerie } from './agenda.models';
+import { ajouterJours, aujourdhuiCabinet, formaterHeure, jourDe, jourSemaine, lundiDe } from '../i18n/dates-cabinet';
+import { JourFerie, ParametresCabinet, RendezVous, SerieCreee, SimulationSerie } from './agenda.models';
 import { mockBackendInterceptor, reinitialiserMock } from './mock-backend.interceptor';
 import { definirPraticiensMock } from './mock-agenda';
 
@@ -158,5 +158,93 @@ describe('mock S3 : agenda, séries et paramètres du cabinet (contrat v0.5.0)',
   it('secrétaire sans AGENDA_ECRIRE : non couvert ici (permissions du kiné et de la secrétaire identiques) ; non authentifié => 401', async () => {
     await firstValueFrom(http.post(`${API}/auth/logout`, {}));
     expect((await echec(firstValueFrom(http.get(`${API}/rendez-vous?from=2026-12-07&to=2026-12-08`)))).status).toBe(401);
+  });
+
+  describe('S3b : jours fériés du cabinet (contrat v0.7.0)', () => {
+    const URL = `${API}/cabinet/jours-feries`;
+    const mercredi = (): string => ajouterJours(lundiProchain(), 2);
+    const creer = (jour: string, libelle = 'Férié de test') => firstValueFrom(http.post<JourFerie>(URL, { jour, libelle }));
+    const kine = async () => {
+      await firstValueFrom(http.post(`${API}/auth/logout`, {}));
+      await connecter('kine@example.test');
+    };
+
+    it('aucun jour férié préchargé ; lecture ouverte à la secrétaire (AGENDA_LIRE)', async () => {
+      const l = await firstValueFrom(http.get<JourFerie[]>(URL, { params: new HttpParams({ fromString: 'from=2026-01-01&to=2026-12-31' }) }));
+      expect(l).toEqual([]);
+    });
+
+    it('GET : période incohérente (from > to) ou de plus de 366 jours => 400 OUT_OF_RANGE sur to, comme le back', async () => {
+      const lire = (q: string) => firstValueFrom(http.get<JourFerie[]>(URL, { params: new HttpParams({ fromString: q }) }));
+      const attendu = [{ field: 'to', code: 'OUT_OF_RANGE', params: {} }];
+      const inverse = await echec(lire('from=2026-12-31&to=2026-01-01'));
+      expect(inverse.status).toBe(400);
+      expect(inverse.error['errors']).toEqual(attendu);
+      expect((await echec(lire('from=2026-01-01&to=2027-01-03'))).error['errors']).toEqual(attendu); // 367 jours
+      expect(await lire('from=2026-01-01&to=2027-01-02')).toEqual([]); // 366 jours : accepté
+      expect(await lire('from=2026-05-05&to=2026-05-05')).toEqual([]); // from = to : accepté
+    });
+
+    it('écriture : 403 pour la secrétaire (POST et DELETE)', async () => {
+      expect((await echec(creer('2026-12-16'))).status).toBe(403);
+      expect((await echec(firstValueFrom(http.delete(`${URL}/x`)))).status).toBe(403);
+    });
+
+    it('POST : 201, liste triée par date et bornée par from/to ; DELETE : 204 puis 404', async () => {
+      await kine();
+      const b = await creer('2026-12-20', 'B');
+      await creer('2026-12-16', 'A');
+      await creer('2027-03-01', 'Hors période');
+      const l = await firstValueFrom(http.get<JourFerie[]>(URL, { params: new HttpParams({ fromString: 'from=2026-12-01&to=2026-12-31' }) }));
+      expect(l.map((x) => x.libelle)).toEqual(['A', 'B']);
+      await firstValueFrom(http.delete(`${URL}/${b.id}`));
+      expect((await echec(firstValueFrom(http.delete(`${URL}/${b.id}`)))).status).toBe(404);
+    });
+
+    it('POST : doublon de date => 409 JOUR_FERIE_DEJA_EXISTANT ; validations par champ => 400', async () => {
+      await kine();
+      await creer('2026-12-16');
+      expect((await echec(creer('2026-12-16'))).error['code']).toBe('JOUR_FERIE_DEJA_EXISTANT');
+      const e = await echec(firstValueFrom(http.post(URL, { jour: 'demain', libelle: ' '.repeat(3) })));
+      expect(e.error['errors']).toEqual([
+        { field: 'jour', code: 'INVALID_FORMAT', params: {} }, { field: 'libelle', code: 'REQUIRED', params: {} },
+      ]);
+      expect((await echec(creer('2026-12-17', 'x'.repeat(81)))).error['errors']).toEqual([{ field: 'libelle', code: 'INVALID_LENGTH', params: {} }]);
+      expect((await echec(creer('1999-12-17'))).error['errors']).toEqual([{ field: 'jour', code: 'OUT_OF_RANGE', params: {} }]);
+    });
+
+    it('exemple de référence : lun/mer/ven, 10 séances, férié le mercredi => 10 occurrences, mercredi sauté et listé, nombre conservé', async () => {
+      await kine();
+      await creer(mercredi(), 'Férié de test');
+      const corps = serie({ nombre: 10, joursSemaine: ['MONDAY', 'WEDNESDAY', 'FRIDAY'], heureDebut: '09:00' });
+      const sim = await firstValueFrom(http.post<SimulationSerie>(`${API}/series/simulation`, corps));
+      expect(sim.occurrences.length).toBe(10);
+      expect(sim.joursFeriesSautes).toEqual([{ jour: mercredi(), libelle: 'Férié de test' }]);
+      expect(sim.nombreConflits).toBe(0);
+      expect(sim.occurrences.some((o) => jourDe(o.debut, TZ) === mercredi())).toBe(false);
+      const creee = await firstValueFrom(http.post<SerieCreee>(`${API}/series`, corps));
+      expect(creee.rendezVous.length).toBe(10);
+      expect(creee.joursFeriesSautes).toEqual([{ jour: mercredi(), libelle: 'Férié de test' }]);
+      expect(creee.datesSautees).toEqual([]);
+    });
+
+    it('sauterJoursFeries false : séance posée le jour férié, joursFeriesSautes vide ; champ absent = vrai', async () => {
+      await kine();
+      await creer(mercredi());
+      const corps = serie({ nombre: 1, joursSemaine: ['WEDNESDAY'], heureDebut: '09:00', dateDebut: mercredi() });
+      const sans = await firstValueFrom(http.post<SimulationSerie>(`${API}/series/simulation`, { ...corps, sauterJoursFeries: false }));
+      expect(sans.joursFeriesSautes).toEqual([]);
+      expect(sans.occurrences.length).toBe(1);
+      const avec = await firstValueFrom(http.post<SimulationSerie>(`${API}/series/simulation`, corps));
+      expect(avec.joursFeriesSautes.length).toBe(1);
+      expect(avec.occurrences[0].debut).not.toBe(sans.occurrences[0].debut); // décalé à la mercredi suivant
+    });
+
+    it('cabinet sans férié : joursFeriesSautes vide dans les deux réponses', async () => {
+      const sim = await firstValueFrom(http.post<SimulationSerie>(`${API}/series/simulation`, serie()));
+      expect(sim.joursFeriesSautes).toEqual([]);
+      const creee = await firstValueFrom(http.post<SerieCreee>(`${API}/series`, serie({ heureDebut: '19:00' })));
+      expect(creee.joursFeriesSautes).toEqual([]);
+    });
   });
 });

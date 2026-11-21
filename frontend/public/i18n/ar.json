@@ -105,7 +105,9 @@
       "CREATE_PEC": "TODO_AR Création de PEC",
       "READ_PEC": "TODO_AR Consultation de PEC",
       "LIST_PEC": "TODO_AR Liste des PEC",
-      "UPDATE_PEC": "TODO_AR Modification de PEC"
+      "UPDATE_PEC": "TODO_AR Modification de PEC",
+      "CREATE_JOUR_FERIE": "TODO_AR Ajout d'un jour férié",
+      "DELETE_JOUR_FERIE": "TODO_AR Suppression d'un jour férié"
     },
     "ressource": {
       "UTILISATEUR": "TODO_AR Utilisateur",
@@ -114,13 +116,16 @@
       "CONSENTEMENT": "TODO_AR Consentement",
       "SERIE": "TODO_AR Série de séances",
       "RENDEZ_VOUS": "TODO_AR Rendez-vous",
-      "PEC": "TODO_AR Prise en charge"
+      "PEC": "TODO_AR Prise en charge",
+      "JOUR_FERIE": "TODO_AR Jour férié"
     },
     "patient_indisponible": "TODO_AR patient indisponible",
     "filtrePatient": "TODO_AR Filtre : un seul patient",
     "retirerFiltrePatient": "TODO_AR Retirer le filtre"
   },
   "error": {
+    "JOUR_FERIE_DEJA_EXISTANT": "TODO_AR Ce jour est déjà dans la liste des jours fériés.",
+    "TROP_DE_JOURS_FERIES": "TODO_AR Trop de jours fériés sur la période : impossible de placer toutes les séances. Réduisez le nombre de séances ou décochez « Sauter les jours fériés ».",
     "UNKNOWN": "TODO_AR Une erreur est survenue. Réessayez.",
     "NETWORK": "TODO_AR Impossible de joindre le serveur.",
     "IDENTIFIANTS_INVALIDES": "TODO_AR Identifiants invalides ou compte temporairement verrouillé.",
@@ -158,6 +163,7 @@
     "EGAL_EMAIL": "TODO_AR Le mot de passe ne doit pas être identique à l'e-mail",
     "AUTO_DESACTIVATION_INTERDITE": "TODO_AR Vous ne pouvez pas désactiver votre propre compte",
     "INVALID_LENGTH": "TODO_AR Longueur invalide",
+    "TROP_DE_JOURS_FERIES": "TODO_AR Trop de jours fériés sur la période",
     "INVALID_FORMAT": "TODO_AR Format invalide",
     "OUT_OF_RANGE": "TODO_AR Valeur hors limites",
     "INVALID": "TODO_AR Valeur invalide",
@@ -312,6 +318,11 @@
       "misAJour": "TODO_AR Rendez-vous mis à jour.",
       "horsAccordConfirme": "TODO_AR Séance marquée hors accord."
     },
+    "ferie": "TODO_AR Férié : {{libelle}}",
+    "ferieAvecSeances": {
+      "une": "TODO_AR 1 séance planifiée ce jour",
+      "autres": "TODO_AR {{n}} séances planifiées ce jour"
+    },
     "badge": {
       "sansAccord": "TODO_AR sans accord",
       "horsAccord": "TODO_AR hors accord"
@@ -357,6 +368,9 @@
       "heure": "TODO_AR Heure",
       "etat": "TODO_AR État"
     },
+    "sauterJoursFeries": "TODO_AR Sauter les jours fériés du cabinet",
+    "sauterJoursFeriesAide": "TODO_AR La série garde son nombre de séances et se termine plus tard.",
+    "joursFeriesSautes": "TODO_AR Jours fériés sautés (pas des conflits) :",
     "pec": "TODO_AR PEC (facultatif)",
     "pecAucune": "TODO_AR Aucune PEC"
   },
@@ -382,6 +396,25 @@
     },
     "fuseau": "TODO_AR Fuseau horaire du cabinet",
     "enregistre": "TODO_AR Paramètres enregistrés."
+  },
+  "joursFeries": {
+    "titre": "TODO_AR Jours fériés du cabinet",
+    "aide": "TODO_AR Saisissez vos jours fériés : ils sont sautés dans les nouvelles séries ; les séances déjà planifiées ne bougent pas.",
+    "annee": "TODO_AR Année",
+    "jour": "TODO_AR Date",
+    "libelle": "TODO_AR Libellé",
+    "ajouter": "TODO_AR Ajouter",
+    "supprimer": "TODO_AR Supprimer",
+    "supprimerLabel": "TODO_AR Supprimer le jour férié : {{libelle}}",
+    "confirmerSuppression": "TODO_AR Supprimer ce jour férié ? Les séries et rendez-vous existants ne changent pas.",
+    "confirmer": "TODO_AR Oui, supprimer",
+    "vide": "TODO_AR Aucun jour férié saisi pour cette année.",
+    "ajoute": "TODO_AR Jour férié ajouté.",
+    "supprime": "TODO_AR Jour férié supprimé.",
+    "seancesDejaPlanifiees": {
+      "une": "TODO_AR 1 séance déjà planifiée ce jour : elle n'est pas modifiée.",
+      "autres": "TODO_AR {{n}} séances déjà planifiées ce jour : elles ne sont pas modifiées."
+    }
   },
   "bureauCnam": {
     "label": "TODO_AR Bureau CNAM",

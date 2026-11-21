@@ -16,6 +16,7 @@ import tn.kine.commun.api.PraticienResumeDto;
 import tn.kine.rendezvous.SurConflit;
 import tn.kine.rendezvous.domain.StatutRendezVous;
 import tn.kine.rendezvous.service.DemandeSerie;
+import tn.kine.rendezvous.service.JourFerieSaute;
 import tn.kine.rendezvous.service.ModificationRendezVous;
 import tn.kine.rendezvous.service.Occurrence;
 import tn.kine.rendezvous.service.ResumePec;
@@ -42,9 +43,10 @@ public final class AgendaDtos {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, type = "string", example = "09:00", description = "Heure locale du cabinet") @NotNull LocalTime heureDebut,
             @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "5", maximum = "480", description = "Absente : durée par défaut du cabinet") Integer dureeMinutes,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull LocalDate dateDebut,
-            @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "PEC du même patient (facultatif) ; ignorée par la simulation") UUID pecId) {
+            @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "PEC du même patient (facultatif) ; ignorée par la simulation") UUID pecId,
+            @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "true", description = "Faux = les jours fériés du cabinet sont ignorés pour cette série ; un rendez-vous isolé est une série de 1. Absent = vrai.") Boolean sauterJoursFeries) {
         DemandeSerie demande() {
-            return new DemandeSerie(patientId, praticienId, nombre, joursSemaine, heureDebut, dureeMinutes, dateDebut, pecId);
+            return new DemandeSerie(patientId, praticienId, nombre, joursSemaine, heureDebut, dureeMinutes, dateDebut, pecId, sauterJoursFeries == null || sauterJoursFeries);
         }
 
         @Override public String toString() { return "SerieRequest[patient " + patientId + "]"; }
@@ -61,9 +63,10 @@ public final class AgendaDtos {
             @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "5", maximum = "480") Integer dureeMinutes,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull LocalDate dateDebut,
             @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID pecId,
+            @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "true", description = "Faux = les jours fériés du cabinet sont ignorés pour cette série. Absent = vrai.") Boolean sauterJoursFeries,
             @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "REFUSER") SurConflit surConflit) {
         DemandeSerie demande() {
-            return new DemandeSerie(patientId, praticienId, nombre, joursSemaine, heureDebut, dureeMinutes, dateDebut, pecId);
+            return new DemandeSerie(patientId, praticienId, nombre, joursSemaine, heureDebut, dureeMinutes, dateDebut, pecId, sauterJoursFeries == null || sauterJoursFeries);
         }
 
         SurConflit conflit() {
@@ -124,15 +127,26 @@ public final class AgendaDtos {
         @Override public String toString() { return "RendezVousDto[" + id + "]"; }
     }
 
+    @Schema(name = "JourFerieSaute")
+    public record JourFerieSauteDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "2026-12-09") LocalDate jour,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String libelle) {
+        static JourFerieSauteDto de(JourFerieSaute j) {
+            return new JourFerieSauteDto(j.jour(), j.libelle());
+        }
+    }
+
     @Schema(name = "SimulationSerie")
     public record SimulationSerieDto(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PraticienResumeDto praticien,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Durée résolue qui serait appliquée") int dureeMinutes,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<OccurrenceDto> occurrences,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int nombreConflits) {
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int nombreConflits,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Jours fériés du cabinet sautés (vide si aucun) ; jamais comptés comme conflits") List<JourFerieSauteDto> joursFeriesSautes) {
         static SimulationSerieDto de(SimulationVue v) {
             return new SimulationSerieDto(versPraticienDto(v.praticien()), v.dureeMinutes(),
-                    v.occurrences().stream().map(OccurrenceDto::de).toList(), v.nombreConflits());
+                    v.occurrences().stream().map(OccurrenceDto::de).toList(), v.nombreConflits(),
+                    v.joursFeriesSautes().stream().map(JourFerieSauteDto::de).toList());
         }
     }
 
@@ -141,10 +155,11 @@ public final class AgendaDtos {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID serieId,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int dureeMinutes,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<RendezVousDto> rendezVous,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<OccurrenceDto> datesSautees) {
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Conflits sautés seulement (SAUTER)") List<OccurrenceDto> datesSautees,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Jours fériés du cabinet sautés (vide si aucun)") List<JourFerieSauteDto> joursFeriesSautes) {
         static SerieCreeeDto de(SerieCreeeVue v) {
             return new SerieCreeeDto(v.serieId(), v.dureeMinutes(), v.rendezVous().stream().map(RendezVousDto::de).toList(),
-                    v.datesSautees().stream().map(OccurrenceDto::de).toList());
+                    v.datesSautees().stream().map(OccurrenceDto::de).toList(), v.joursFeriesSautes().stream().map(JourFerieSauteDto::de).toList());
         }
     }
 

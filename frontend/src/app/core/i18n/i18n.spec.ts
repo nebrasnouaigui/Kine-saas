@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { environment } from '../../../environments/environment';
 import { providersTest } from '../../testing/fixtures';
@@ -50,6 +50,58 @@ describe('fichiers i18n', () => {
     }
     expect(fr).toContain('role.KINE');
     expect(fr).toContain('role.SECRETAIRE');
+  });
+});
+
+/** Fichiers source (hors specs et hors testing) sous src/app. */
+function sources(dossier = resolve(process.cwd(), 'src/app')): string[] {
+  return readdirSync(dossier, { withFileTypes: true }).flatMap((d) => {
+    const chemin = resolve(dossier, d.name);
+    if (d.isDirectory()) return d.name === 'testing' ? [] : sources(chemin);
+    return /\.(ts|html)$/.test(d.name) && !d.name.endsWith('.spec.ts') ? [chemin] : [];
+  });
+}
+
+/** Clés de traduction employées par les sources : `'x.y' | translate`, `.instant('x.y')` et littéraux dont le 1er segment est un espace de noms de fr.json. */
+function clesUtilisees(): Map<string, string> {
+  const espaces = new Set(Object.keys(charger('fr')));
+  const trouvees = new Map<string, string>();
+  const motifs = [/['"`]([A-Za-z][\w]*(?:\.[\w]+)+)['"`]\s*\|\s*translate/g, /\.instant\(\s*['"`]([A-Za-z][\w]*(?:\.[\w]+)+)['"`]/g, /['"]([A-Za-z][\w]*(?:\.[\w]+)+)['"]/g];
+  for (const f of sources()) {
+    const texte = readFileSync(f, 'utf8');
+    for (const m of motifs) {
+      for (const r of texte.matchAll(m)) {
+        const cle = r[1];
+        if (espaces.has(cle.split('.')[0])) trouvees.set(cle, f);
+      }
+    }
+  }
+  return trouvees;
+}
+
+describe('clés de traduction utilisées par les sources (parité fr et ar, m-4)', () => {
+  it('extrait bien les clés des templates et littéraux (garde-fou de l\'extracteur)', () => {
+    const k = clesUtilisees();
+    for (const c of ['joursFeries.confirmer', 'joursFeries.ajoute', 'joursFeries.supprime', 'joursFeries.supprimerLabel', 'serie.sauterJoursFeriesAide']) {
+      expect(k.has(c), c).toBe(true);
+    }
+  });
+
+  it('chaque clé utilisée existe dans fr.json ET dans ar.json (copie TODO_AR tant que l\'arabe est masqué)', () => {
+    const fr = new Set(cles(charger('fr')));
+    const ar = new Set(cles(charger('ar')));
+    const manquantes = [...clesUtilisees()].flatMap(([c, f]) => [...(fr.has(c) ? [] : [`fr: ${c} (${f})`]), ...(ar.has(c) ? [] : [`ar: ${c} (${f})`])]);
+    expect(manquantes).toEqual([]);
+  });
+
+  it('clés construites dynamiquement (codes d\'erreur et d\'audit) : présentes en fr ET ar', () => {
+    const fr = new Set(cles(charger('fr')));
+    const ar = new Set(cles(charger('ar')));
+    for (const c of ['error.JOUR_FERIE_DEJA_EXISTANT', 'error.TROP_DE_JOURS_FERIES', 'validation.TROP_DE_JOURS_FERIES',
+      'audit.actions.CREATE_JOUR_FERIE', 'audit.actions.DELETE_JOUR_FERIE', 'audit.ressource.JOUR_FERIE']) {
+      expect(fr.has(c), `fr ${c}`).toBe(true);
+      expect(ar.has(c), `ar ${c}`).toBe(true);
+    }
   });
 });
 

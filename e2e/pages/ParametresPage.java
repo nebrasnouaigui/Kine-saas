@@ -39,6 +39,14 @@ public class ParametresPage extends BasePage {
         return this;
     }
 
-    public boolean erreurDureeAffichee() { return present("parametres-duree-erreur"); }
+    /** Attend l'apparition de l'erreur (le rendu suit la réponse du serveur) : évite une course avec l'assertion. */
+    public boolean erreurDureeAffichee() {
+        try {
+            visible("parametres-duree-erreur");
+            return true;
+        } catch (org.openqa.selenium.TimeoutException e) {
+            return false;
+        }
+    }
     public boolean erreurAffichee() { return present("parametres-erreur"); }
 }

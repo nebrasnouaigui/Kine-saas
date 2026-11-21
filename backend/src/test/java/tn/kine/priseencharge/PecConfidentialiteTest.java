@@ -68,7 +68,7 @@ class PecConfidentialiteTest extends PecTestBase {
         UUID id = pecCreee(kine, avec(pec(patient), "affiliationRacine", "99000777", "affiliationCle", "88", "nomAssure", "Assure-Fictif-Distinct"));
         for (String colonne : List.of("affiliation_racine_chiffree", "affiliation_cle_chiffree", "nom_assure_chiffre")) {
             String brut = sql("select " + colonne + " from prise_en_charge where id = ?", id);
-            assertThat(brut).as(colonne).startsWith("v2:").doesNotContain("99000777").doesNotContain("88").doesNotContain("Assure-Fictif-Distinct");
+            assertThat(brut).as(colonne).startsWith("v2:").doesNotContain("99000777").doesNotContain("Assure-Fictif-Distinct").isNotEqualTo("88");
         }
         assertThat(sql("select affiliation_bidx from prise_en_charge where id = ?", id)).hasSize(64);
         assertThat(sql("select p::text from patient p where id = ?", patient)).isEqualTo(patientAvant);
@@ -90,7 +90,7 @@ class PecConfidentialiteTest extends PecTestBase {
             assertThat(compter("select count(*) from audit_log where action = ? and patient_id = ?", action, patient)).as(action).isGreaterThanOrEqualTo(1);
         }
         String tout = String.join(" ", proprietaire().queryForList("select coalesce(details::text, '') from audit_log where ressource_type = 'PEC'", String.class));
-        assertThat(tout).doesNotContain("99000777").doesNotContain("88\"").doesNotContain("Assure-Fictif").doesNotContain("Autre-Assure").doesNotContain("CONJOINT")
+        assertThat(tout).doesNotContain("99000777").doesNotContain("affiliationCle").doesNotContain("Assure-Fictif").doesNotContain("Autre-Assure").doesNotContain("CONJOINT")
                 .doesNotContain("AUTRE").doesNotContain("Fictif").doesNotContain("Amel");
     }
 

@@ -1,4 +1,4 @@
-// Types alignés à la main sur docs/architecture/openapi.yaml v0.6.0 (tags agenda, cabinet et pec), ADR-011.
+// Types alignés à la main sur docs/architecture/openapi.yaml v0.7.0 (tags agenda, cabinet et pec), ADR-011.
 import { Probleme } from './models';
 import type { StatutAccord } from './pec.models';
 
@@ -112,6 +112,8 @@ export interface SerieRequest {
   dureeMinutes?: number;
   /** yyyy-MM-dd. */
   dateDebut: string;
+  /** Faux = les jours fériés du cabinet sont ignorés pour cette série (un rendez-vous isolé est une série de 1). Défaut serveur : vrai. */
+  sauterJoursFeries?: boolean;
 }
 
 export type SurConflit = 'REFUSER' | 'SAUTER';
@@ -131,6 +133,8 @@ export interface SimulationSerie {
   dureeMinutes: number;
   occurrences: Occurrence[];
   nombreConflits: number;
+  /** Jours fériés du cabinet sautés (S3b) ; vide si aucun. Ce ne sont pas des conflits. */
+  joursFeriesSautes: JourFerieSaute[];
 }
 
 export interface SerieCreee {
@@ -138,6 +142,7 @@ export interface SerieCreee {
   dureeMinutes: number;
   rendezVous: RendezVous[];
   datesSautees?: Occurrence[];
+  joursFeriesSautes: JourFerieSaute[];
 }
 
 /** 409 CRENEAU_OCCUPE : `conflits` à la racine du problem+json (ProblemeConflits). */
@@ -150,3 +155,22 @@ export interface FiltreAgenda {
   to: string;
   praticienId?: string;
 }
+
+/** Jour férié du cabinet (S3b) : `jour` est une date locale yyyy-MM-dd, `libelle` 1 à 80 caractères. */
+export interface JourFerie {
+  id: string;
+  jour: string;
+  libelle: string;
+}
+
+export interface JourFerieEcriture {
+  jour: string;
+  libelle: string;
+}
+
+export interface JourFerieSaute {
+  jour: string;
+  libelle: string;
+}
+
+export const LIBELLE_FERIE_MAX = 80;

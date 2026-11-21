@@ -124,6 +124,51 @@ public final class Db {
         executer("update patient set archive_le = now() where id = ?::uuid", patientId.toString());
     }
 
+    // ---- S3b : jours fériés (lecture de vérification uniquement) ----
+
+    public static long compterJoursFeries(UUID cabinetId) {
+        return scalaire("select count(*) from jour_ferie where cabinet_id = ?::uuid", cabinetId.toString());
+    }
+
+    /** Nombre de lignes jour_ferie pour ce cabinet et ce jour (0 ou 1 : unicité). */
+    public static long compterJourFerie(UUID cabinetId, String jour) {
+        return scalaire("select count(*) from jour_ferie where cabinet_id = ?::uuid and jour = ?::date", cabinetId.toString(), jour);
+    }
+
+    public static String libelleJourFerie(String jourFerieId) {
+        return texte("select libelle from jour_ferie where id = ?::uuid", jourFerieId);
+    }
+
+    /** Lignes d'audit d'une action du cabinet : « details | patient_id nul ? », la plus récente d'abord. */
+    public static List<String> auditsAction(UUID cabinetId, String action) {
+        List<String> r = new ArrayList<>();
+        try (Connection c = ouvrir();
+             PreparedStatement s = c.prepareStatement("select coalesce(details::text,'') || ' | patientNul=' || (patient_id is null) || ' | ressource=' || coalesce(ressource_type,'') "
+                     + "from audit_log where cabinet_id = ?::uuid and action = ? order by occurred_at desc")) {
+            s.setObject(1, cabinetId.toString());
+            s.setObject(2, action);
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) r.add(rs.getString(1));
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+        return r;
+    }
+
+    public static long compterAuditAction(UUID cabinetId, String action) {
+        return scalaire("select count(*) from audit_log where cabinet_id = ?::uuid and action = ?", cabinetId.toString(), action);
+    }
+
+    /** Valeur de serie_seances.nombre (nombre de séances DEMANDÉ, que les fériés sautés ne doivent pas réduire). */
+    public static long nombreDeLaSerie(String serieId) {
+        return scalaire("select nombre from serie_seances where id = ?::uuid", serieId);
+    }
+
+    public static long compterRendezVousDeLaSerie(String serieId) {
+        return scalaire("select count(*) from rendez_vous where serie_id = ?::uuid", serieId);
+    }
+
     private static long scalaire(String sql, Object... params) {
         return Long.parseLong(texte(sql, params));
     }

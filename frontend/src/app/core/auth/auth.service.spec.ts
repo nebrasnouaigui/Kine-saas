@@ -7,6 +7,9 @@ describe('AuthService', () => {
   let auth: AuthService;
   let http: HttpTestingController;
   beforeEach(() => {
+    // Isolation : d'autres specs du même environnement (i18n, agenda) écrivent dans le stockage ; on part d'un stockage vide.
+    localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({ providers: providersTest() });
     auth = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);

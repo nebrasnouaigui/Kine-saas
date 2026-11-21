@@ -25,9 +25,11 @@ import tn.kine.patient.service.DetecteurDoublon.ChampEnDoublon;
 import tn.kine.support.AbstractApiTest;
 
 /**
- * Test de contrat (ADR-008) : springdoc contre docs/architecture/openapi.yaml (v0.5). Périmètre S1 (config, auth, utilisateurs, audit), S2
+ * Test de contrat (ADR-008) : springdoc contre docs/architecture/openapi.yaml (v0.7). Périmètre S1 (config, auth, utilisateurs, audit), S2
  * (patients, consentements) et S3 (séries, rendez-vous, praticiens, paramètres du cabinet) : chemins, méthodes, paramètres de requête,
  * propriétés, required, nullable, énumérations. Les allOf du contrat sont aplatis avant comparaison (springdoc génère des schémas à plat).
+ * S3b (jours fériés du cabinet) : chemins /cabinet/jours-feries, schémas JourFerie, JourFerieEcriture, JourFerieSaute, et dans SerieRequest,
+ * SimulationSerie, SerieCreee les champs sauterJoursFeries et joursFeriesSautes (SCHEMAS_S3).
  * Les propriétés des stories pas encore codées (S4 : pecId, pec, horsAccord, confirmerHorsAccord ; S6a : tauxTvaBp, tarifSeanceDefautMillimes)
  * sont écartées de la comparaison : le contrat les décrit, le code ne les a pas encore.
  */
@@ -48,6 +50,11 @@ class ContratOpenApiTest extends AbstractApiTest {
 
     static final Set<String> CHEMINS_S4 = Set.of("/pec/pre-saisie", "/pec", "/pec/{id}", "/pec/{id}/accord", "/pec/{id}/confirmation",
             "/pec/{id}/reouverture", "/pec/{id}/rattachements", "/referentiels/centres-cnam", "/rendez-vous/{id}/pec");
+
+    /** S3b (jours fériés du cabinet). */
+    static final List<String> SCHEMAS_S3B = List.of("JourFerie", "JourFerieEcriture", "JourFerieSaute");
+
+    static final Set<String> CHEMINS_S3B = Set.of("/cabinet/jours-feries", "/cabinet/jours-feries/{id}");
 
     /** Propriétés du contrat qui appartiennent à S4 ou S6a (non codées en S3), par schéma. */
     static final Map<String, Set<String>> PROPRIETES_HORS_S3 = Map.of(
@@ -250,6 +257,47 @@ class ContratOpenApiTest extends AbstractApiTest {
         comparerChemins(contrat, genere, CHEMINS_S3::contains, true, ecarts);
         comparerSchemas(contrat, genere, SCHEMAS_S3, PROPRIETES_HORS_S3, ecarts);
         assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void chemins_methodes_parametres_et_schemas_S3b_conformes_au_contrat() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere();
+        List<String> ecarts = new ArrayList<>();
+        comparerChemins(contrat, genere, CHEMINS_S3B::contains, true, ecarts);
+        comparerSchemas(contrat, genere, SCHEMAS_S3B, ecarts);
+        assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void s3b_les_jours_feries_sautes_sont_obligatoires_dans_les_deux_reponses_et_le_saut_est_facultatif_avec_defaut_vrai() throws Exception {
+        JsonNode contrat = contrat().get("components").get("schemas");
+        JsonNode genere = genere().get("components").get("schemas");
+        for (String schema : List.of("SimulationSerie", "SerieCreee")) {
+            assertThat(valeurs(contrat.get(schema).get("required"))).as("contrat " + schema).contains("joursFeriesSautes");
+            assertThat(valeurs(genere.get(schema).get("required"))).as("code " + schema).contains("joursFeriesSautes");
+            assertThat(genere.get(schema).get("properties").get("joursFeriesSautes").get("items").get("$ref").asText()).endsWith("/JourFerieSaute");
+        }
+        JsonNode attendu = contrat.get("SerieRequest").get("properties").get("sauterJoursFeries");
+        assertThat(attendu.get("default").asBoolean()).isTrue();
+        assertThat(valeurs(contrat.get("SerieRequest").get("required"))).doesNotContain("sauterJoursFeries");
+        JsonNode reel = genere.get("SerieRequest").get("properties").get("sauterJoursFeries");
+        assertThat(reel.get("default").asBoolean()).isTrue();
+        assertThat(valeurs(genere.get("SerieRequest").get("required"))).doesNotContain("sauterJoursFeries");
+        // la requête de création (allOf du contrat, schéma CreerSerie du code) porte aussi le champ
+        assertThat(noms(genere.get("CreerSerie").get("properties"))).contains("sauterJoursFeries", "surConflit");
+        // le contrat fixe le nombre de séances créées, pas de séances « perdues » : datesSautees reste réservé aux conflits
+        assertThat(contrat.get("SerieCreee").get("properties").get("datesSautees").get("description").asText()).contains("Conflits");
+    }
+
+    @Test
+    void s3b_codes_d_erreur_et_actions_d_audit_du_contrat_correspondent_au_code() throws Exception {
+        JsonNode schemas = contrat().get("components").get("schemas");
+        assertThat(valeurs(schemas.get("CodeErreur").get("enum"))).contains("JOUR_FERIE_DEJA_EXISTANT");
+        assertThat(valeurs(schemas.get("CodeErreurChamp").get("enum"))).contains("TROP_DE_JOURS_FERIES");
+        assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_JOUR_FERIE", "DELETE_JOUR_FERIE");
+        assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("JOUR_FERIE");
+        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.7.0");
     }
 
     @Test

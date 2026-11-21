@@ -59,6 +59,19 @@ class AuditRessourceLibelleTest extends AbstractApiTest {
     }
 
     @Test
+    void une_ligne_de_jour_ferie_n_a_ni_patient_ni_libelle_de_ressource() throws Exception {
+        UUID ferie = UUID.randomUUID();
+        proprietaire().update("insert into audit_log (id, cabinet_id, utilisateur_id, action, ressource_type, ressource_id, details, occurred_at)"
+                + " values (?,?,?,?,?,?,?::jsonb,?)", UUID.randomUUID(), cabinetA.id(), kineA.id(), "CREATE_JOUR_FERIE", "JOUR_FERIE", ferie,
+                "{\"jour\":\"2026-12-16\",\"libelle\":\"Ferie fictif\"}", java.sql.Timestamp.from(instant("2026-11-01T10:00:00Z")));
+        connecte("kine.a@a.example.test").get("/api/v1/audit-logs?to=2026-11-02").andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].action").value("CREATE_JOUR_FERIE"))
+                .andExpect(jsonPath("$.content[0].ressourceType").value("JOUR_FERIE"))
+                .andExpect(jsonPath("$.content[0].ressourceLibelle").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.content[0].patientId").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
     void le_libelle_n_est_jamais_stocke() {
         assertThat(proprietaire().queryForList(
                 "select column_name from information_schema.columns where table_name = 'audit_log'", String.class))

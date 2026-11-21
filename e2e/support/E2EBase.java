@@ -19,6 +19,9 @@ public abstract class E2EBase {
     @BeforeAll
     static void preparerDonnees() {
         Fixtures.preparerKineB();
+        // dette D-45 : un férié de test resté d'une exécution interrompue ferait sauter des dates dans les séries de toute la suite
+        JoursFeriesApi.balayer(Fixtures.kineA());
+        JoursFeriesApi.balayer(Fixtures.kineB());
     }
 
     @BeforeEach

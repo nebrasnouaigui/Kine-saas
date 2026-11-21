@@ -221,7 +221,7 @@ S1 est livrée ; S2 et S3 ne sont pas codées. Les impacts sur S2 et S3 sont int
 2. Contrainte de non-chevauchement (ADR-012/020) : doit utiliser l'intervalle réel du rendez-vous (exclusion sur plage par praticien) ; vérifier que la version actuelle ne suppose pas un pas fixe de 30 min.
 3. Paramètre cabinet « durée par défaut » (valeur initiale à la création du cabinet) ; changer ce paramètre ne modifie pas l'existant (S3-12).
 4. `rendez_vous.pec_id` nullable dès S3 si possible (série sans PEC, S3-15), même si S4 ajoute la contrainte de rattachement.
-5. (v0.5, seulement si le CEO retient S3-17) Table de jours fériés par cabinet (date, libellé), saut à la génération de la série ; jamais de date fériée préremplie par le code sans source.
+5. (v0.5, LIVRÉ en S3b le 2026-11-21, voir plan-S3b) Table de jours fériés par cabinet (date, libellé), saut à la génération de la série ; jamais de date fériée préremplie par le code sans source.
 
 ---
 
@@ -477,7 +477,7 @@ Condition pour passer à (b) : la sœur confirme plusieurs tarifs ou actes non C
 3. ADR-017 : amendement v0.3 inchangé ; confirmé [CC] ; QO-42(b) peut encore changer `BaseFacturation` (PART_CNAM ou TOTAL).
 4. Plan S4 v0.2 : S4-18 est maintenant dans `stories.md` (plus d'écart à valider) ; S4-19 (rétroactivité) : le rattachement d'un rendez-vous déjà EFFECTUE réévalue déjà le verdict (règle 5 du plan) ; vérifier qu'aucune règle ne compare la date de la séance à la date de la PEC ; `HORS_ACCORD` seulement quand les autorisées sont dépassées ; S4-20 : liste ASSURE, CONJOINT, AUTRE déjà prévue. Section 14 du plan (décisions facturation du 2026-11-16) : cohérente avec les réponses du 2026-11-20 ; la réponse 1 « non reçue en entier » reste à redemander au CEO.
 5. Interaction S4 / S6a (H24, S6a-12) : une séance encaissée au tarif complet avant rattachement à une PEC : le plan S6a fige la part CNAM à l'ouverture de l'encaissement (ADR-025) ; prévoir un signal de régularisation, sans modification silencieuse d'un paiement ou d'une facture émise. Décision de règle : CEO.
-6. S3 : durée par défaut inchangée ; S3-17 (jours fériés) uniquement si le CEO l'accepte ; catalogue d'actes uniquement si option (b).
+6. S3 : durée par défaut inchangée ; S3-17 (jours fériés) livré en S3b (décision CEO du 2026-11-21) ; catalogue d'actes uniquement si option (b).
 7. S7a, S7b : ne pas asserter la continuité des numéros de facture d'un fichier ; code d'acte « 71 » à isoler comme constante du générateur ; bureau de dépôt = paramètre du cabinet (plan S4 section 13, déjà prévu).
 
 ---
@@ -491,7 +491,7 @@ Condition pour passer à (b) : la sœur confirme plusieurs tarifs ou actes non C
 | Consentement tracé (RG) ; absence chez Kine PRO (FK 1) | S2, S4-13 |
 | Dossier patient (BK) ; champs indispensables (QO-15 [C]) ; patients hors CNAM (QO-38 [C]) | S2 |
 | Séries de séances (BK) ; durée variable (QO-13 [C]) ; responsable (FK 2) | S3, S1c |
-| Jours fériés dans l'agenda (OC 3) | S3-17 (proposé) |
+| Jours fériés dans l'agenda (OC 3) | S3-17 (livré en S3b) |
 | Séances autorisées/faites, accord réduit, accord tardif (BK S 2017) ; code PEC, qualité, statuts (FK 3) ; sens de « Confirmée » (QO-35 [C]) | S4 |
 | Séances commencées avant l'édition de la PEC (OC 1) ; qualité Assuré lui-même / Conjoint(e) (OC 1) | S4-19, S4-20 |
 | Liste des bureaux CNAM (RB) ; plan S4 v0.2, ADR-026 | S4-18 |

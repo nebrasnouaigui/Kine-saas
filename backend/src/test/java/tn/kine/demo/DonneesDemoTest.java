@@ -124,4 +124,12 @@ class DonneesDemoTest extends AbstractApiTest {
         kine.get("/api/v1/utilisateurs").andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.email == 'kine-b@example.test')]").isEmpty());
     }
+
+    /** S3b-1 critère 7 (D7) : aucun jour férié préchargé ni de démonstration, profil demo compris. */
+    @Test
+    void aucun_jour_ferie_n_est_precharge_par_le_profil_demo() {
+        demo.charger();
+        assertThat(compter("select count(*) from jour_ferie")).isZero();
+        assertThat(compter("select count(*) from audit_log where action in ('CREATE_JOUR_FERIE', 'DELETE_JOUR_FERIE')")).isZero();
+    }
 }

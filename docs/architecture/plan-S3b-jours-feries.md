@@ -89,7 +89,7 @@ Démo : en kiné, Paramètres, ajouter une date et un libellé, la voir dans la 
 Critères :
 1. Given une kiné connectée, When elle ajoute `jour = 2026-12-16` et un libellé de test, Then 201, la ligne apparaît dans la liste triée par date et le journal contient `CREATE_JOUR_FERIE` avec `{jour, libelle}` et sans patient.
 2. Given un férié à cette date, When elle ajoute la même date, Then 409 `JOUR_FERIE_DEJA_EXISTANT` et rien de plus en base ; le même jour est acceptable dans un autre cabinet ; deux créations simultanées de la même date : une seule réussit.
-3. Given un libellé vide ou d'espaces, de plus de 80 caractères, une date absente, mal formée ou hors 2000 à 2100, Then 400 `VALIDATION_ERROR` avec les erreurs par champ ; un libellé en arabe de 40 caractères est accepté et relu à l'identique.
+3. Given un libellé vide ou d'espaces (code REQUIRED, livré ainsi), de plus de 80 caractères, une date absente, mal formée ou hors 2000 à 2100, Then 400 `VALIDATION_ERROR` avec les erreurs par champ ; un libellé en arabe de 40 caractères est accepté et relu à l'identique.
 4. Given un férié existant, When la kiné le supprime, Then 204, la ligne disparaît (SQL), `DELETE_JOUR_FERIE` est auditée avec `{jour, libelle}` ; supprimer deux fois : 404.
 5. Given une secrétaire, Then `GET` 200, `POST` et `DELETE` 403 ; non authentifié 401 ; l'écran de gestion n'est pas accessible à la secrétaire (route gardée par `CABINET_PARAMETRER`).
 6. Given deux cabinets, Then B ne voit aucun férié de A, `DELETE` d'un férié de A depuis B répond 404 (identique à un identifiant inexistant) sans écriture.
@@ -158,7 +158,7 @@ Front (`npm test`, écrits avant le code) :
 
 ## 8. E2E (testeur)
 `JoursFeriesE2E` (jeu de démonstration, dates relatives à l'horloge, libellés fictifs) :
-1. En kiné : Paramètres, ajouter un férié fictif un mercredi à plus de trois semaines ; message « 0 séance » ; le férié apparaît dans la liste.
+1. En kiné : Paramètres, ajouter un férié fictif un mercredi à plus de trois semaines ; aucun avertissement quand N = 0 (critère S3b-3.4, le produit suit le critère) ; le férié apparaît dans la liste.
 2. En secrétaire : ouvrir P08 (hors CNAM), nouvelle série lun/mer/ven, 10 séances, simuler : le mercredi férié apparaît dans « jours fériés sautés » avec son libellé, la série annonce 10 séances ; créer ; vue semaine du férié : bandeau, aucune séance ce mercredi, la dernière séance de la série est plus tard qu'en l'absence de férié.
 3. Nouvelle série à 1 séance un mercredi avec la case décochée : la séance est posée le jour férié ; l'agenda affiche le bandeau « 1 séance planifiée ce jour » et la séance reste actionnable.
 4. En kiné : ajouter un second férié sur un jour contenant déjà une séance : l'avertissement « 1 séance déjà planifiée » s'affiche ; supprimer les deux fériés ; en secrétaire : plus de bandeau, aucun bouton d'écriture dans Paramètres (route refusée).

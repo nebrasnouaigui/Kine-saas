@@ -39,9 +39,16 @@ class ToStringAgendaSansDonneesTest {
         sansDonnees(RendezVousDto.de(vue));
         sansDonnees(new tn.kine.commun.api.PatientRefDto(ID, "Nomfictif", "Prenomfictif", true));
         sansDonnees(new DemandeSerie(ID, null, 3, List.of(DayOfWeek.MONDAY), LocalTime.of(9, 0), 30, LocalDate.of(2026, 12, 7)));
-        sansDonnees(new SerieRequest(ID, null, 3, List.of(DayOfWeek.MONDAY), LocalTime.of(9, 0), 30, LocalDate.of(2026, 12, 7), null));
+        sansDonnees(new SerieRequest(ID, null, 3, List.of(DayOfWeek.MONDAY), LocalTime.of(9, 0), 30, LocalDate.of(2026, 12, 7), null, null));
         sansDonnees(RendezVous.planifier(ID, UUID.randomUUID(), null, DEBUT, DEBUT.plusSeconds(1800), DEBUT));
         sansDonnees(new SerieSeances(ID, UUID.randomUUID(), 3, java.util.Set.of(DayOfWeek.MONDAY), LocalTime.of(9, 0), 30, LocalDate.of(2026, 12, 7), ID, DEBUT));
         assertThat(vue.toString()).contains(ID.toString());
+    }
+
+    /** S3b (plan test 15) : le libellé d'un jour férié n'est pas une donnée de santé, mais le principe est commun : toString = identifiant seulement. */
+    @Test
+    void un_jour_ferie_ne_revele_ni_libelle_ni_date_dans_son_toString() {
+        tn.kine.cabinet.domain.JourFerie j = new tn.kine.cabinet.domain.JourFerie(LocalDate.of(2026, 12, 16), "Libelle fictif secret", ID, DEBUT);
+        assertThat(j.toString()).doesNotContain("Libelle").doesNotContain("2026").contains(j.getId().toString());
     }
 }

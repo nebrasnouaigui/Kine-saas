@@ -1,4 +1,4 @@
-import { PraticienResume, RendezVous } from '../core/api/agenda.models';
+import { JourFerie, PraticienResume, RendezVous } from '../core/api/agenda.models';
 import { ID_P1, resume } from './patients.fixtures';
 
 // Données de test FICTIVES de l'agenda. Fuseau des tests : Africa/Tunis (UTC+1 toute l'année) : 09:00 locale = 08:00Z.
@@ -24,3 +24,7 @@ export const rdv = (id: string, heureLocale: string, duree = 30, o: Partial<Rend
 };
 
 export const PARAMETRES = { fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 };
+
+/** S3b : URL de lecture des jours fériés du cabinet (prédicat pour HttpTestingController.match / expectOne). */
+export const URL_FERIES = (r: { url: string }): boolean => r.url === '/api/v1/cabinet/jours-feries';
+export const jourFerie = (jour: string, libelle = 'Férié de test', id = `ferie-${jour}`): JourFerie => ({ id, jour, libelle });

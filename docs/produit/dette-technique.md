@@ -127,3 +127,18 @@ M-1 à M-4 et m-1 à m-5, m-8, m-9 corrigés avant commit (PUT = remplacement co
 | D-37 | Valeur rejetée dans les logs | CORRIGÉ le 2026-11-21 : loggers Spring épinglés à `warn`, test étendu | Fait | P1 |
 | D-38 | `PEC_FIGEE` renvoie `champsManquants` | Nom hérité de `PEC_INCOMPLETE` ; renommer `champs` à la prochaine révision du contrat | AU FIL DE L'EAU | P3 |
 | D-39 | Migration V4 modifiée avant commit | Une base de dev où V4 est déjà appliquée a un écart de checksum Flyway : la recréer | Fait | P3 |
+
+## 9. Dette issue de la revue S3b (`revue-S3b.md`, 2026-11-21)
+
+Code S3b conforme (aucun majeur). Corrigés avant commit : M-1 (test flaky `PecConfidentialiteTest`), m-1 à m-8. Restent :
+
+| # | Élément | Détail | Seuil | Priorité |
+|---|---|---|---|---|
+| D-40 | Saisie annuelle répétitive des fériés | Saisie multiple, copie d'une année à l'autre, sélecteur d'année peu visible (QO-47) | Après retour de la sœur | P3 |
+| D-41 | Test RTL e2e des jours fériés ignoré | Tant que l'arabe est masqué ; à fusionner avec D-35 | AU FIL DE L'EAU | P3 |
+| D-42 | Avertissement « N séances déjà planifiées » | Calculé côté front par une lecture de l'agenda (ligne `LIST_RDV`, échec silencieux) ; endpoint côté `rendezvous` pour le fiabiliser | AU FIL DE L'EAU | P3 |
+| D-43 | Libellé libre copié dans `audit_log.details` | Risque de nom propre (« congé Mme X ») ; aide à la saisie « n'y mettez aucun nom de patient » ou liste de libellés | AVANT DONNÉE RÉELLE | P2 |
+| D-44 | Test flaky `PecConfidentialiteTest` | CORRIGÉ avant commit | Fait | P1 |
+| D-45 | e2e : balayage des fériés de test | `JoursFeriesApi.balayer` n'est appelé que par les classes S3b ; un férié résiduel (classe tuée) décalerait les séries d'`AgendaE2E`/S4 : remonter le balayage dans `E2EBase` ou `stack.sh up` ; `AgendaFerieE2E.critere1` pose un férié « aujourd'hui » (risque minuit) | AU FIL DE L'EAU | P3 |
+| D-46 | Migration `V4_2` | Si S6a (`V5`) était fusionnée avant S3b, renommer en `V6` et mettre à jour `JourFerieMigrationTest` (`version = '4.2'` en dur) | À LA FUSION | P3 |
+| D-47 | Tests instables corrigés avant commit | `auth.service.spec` (stockage partagé entre specs : `localStorage.clear()` ajouté) ; `ParametresCabinetE2E.parametres_duree_hors_bornes_refusee` (course : attente de l'erreur dans `ParametresPage.erreurDureeAffichee`) | Fait | P2 |

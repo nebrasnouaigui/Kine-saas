@@ -1,15 +1,25 @@
 openapi: 3.0.3
 info:
-  title: API SaaS Kiné Tunisie (S1, S2 et S3 livrées ; S4 et S6a planifiées)
-  version: 0.6.0
+  title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a planifiée)
+  version: 0.7.0
   description: |
     Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
     S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). Pas encore au contrat : S5 (proposée hors MVP), S6b (facture), S7a et S7b
     (déclaration et fichier), toutes bloquées ou en attente de décision (voir les plans et `docs/produit/stories.md`).
     Conventions : docs/decisions/ADR-008 (et son amendement v0.2). Erreurs en application/problem+json.
-    Statut : les parties S1, S2 et S3 décrivent le back RÉELLEMENT livré (alignées sur le code) plus les ajouts marqués `x-livraison`.
-    Les parties S4 et S6a sont un contrat cible : le back correspondant n'existe pas encore dans le dépôt.
+    Statut : les parties S1, S2, S3, S3b et S4 décrivent le back RÉELLEMENT livré (alignées sur le code) plus les ajouts marqués `x-livraison`.
+    Les parties S6a (et les champs marqués S6a) sont un contrat cible : le back correspondant n'existe pas encore dans le dépôt.
     Aucune donnée réelle dans les exemples.
+
+    ## Changements de la v0.7 par rapport à la v0.6.0 (plan S3b v0.1, ADR-027 ; jours fériés du cabinet, tous additifs)
+    - Nouveau GET, POST et DELETE /cabinet/jours-feries (schémas `JourFerie`, `JourFerieEcriture`). Lecture AGENDA_LIRE, écriture CABINET_PARAMETRER.
+      Saisie manuelle uniquement : aucun jour férié n'est préchargé. Aucune modification (pas de PUT) ; la suppression est physique et auditée.
+    - `SerieRequest.sauterJoursFeries` (défaut vrai). Un jour demandé qui est un férié du cabinet n'est ni une occurrence, ni un conflit : la
+      série CRÉE toujours `nombre` séances et se termine plus tard. Un rendez-vous isolé est une série de 1.
+    - `SimulationSerie.joursFeriesSautes` et `SerieCreee.joursFeriesSautes` (obligatoires, vides si aucun) ; `datesSautees` reste réservé aux conflits.
+    - Nouveau code d'erreur `JOUR_FERIE_DEJA_EXISTANT` (409) ; nouveau code de champ `TROP_DE_JOURS_FERIES` (400, `joursSemaine`).
+    - Audit : actions CREATE_JOUR_FERIE et DELETE_JOUR_FERIE, ressource JOUR_FERIE (details jour et libelle, jamais de patient).
+    - Aucune nouvelle permission.
 
     ## Changements de la v0.6 par rapport à la v0.5.1 (plan S4 v0.3 ; S4-19 rattachement rétroactif, S4-20 qualité, D-26 minimisation)
     - D-26 : nouveau schéma `PatientRef` (id, nom, prenom, consentementRecueilli). `RendezVous.patient`, `Pec.patient` et `PecPreSaisie.patient`
@@ -333,6 +343,72 @@ paths:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
 
+  /cabinet/jours-feries:
+    get:
+      tags: [cabinet]
+      x-livraison: S3b-1
+      summary: Jours fériés du cabinet entre deux dates (permission AGENDA_LIRE ; non audité)
+      description: |
+        Le cabinet est toujours celui de la session. Triés par `jour` croissant, bornes incluses. Les deux paramètres sont obligatoires,
+        `from` doit être inférieur ou égal à `to` et l'écart ne dépasse pas 366 jours (sinon 400 OUT_OF_RANGE sur `to`).
+        Réponse sans cache (Cache-Control no-store).
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/JourFerie' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    post:
+      tags: [cabinet]
+      x-livraison: S3b-1
+      summary: Ajouter un jour férié (permission CABINET_PARAMETRER ; audit CREATE_JOUR_FERIE)
+      description: |
+        Le libellé est rogné puis validé (1 à 80 caractères, l'arabe est accepté). Un seul jour férié par date et par cabinet.
+        Aucun effet sur les séries ni les rendez-vous existants.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JourFerieEcriture' }
+      responses:
+        '201':
+          description: Jour férié créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JourFerie' }
+        '400':
+          description: |
+            VALIDATION_ERROR. errors[] : `jour` REQUIRED, INVALID_FORMAT ou OUT_OF_RANGE (2000 à 2100) ; `libelle` REQUIRED ou INVALID_LENGTH (1 à 80).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409':
+          description: Ce cabinet a déjà un jour férié à cette date (code JOUR_FERIE_DEJA_EXISTANT)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /cabinet/jours-feries/{id}:
+    delete:
+      tags: [cabinet]
+      x-livraison: S3b-1
+      summary: Supprimer un jour férié (permission CABINET_PARAMETRER ; audit DELETE_JOUR_FERIE)
+      description: |
+        Suppression physique (corriger un libellé = supprimer puis recréer). Aucun effet sur les séries ni les rendez-vous existants.
+        Un identifiant inconnu ou d'un autre cabinet répond 404, corps identique.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204': { description: Supprimé }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
   /audit-logs:
     get:
       tags: [audit]
@@ -517,7 +593,10 @@ paths:
     post:
       tags: [agenda]
       summary: Simuler une série sans rien écrire
-      description: Une éventuelle `pecId` est IGNORÉE (rien n'est vérifié ni verrouillé, aucun audit).
+      description: |
+        Une éventuelle `pecId` est IGNORÉE (rien n'est vérifié ni verrouillé, aucun audit). Les jours fériés du cabinet rencontrés sont
+        listés dans `joursFeriesSautes` (jamais dans les conflits). 400 `joursSemaine` TROP_DE_JOURS_FERIES si `nombre` séances ne tiennent
+        pas dans les 400 jours qui suivent `dateDebut`.
       requestBody:
         required: true
         content:
@@ -563,6 +642,9 @@ paths:
         Un patient sans PEC est le cas courant : la série est créée sans PEC et aucun compteur n'est associé. `pecId` (S4) rattache tous
         les rendez-vous créés (et la série) à une PEC du même patient ; une PEC d'un autre cabinet répond 404, d'un autre patient 400 (`pecId` INVALID),
         DEPOSEE ou REMBOURSEE 409 PEC_VERROUILLEE. Les rendez-vous créés sont PLANIFIE : aucun n'est jamais « hors accord » à la création.
+        S3b : un jour férié du cabinet n'est ni un conflit ni un refus ; avec `sauterJoursFeries` vrai (défaut) il est sauté et la série
+        crée tout de même `nombre` séances (elle se termine plus tard), les fériés sautés sont renvoyés dans `joursFeriesSautes`.
+        400 `joursSemaine` TROP_DE_JOURS_FERIES si `nombre` séances ne tiennent pas dans les 400 jours qui suivent `dateDebut` ; rien n'est écrit.
       requestBody:
         required: true
         content:
@@ -1172,7 +1254,7 @@ components:
       enum: [NON_AUTHENTIFIE, IDENTIFIANTS_INVALIDES, ACCES_REFUSE, CSRF_INVALIDE, MOT_DE_PASSE_A_CHANGER,
              VALIDATION_ERROR, RESSOURCE_INTROUVABLE, METHODE_NON_SUPPORTEE, TYPE_NON_SUPPORTE, ERREUR_INTERNE,
              EMAIL_DEJA_UTILISE, VERSION_CONFLICT, DOUBLON_PATIENT, CONSENTEMENT_DEJA_ACTIF, CRENEAU_OCCUPE,
-             CODE_PEC_DEJA_UTILISE, PEC_INCOMPLETE, PEC_REFUSEE, PEC_FIGEE, PEC_VERROUILLEE, TRANSITION_INTERDITE,
+             JOUR_FERIE_DEJA_EXISTANT, CODE_PEC_DEJA_UTILISE, PEC_INCOMPLETE, PEC_REFUSEE, PEC_FIGEE, PEC_VERROUILLEE, TRANSITION_INTERDITE,
              HORS_ACCORD_CONFIRMATION_REQUISE, RDV_DEJA_RATTACHE, SEANCE_NON_EFFECTUEE, SEANCE_ENCAISSEE, PAIEMENT_DEJA_ANNULE,
              ENCAISSEMENT_ABANDONNE]
     CodeErreurChamp:
@@ -1180,7 +1262,7 @@ components:
       description: Catalogue des codes de champ (errors[].code ; documentation, extensible).
       enum: [REQUIRED, INVALID_LENGTH, INVALID_FORMAT, OUT_OF_RANGE, INVALID,
              TROP_COURT, EGAL_EMAIL, MOT_DE_PASSE_INCORRECT, IDENTIQUE_ANCIEN, AUTO_DESACTIVATION_INTERDITE,
-             DATE_FUTURE, PRATICIEN_INVALIDE]
+             DATE_FUTURE, PRATICIEN_INVALIDE, TROP_DE_JOURS_FERIES]
     ProblemeDoublon:
       allOf:
         - $ref: '#/components/schemas/Probleme'
@@ -1321,7 +1403,7 @@ components:
       type: string
       description: Des valeurs seront ajoutées avec les stories suivantes (FACTURE, DECLARATION...) ; le client tolère une valeur inconnue.
       enum: [UTILISATEUR, AUDIT, PATIENT, CONSENTEMENT, SERIE, RENDEZ_VOUS,
-             PEC, ENCAISSEMENT, PAIEMENT, RECU, CAISSE, CABINET]
+             PEC, ENCAISSEMENT, PAIEMENT, RECU, CAISSE, CABINET, JOUR_FERIE]
     AuditAction:
       type: string
       description: Catalogue extensible (les stories suivantes ajoutent leurs actions).
@@ -1330,7 +1412,7 @@ components:
              CREATE_SERIE, LIST_RDV, UPDATE_RDV,
              CREATE_PEC, READ_PEC, LIST_PEC, UPDATE_PEC,
              CREATE_ENCAISSEMENT, READ_ENCAISSEMENT, LIST_IMPAYES, CREATE_PAIEMENT, CANCEL_PAIEMENT, READ_RECU, READ_CAISSE,
-             UPDATE_CABINET_PARAMETRES]
+             UPDATE_CABINET_PARAMETRES, CREATE_JOUR_FERIE, DELETE_JOUR_FERIE]
     AuditLog:
       type: object
       required: [id, occurredAt, action]
@@ -1525,7 +1607,12 @@ components:
             PEC du même patient (facultatif) ; rattache la série et tous les rendez-vous créés. Absent = série sans PEC (patient hors CNAM ou PEC pas
             encore reçue : elle se rattache après coup, S4-19). PEC d'un autre cabinet : 404 ; d'un autre patient : 400 `pecId` INVALID ;
             DEPOSEE ou REMBOURSEE : 409 PEC_VERROUILLEE. Ignorée par la simulation.
-        nombre: { type: integer, minimum: 1, maximum: 30 }
+        nombre: { type: integer, minimum: 1, maximum: 30, description: "Nombre de séances CRÉÉES ; les jours fériés sautés allongent la série" }
+        sauterJoursFeries:
+          type: boolean
+          default: true
+          x-livraison: S3b-2
+          description: "Faux = les jours fériés du cabinet sont ignorés pour cette série ; un rendez-vous isolé est une série de 1. Absent = vrai."
         joursSemaine:
           type: array
           minItems: 1
@@ -1548,20 +1635,51 @@ components:
         conflit: { type: boolean }
     SimulationSerie:
       type: object
-      required: [praticien, dureeMinutes, occurrences, nombreConflits]
+      required: [praticien, dureeMinutes, occurrences, nombreConflits, joursFeriesSautes]
       properties:
         praticien: { $ref: '#/components/schemas/PraticienResume' }
         dureeMinutes: { type: integer, description: Durée résolue qui serait appliquée }
         occurrences: { type: array, items: { $ref: '#/components/schemas/Occurrence' } }
         nombreConflits: { type: integer }
+        joursFeriesSautes:
+          type: array
+          description: Jours fériés du cabinet rencontrés entre la date de début et la dernière occurrence, un jour demandé (vide si aucun ou si sauterJoursFeries est faux)
+          items: { $ref: '#/components/schemas/JourFerieSaute' }
     SerieCreee:
       type: object
-      required: [serieId, dureeMinutes, rendezVous, datesSautees]
+      required: [serieId, dureeMinutes, rendezVous, datesSautees, joursFeriesSautes]
       properties:
         serieId: { type: string, format: uuid }
         dureeMinutes: { type: integer }
         rendezVous: { type: array, items: { $ref: '#/components/schemas/RendezVous' } }
-        datesSautees: { type: array, items: { $ref: '#/components/schemas/Occurrence' } }
+        datesSautees: { type: array, description: "Conflits sautés seulement (SAUTER)", items: { $ref: '#/components/schemas/Occurrence' } }
+        joursFeriesSautes:
+          type: array
+          description: Jours fériés du cabinet sautés (vide si aucun) ; un férié n'est jamais un conflit
+          items: { $ref: '#/components/schemas/JourFerieSaute' }
+    JourFerie:
+      type: object
+      required: [id, jour, libelle]
+      x-livraison: S3b-1
+      description: Jour férié propre à un cabinet, saisi à la main (aucun calendrier officiel préchargé). Date locale du cabinet.
+      properties:
+        id: { type: string, format: uuid }
+        jour: { type: string, format: date, example: "2026-12-16" }
+        libelle: { type: string, minLength: 1, maxLength: 80, example: "Férié de test" }
+    JourFerieEcriture:
+      type: object
+      required: [jour, libelle]
+      x-livraison: S3b-1
+      properties:
+        jour: { type: string, format: date, description: "Entre 2000-01-01 et 2100-12-31", example: "2026-12-16" }
+        libelle: { type: string, minLength: 1, maxLength: 80, description: "Rogné par le serveur", example: "Férié de test" }
+    JourFerieSaute:
+      type: object
+      required: [jour, libelle]
+      x-livraison: S3b-2
+      properties:
+        jour: { type: string, format: date, example: "2026-12-09" }
+        libelle: { type: string, example: "Férié de test" }
     SerieResume:
       type: object
       required: [id, praticien, nombre, dureeMinutes, dateDebut, nbRendezVous, nbEffectues, nbSansPec]

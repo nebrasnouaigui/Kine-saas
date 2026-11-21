@@ -105,7 +105,9 @@
       "CREATE_PEC": "Création de PEC",
       "READ_PEC": "Consultation de PEC",
       "LIST_PEC": "Liste des PEC",
-      "UPDATE_PEC": "Modification de PEC"
+      "UPDATE_PEC": "Modification de PEC",
+      "CREATE_JOUR_FERIE": "Ajout d'un jour férié",
+      "DELETE_JOUR_FERIE": "Suppression d'un jour férié"
     },
     "ressource": {
       "UTILISATEUR": "Utilisateur",
@@ -114,13 +116,16 @@
       "CONSENTEMENT": "Consentement",
       "SERIE": "Série de séances",
       "RENDEZ_VOUS": "Rendez-vous",
-      "PEC": "Prise en charge"
+      "PEC": "Prise en charge",
+      "JOUR_FERIE": "Jour férié"
     },
     "patient_indisponible": "patient indisponible",
     "filtrePatient": "Filtre : un seul patient",
     "retirerFiltrePatient": "Retirer le filtre"
   },
   "error": {
+    "JOUR_FERIE_DEJA_EXISTANT": "Ce jour est déjà dans la liste des jours fériés.",
+    "TROP_DE_JOURS_FERIES": "Trop de jours fériés sur la période : impossible de placer toutes les séances. Réduisez le nombre de séances ou décochez « Sauter les jours fériés ».",
     "UNKNOWN": "Une erreur est survenue. Réessayez.",
     "NETWORK": "Impossible de joindre le serveur.",
     "IDENTIFIANTS_INVALIDES": "Identifiants invalides ou compte temporairement verrouillé.",
@@ -158,6 +163,7 @@
     "EGAL_EMAIL": "Le mot de passe ne doit pas être identique à l'e-mail",
     "AUTO_DESACTIVATION_INTERDITE": "Vous ne pouvez pas désactiver votre propre compte",
     "INVALID_LENGTH": "Longueur invalide",
+    "TROP_DE_JOURS_FERIES": "Trop de jours fériés sur la période",
     "INVALID_FORMAT": "Format invalide",
     "OUT_OF_RANGE": "Valeur hors limites",
     "INVALID": "Valeur invalide",
@@ -312,6 +318,11 @@
       "misAJour": "Rendez-vous mis à jour.",
       "horsAccordConfirme": "Séance marquée hors accord."
     },
+    "ferie": "Férié : {{libelle}}",
+    "ferieAvecSeances": {
+      "une": "1 séance planifiée ce jour",
+      "autres": "{{n}} séances planifiées ce jour"
+    },
     "badge": {
       "sansAccord": "sans accord",
       "horsAccord": "hors accord"
@@ -357,6 +368,9 @@
       "heure": "Heure",
       "etat": "État"
     },
+    "sauterJoursFeries": "Sauter les jours fériés du cabinet",
+    "sauterJoursFeriesAide": "La série garde son nombre de séances et se termine plus tard.",
+    "joursFeriesSautes": "Jours fériés sautés (pas des conflits) :",
     "pec": "PEC (facultatif)",
     "pecAucune": "Aucune PEC"
   },
@@ -382,6 +396,25 @@
     },
     "fuseau": "Fuseau horaire du cabinet",
     "enregistre": "Paramètres enregistrés."
+  },
+  "joursFeries": {
+    "titre": "Jours fériés du cabinet",
+    "aide": "Saisissez vos jours fériés : ils sont sautés dans les nouvelles séries ; les séances déjà planifiées ne bougent pas.",
+    "annee": "Année",
+    "jour": "Date",
+    "libelle": "Libellé",
+    "ajouter": "Ajouter",
+    "supprimer": "Supprimer",
+    "supprimerLabel": "Supprimer le jour férié : {{libelle}}",
+    "confirmerSuppression": "Supprimer ce jour férié ? Les séries et rendez-vous existants ne changent pas.",
+    "confirmer": "Oui, supprimer",
+    "vide": "Aucun jour férié saisi pour cette année.",
+    "ajoute": "Jour férié ajouté.",
+    "supprime": "Jour férié supprimé.",
+    "seancesDejaPlanifiees": {
+      "une": "1 séance déjà planifiée ce jour : elle n'est pas modifiée.",
+      "autres": "{{n}} séances déjà planifiées ce jour : elles ne sont pas modifiées."
+    }
   },
   "bureauCnam": {
     "label": "Bureau CNAM",

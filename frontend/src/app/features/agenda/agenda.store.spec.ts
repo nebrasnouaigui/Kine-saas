@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { ID_P2 } from '../../testing/patients.fixtures';
-import { ID_PRATICIEN_1, ID_PRATICIEN_2, LUNDI, PARAMETRES, PRATICIEN_1, PRATICIEN_2, URL_RDV, rdv } from '../../testing/agenda.fixtures';
+import { ID_PRATICIEN_1, ID_PRATICIEN_2, LUNDI, PARAMETRES, PRATICIEN_1, PRATICIEN_2, URL_FERIES, URL_RDV, jourFerie, rdv } from '../../testing/agenda.fixtures';
 import { providersTest } from '../../testing/fixtures';
 import { AgendaStore } from './agenda.store';
 
@@ -17,7 +17,11 @@ describe('AgendaStore', () => {
     http = TestBed.inject(HttpTestingController);
     store.allerA(LUNDI); // allerA ne charge pas : seul recharger() appelle le serveur
   });
-  afterEach(() => http.verify());
+  // S3b-3 : chaque rechargement lit aussi les jours fériés ; les tests existants ne s'en occupent pas.
+  afterEach(() => {
+    http.match(URL_FERIES).filter((r) => !r.cancelled).forEach((r) => r.flush([]));
+    http.verify();
+  });
 
   it('semaine par défaut : du lundi au dimanche contenant le jour de référence', () => {
     store.allerA('2026-12-09');
@@ -111,6 +115,78 @@ describe('AgendaStore', () => {
     expect(store.erreur()).toBe('error.UNKNOWN');
     expect(store.rendezVous()).toEqual([]);
     expect(store.charge()).toBe(true);
+  });
+
+  describe('S3b-3 : jours fériés de la période', () => {
+    it('chargés avec la période : GET /cabinet/jours-feries?from&to (une requête), en même temps que les rendez-vous', () => {
+      store.recharger();
+      const f = http.expectOne(URL_FERIES);
+      expect(f.request.params.get('from')).toBe('2026-12-07');
+      expect(f.request.params.get('to')).toBe('2026-12-13');
+      f.flush([jourFerie('2026-12-09', 'Férié de test')]);
+      http.expectOne(URL_RDV).flush([]);
+      expect(store.joursFeries().length).toBe(1);
+    });
+
+    it('JourAgenda.ferie : libellé du jour férié par comparaison de chaînes AAAA-MM-JJ, nul sinon', () => {
+      store.recharger();
+      http.expectOne(URL_FERIES).flush([jourFerie('2026-12-09', 'Férié de test')]);
+      http.expectOne(URL_RDV).flush([]);
+      const par = new Map(store.parJour().map((j) => [j.jour, j]));
+      expect(par.get('2026-12-09')!.ferie).toBe('Férié de test');
+      expect(par.get('2026-12-08')!.ferie).toBeNull();
+      expect(par.get('2026-12-10')!.ferie).toBeNull();
+    });
+
+    it('nbSeancesFerie : séances PLANIFIE et EFFECTUE du jour férié ; ABSENT et ANNULE exclus ; 0 hors férié', () => {
+      store.recharger();
+      http.expectOne(URL_FERIES).flush([jourFerie('2026-12-09')]);
+      const mer = '2026-12-09T00:00:00Z';
+      http.expectOne(URL_RDV).flush([
+        rdv('a', '09:00', 30, { debut: mer }), rdv('b', '10:00', 30, { debut: mer, statut: 'EFFECTUE' }),
+        rdv('c', '11:00', 30, { debut: mer, statut: 'ABSENT' }), rdv('d', '12:00', 30, { debut: mer, statut: 'ANNULE' }),
+        rdv('e', '09:00'), // lundi 7, pas férié
+      ]);
+      const par = new Map(store.parJour().map((j) => [j.jour, j]));
+      expect(par.get('2026-12-09')!.nbSeancesFerie).toBe(2);
+      expect(par.get('2026-12-09')!.rdvs.length).toBe(4); // rien n'est masqué
+      expect(par.get('2026-12-07')!.nbSeancesFerie).toBe(0);
+    });
+
+    it('échec du chargement des fériés : ignoré, l\'agenda s\'affiche sans erreur ni bandeau', () => {
+      store.recharger();
+      http.expectOne(URL_FERIES).flush({ status: 500, code: 'ERREUR_INTERNE' }, { status: 500, statusText: 'KO' });
+      http.expectOne(URL_RDV).flush([rdv('a', '09:00')]);
+      expect(store.erreur()).toBeNull();
+      expect(store.rendezVous().length).toBe(1);
+      expect(store.parJour().every((j) => j.ferie === null)).toBe(true);
+    });
+
+    it('changement de période (suivant, mode jour) : les fériés de la nouvelle période sont rechargés', () => {
+      store.suivant();
+      let f = http.expectOne(URL_FERIES);
+      expect(f.request.params.get('from')).toBe('2026-12-14');
+      f.flush([jourFerie('2026-12-16')]);
+      http.expectOne(URL_RDV).flush([]);
+      expect(store.parJour().find((j) => j.jour === '2026-12-16')!.ferie).toBe('Férié de test');
+      store.basculer('jour');
+      f = http.expectOne(URL_FERIES);
+      expect(f.request.params.get('from')).toBe('2026-12-14');
+      expect(f.request.params.get('to')).toBe('2026-12-14');
+      f.flush([]);
+      http.expectOne(URL_RDV).flush([]);
+      expect(store.parJour()[0].ferie).toBeNull();
+    });
+
+    it('un rechargement annule la lecture précédente des fériés', () => {
+      store.recharger();
+      const premiere = http.expectOne(URL_FERIES);
+      store.recharger();
+      const seconde = http.expectOne(URL_FERIES);
+      expect(premiere.cancelled).toBe(true);
+      seconde.flush([]);
+      http.match(URL_RDV).filter((r) => !r.cancelled).forEach((r) => r.flush([]));
+    });
   });
 
   it('un rechargement annule la requête précédente (dernière réponse seule)', () => {

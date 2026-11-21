@@ -2,6 +2,7 @@ package tn.kine.rendezvous.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,6 +18,7 @@ import tn.kine.audit.AuditAction;
 import tn.kine.audit.TypeRessource;
 import tn.kine.audit.service.AuditService;
 import tn.kine.cabinet.service.CabinetService;
+import tn.kine.cabinet.service.JoursFeriesService;
 import tn.kine.cabinet.service.ParametresCabinet;
 import tn.kine.commun.duree.ReglesDuree;
 import tn.kine.commun.erreur.Contraintes;
@@ -51,6 +53,7 @@ public class SerieService {
     private final Praticiens praticiens;
     private final PraticienResolver resolver;
     private final CabinetService cabinets;
+    private final JoursFeriesService joursFeries;
     private final AuditService audit;
     private final VuesRendezVous vues;
     private final ControleAccord controleAccord;
@@ -58,7 +61,7 @@ public class SerieService {
     private final Clock clock;
 
     public SerieService(RendezVousRepository rendezVous, SerieSeancesRepository series, PatientResumeLecture patients, Praticiens praticiens,
-                        PraticienResolver resolver, CabinetService cabinets, AuditService audit, VuesRendezVous vues,
+                        PraticienResolver resolver, CabinetService cabinets, JoursFeriesService joursFeries, AuditService audit, VuesRendezVous vues,
                         ControleAccord controleAccord, PlatformTransactionManager transactions, Clock clock) {
         this.controleAccord = controleAccord;
         this.rendezVous = rendezVous;
@@ -67,6 +70,7 @@ public class SerieService {
         this.praticiens = praticiens;
         this.resolver = resolver;
         this.cabinets = cabinets;
+        this.joursFeries = joursFeries;
         this.audit = audit;
         this.vues = vues;
         this.transactions = transactions;
@@ -74,7 +78,7 @@ public class SerieService {
     }
 
     /** Résultat de la préparation : tout ce qu'il faut pour simuler ou écrire. */
-    private record Plan(UUID praticienId, int dureeMinutes, List<Occurrence> occurrences) {}
+    private record Plan(UUID praticienId, int dureeMinutes, List<Occurrence> occurrences, List<JourFerieSaute> joursFeriesSautes) {}
 
     private static UtilisateurCourant acteur() {
         return TenantContext.utilisateurCourant().orElseThrow(() -> new IllegalStateException("cas d'usage agenda sans utilisateur authentifié"));
@@ -88,7 +92,8 @@ public class SerieService {
         UtilisateurCourant u = acteur();
         Plan plan = preparer(u.cabinetId(), u.utilisateurId(), demande, false);
         PraticienResume praticien = praticiens.resumes(u.cabinetId(), List.of(plan.praticienId())).get(plan.praticienId());
-        return new SimulationVue(praticien, plan.dureeMinutes(), plan.occurrences(), DetecteurConflits.compter(plan.occurrences()));
+        return new SimulationVue(praticien, plan.dureeMinutes(), plan.occurrences(), DetecteurConflits.compter(plan.occurrences()),
+                plan.joursFeriesSautes());
     }
 
     // ---- création ----
@@ -142,9 +147,10 @@ public class SerieService {
             details.put("praticienId", plan.praticienId().toString());
             details.put("dureeMinutes", plan.dureeMinutes());
             if (!enConflit.isEmpty()) details.put("datesSautees", enConflit.size());
+            if (!plan.joursFeriesSautes().isEmpty()) details.put("joursFeriesSautes", plan.joursFeriesSautes().size()); // un entier : ni date ni libellé
             audit.enregistrer(AuditAction.CREATE_SERIE, TypeRessource.SERIE, serie.getId(), demande.patientId(), details);
         }
-        return new SerieCreeeVue(serie.getId(), plan.dureeMinutes(), vues.de(cabinetId, crees), enConflit);
+        return new SerieCreeeVue(serie.getId(), plan.dureeMinutes(), vues.de(cabinetId, crees), enConflit, plan.joursFeriesSautes());
     }
 
     private List<Occurrence> relireConflits(UUID cabinetId, UUID acteurId, DemandeSerie demande) {
@@ -194,8 +200,12 @@ public class SerieService {
     private Plan preparer(UUID cabinetId, UUID acteurId, DemandeSerie demande, boolean pourEcriture) {
         ParametresCabinet parametres = cabinets.parametres(cabinetId);
         int duree = ReglesDuree.resoudre(demande.dureeMinutes(), parametres.dureeSeanceDefautMinutes());
-        List<Occurrence> occurrences = GenerateurSerie.generer(demande.dateDebut(), demande.jours(), demande.heureDebut(), duree,
-                demande.nombre(), ZoneId.of(parametres.fuseau()));
+        // S3b : UNE lecture bornée des jours fériés du cabinet (sans verrou) ; un férié n'est ni une occurrence ni un conflit (ADR-027)
+        Map<LocalDate, String> feries = demande.sauterJoursFeries()
+                ? joursFeries.libellesParJour(cabinetId, demande.dateDebut(), demande.dateDebut().plusDays(GenerateurSerie.HORIZON_JOURS)) : Map.of();
+        GenerateurSerie.Generation generation = GenerateurSerie.genererAvecFeries(demande.dateDebut(), demande.jours(), demande.heureDebut(), duree,
+                demande.nombre(), ZoneId.of(parametres.fuseau()), feries, demande.sauterJoursFeries());
+        List<Occurrence> occurrences = generation.occurrences();
         patients.resume(demande.patientId()).orElseThrow(RessourceIntrouvable::new); // inconnu, archivé ou d'un autre cabinet : 404
         UUID praticienId = resolver.resoudre(cabinetId, demande.praticienId(), acteurId);
         // écriture : verrou du praticien AVANT de lire les conflits (les créations concurrentes se suivent au lieu de se bloquer
@@ -205,7 +215,7 @@ public class SerieService {
         Instant fin = occurrences.get(occurrences.size() - 1).fin();
         List<RdvExistant> existants = rendezVous.findOverlapping(cabinetId, praticienId, debut, fin).stream()
                 .map(r -> new RdvExistant(r.getPraticienId(), r.getDebut(), r.getFin(), r.getStatut())).toList();
-        return new Plan(praticienId, duree, DetecteurConflits.marquer(praticienId, occurrences, existants));
+        return new Plan(praticienId, duree, DetecteurConflits.marquer(praticienId, occurrences, existants), generation.joursFeriesSautes());
     }
 
     private static ConflitAvecDetails conflit(List<Occurrence> conflits) {
