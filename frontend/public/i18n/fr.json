@@ -122,7 +122,9 @@
       "CANCEL_PAIEMENT": "Annulation d'un paiement",
       "READ_RECU": "Consultation d'un reçu",
       "READ_CAISSE": "Consultation de la caisse",
-      "UPDATE_ENCAISSEMENT": "Correction d'un encaissement"
+      "UPDATE_ENCAISSEMENT": "Correction d'un encaissement",
+      "READ_FACTURATION_PEC": "Consultation de la facturation d'une PEC",
+      "READ_MEMOIRE_SEANCES": "Consultation d'un mémoire de séances"
     },
     "ressource": {
       "UTILISATEUR": "Utilisateur",
@@ -182,7 +184,13 @@
     "ENCAISSEMENT_NON_CORRIGEABLE": "Cet encaissement ne peut pas être corrigé tant qu'un paiement ou une facture est actif.",
     "METHODE_NON_SUPPORTEE": "Cette opération n'est pas prise en charge.",
     "TYPE_NON_SUPPORTE": "Ce format de données n'est pas pris en charge.",
-    "ERREUR_INTERNE": "Une erreur interne est survenue. Réessayez plus tard."
+    "ERREUR_INTERNE": "Une erreur interne est survenue. Réessayez plus tard.",
+    "PEC_NON_CONFIRMEE": "Cette PEC n'est pas confirmée : confirmez-la pour pouvoir la facturer.",
+    "ACCORD_REQUIS": "Un accord de la CNAM (accordé ou réduit) est nécessaire pour facturer cette PEC.",
+    "AUCUNE_SEANCE_FACTURABLE": "Aucune séance facturable pour cette PEC.",
+    "LISTE_SEANCES_CHANGEE": "La liste des séances a changé depuis l'affichage : l'aperçu est relu, vérifiez-le avant de continuer.",
+    "PEC_FACTUREE": "Cette PEC a une facture : annulez d'abord la facture par un avoir avant de la rouvrir.",
+    "TARIF_PEC_MANQUANT": "Le tarif CNAM de la PEC n'est pas renseigné : renseignez-le pour pouvoir facturer."
   },
   "validation": {
     "REQUIRED": "Champ obligatoire",
@@ -434,7 +442,7 @@
     "facturation": {
       "titre": "Facturation"
     },
-    "bandeauEssai": "Mode essai : les factures émises sont des factures d'essai, sans valeur fiscale (numéros E-0001/2026). Le mode réel est activé par l'exploitant après accord écrit du comptable.",
+    "bandeauEssai": "Mode essai : les factures émises sont des factures d'essai, sans valeur fiscale (numéros E‑0001/2026). Le mode réel est activé par l'exploitant après accord écrit du comptable.",
     "tva": {
       "label": "Taux de TVA (%)",
       "aide": "7 par défaut. Ce taux n'est pas validé par un comptable : faites-le confirmer avant de facturer pour de vrai. Chaque facture garde le taux du jour d'émission."
@@ -844,5 +852,59 @@
     "aRegulariser": "Parts CNAM à régulariser",
     "voirImpayes": "Voir les impayés",
     "aucun": "Rien à payer."
+  },
+  "memoire": {
+    "titre": "Mémoire de séances",
+    "actions": "Actions sur le mémoire de séances",
+    "retour": "Retour à la PEC",
+    "imprimer": "Imprimer",
+    "ouvrir": "Imprimer le mémoire de séances",
+    "ouvrirLabel": "Imprimer le mémoire de séances de la PEC {{code}}",
+    "pret": "Mémoire prêt : {{n}} séance(s) effectuée(s).",
+    "dateEdition": "Édité le",
+    "patient": "Patient",
+    "pec": "PEC",
+    "praticien": "Praticien",
+    "frequence": "Fréquence prescrite",
+    "frequenceValeur": "{{n}} séance(s) par semaine",
+    "frequenceAbsente": "non renseignée",
+    "nombre": "Nombre de séances",
+    "premiere": "Première séance",
+    "derniere": "Dernière séance",
+    "numero": "N°",
+    "date": "Date de la séance",
+    "vide": "Aucune séance effectuée dans l'accord pour cette PEC.",
+    "horsAccordNonIncluses": "{{n}} séance(s) hors accord non incluse(s) dans cette liste.",
+    "notice": "Ce mémoire accompagne un dépôt de dossier à la CNAM : il ne remplace pas une facture."
+  },
+  "facturePec": {
+    "titre": "Facturation CNAM",
+    "base": {
+      "libelle": "Base de la facture",
+      "PART_CNAM": "part CNAM",
+      "TOTAL": "total"
+    },
+    "tarifAbsent": "non renseigné",
+    "essai": "essai, sans valeur fiscale",
+    "factureActive": "Facture CNAM existante :",
+    "facturables": "Séances facturables ({{n}})",
+    "nonFacturables": "Séances non facturables ({{n}})",
+    "aucuneFacturable": "Aucune séance facturable pour le moment.",
+    "date": "Date de la séance",
+    "montant": "Montant TTC",
+    "tauxIndicatif": "Montants au taux de TVA actuel du cabinet, à titre indicatif : le taux est figé à la génération de la facture.",
+    "restantesAvertissement": "{{n}} séance(s) prévue(s) : elles ne sont pas encore facturables tant qu'elles ne sont pas effectuées.",
+    "signal": {
+      "SEANCES_NON_FACTUREES": "Des séances facturables ne sont pas sur la facture.",
+      "ACCORD_REDUIT_APRES_FACTURE": "L'accord a été réduit après la facture : la facture n'est pas modifiée."
+    },
+    "generer": "Générer la facture",
+    "genererBientot": "La génération de la facture arrive dans une prochaine version : seul l'aperçu est disponible."
+  },
+  "raisonNonFacturable": {
+    "HORS_ACCORD": "Séance hors accord",
+    "AU_DELA_ACCORD": "Séance au-delà du nombre de séances accordé",
+    "ENCAISSEE_HORS_CNAM": "Déjà encaissée hors CNAM",
+    "AUTRE": "Non facturable"
   }
 }

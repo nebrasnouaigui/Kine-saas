@@ -29,7 +29,7 @@ const CHAMPS_SERVEUR: Record<string, string> = {
   template: `
     <h1 data-testid="parametres-titre">{{ 'parametres.titre' | translate }}</h1>
     <form (submit)="$event.preventDefault(); enregistrer()" data-testid="parametres-form">
-      <mat-form-field appearance="outline" class="champ">
+      <mat-form-field appearance="outline" class="champ" subscriptSizing="dynamic" floatLabel="always">
         <mat-label>{{ 'parametres.duree.label' | translate }}</mat-label>
         <input matInput type="number" inputmode="numeric" [formControl]="duree" [attr.min]="min" [attr.max]="max" data-testid="parametres-duree" />
         <mat-hint data-testid="parametres-duree-aide">{{ 'parametres.duree.aide' | translate }}</mat-hint>
@@ -45,7 +45,7 @@ const CHAMPS_SERVEUR: Record<string, string> = {
       @if (!cabinet.facturationReelle()) {
         <p class="bandeau-essai" role="status" data-testid="parametres-bandeau-essai">{{ 'parametres.bandeauEssai' | translate }}</p>
       }
-      <mat-form-field appearance="outline" class="champ">
+      <mat-form-field appearance="outline" class="champ" subscriptSizing="dynamic" floatLabel="always">
         <mat-label>{{ 'parametres.tva.label' | translate }}</mat-label>
         <input matInput type="text" inputmode="decimal" autocomplete="off" [formControl]="tva" data-testid="parametres-tva" />
         <mat-hint data-testid="parametres-tva-aide">{{ 'parametres.tva.aide' | translate }}</mat-hint>
@@ -53,7 +53,7 @@ const CHAMPS_SERVEUR: Record<string, string> = {
       @if (tva.touched && cle(tva); as k) {
         <p class="erreur" role="alert" data-testid="parametres-tva-erreur">{{ k | translate }}</p>
       }
-      <mat-form-field appearance="outline" class="champ">
+      <mat-form-field appearance="outline" class="champ" subscriptSizing="dynamic" floatLabel="always">
         <mat-label>{{ 'parametres.tarif.label' | translate }}</mat-label>
         <input matInput type="text" inputmode="decimal" autocomplete="off" [formControl]="tarif" data-testid="parametres-tarif" />
         <mat-hint data-testid="parametres-tarif-aide">{{ 'parametres.tarif.aide' | translate }}</mat-hint>
@@ -61,14 +61,14 @@ const CHAMPS_SERVEUR: Record<string, string> = {
       @if (tarif.touched && cle(tarif); as k) {
         <p class="erreur" role="alert" data-testid="parametres-tarif-erreur">{{ k | translate }}</p>
       }
-      <mat-form-field appearance="outline" class="champ">
+      <mat-form-field appearance="outline" class="champ" subscriptSizing="dynamic" floatLabel="always">
         <mat-label>{{ 'parametres.identifiantFiscal.label' | translate }}</mat-label>
         <input matInput type="text" autocomplete="off" maxlength="40" [formControl]="identifiantFiscal" data-testid="parametres-identifiant-fiscal" />
       </mat-form-field>
       @if (identifiantFiscal.touched && cle(identifiantFiscal); as k) {
         <p class="erreur" role="alert" data-testid="parametres-identifiant-fiscal-erreur">{{ k | translate }}</p>
       }
-      <mat-form-field appearance="outline" class="champ">
+      <mat-form-field appearance="outline" class="champ" subscriptSizing="dynamic" floatLabel="always">
         <mat-label>{{ 'parametres.adresse.label' | translate }}</mat-label>
         <textarea matInput rows="2" autocomplete="off" maxlength="200" [formControl]="adresse" data-testid="parametres-adresse"></textarea>
       </mat-form-field>
@@ -90,7 +90,7 @@ const CHAMPS_SERVEUR: Record<string, string> = {
   `,
   styles: `
     :host { display: block; padding: 1rem; max-inline-size: 44rem; }
-    .champ { inline-size: 100%; }
+    .champ { inline-size: 100%; margin-block-end: 0.75rem; }
     .erreur { color: var(--mat-sys-error); }
     .ok { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-primary); background: var(--mat-sys-primary-container); }
     .bandeau-essai { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-tertiary); background: var(--mat-sys-tertiary-container); font-weight: 600; }

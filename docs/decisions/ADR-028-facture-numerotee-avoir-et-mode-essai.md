@@ -30,3 +30,6 @@ Avoir : (i) suite de numéros séparée ; (ii) même suite que les factures. Ret
 
 ## Tests exigés (avant code)
 `CalculFactureTest` (dont 26 500 -> 24 766 / 1 734 et 11 500 -> 10 748 / 752 ; avoir opposé exact) ; numérotation (20 threads mêlant factures et avoirs sans trou, rollback, nouvel an à Tunis, deux cabinets, suites réelle et essai indépendantes, aucune ligne `FACTURE` en mode essai) ; migration (contraintes nommées, droits : aucun DELETE, UPDATE de `statut` seulement, `validation_facturation` en lecture seule) ; émission idempotente ; avoir (opposé, propre numéro, origine ANNULEE, deuxième avoir refusé, test `..._suite_avoir_a_confirmer`) ; instantané (renommer le patient ne change pas la facture) ; permissions (secrétaire : émettre oui, avoir non) ; isolation entre cabinets.
+
+## Note v0.2 (2026-11-22, ADR-029 point 9) : la table `facture` est étendue
+Comme annoncé au point 2, la facture CNAM vit dans la même table `facture` : migration additive `V6` (lot 2 de S6b : `pec_id`, `praticien_id`, `praticien_nom`, `pec_code`, `base`, `nb_seances`, dates de PEC ; `encaissement_id` et `date_prestation` deviennent NULLABLES ; contrainte `ck_facture_cible` : exactement une cible, séance ou PEC). `V5` et `V5_1` ne sont pas touchées. Mode essai conservé.

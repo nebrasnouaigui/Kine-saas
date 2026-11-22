@@ -19,7 +19,7 @@ import { filtrerBureaux, libelleBureau } from './recherche-bureau';
   imports: [MatAutocompleteModule, MatFormFieldModule, MatInputModule, TranslatePipe],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => BureauCnamSelectComponent), multi: true }],
   template: `
-    <mat-form-field appearance="outline" class="champ">
+    <mat-form-field appearance="outline" class="champ" subscriptSizing="dynamic">
       <mat-label>{{ 'bureauCnam.label' | translate }}</mat-label>
       <input matInput type="text" autocomplete="off" [matAutocomplete]="auto" [value]="texte()" [disabled]="desactive()"
         (input)="saisir($any($event.target).value)" (blur)="quitter()" data-testid="bureau-cnam-input" />

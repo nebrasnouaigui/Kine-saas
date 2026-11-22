@@ -319,7 +319,7 @@ class ContratOpenApiTest extends AbstractApiTest {
         assertThat(valeurs(schemas.get("CodeErreurChamp").get("enum"))).contains("TROP_DE_JOURS_FERIES");
         assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_JOUR_FERIE", "DELETE_JOUR_FERIE");
         assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("JOUR_FERIE");
-        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.8.0");
+        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.9.0");
     }
 
     @Test
@@ -330,6 +330,57 @@ class ContratOpenApiTest extends AbstractApiTest {
         comparerChemins(contrat, genere, CHEMINS_S6A_LIVRES::containsKey, CHEMINS_S6A_LIVRES, true, ecarts);
         comparerSchemas(contrat, genere, SCHEMAS_S6A_LIVRES, ecarts);
         assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    /** S6b lot 1 : chemins et méthodes livrés (T1 mémoire de séances, T2 aperçu) ; les chemins de T3 à T5 gardent x-livraison et ne sont pas comparés. */
+    static final Map<String, Set<String>> CHEMINS_S6B_LIVRES = Map.ofEntries(
+            Map.entry("/pec/{id}/memoire-seances", Set.of("get")),
+            Map.entry("/pec/{id}/facturation", Set.of("get")));
+
+    static final Set<String> CHEMINS_S6B_A_VENIR = Set.of("/pec/{id}/facture", "/factures-pec/{id}", "/factures-pec/{id}/avoir");
+
+    static final List<String> SCHEMAS_S6B_LIVRES = List.of("MemoireSeances", "FacturationPec", "LigneFacturePec", "SeanceNonFacturable");
+
+    @Test
+    void chemins_methodes_parametres_et_schemas_S6b_lot_1_conformes_au_contrat() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere();
+        List<String> ecarts = new ArrayList<>();
+        comparerChemins(contrat, genere, CHEMINS_S6B_LIVRES::containsKey, CHEMINS_S6B_LIVRES, true, ecarts);
+        comparerSchemas(contrat, genere, SCHEMAS_S6B_LIVRES, ecarts);
+        assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void s6b_les_chemins_non_livres_gardent_x_livraison() throws Exception {
+        JsonNode contrat = contrat();
+        for (String chemin : CHEMINS_S6B_A_VENIR) {
+            JsonNode attendu = contrat.get("paths").get(chemin);
+            assertThat(attendu).as("contrat " + chemin).isNotNull();
+            for (String methode : noms(attendu)) {
+                if (methode.equals("parameters")) continue;
+                assertThat(attendu.get(methode).has("x-livraison")).as(chemin + " " + methode + " garde x-livraison").isTrue();
+            }
+        }
+    }
+
+    @Test
+    void s6b_aucune_route_delete_ni_put_sur_la_facturation_cnam_et_les_enumerations_correspondent() throws Exception {
+        JsonNode contrat = contrat();
+        for (String chemin : noms(contrat.get("paths"))) {
+            if (chemin.startsWith("/pec/{id}/facturation") || chemin.startsWith("/pec/{id}/facture") || chemin.startsWith("/pec/{id}/memoire-seances")
+                    || chemin.startsWith("/factures-pec")) {
+                assertThat(noms(contrat.get("paths").get(chemin))).as("contrat " + chemin).doesNotContain("delete", "put", "patch");
+            }
+        }
+        JsonNode schemas = contrat.get("components").get("schemas");
+        assertThat(valeurs(schemas.get("BaseFacturation").get("enum"))).isEqualTo(noms(tn.kine.facturation.service.BaseFacturation.values()));
+        assertThat(valeurs(schemas.get("RaisonNonFacturable").get("enum"))).isEqualTo(noms(tn.kine.facturation.service.RaisonNonFacturable.values()));
+        assertThat(valeurs(schemas.get("RefusFacturation").get("enum"))).isEqualTo(noms(tn.kine.facturation.service.RefusFacturation.values()));
+        assertThat(valeurs(schemas.get("CodeErreur").get("enum"))).contains("PEC_NON_CONFIRMEE", "ACCORD_REQUIS", "TARIF_PEC_MANQUANT",
+                "AUCUNE_SEANCE_FACTURABLE", "LISTE_SEANCES_CHANGEE", "PEC_FACTUREE");
+        assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("READ_FACTURATION_PEC", "READ_MEMOIRE_SEANCES");
+        assertThat(valeurs(schemas.get("Permission").get("enum"))).contains("FACTURE_PEC_GERER", "MEMOIRE_SEANCES_LIRE");
     }
 
     @Test

@@ -49,3 +49,8 @@ Contexte : S6a ajoute deux verrous (la créance, le compteur de numérotation) e
 5. Interdits (règles ArchUnit) : `facturation` n'appelle pas `Praticiens.verrouiller` ; seul `PecLecture` verrouille une PEC depuis `facturation` ; `priseencharge` n'appelle jamais `facturation` ; `rendezvous` n'appelle `facturation` que par le port (une seule implémentation, R9).
 6. Courses résiduelles, neutres : une créance ouverte en même temps que la séance sort d'EFFECTUE ne peut recevoir aucun paiement (le paiement relit EFFECTUE sous verrou, 409).
 7. Tests : ordre déterministe (une connexion tient l'encaissement, une seconde tente `FOR UPDATE NOWAIT` sur la PEC puis le rendez-vous) ; sortie contre paiement ; ouverture contre sortie.
+
+## Amendement v0.4 (2026-11-22, plan S6b v0.1, ADR-029 points 3 et 6)
+- `depassement` (séances faites au-delà d'un accord réduit après coup) est traité par S6b : ces séances sont `AU_DELA_ACCORD` (non facturables, listées, les plus récentes exclues en premier). Séances `HORS_ACCORD` et `ENCAISSEE_HORS_CNAM` exclues aussi.
+- Gardes (lot 2) : la sortie d'EFFECTUE d'une séance sur une facture CNAM active est refusée (409 `SEANCE_FACTUREE`, vérifiée AVANT le retour anticipé « pas de créance ») ; le détachement d'une PEC (méthode ajoutée au port `GardeStatutSeance`, `verifierDetacherDePec`) aussi ; la réouverture d'une PEC facturée est refusée (409 `PEC_FACTUREE`, port `GardePecFacturee` défini dans `priseencharge`, implémenté par `facturation`, jamais d'appel inverse). Ordre global des verrous inchangé : la génération prend le verrou de la PEC puis le compteur, jamais le praticien ni la créance.
+- Lot 1 (livré) : lecture seule, aucun verrou (`PecLecture.lireFacturation`).

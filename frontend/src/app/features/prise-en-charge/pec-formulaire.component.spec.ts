@@ -133,13 +133,16 @@ describe('PecFormulaireComponent', () => {
     http.expectNone('/api/v1/pec');
   });
 
-  it('S4-11 : CODE_PEC_DEJA_UTILISE affiché sur les trois champs du code (bureau, année, n° d’ordre)', async () => {
+  it('S4-11 (correction testeur, capture 04) : CODE_PEC_DEJA_UTILISE affiché UNE SEULE FOIS, au niveau du code, lisible et annoncé (role alert)', async () => {
     await monter();
     await remplirMinimum();
     q('pec-enregistrer')!.click();
     http.expectOne('/api/v1/pec').flush({ status: 409, code: 'CODE_PEC_DEJA_UTILISE' }, { status: 409, statusText: 'KO' });
     await maj();
-    for (const c of ['bureauCnam', 'annee', 'numeroOrdre']) expect(q(`pec-${c}-erreur`)?.textContent, c).toContain('existe déjà');
+    expect(q('pec-code-erreur')?.textContent).toContain('existe déjà');
+    expect(q('pec-code-erreur')?.getAttribute('role')).toBe('alert');
+    expect(el.textContent!.split('existe déjà').length - 1).toBe(1);
+    for (const c of ['bureauCnam', 'annee', 'numeroOrdre']) expect(q(`pec-${c}-erreur`), c).toBeNull();
   });
 
   it('S4-11 (BUG-1) : le message du code en double disparaît dès qu’un des trois champs change, et le 2e clic émet un 2e POST', async () => {
@@ -148,13 +151,29 @@ describe('PecFormulaireComponent', () => {
     q('pec-enregistrer')!.click();
     http.expectOne('/api/v1/pec').flush({ status: 409, code: 'CODE_PEC_DEJA_UTILISE' }, { status: 409, statusText: 'KO' });
     await maj();
-    for (const c of ['bureauCnam', 'annee', 'numeroOrdre']) expect(q(`pec-${c}-erreur`), c).toBeTruthy();
+    expect(q('pec-code-erreur')).toBeTruthy();
     await saisir('pec-numeroOrdre', '2');
-    for (const c of ['bureauCnam', 'annee', 'numeroOrdre']) expect(q(`pec-${c}-erreur`), c).toBeNull();
+    expect(q('pec-code-erreur')).toBeNull();
     q('pec-enregistrer')!.click();
     const r = http.expectOne('/api/v1/pec');
     expect(r.request.body.numeroOrdre).toBe(2);
     r.flush(pec(), { status: 201, statusText: 'Created' });
+  });
+
+  it('correction testeur (capture 04) : l’aide du bureau et les aides de champ ne sont plus à hauteur fixe (ne chevauchent plus le message suivant)', async () => {
+    await monter();
+    const champs = Array.from(el.querySelectorAll('mat-form-field'));
+    expect(champs.length).toBeGreaterThan(5);
+    for (const c of champs) expect(c.querySelector('.mat-mdc-form-field-subscript-dynamic-size'), c.textContent ?? '').toBeTruthy();
+  });
+
+  it('COSM-1 : les lignes de champs sont alignées en haut (pas étirées à la case voisine) et espacées verticalement', async () => {
+    await monter();
+    const ligne = getComputedStyle(el.querySelector('.ligne')!);
+    expect(ligne.alignItems).toMatch(/start/);
+    expect(ligne.marginBlockEnd || ligne.marginBottom).not.toMatch(/^(0|0px|)$/);
+    const large = getComputedStyle(el.querySelector('mat-form-field.large')!);
+    expect(large.marginBlockEnd || large.marginBottom).not.toMatch(/^(0|0px|)$/);
   });
 
   it('modification : un champ facultatif vidé est envoyé à null (remplacement complet)', async () => {

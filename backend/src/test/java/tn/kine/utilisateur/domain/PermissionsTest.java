@@ -30,7 +30,11 @@ class PermissionsTest {
                 Arguments.of(BORDEREAU_GERER, true, false),
                 Arguments.of(CABINET_PARAMETRER, true, false),
                 // S6a (ADR-005 v0.4, décision du CEO) : annuler un paiement, émettre un avoir, corriger un encaissement = KINE seulement
-                Arguments.of(ENCAISSEMENT_ANNULER, true, false));
+                Arguments.of(ENCAISSEMENT_ANNULER, true, false),
+                // S6b (ADR-005 v0.5, ADR-029 point 7, S6b-7) : documents CNAM et mémoire de séances = KINE seulement. Pour ouvrir ces routes à une secrétaire
+                // (cabinet avec secrétaire qui prépare les dossiers CNAM), changer UNE ligne de Permissions et la ligne correspondante de ce tableau.
+                Arguments.of(FACTURE_PEC_GERER, true, false),
+                Arguments.of(MEMOIRE_SEANCES_LIRE, true, false));
     }
 
     @ParameterizedTest(name = "{0} : kine={1}, secretaire={2}")

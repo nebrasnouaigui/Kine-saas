@@ -116,6 +116,7 @@ describe('ParametresComponent (S3-12 : durée de séance par défaut)', () => {
       expect(q('parametres-bandeau-essai')).toBeTruthy();
       expect(q('parametres-bandeau-essai')?.textContent).toContain('sans valeur fiscale');
       expect(q('parametres-bandeau-essai')?.getAttribute('role')).toBe('status');
+      expect(q('parametres-bandeau-essai')?.textContent).toContain('E‑0001/2026'); // COSM-2 : tiret insécable, le numéro ne se coupe pas
     });
 
     it("facturation réelle : aucun bandeau d'essai", async () => {
@@ -291,5 +292,23 @@ describe('ParametresComponent (S3-12 : durée de séance par défaut)', () => {
     http.expectOne(URL_CABINET).flush({ status: 403, code: 'ACCES_REFUSE' }, { status: 403, statusText: 'Forbidden' });
     await maj();
     expect(q('parametres-erreur')?.textContent).toContain('error.ACCES_REFUSE');
+  });
+
+  describe('correction testeur (captures 10c et 12b) : aides et libellés de la section Facturation', () => {
+    it('les aides (mat-hint) ne sont pas à hauteur fixe : un texte long pousse le champ suivant au lieu de le recouvrir', async () => {
+      await monter(true, true);
+      const champs = Array.from(el.querySelectorAll('mat-form-field'));
+      expect(champs.length).toBe(5);
+      for (const c of champs) expect(c.querySelector('.mat-mdc-form-field-subscript-dynamic-size'), c.textContent ?? '').toBeTruthy();
+    });
+
+    it('les libellés restent au-dessus des valeurs préremplies (étiquette toujours flottante) même si les valeurs arrivent après l’affichage', async () => {
+      await monter(false, true);
+      http.expectOne(URL_CABINET).flush({ ...PARAMETRES, ...FACTURATION });
+      await maj();
+      const champs = Array.from(el.querySelectorAll('mat-form-field'));
+      for (const c of champs) expect(c.classList.contains('mat-mdc-form-field-label-always-float'), c.textContent ?? '').toBe(true);
+      expect(q<HTMLInputElement>('parametres-tarif')!.value).toBe('26,500');
+    });
   });
 });

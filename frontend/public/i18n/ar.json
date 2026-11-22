@@ -122,7 +122,9 @@
       "CANCEL_PAIEMENT": "TODO_AR Annulation d'un paiement",
       "READ_RECU": "TODO_AR Consultation d'un reçu",
       "READ_CAISSE": "TODO_AR Consultation de la caisse",
-      "UPDATE_ENCAISSEMENT": "TODO_AR Correction d'un encaissement"
+      "UPDATE_ENCAISSEMENT": "TODO_AR Correction d'un encaissement",
+      "READ_FACTURATION_PEC": "TODO_AR Consultation de la facturation d'une PEC",
+      "READ_MEMOIRE_SEANCES": "TODO_AR Consultation d'un mémoire de séances"
     },
     "ressource": {
       "UTILISATEUR": "TODO_AR Utilisateur",
@@ -182,7 +184,13 @@
     "ENCAISSEMENT_NON_CORRIGEABLE": "TODO_AR Cet encaissement ne peut pas être corrigé tant qu'un paiement ou une facture est actif.",
     "METHODE_NON_SUPPORTEE": "TODO_AR Cette opération n'est pas prise en charge.",
     "TYPE_NON_SUPPORTE": "TODO_AR Ce format de données n'est pas pris en charge.",
-    "ERREUR_INTERNE": "TODO_AR Une erreur interne est survenue. Réessayez plus tard."
+    "ERREUR_INTERNE": "TODO_AR Une erreur interne est survenue. Réessayez plus tard.",
+    "PEC_NON_CONFIRMEE": "TODO_AR Cette PEC n'est pas confirmée : confirmez-la pour pouvoir la facturer.",
+    "ACCORD_REQUIS": "TODO_AR Un accord de la CNAM (accordé ou réduit) est nécessaire pour facturer cette PEC.",
+    "AUCUNE_SEANCE_FACTURABLE": "TODO_AR Aucune séance facturable pour cette PEC.",
+    "LISTE_SEANCES_CHANGEE": "TODO_AR La liste des séances a changé depuis l'affichage : l'aperçu est relu, vérifiez-le avant de continuer.",
+    "PEC_FACTUREE": "TODO_AR Cette PEC a une facture : annulez d'abord la facture par un avoir avant de la rouvrir.",
+    "TARIF_PEC_MANQUANT": "TODO_AR Le tarif CNAM de la PEC n'est pas renseigné : renseignez-le pour pouvoir facturer."
   },
   "validation": {
     "REQUIRED": "TODO_AR Champ obligatoire",
@@ -434,7 +442,7 @@
     "facturation": {
       "titre": "TODO_AR Facturation"
     },
-    "bandeauEssai": "TODO_AR Mode essai : les factures émises sont des factures d'essai, sans valeur fiscale (numéros E-0001/2026). Le mode réel est activé par l'exploitant après accord écrit du comptable.",
+    "bandeauEssai": "TODO_AR Mode essai : les factures émises sont des factures d'essai, sans valeur fiscale (numéros E‑0001/2026). Le mode réel est activé par l'exploitant après accord écrit du comptable.",
     "tva": {
       "label": "TODO_AR Taux de TVA (%)",
       "aide": "TODO_AR 7 par défaut. Ce taux n'est pas validé par un comptable : faites-le confirmer avant de facturer pour de vrai. Chaque facture garde le taux du jour d'émission."
@@ -844,5 +852,59 @@
     "aRegulariser": "TODO_AR Parts CNAM à régulariser",
     "voirImpayes": "TODO_AR Voir les impayés",
     "aucun": "TODO_AR Rien à payer."
+  },
+  "memoire": {
+    "titre": "TODO_AR Mémoire de séances",
+    "actions": "TODO_AR Actions sur le mémoire de séances",
+    "retour": "TODO_AR Retour à la PEC",
+    "imprimer": "TODO_AR Imprimer",
+    "ouvrir": "TODO_AR Imprimer le mémoire de séances",
+    "ouvrirLabel": "TODO_AR Imprimer le mémoire de séances de la PEC {{code}}",
+    "pret": "TODO_AR Mémoire prêt : {{n}} séance(s) effectuée(s).",
+    "dateEdition": "TODO_AR Édité le",
+    "patient": "TODO_AR Patient",
+    "pec": "TODO_AR PEC",
+    "praticien": "TODO_AR Praticien",
+    "frequence": "TODO_AR Fréquence prescrite",
+    "frequenceValeur": "TODO_AR {{n}} séance(s) par semaine",
+    "frequenceAbsente": "TODO_AR non renseignée",
+    "nombre": "TODO_AR Nombre de séances",
+    "premiere": "TODO_AR Première séance",
+    "derniere": "TODO_AR Dernière séance",
+    "numero": "TODO_AR N°",
+    "date": "TODO_AR Date de la séance",
+    "vide": "TODO_AR Aucune séance effectuée dans l'accord pour cette PEC.",
+    "horsAccordNonIncluses": "TODO_AR {{n}} séance(s) hors accord non incluse(s) dans cette liste.",
+    "notice": "TODO_AR Ce mémoire accompagne un dépôt de dossier à la CNAM : il ne remplace pas une facture."
+  },
+  "facturePec": {
+    "titre": "TODO_AR Facturation CNAM",
+    "base": {
+      "libelle": "TODO_AR Base de la facture",
+      "PART_CNAM": "TODO_AR part CNAM",
+      "TOTAL": "TODO_AR total"
+    },
+    "tarifAbsent": "TODO_AR non renseigné",
+    "essai": "TODO_AR essai, sans valeur fiscale",
+    "factureActive": "TODO_AR Facture CNAM existante :",
+    "facturables": "TODO_AR Séances facturables ({{n}})",
+    "nonFacturables": "TODO_AR Séances non facturables ({{n}})",
+    "aucuneFacturable": "TODO_AR Aucune séance facturable pour le moment.",
+    "date": "TODO_AR Date de la séance",
+    "montant": "TODO_AR Montant TTC",
+    "tauxIndicatif": "TODO_AR Montants au taux de TVA actuel du cabinet, à titre indicatif : le taux est figé à la génération de la facture.",
+    "restantesAvertissement": "TODO_AR {{n}} séance(s) prévue(s) : elles ne sont pas encore facturables tant qu'elles ne sont pas effectuées.",
+    "signal": {
+      "SEANCES_NON_FACTUREES": "TODO_AR Des séances facturables ne sont pas sur la facture.",
+      "ACCORD_REDUIT_APRES_FACTURE": "TODO_AR L'accord a été réduit après la facture : la facture n'est pas modifiée."
+    },
+    "generer": "TODO_AR Générer la facture",
+    "genererBientot": "TODO_AR La génération de la facture arrive dans une prochaine version : seul l'aperçu est disponible."
+  },
+  "raisonNonFacturable": {
+    "HORS_ACCORD": "TODO_AR Séance hors accord",
+    "AU_DELA_ACCORD": "TODO_AR Séance au-delà du nombre de séances accordé",
+    "ENCAISSEE_HORS_CNAM": "TODO_AR Déjà encaissée hors CNAM",
+    "AUTRE": "TODO_AR Non facturable"
   }
 }

@@ -146,6 +146,10 @@ class ArchitectureTest {
     @ArchTest static final ArchRule r9_gardestatutseance_n_est_implemente_que_par_gardestatutseancefacturation =
             ReglesArchitecture.uneSeuleImplementation("tn.kine.rendezvous.service.GardeStatutSeance", "tn.kine.facturation.service.GardeStatutSeanceFacturation");
 
+    /** S6b (ADR-029 point 1) : la base de la facture CNAM est un port à UNE implémentation (BaseFacturePartCnam, choisie par un seul @Bean). */
+    @ArchTest static final ArchRule r9_basefacturepec_n_est_implemente_que_par_basefacturepartcnam =
+            ReglesArchitecture.uneSeuleImplementation("tn.kine.facturation.service.BaseFacturePec", "tn.kine.facturation.service.BaseFacturePartCnam");
+
     // Règles propres à S3b (plan test 5, ADR-027)
 
     /** S3b : le repository des jours fériés autorise un delete ciblé (cabinet.domain n'est pas sous R6) mais jamais l'accès générique (findById, findAll, deleteAll). */

@@ -63,6 +63,14 @@ public class PecDetailPage extends BasePage {
     public boolean actionRouvrirPresente() { return present("pec-rouvrir"); }
     public boolean actionModifierPresente() { return present("pec-modifier"); }
     public boolean actionRattacherPresente() { return present("pec-rattacher-serie"); }
+    public boolean lienMemoirePresent() { return present("pec-memoire"); }
+    public String texteLienMemoire() { return texte("pec-memoire"); }
+
+    public MemoirePage ouvrirMemoire() {
+        cliquer("pec-memoire");
+        return new MemoirePage(driver).attendreCharge();
+    }
+
     public boolean refuseeInfoPresente() { return present("pec-refusee-info"); }
 
     public AccordDialogPage ouvrirAccord() {

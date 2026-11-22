@@ -45,6 +45,17 @@ public class RendezVousLecture {
         }
     }
 
+    /** Séance EFFECTUE d'une PEC (S6b) : identifiant, début, hors accord ; aucune donnée de santé. */
+    public record SeanceEffectuee(UUID id, Instant debut, boolean horsAccord) {
+        @Override public String toString() { return "SeanceEffectuee[" + id + "]"; }
+    }
+
+    /** Séances EFFECTUE de la PEC du cabinet courant, par début puis identifiant (UNE requête, sans audit : l'appelant audite son cas d'usage). */
+    @Transactional(readOnly = true)
+    public List<SeanceEffectuee> effectuesDeLaPec(UUID pecId) {
+        return rendezVous.effectuesDeLaPec(TenantContext.courant(), pecId).stream().map(l -> new SeanceEffectuee(l.id(), l.debut(), l.horsAccord())).toList();
+    }
+
     /** Valeurs COURANTES de séances du cabinet courant, par lot (UNE requête) ; les identifiants inconnus ou d'un autre cabinet sont absents. Sans audit. */
     @Transactional(readOnly = true)
     public Map<UUID, SeancePourEncaissement> pourEncaissement(Collection<UUID> ids) {

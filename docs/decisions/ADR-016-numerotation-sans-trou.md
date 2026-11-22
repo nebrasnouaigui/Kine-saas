@@ -52,3 +52,7 @@ Le PRD exige une numérotation « allouée en transaction, sans trou, jamais ré
 - **Ordre des verrous** : le compteur est le DERNIER verrou pris (après praticien, PEC, rendez-vous, encaissement : ADR-024 v0.3).
 - **Contrôle de continuité** : par (cabinet, `essai`, année) ; les documents d'essai sont contrôlés dans leur propre suite.
 - Tests ajoutés : suites réelle et essai indépendantes, aucune ligne `FACTURE` en mode essai, 20 threads mêlant factures et avoirs, test de nommage `..._suite_avoir_a_confirmer`.
+
+## Amendement v0.5 (2026-11-22, plan S6b v0.1, ADR-029) : facture CNAM d'une PEC
+- La facture d'une PEC partage la suite `FACTURE` (ou `FACTURE_ESSAI`) de la facture hors CNAM : UNE suite par cabinet et par année (S6b-11). Portée par cabinet inchangée ; QO-37 (par praticien) à trancher AVANT la première facture réelle ; `praticien_id` est déjà copié sur la facture.
+- UNE facture ACTIVE par PEC : index unique partiel `ux_facture_pec_active (pec_id) WHERE type = 'FACTURE' AND statut = 'EMISE'` (lot 2, migration `V6`). Génération idempotente : la facture active est relue AVANT d'allouer le numéro (200, aucun numéro consommé). Le numéro est alloué en DERNIER verrou, dans la transaction de l'INSERT.

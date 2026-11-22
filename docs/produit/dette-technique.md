@@ -180,3 +180,26 @@ Aucun majeur. Trois mineurs (Javadoc, imports, relecture du détail après 409) 
 
 Soldées pendant le lot : demandes de contrat du front (`Recu.encaissementId` et `paiementId`, `LigneCaisse.encaissementId`, `raison` énumérée) ; test Q avec rouge démontré (mutation de l'UPSERT) ; test S3b dépendant du jour d'exécution (`AgendaFerieE2E.critere1…`).
 
+## 12. Dette issue du plan S6b et de la revue du lot 1 (`revue-S6b-lot1.md`, 2026-11-22)
+
+M-1 (test de fuseau de l'aperçu) et les défauts cosmétiques COSM-1 et COSM-2 corrigés avant commit. Les dettes proposées par les devs et le reviewer sont renumérotées ici (chacun avait repris D-69). Restent :
+
+| # | Élément | Détail | Seuil | Priorité |
+|---|---|---|---|---|
+| D-69 | Séance facturée invisible dans l'agenda | `GET /encaissements/{id}` ne dit pas qu'une séance est sur une facture CNAM ; indication « facturée » à ajouter | AVEC LE LOT 2 | P2 |
+| D-70 | Base TOTAL de la facture PEC | Non implémentée (QO-42b) ; basculer sur TOTAL n'est pas une ligne (séance sans créance sans tarif total, double compte avec les reçus `R-`) : 1 à 2 jours | APRÈS RÉPONSE DE LA SŒUR | P2 |
+| D-71 | Journal des factures | D-49 couvre deux natures (séance et PEC) ; contrôle de cohérence total = somme des lignes en écran | AVEC S7a | P3 |
+| D-72 | Permissions modulables par cabinet | Rôle par cabinet : le produit est un SaaS pour des organisations différentes (QO-17 précisée) ; écran de réglage, défauts sûrs par rôle ; inclut S1c | PROCHAINE STORY APRÈS S6b LOT 1 | P1 |
+| D-73 | Facture CNAM sans n° d'affiliation ni nom d'assuré | À confirmer par le comptable (QO-42a) | AVANT PREMIÈRE VRAIE FACTURE | P1 |
+| D-74 | Cohérence SQL de la facture PEC | Pas de contrainte total = somme des lignes (voir D-52) | AU FIL DE L'EAU | P3 |
+| D-75 | Rouge isolé non démontré (front) | Specs du mock S6b, de `pec-detail`, des routes et de l'i18n : écrites avant le code, rouge non exécuté seul (D-68) | MÉTHODE, LOT 2 | P3 |
+| D-76 | Filtres de cabinet sans test de repository | `effectuesDeLaPec` et `rendezVousSansPec` ne sont protégés que par le filtre amont (mutants survivants M6, M6b) | AU FIL DE L'EAU | P3 |
+| D-77 | Duplication entre `MemoireSeancesService` et `FacturePecService` | Lecture PEC, 404, fuseau, nom du praticien : helper commun | AU LOT 2 | P3 |
+| D-78 | Balayage `subscriptSizing` | Les autres formulaires à `mat-hint` (paiement, encaissement, correction, agenda, patients) n'ont pas été balayés pour le débordement des aides | AU FIL DE L'EAU | P3 |
+| D-79 | Aperçu non relu | L'aperçu de facture ne se relit que si `pec.version` change, pas au changement de statut d'une séance dans l'agenda ; bouton « Actualiser » ou relecture à l'ouverture | AU LOT 2 | P3 |
+| D-80 | Coquilles avant V6 | `SignalFacturation` et `factureActive` toujours vides tant que V6 n'existe pas | SOLDÉE AU LOT 2 | P3 |
+| D-81 | `TARIF_PEC_MANQUANT` atteignable par SQL seulement | La confirmation exige un tarif ; la règle est défensive | AU FIL DE L'EAU | P3 |
+| D-82 | Responsable inconnu | `Praticiens.resumes` renvoie un nom vide sans erreur | AU FIL DE L'EAU | P3 |
+| D-83 | Accès refusé sans message | La secrétaire sur une page interdite est renvoyée à l'agenda sans explication (capture 02) ; écran ou message « accès refusé » | AU FIL DE L'EAU | P3 |
+| D-84 | Exposition publique de la démo | Hébergement sur Raspberry Pi avec IP publique fixe : E-1 à E-3 et D-1 (MFA) avant toute donnée réelle ; démo avec mots de passe changés, clés réelles, port 443 seul, pare-feu et fail2ban | AVANT EXPOSITION | P1 |
+

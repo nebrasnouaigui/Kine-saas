@@ -2,10 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { Moi } from '../../core/api/models';
 import { Pec } from '../../core/api/pec.models';
 import { KINE, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
+import { URL_FACTURATION, facturation } from '../../testing/facture-pec.fixtures';
 import { ID_P1 } from '../../testing/patients.fixtures';
 import { ID_PEC, compteurs, pec } from '../../testing/pec.fixtures';
 import { PecDetailComponent } from './pec-detail.component';
@@ -39,7 +40,16 @@ describe('PecDetailComponent', () => {
     if (p) http.expectOne(URL_D).flush(p);
     await maj();
   }
-  afterEach(() => http.verify());
+  /** Le panneau de facturation (S6b) lit son aperçu à l'ouverture et à chaque changement de version de la PEC : ces lectures sont servies ici. */
+  const servirFacturation = () => http.match(URL_FACTURATION()).forEach((r) => r.flush(facturation()));
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  afterEach(() => {
+    servirFacturation();
+    http.verify();
+  });
 
   it('affiche le code, le bureau « 13 (Ben Arous) », les deux statuts, les compteurs et les informations (tarif en DT)', async () => {
     await monter(pec());
@@ -68,7 +78,8 @@ describe('PecDetailComponent', () => {
     await monter(pec({ statutAccord: 'EN_ATTENTE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 2, restantes: null, aPlanifier: null }) }));
     expect(q('pec-sans-accord')?.textContent).toContain('2 séance(s) faite(s) sans accord');
     expect(q('pec-alerte')).toBeNull();
-    await TestBed.inject(HttpTestingController).verify();
+    servirFacturation();
+    TestBed.inject(HttpTestingController).verify();
   });
 
   it('S4-5 : alerte à 2 restantes, pas à 3', async () => {
@@ -213,5 +224,45 @@ describe('PecDetailComponent', () => {
     http.expectOne(URL_D).flush({ status: 404, code: 'RESSOURCE_INTROUVABLE' }, { status: 404, statusText: 'KO' });
     await maj();
     expect(q('pec-introuvable')?.textContent).toContain('introuvable');
+  });
+
+  describe('S6b : mémoire de séances et facturation CNAM (visibles selon la permission, le serveur reste l’autorité)', () => {
+    it('KINE : lien « Imprimer le mémoire de séances » vers /pec/:id/memoire et panneau de facturation (un GET /facturation)', async () => {
+      await monter(pec({ statutCycle: 'CONFIRMEE' }));
+      expect(q('pec-memoire')?.getAttribute('href')).toBe(`/pec/${ID_PEC}/memoire`);
+      expect(q('pec-memoire')?.textContent).toContain('Imprimer le mémoire de séances');
+      expect(el.querySelector('app-facturation-pec-panneau')).toBeTruthy();
+      expect(q('facturation-titre')?.textContent).toContain('Facturation CNAM');
+    });
+
+    it('le mémoire reste accessible sur une PEC verrouillée (DEPOSEE), sans aucune action d’écriture', async () => {
+      await monter(pec({ statutCycle: 'DEPOSEE' }));
+      expect(q('pec-memoire')).toBeTruthy();
+      expect(q('pec-modifier')).toBeNull();
+    });
+
+    it('secrétaire (sans MEMOIRE_SEANCES_LIRE ni FACTURE_PEC_GERER) : ni lien mémoire, ni panneau, AUCUN appel /facturation', async () => {
+      await monter(pec(), SECRETAIRE);
+      expect(q('pec-memoire')).toBeNull();
+      expect(el.querySelector('app-facturation-pec-panneau')).toBeNull();
+      http.expectNone(URL_FACTURATION());
+    });
+
+    it('KINE avec la seule permission MEMOIRE_SEANCES_LIRE : lien mémoire sans panneau ; avec la seule FACTURE_PEC_GERER : panneau sans lien', async () => {
+      await monter(pec(), { ...KINE, permissions: ['PRISE_EN_CHARGE_LIRE', 'MEMOIRE_SEANCES_LIRE'] });
+      expect(q('pec-memoire')).toBeTruthy();
+      expect(el.querySelector('app-facturation-pec-panneau')).toBeNull();
+    });
+
+    it('un changement de version de la PEC (confirmation) relit l’aperçu de facturation', async () => {
+      await monter(pec({ statutAccord: 'ACCORDEE', version: 5 }));
+      servirFacturation();
+      q('pec-confirmer')!.click();
+      http.expectOne(`${URL_D}/confirmation`).flush(pec({ statutAccord: 'ACCORDEE', statutCycle: 'CONFIRMEE', version: 6 }));
+      await maj();
+      http.expectOne(URL_FACTURATION()).flush(facturation({ generable: true, refus: null }));
+      await maj();
+      expect(q('facturation-refus')).toBeNull();
+    });
   });
 });

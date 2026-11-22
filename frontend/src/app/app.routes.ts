@@ -52,6 +52,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/prise-en-charge/pec-formulaire.component').then((m) => m.PecFormulaireComponent),
       },
       {
+        path: 'pec/:id/memoire',
+        canActivate: [permissionGuard],
+        data: { permission: 'MEMOIRE_SEANCES_LIRE' },
+        loadComponent: () => import('./features/memoire/memoire-seances-imprimable.component').then((m) => m.MemoireSeancesImprimableComponent),
+      },
+      {
         path: 'pec/:id',
         canActivate: [permissionGuard],
         data: { permission: 'PRISE_EN_CHARGE_LIRE' },

@@ -8,6 +8,7 @@ import { Pec, formaterDt, pecVerrouillee } from '../../core/api/pec.models';
 import { nomPraticien } from '../../core/api/praticiens.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
+import { FacturationPecPanneauComponent } from '../facture-pec/facturation-pec-panneau.component';
 import { BureauCnamPipe } from '../../shared/bureau-cnam/bureau-cnam.pipe';
 import { AccordDialogComponent, AccordDialogData, AccordDialogResultat } from './accord-dialog.component';
 import { PecCompteursComponent } from './pec-compteurs.component';
@@ -23,7 +24,7 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
 @Component({
   selector: 'app-pec-detail',
   providers: [PecStore],
-  imports: [BureauCnamPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, PecCompteursComponent, PecStatutsComponent, RouterLink, TranslatePipe],
+  imports: [BureauCnamPipe, FacturationPecPanneauComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, PecCompteursComponent, PecStatutsComponent, RouterLink, TranslatePipe],
   template: `
     @if (store.chargement()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="pec-chargement" />
@@ -107,6 +108,15 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
         </dl>
       </section>
 
+      @if (auth.a('MEMOIRE_SEANCES_LIRE')) {
+        <div class="actions no-print">
+          <a mat-stroked-button [routerLink]="['/pec', p.id, 'memoire']" [attr.aria-label]="'memoire.ouvrirLabel' | translate: { code: p.code }" data-testid="pec-memoire">{{ 'memoire.ouvrir' | translate }}</a>
+        </div>
+      }
+      @if (auth.a('FACTURE_PEC_GERER')) {
+        <app-facturation-pec-panneau [pecId]="p.id" [version]="p.version" />
+      }
+
       @if (auth.a('PRISE_EN_CHARGE_ECRIRE') && !verrouillee()) {
         <div class="actions" role="group" [attr.aria-label]="'pec.titre' | translate">
           <button mat-stroked-button type="button" [disabled]="store.occupe()" (click)="ouvrirAccord()"
@@ -138,7 +148,7 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
     dl { display: grid; grid-template-columns: minmax(10rem, max-content) 1fr; gap: 0.4rem 1.5rem; margin: 0; }
     dt { font-weight: 600; }
     dd { margin: 0; overflow-wrap: anywhere; }
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-block-end: 1rem; }
     .actions button, .actions a { min-block-size: 2.75rem; }
     .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; margin-block-end: 0.75rem; border-radius: 0.5rem; border-inline-start: 6px solid; }
     .alerte, .erreur-bandeau { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a tranches T1 à T8 livrées ; a-ouvrir P2 non livré)
-  version: 0.8.0
+  version: 0.9.0
   description: |
     Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
     S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). Pas encore au contrat : S5 (proposée hors MVP), S6b (facture), S7a et S7b
@@ -12,6 +12,16 @@ info:
     et lire un encaissement), T3 (facture d'une séance hors CNAM, avoir), T4 (paiements, reçu), T5 (annulation), T6 (caisse), T7 (impayés, solde), T8 (correction).
     Seul GET /encaissements/a-ouvrir (priorité P2) reste un contrat cible, hors du test de contrat.
     Aucune donnée réelle dans les exemples.
+
+    ## Changements de la v0.9 par rapport à la v0.8.0 (plan S6b v0.1, ADR-029 ; facture CNAM d'une PEC et mémoire de séances, tous additifs)
+    - Nouveau tag `facturation-pec`. Livrés par le lot 1 : GET /pec/{id}/memoire-seances (T1, `MemoireSeances`) et GET /pec/{id}/facturation (T2, `FacturationPec`,
+      `LigneFacturePec`, `SeanceNonFacturable`, `BaseFacturation`, `RaisonNonFacturable`, `RefusFacturation`). Marqués `x-livraison` (lot 2, non livrés) :
+      POST /pec/{id}/facture (T3), GET /factures-pec/{id} (T3), POST /factures-pec/{id}/avoir (T5), schémas `FacturePec`, `GenererFacturePecRequest`, `SignalFacturation`.
+    - Nouvelles permissions `FACTURE_PEC_GERER` et `MEMOIRE_SEANCES_LIRE` (KINE seulement par défaut ; la matrice des rôles est un seul fichier du serveur).
+    - Audit : actions READ_FACTURATION_PEC et READ_MEMOIRE_SEANCES (ressource PEC, `patient_id` renseigné).
+    - Nouveaux codes d'erreur : PEC_NON_CONFIRMEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE, LISTE_SEANCES_CHANGEE, PEC_FACTUREE (ces six sont du lot 2 : la
+      génération, la réouverture). `SEANCE_FACTUREE` s'étendra à PUT /rendez-vous/{id}/pec (lot 2).
+    - Les schémas et routes de la v0.8 (dont `Facture`, GET /factures/{id}) ne changent pas ; GET /factures/{id} et POST /factures/{id}/avoir répondront 404 pour une facture CNAM (lot 2).
 
     ## Changements de la v0.8 par rapport à la v0.7.0 (plan S6a v0.2, ADR-028 ; encaissement, facture numérotée, avoir, mode essai)
     - T1 : `ParametresCabinet` et `ModifierParametresCabinet` gagnent `tauxTvaBp` (0 à 10000, 700 par défaut), `tarifSeanceDefautMillimes`, `identifiantFiscal`,
@@ -128,6 +138,7 @@ tags:
   - name: pec
   - name: referentiels
   - name: encaissement
+  - name: facturation-pec
 
 paths:
   /config:
@@ -1316,6 +1327,128 @@ paths:
             ENCAISSEMENT_NON_CORRIGEABLE avec l'extension `raison` (PAIEMENT_ACTIF : un paiement non annulé existe ; FACTURE_ACTIVE : une facture active existe ;
             ENCAISSEMENT_ABANDONNE : la créance est abandonnée), ou VERSION_CONFLICT.
           content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /pec/{id}/memoire-seances:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [facturation-pec]
+      x-livraison: S6b T1
+      summary: Mémoire de séances d'une PEC à imprimer (permission MEMOIRE_SEANCES_LIRE ; audit READ_MEMOIRE_SEANCES) ; le rendu imprimable est fait par le navigateur (ADR-023)
+      description: |
+        Document NON numéroté, NON persisté, recalculé à chaque appel (aucune écriture). PEC de n'importe quel cycle. Liste les séances EFFECTUE de la PEC qui ne sont
+        PAS hors accord (dates locales du cabinet, ordre croissant) ; les séances PLANIFIE, ABSENT et hors accord n'y figurent pas
+        (`nbHorsAccordNonInclues` les compte, pour l'écran seulement). `frequenceParSemaine` est la fréquence PRESCRITE de la PEC (nulle si non renseignée).
+        404 pour une PEC inconnue, d'un autre cabinet, ou dont le patient est archivé (corps identique, rien d'audité).
+        Réponse `Cache-Control: no-store`. Ni téléphone, ni date de naissance, ni affiliation, ni nom d'assuré.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemoireSeances' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /pec/{id}/facturation:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [facturation-pec]
+      x-livraison: S6b T2
+      summary: État et aperçu de la facturation CNAM d'une PEC (permission FACTURE_PEC_GERER ; audit READ_FACTURATION_PEC) ; rien n'est écrit, aucun numéro consommé
+      description: |
+        Calcule, sans rien écrire, ce que contiendrait la facture CNAM de la PEC. Séances facturables : EFFECTUE de la PEC, par ordre chronologique, jusqu'au nombre
+        de séances autorisées. Séances non facturables et raison : HORS_ACCORD (séance hors accord), ENCAISSEE_HORS_CNAM (une créance non abandonnée de la séance a été
+        figée sans PEC), AU_DELA_ACCORD (au-delà des séances autorisées, les plus récentes d'abord). Montants en millimes, calculés sur le TOTAL (HT = TTC / (1 + taux)
+        arrondi au millime, TVA = TTC - HT) au taux COURANT du cabinet (indicatif : le taux est figé à la génération). Base de facturation : PART_CNAM (tarif CNAM de la PEC
+        par séance facturable), hypothèse QO-42b.
+        `generable` est vrai si la génération est possible ; sinon `refus` en donne la raison (PEC_NON_CONFIRMEE, PEC_VERROUILLEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT,
+        AUCUNE_SEANCE_FACTURABLE). L'accord doit être ACCORDEE ou REDUITE (hypothèse QO-55). `factureActive` est renseigné quand une facture PEC active existe (S6b T3) ;
+        `signaux` (SEANCES_NON_FACTUREES, ACCORD_REDUIT_APRES_FACTURE) ne sont posés que s'il y a une facture active (vides avant S6b T3). 404 pour une PEC inconnue, d'un
+        autre cabinet ou dont le patient est archivé. Réponse `Cache-Control: no-store`.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturationPec' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /pec/{id}/facture:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [facturation-pec]
+      x-livraison: S6b T3
+      summary: Générer la facture CNAM d'une PEC (permission FACTURE_PEC_GERER ; audit CREATE_FACTURE) ; idempotent
+      description: |
+        Une facture ACTIVE par PEC. Première génération : 201 ; facture déjà générée : 200 et la facture existante (audit READ_FACTURE), aucun numéro consommé, corps ignoré.
+        Le corps porte le nombre de séances et le total TTC de l'aperçu : un écart avec le calcul courant donne 409 LISTE_SEANCES_CHANGEE (rien n'est écrit).
+        409 : PEC_NON_CONFIRMEE, ACCORD_REQUIS (extension `raison` : EN_ATTENTE ou REFUSEE), TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE, LISTE_SEANCES_CHANGEE, PEC_VERROUILLEE.
+        Mode essai comme S6a : `essai` vrai et numéro `E-0001/2026` tant que le comptable n'a pas confirmé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenererFacturePecRequest' }
+      responses:
+        '200':
+          description: Déjà générée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturePec' }
+        '201':
+          description: Générée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturePec' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: PEC_NON_CONFIRMEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE, LISTE_SEANCES_CHANGEE, PEC_VERROUILLEE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /factures-pec/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [facturation-pec]
+      x-livraison: S6b T3
+      summary: Données d'une facture CNAM ou de son avoir à imprimer (permission FACTURE_PEC_GERER ; audit READ_FACTURE)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturePec' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /factures-pec/{id}/avoir:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [facturation-pec]
+      x-livraison: S6b T5
+      summary: Annuler une facture CNAM par un avoir (permissions ENCAISSEMENT_ANNULER ET FACTURE_PEC_GERER ; audit CREATE_AVOIR)
+      description: |
+        Mêmes règles que POST /factures/{id}/avoir (montants opposés, propre numéro dans la suite de l'origine, origine ANNULEE), plus : les séances de la facture sont
+        libérées (une nouvelle facture reçoit un NOUVEAU numéro). 409 PEC_VERROUILLEE si la PEC est DEPOSEE ou REMBOURSEE ; 409 FACTURE_DEJA_ANNULEE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvoirRequest' }
+      responses:
+        '201':
+          description: L'avoir émis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturePec' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: FACTURE_DEJA_ANNULEE, PEC_VERROUILLEE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
 
 components:
   securitySchemes:
@@ -1377,7 +1510,8 @@ components:
              EMAIL_DEJA_UTILISE, VERSION_CONFLICT, DOUBLON_PATIENT, CONSENTEMENT_DEJA_ACTIF, CRENEAU_OCCUPE,
              JOUR_FERIE_DEJA_EXISTANT, CODE_PEC_DEJA_UTILISE, PEC_INCOMPLETE, PEC_REFUSEE, PEC_FIGEE, PEC_VERROUILLEE, TRANSITION_INTERDITE,
              HORS_ACCORD_CONFIRMATION_REQUISE, RDV_DEJA_RATTACHE, SEANCE_NON_EFFECTUEE, SEANCE_ENCAISSEE, SEANCE_FACTUREE, PAIEMENT_DEJA_ANNULE,
-             ENCAISSEMENT_ABANDONNE, DOCUMENT_NON_FACTURABLE, FACTURE_DEJA_ANNULEE, ENCAISSEMENT_NON_CORRIGEABLE]
+             ENCAISSEMENT_ABANDONNE, DOCUMENT_NON_FACTURABLE, FACTURE_DEJA_ANNULEE, ENCAISSEMENT_NON_CORRIGEABLE,
+             PEC_NON_CONFIRMEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE, LISTE_SEANCES_CHANGEE, PEC_FACTUREE]
     CodeErreurChamp:
       type: string
       description: Catalogue des codes de champ (errors[].code ; documentation, extensible).
@@ -1451,7 +1585,7 @@ components:
       description: Permissions nommées (ADR-005). Une permission inconnue doit être ignorée par le client. CABINET_PARAMETRER est ajoutée par S3 (KINE seulement). ENCAISSEMENT_ANNULER (S6a, KINE seulement) pour annuler un paiement, émettre un avoir ou corriger un encaissement ; ENCAISSER (KINE et SECRETAIRE) pour encaisser, émettre et imprimer une facture ou un reçu.
       enum: [UTILISATEUR_GERER, AUDIT_LIRE, PATIENT_LIRE, PATIENT_ECRIRE, CONSENTEMENT_ECRIRE, AGENDA_LIRE, AGENDA_ECRIRE,
              PRISE_EN_CHARGE_LIRE, PRISE_EN_CHARGE_ECRIRE, CLINIQUE_LIRE, CLINIQUE_ECRIRE, ENCAISSER, BORDEREAU_GERER,
-             CABINET_PARAMETRER, ENCAISSEMENT_ANNULER]
+             CABINET_PARAMETRER, ENCAISSEMENT_ANNULER, FACTURE_PEC_GERER, MEMOIRE_SEANCES_LIRE]
     Moi:
       type: object
       required: [id, email, nom, role, cabinetId, permissions, doitChangerMotDePasse]
@@ -1534,7 +1668,7 @@ components:
              CREATE_PEC, READ_PEC, LIST_PEC, UPDATE_PEC,
              CREATE_ENCAISSEMENT, READ_ENCAISSEMENT, LIST_IMPAYES, CREATE_PAIEMENT, CANCEL_PAIEMENT, READ_RECU, READ_CAISSE,
              CREATE_FACTURE, READ_FACTURE, CREATE_AVOIR, UPDATE_ENCAISSEMENT,
-             UPDATE_CABINET_PARAMETRES, CREATE_JOUR_FERIE, DELETE_JOUR_FERIE]
+             UPDATE_CABINET_PARAMETRES, CREATE_JOUR_FERIE, DELETE_JOUR_FERIE, READ_FACTURATION_PEC, READ_MEMOIRE_SEANCES]
     AuditLog:
       type: object
       required: [id, occurredAt, action]
@@ -2247,3 +2381,138 @@ components:
         encaissementsImpayes: { type: integer }
         seancesAEncaisser: { type: integer, description: Séances EFFECTUE sans encaissement ouvert (montant inconnu) }
         encaissementsARegulariser: { type: integer, description: Encaissements dont la part CNAM est à régulariser (la PEC de la séance a changé) }
+    BaseFacturation:
+      type: string
+      x-livraison: S6b T2
+      description: Base de la facture CNAM. PART_CNAM (tarif CNAM de la PEC x séances facturables) est le défaut (hypothèse QO-42b) ; TOTAL n'est pas implémentée.
+      enum: [PART_CNAM, TOTAL]
+    RaisonNonFacturable:
+      type: string
+      x-livraison: S6b T2
+      enum: [HORS_ACCORD, AU_DELA_ACCORD, ENCAISSEE_HORS_CNAM]
+    RefusFacturation:
+      type: string
+      x-livraison: S6b T2
+      description: Raison pour laquelle la facture ne peut pas être générée (aperçu, et codes 409 de POST /pec/{id}/facture).
+      enum: [PEC_NON_CONFIRMEE, PEC_VERROUILLEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE]
+    SignalFacturation:
+      type: string
+      x-livraison: S6b T3
+      description: Signal calculé (jamais stocké) ; catalogue extensible, un client tolère une valeur inconnue.
+      enum: [SEANCES_NON_FACTUREES, ACCORD_REDUIT_APRES_FACTURE]
+    LigneFacturePec:
+      type: object
+      required: [rendezVousId, dateSeance, montantTtcMillimes]
+      x-livraison: S6b T2
+      properties:
+        rendezVousId: { type: string, format: uuid }
+        dateSeance: { type: string, format: date, description: Jour local du cabinet }
+        montantTtcMillimes: { type: integer, format: int64, description: Ligne de la base (tarif CNAM de la PEC pour la base PART_CNAM) }
+    SeanceNonFacturable:
+      type: object
+      required: [rendezVousId, dateSeance, raison]
+      x-livraison: S6b T2
+      properties:
+        rendezVousId: { type: string, format: uuid }
+        dateSeance: { type: string, format: date, description: Jour local du cabinet }
+        raison: { $ref: '#/components/schemas/RaisonNonFacturable' }
+    FacturationPec:
+      type: object
+      required: [pecId, patient, pecCode, praticienNom, base, generable, seancesFacturables, seancesNonFacturables, totalTtcMillimes, totalHtMillimes, totalTvaMillimes, tauxTvaBp, faites, planifiees, signaux]
+      x-livraison: S6b T2
+      description: |
+        Aperçu de facturation, calculé à la demande ; rien n'est écrit. Les totaux sont ceux de la liste facturable, au taux de TVA COURANT du cabinet
+        (le taux est figé à la génération). Aucune donnée de l'assuré (affiliation, nom de l'assuré), ni téléphone, ni date de naissance.
+      properties:
+        pecId: { type: string, format: uuid }
+        patient: { $ref: '#/components/schemas/PatientNom' }
+        pecCode: { type: string, example: "13/2026/0001", description: "Code de la PEC : bureau/année/ordre" }
+        praticienNom: { type: string, description: Praticien responsable de la PEC }
+        base: { $ref: '#/components/schemas/BaseFacturation' }
+        tarifCnamMillimes: { type: integer, format: int64, nullable: true, description: Tarif CNAM par séance de la PEC ; nul s'il n'est pas renseigné }
+        generable: { type: boolean }
+        refus:
+          allOf:
+            - $ref: '#/components/schemas/RefusFacturation'
+          nullable: true
+          description: Renseigné quand generable est faux
+        factureActive:
+          allOf:
+            - $ref: '#/components/schemas/FactureRef'
+          nullable: true
+          description: Facture CNAM active de la PEC (S6b T3) ; nul sinon
+        seancesFacturables: { type: array, items: { $ref: '#/components/schemas/LigneFacturePec' }, description: Dans l'ordre chronologique }
+        seancesNonFacturables: { type: array, items: { $ref: '#/components/schemas/SeanceNonFacturable' }, description: Ordre chronologique }
+        totalTtcMillimes: { type: integer, format: int64 }
+        totalHtMillimes: { type: integer, format: int64 }
+        totalTvaMillimes: { type: integer, format: int64 }
+        tauxTvaBp: { type: integer, description: Taux COURANT du cabinet en points de base (indicatif) }
+        faites: { type: integer, description: Séances EFFECTUE hors accord exclues (compteur de la PEC) }
+        planifiees: { type: integer }
+        restantes: { type: integer, nullable: true, description: Séances autorisées restantes (nul tant que l'accord est EN_ATTENTE) }
+        signaux: { type: array, items: { $ref: '#/components/schemas/SignalFacturation' } }
+    GenererFacturePecRequest:
+      type: object
+      required: [nbSeances, totalTtcMillimes]
+      x-livraison: S6b T3
+      description: Valeurs de l'aperçu ; ignorées si la facture existe déjà. Un écart avec le calcul courant donne 409 LISTE_SEANCES_CHANGEE.
+      properties:
+        nbSeances: { type: integer, minimum: 1, maximum: 200 }
+        totalTtcMillimes: { type: integer, format: int64, minimum: 1 }
+    FacturePec:
+      type: object
+      required: [id, type, essai, annee, numero, numeroAffiche, statut, dateEmission, pecId, pecCode, patientId, clientNom, praticienNom, base, nbSeances, datePremiereSeance, dateDerniereSeance, tauxTvaBp, totalTtcMillimes, totalHtMillimes, totalTvaMillimes, lignes, emetteurNom]
+      x-livraison: S6b T3
+      description: |
+        Facture CNAM ou avoir, INSTANTANÉ figé à l'émission (comme `Facture`). `lignes` est vide pour un AVOIR. `essai` vrai : document d'essai sans valeur.
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [FACTURE, AVOIR] }
+        essai: { type: boolean }
+        annee: { type: integer }
+        numero: { type: integer }
+        numeroAffiche: { type: string, example: "E-0001/2026" }
+        statut: { type: string, enum: [EMISE, ANNULEE] }
+        dateEmission: { type: string, format: date }
+        pecId: { type: string, format: uuid }
+        pecCode: { type: string }
+        patientId: { type: string, format: uuid }
+        clientNom: { type: string, description: Nom et prénom du patient à l'émission (copie ; document légal) }
+        praticienNom: { type: string, description: Praticien responsable de la PEC à l'émission }
+        base: { $ref: '#/components/schemas/BaseFacturation' }
+        nbSeances: { type: integer }
+        datePremiereSeance: { type: string, format: date }
+        dateDerniereSeance: { type: string, format: date }
+        tauxTvaBp: { type: integer }
+        totalTtcMillimes: { type: integer, format: int64, description: Négatif pour un avoir }
+        totalHtMillimes: { type: integer, format: int64 }
+        totalTvaMillimes: { type: integer, format: int64 }
+        lignes: { type: array, items: { $ref: '#/components/schemas/LigneFacturePec' } }
+        emetteurNom: { type: string }
+        emetteurIdentifiantFiscal: { type: string, nullable: true }
+        emetteurAdresse: { type: string, nullable: true }
+        factureOrigineId: { type: string, format: uuid, nullable: true }
+        factureOrigineNumeroAffiche: { type: string, nullable: true }
+        motifAvoir:
+          allOf:
+            - $ref: '#/components/schemas/MotifAvoir'
+          nullable: true
+    MemoireSeances:
+      type: object
+      required: [patient, pecCode, praticienNom, cabinetNom, dateEdition, seances, nbSeances, premiereSeance, derniereSeance, nbHorsAccordNonInclues]
+      x-livraison: S6b T1
+      description: |
+        Mémoire de séances d'une PEC, calculé à la demande (non numéroté, non persisté). `seances` : dates locales du cabinet des séances EFFECTUE non hors accord,
+        ordre croissant. `premiereSeance` et `derniereSeance` sont nulles si la liste est vide. Aucune donnée de l'assuré, ni téléphone, ni date de naissance.
+      properties:
+        patient: { $ref: '#/components/schemas/PatientNom' }
+        pecCode: { type: string, example: "13/2026/0001" }
+        praticienNom: { type: string }
+        cabinetNom: { type: string }
+        dateEdition: { type: string, format: date, description: Jour du cabinet à la demande }
+        seances: { type: array, items: { type: string, format: date } }
+        nbSeances: { type: integer }
+        premiereSeance: { type: string, format: date, nullable: true }
+        derniereSeance: { type: string, format: date, nullable: true }
+        frequenceParSemaine: { type: integer, nullable: true, description: Fréquence PRESCRITE de la PEC (1 à 7) ; nulle si non renseignée }
+        nbHorsAccordNonInclues: { type: integer, description: Séances EFFECTUE hors accord non listées (information d'écran) }

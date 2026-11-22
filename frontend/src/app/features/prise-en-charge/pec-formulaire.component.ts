@@ -69,11 +69,11 @@ type ValeursFormulaire = {
               <p class="erreur" role="alert" data-testid="pec-bureauCnam-erreur">{{ cle | translate }}</p>
             }
           </div>
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'pec.formulaire.annee' | translate }}</mat-label>
             <input matInput type="number" inputmode="numeric" min="2000" max="2100" formControlName="annee" data-testid="pec-annee" />
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'pec.formulaire.numeroOrdre' | translate }}</mat-label>
             <input matInput type="number" inputmode="numeric" min="1" formControlName="numeroOrdre" data-testid="pec-numeroOrdre" />
           </mat-form-field>
@@ -83,8 +83,11 @@ type ValeursFormulaire = {
             <p class="erreur" role="alert" [attr.data-testid]="'pec-' + c + '-erreur'">{{ cle | translate }}</p>
           }
         }
+        @if (codeEnDouble()) {
+          <p class="erreur erreur-code" role="alert" data-testid="pec-code-erreur">{{ 'error.CODE_PEC_DEJA_UTILISE' | translate }}</p>
+        }
 
-        <mat-form-field appearance="outline" class="large">
+        <mat-form-field appearance="outline" class="large" subscriptSizing="dynamic">
           <mat-label>{{ 'qualite.libelle' | translate }}</mat-label>
           <select matNativeControl formControlName="qualite" data-testid="pec-qualite">
             <option value="">{{ 'qualite.aucune' | translate }}</option>
@@ -95,31 +98,31 @@ type ValeursFormulaire = {
         </mat-form-field>
 
         <div class="ligne">
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'pec.formulaire.affiliationRacine' | translate }}</mat-label>
             <input matInput type="text" maxlength="20" dir="ltr" formControlName="affiliationRacine" data-testid="pec-affiliationRacine" />
             <mat-hint>{{ 'pec.formulaire.affiliationAide' | translate }}</mat-hint>
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'pec.formulaire.affiliationCle' | translate }}</mat-label>
             <input matInput type="text" maxlength="10" dir="ltr" formControlName="affiliationCle" data-testid="pec-affiliationCle" />
           </mat-form-field>
         </div>
-        <mat-form-field appearance="outline" class="large">
+        <mat-form-field appearance="outline" class="large" subscriptSizing="dynamic">
           <mat-label>{{ 'pec.formulaire.nomAssure' | translate }}</mat-label>
           <input matInput type="text" maxlength="200" formControlName="nomAssure" data-testid="pec-nomAssure" />
         </mat-form-field>
 
         <div class="ligne">
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'pec.formulaire.nbPrescrites' | translate }}</mat-label>
             <input matInput type="number" inputmode="numeric" min="0" max="200" formControlName="nbPrescrites" data-testid="pec-nbPrescrites" />
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'pec.formulaire.tarif' | translate }}</mat-label>
             <input matInput type="number" inputmode="decimal" min="0" step="0.001" formControlName="tarif" data-testid="pec-tarif" />
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'pec.formulaire.frequence' | translate }}</mat-label>
             <input matInput type="number" inputmode="numeric" min="1" max="7" formControlName="frequence" data-testid="pec-frequence" />
           </mat-form-field>
@@ -129,13 +132,13 @@ type ValeursFormulaire = {
             <p class="erreur" role="alert" [attr.data-testid]="'pec-' + c + '-erreur'">{{ cle | translate }}</p>
           }
         }
-        <mat-form-field appearance="outline" class="large">
+        <mat-form-field appearance="outline" class="large" subscriptSizing="dynamic">
           <mat-label>{{ 'pec.formulaire.reference' | translate }}</mat-label>
           <input matInput type="text" maxlength="60" formControlName="reference" data-testid="pec-reference" />
         </mat-form-field>
 
         @if (praticiens.plusieurs()) {
-          <mat-form-field appearance="outline" class="large">
+          <mat-form-field appearance="outline" class="large" subscriptSizing="dynamic">
             <mat-label>{{ 'pec.responsable' | translate }}</mat-label>
             <select matNativeControl required formControlName="responsableId" data-testid="pec-responsableId">
               <option value="">{{ 'praticien.choisir' | translate }}</option>
@@ -171,12 +174,13 @@ type ValeursFormulaire = {
   `,
   styles: `
     :host { display: block; padding: 1rem; max-inline-size: 50rem; }
-    .ligne { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .ligne { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; margin-block-end: 0.75rem; }
     .ligne > * { flex: 1 1 11rem; }
-    .large { inline-size: 100%; }
+    .large { inline-size: 100%; margin-block-end: 0.75rem; }
     .actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
     .actions button, .actions a { min-block-size: 2.75rem; }
     .erreur { color: var(--mat-sys-error); margin-block: 0 0.5rem; }
+    .erreur-code { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-error); font-weight: 600; }
     .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; margin-block-end: 0.75rem; border-radius: 0.5rem; border-inline-start: 6px solid; }
     .alerte, .erreur-bandeau { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
     .attention { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
@@ -202,7 +206,7 @@ export class PecFormulaireComponent {
   protected readonly introuvable = signal(false);
   protected readonly erreurChargement = signal<string | null>(null);
   protected readonly enCours = signal(false);
-  /** Le serveur a refusé le code (bureau/année/n° d'ordre) : message sur les trois champs jusqu'à la prochaine modification de l'un d'eux. */
+  /** Le serveur a refusé le code (bureau/année/n° d'ordre) : UN seul message au niveau du code, jusqu'à la prochaine modification de l'un des trois. */
   protected readonly codeEnDouble = signal(false);
   protected readonly erreurForm = signal<{ cle: string; champs: string[] } | null>(null);
   protected readonly figee = computed(() => this.pecCourante()?.statutCycle === 'CONFIRMEE');
@@ -248,7 +252,6 @@ export class PecFormulaireComponent {
   protected erreurDe(nom: string): string | null {
     const c = this.form.get(nom);
     if (!c || !c.touched) return null;
-    if (this.codeEnDouble() && (nom === 'bureauCnam' || nom === 'annee' || nom === 'numeroOrdre')) return 'validation.CODE_PEC_DEJA_UTILISE';
     return cleChamp(c as AbstractControl);
   }
 

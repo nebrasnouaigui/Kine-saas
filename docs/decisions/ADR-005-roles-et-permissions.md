@@ -50,3 +50,8 @@ Deux rôles dans le PRD : KINE (propriétaire du cabinet) et SECRETAIRE. Les dro
 - **Paramètres du cabinet** (taux de TVA, tarif par défaut, identifiant fiscal, adresse) : lecture `AGENDA_LIRE`, écriture `CABINET_PARAMETRER`. Le mode essai de la facturation (ADR-028) n'est modifiable par AUCUNE permission : seule une écriture SQL d'exploitation le lève.
 - **Lien avec la dette D-31** : « hors accord » (S4) change ce que le patient paie. Recommandation : `confirmerHorsAccord = true` exige `PRISE_EN_CHARGE_ECRIRE` (403 sinon). Décision du CEO ; proposée comme tranche T8b du plan S6a, sinon dette à solder avant donnée réelle.
 - Test : la matrice paramétrée gagne les lignes `ENCAISSEMENT_ANNULER` ; un test par route d'encaissement vérifie la permission exigée.
+
+## Amendement v0.5 (2026-11-22, plan S6b v0.1, ADR-029 point 7) : documents CNAM et mémoire de séances
+- Deux permissions nommées, KINE seulement par défaut (H11, S6b-7) : `FACTURE_PEC_GERER` (état de facturation, génération, lecture et impression d'une facture CNAM) et `MEMOIRE_SEANCES_LIRE` (mémoire de séances). L'avoir d'une facture CNAM exige `ENCAISSEMENT_ANNULER` ET `FACTURE_PEC_GERER`. La facture hors CNAM d'une séance reste accessible à `ENCAISSER` (S6a).
+- La matrice vit dans UN fichier (`Permissions`) : ouvrir ces routes à la SECRETAIRE (cabinet où elle prépare les dossiers CNAM) ou à un rôle futur est UNE ligne et sa ligne de test. Aucune règle ne suppose « une seule personne » : kiné seul, avec secrétaire(s), plusieurs kinés. Permissions modulables par cabinet : hors S6b (dette D-72).
+- Tests : `PermissionsTest` (2 lignes), un test de principe par route (ajouter la permission à la SECRETAIRE ouvre la route).

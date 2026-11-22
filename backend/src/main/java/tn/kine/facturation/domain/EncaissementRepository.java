@@ -56,6 +56,14 @@ public interface EncaissementRepository extends Repository<Encaissement, UUID> {
     /** Les créances d'un patient dans un statut (bornées par nature : une par séance). */
     java.util.List<Encaissement> findByPatientIdAndCabinetIdAndStatut(UUID patientId, UUID cabinetId, StatutEncaissement statut);
 
+    /**
+     * Parmi ces séances, celles dont une créance NON ABANDONNÉE a été figée SANS PEC (S6b, ENCAISSEE_HORS_CNAM : les facturer à la CNAM doublerait la facture ou
+     * le paiement du patient). Projection, UNE requête.
+     */
+    @Query("select e.rendezVousId from Encaissement e where e.cabinetId = :cabinetId and e.pecId is null and e.rendezVousId in :ids"
+            + " and e.statut <> tn.kine.facturation.domain.StatutEncaissement.ABANDONNEE")
+    java.util.List<UUID> rendezVousSansPec(@Param("ids") java.util.Collection<UUID> ids, @Param("cabinetId") UUID cabinetId);
+
     /** Séance d'une créance (projection : AUCUNE entité n'est chargée avant le verrou). */
     @Query("select e.rendezVousId from Encaissement e where e.id = :id and e.cabinetId = :cabinetId")
     Optional<UUID> findRendezVousId(@Param("id") UUID id, @Param("cabinetId") UUID cabinetId);

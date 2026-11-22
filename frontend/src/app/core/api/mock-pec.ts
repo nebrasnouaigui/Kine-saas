@@ -7,6 +7,8 @@ import {
 } from './mock-etat';
 import { ok, probleme } from './mock-http';
 import { ContexteMock, donneesPourPec, patientId, resumePatient } from './mock-patients';
+import { FacturationPec, LigneFacturePec, RefusFacturation, SeanceNonFacturable } from './facture-pec.models';
+import { MemoireSeances } from './memoire.models';
 import { AccordRequest, DECISIONS_ACCORD, Pec, PecPreSaisie, PecResume, QUALITES_PEC, QualitePec, StatutCycle } from './pec.models';
 import { CentreCnam } from './referentiel.models';
 
@@ -160,6 +162,54 @@ function decouper(affiliation: string | null): { racine: string | null; cle: str
   return { racine: affiliation.slice(0, i).trim(), cle: affiliation.slice(i + 1).trim() || null };
 }
 
+const TAUX_TVA_MOCK_BP = 700;
+const nomDe = (id: string): string => {
+  const x = praticiens.find((r) => r.id === id) ?? PRATICIEN_UNIQUE;
+  return `${x.prenom ?? ''} ${x.nom}`.trim();
+};
+const patientNom = (id: string) => {
+  const p = resumePatient(id);
+  return { id, nom: p?.nom ?? '', prenom: p?.prenom ?? '' };
+};
+const effectuees = (p: PecMock) =>
+  rdvs.filter((r) => r.pecId === p.id && r.statut === 'EFFECTUE').sort((a, b) => a.debut - b.debut || a.id.localeCompare(b.id));
+const jourLocal = (ms: number): string => jourDe(new Date(ms), 'Africa/Tunis');
+
+function memoireDe(p: PecMock): MemoireSeances {
+  const jours = effectuees(p).filter((r) => !r.horsAccord).map((r) => jourLocal(r.debut));
+  return {
+    patient: patientNom(p.patientId), pecCode: codePec(p), praticienNom: nomDe(p.responsableId), cabinetNom: 'Cabinet Démo (fictif)',
+    dateEdition: jourDe(new Date(), 'Africa/Tunis'), seances: jours, nbSeances: jours.length, premiereSeance: jours[0] ?? null,
+    derniereSeance: jours[jours.length - 1] ?? null, frequenceParSemaine: p.frequenceParSemaine,
+    nbHorsAccordNonInclues: effectuees(p).filter((r) => r.horsAccord).length,
+  };
+}
+
+/** Aperçu de la base PART_CNAM : hors accord d'abord non facturables, puis les séances au-delà du nombre autorisé ; HT arrondi au millime. */
+function apercuFacturation(p: PecMock): FacturationPec {
+  const tarif = p.tarifCnamMillimes;
+  const normales = effectuees(p).filter((r) => !r.horsAccord);
+  const facturables: LigneFacturePec[] = normales.slice(0, p.nbAutorisees).map((r) => ({ rendezVousId: r.id, dateSeance: jourLocal(r.debut), montantTtcMillimes: tarif ?? 0 }));
+  const non: SeanceNonFacturable[] = [
+    ...effectuees(p).filter((r) => r.horsAccord).map((r) => ({ rendezVousId: r.id, dateSeance: jourLocal(r.debut), raison: 'HORS_ACCORD' })),
+    ...normales.slice(p.nbAutorisees).map((r) => ({ rendezVousId: r.id, dateSeance: jourLocal(r.debut), raison: 'AU_DELA_ACCORD' })),
+  ].sort((a, b) => a.dateSeance.localeCompare(b.dateSeance));
+  const total = facturables.reduce((n, l) => n + l.montantTtcMillimes, 0);
+  const ht = Math.round((total * 10000) / (10000 + TAUX_TVA_MOCK_BP));
+  const c = compteursDe(p);
+  let refus: RefusFacturation | null = null;
+  if (verrouillee(p)) refus = 'PEC_VERROUILLEE';
+  else if (p.statutCycle !== 'CONFIRMEE') refus = 'PEC_NON_CONFIRMEE';
+  else if (p.statutAccord === 'EN_ATTENTE' || p.statutAccord === 'REFUSEE') refus = 'ACCORD_REQUIS';
+  else if (!tarif) refus = 'TARIF_PEC_MANQUANT';
+  else if (!facturables.length) refus = 'AUCUNE_SEANCE_FACTURABLE';
+  return {
+    pecId: p.id, patient: patientNom(p.patientId), pecCode: codePec(p), praticienNom: nomDe(p.responsableId), base: 'PART_CNAM', generable: refus === null, refus,
+    factureActive: null, tarifCnamMillimes: tarif, seancesFacturables: facturables, seancesNonFacturables: non, totalTtcMillimes: total, totalHtMillimes: ht,
+    totalTvaMillimes: total - ht, tauxTvaBp: TAUX_TVA_MOCK_BP, faites: c.faites, planifiees: c.planifiees, restantes: c.restantes ?? null, signaux: [],
+  };
+}
+
 export function traiterPec(ctx: ContexteMock): Observable<HttpEvent<unknown>> | null {
   const { req, path, moi } = ctx;
   const peut = (perm: string) => moi.permissions.includes(perm as (typeof moi.permissions)[number]);
@@ -219,6 +269,17 @@ export function traiterPec(ctx: ContexteMock): Observable<HttpEvent<unknown>> | 
     pecs.push(p);
     ctx.auditer('CREATE_PEC', 'PEC', pid);
     return ok(versPec(p), 201);
+  }
+
+  // S6b lot 1 (contrat 0.9.0) : lectures seules, rien n'est écrit. Taux de TVA du mock : 7 % (taux courant indicatif).
+  const lecture = /^\/pec\/([^/]+)\/(memoire-seances|facturation)$/.exec(path);
+  if (lecture && req.method === 'GET') {
+    const permission = lecture[2] === 'facturation' ? 'FACTURE_PEC_GERER' : 'MEMOIRE_SEANCES_LIRE';
+    if (!peut(permission)) return probleme(403, 'ACCES_REFUSE');
+    const cible = UUID.test(lecture[1]) ? pecParId(lecture[1]) : undefined;
+    if (!cible || !resumePatient(cible.patientId)) return probleme(404, 'RESSOURCE_INTROUVABLE');
+    ctx.auditer(lecture[2] === 'facturation' ? 'READ_FACTURATION_PEC' : 'READ_MEMOIRE_SEANCES', 'PEC', cible.patientId);
+    return ok(lecture[2] === 'facturation' ? apercuFacturation(cible) : memoireDe(cible));
   }
 
   const m = /^\/pec\/([^/]+)(\/accord|\/confirmation|\/reouverture|\/rattachements)?$/.exec(path);

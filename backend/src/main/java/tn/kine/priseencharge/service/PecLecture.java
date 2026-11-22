@@ -1,5 +1,6 @@
 package tn.kine.priseencharge.service;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -8,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.kine.commun.erreur.Exceptions.RessourceIntrouvable;
 import tn.kine.commun.montant.Millimes;
 import tn.kine.commun.tenant.TenantContext;
+import tn.kine.priseencharge.domain.PriseEnCharge;
 import tn.kine.priseencharge.domain.PriseEnChargeRepository;
 
 /**
@@ -19,10 +21,47 @@ import tn.kine.priseencharge.domain.PriseEnChargeRepository;
 @Service
 public class PecLecture {
 
-    private final PriseEnChargeRepository pecs;
+    /** Cycle de la PEC vu par la facturation (aucune énumération de {@code domain} n'est exposée). */
+    public enum CyclePec { BROUILLON, CONFIRMEE, DEPOSEE, REMBOURSEE }
 
-    public PecLecture(PriseEnChargeRepository pecs) {
+    /** Accord de la PEC vu par la facturation. */
+    public enum AccordPec { EN_ATTENTE, ACCORDEE, REDUITE, REFUSEE }
+
+    /** Compteurs utiles à la facturation : séances faites (hors accord exclues), planifiées, restantes (nul tant que l'accord est EN_ATTENTE). */
+    public record CompteursPec(int faites, int planifiees, Integer restantes) {}
+
+    /**
+     * Ce que la facturation lit d'une PEC (S6b) : jamais d'affiliation ni de nom d'assuré. {@code autorisees} vaut 0 tant que l'accord est EN_ATTENTE ou REFUSEE.
+     * {@code toString()} ne révèle rien.
+     */
+    public record PecPourFacturation(UUID id, UUID patientId, UUID responsableId, String code, CyclePec cycle, AccordPec accord, int autorisees,
+                                     Optional<Millimes> tarifCnam, Integer frequenceParSemaine, CompteursPec compteurs) {
+        @Override public String toString() { return "PecPourFacturation[" + id + "]"; }
+    }
+
+    private final PriseEnChargeRepository pecs;
+    private final CompteursPecService compteurs;
+
+    public PecLecture(PriseEnChargeRepository pecs, CompteursPecService compteurs) {
         this.pecs = pecs;
+        this.compteurs = compteurs;
+    }
+
+    /**
+     * Lit la PEC du cabinet courant pour la facturation (aperçu, mémoire de séances), SANS verrou : lecture seule, l'appelant audite son cas d'usage.
+     *
+     * @throws RessourceIntrouvable 404 : PEC absente du cabinet courant (identique à un identifiant inconnu)
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public PecPourFacturation lireFacturation(UUID pecId) {
+        UUID cabinetId = TenantContext.courant();
+        PriseEnCharge p = pecs.findByIdAndCabinetId(pecId, cabinetId).orElseThrow(RessourceIntrouvable::new);
+        Compteurs c = compteurs.de(cabinetId, List.of(p)).get(p.getId()).compteurs();
+        Optional<Millimes> tarif = p.getTarifCnamMillimes() == null ? Optional.empty() : Optional.of(Millimes.de(p.getTarifCnamMillimes()));
+        Integer frequence = p.getFrequenceParSemaine() == null ? null : p.getFrequenceParSemaine().intValue();
+        return new PecPourFacturation(p.getId(), p.getPatientId(), p.getResponsableId(), CodePec.formater(p.getBureauCnam(), p.getAnnee(), p.getNumeroOrdre()),
+                CyclePec.valueOf(p.getStatutCycle().name()), AccordPec.valueOf(p.getStatutAccord().name()), c.autorisees(), tarif, frequence,
+                new CompteursPec(c.faites(), c.planifiees(), c.restantes()));
     }
 
     /**

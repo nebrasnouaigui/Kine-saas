@@ -72,3 +72,26 @@ describe('routes S6a T4 à T7 : reçu, détail d encaissement, caisse, impayés'
     expect(noms.map((n) => n.replace(/^_/, ''))).toEqual(['RecuImprimableComponent', 'EncaissementDetailComponent', 'CaisseJourComponent', 'ImpayesListeComponent']);
   });
 });
+
+describe('routes S6b lot 1 : mémoire de séances imprimable', () => {
+  it('/pec/:id/memoire est protégée par MEMOIRE_SEANCES_LIRE (confort ; le serveur reste l’autorité), chargée à la demande', async () => {
+    const r = route('pec/:id/memoire');
+    expect(r).toBeTruthy();
+    expect(r!.canActivate).toContain(permissionGuard);
+    expect(r!.data).toEqual({ permission: 'MEMOIRE_SEANCES_LIRE' });
+    expect(r!.component).toBeUndefined();
+    const c = (await (r!.loadComponent as () => Promise<{ name: string }>)()) as { name: string };
+    expect(c.name.replace(/^_/, '')).toBe('MemoireSeancesImprimableComponent');
+  });
+
+  it('le garde laisse passer le KINE, renvoie vers l’accueil pour la secrétaire (sans MEMOIRE_SEANCES_LIRE)', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    const r = route('pec/:id/memoire')!;
+    const evaluer = (): boolean | UrlTree =>
+      runInInjectionContext(TestBed.inject(EnvironmentInjector), () => permissionGuard({ data: r.data } as never, {} as never)) as boolean | UrlTree;
+    connecterEn(KINE);
+    expect(evaluer()).toBe(true);
+    connecterEn(SECRETAIRE);
+    expect(evaluer()).toBeInstanceOf(UrlTree);
+  });
+});

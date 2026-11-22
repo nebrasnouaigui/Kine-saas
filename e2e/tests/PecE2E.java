@@ -171,8 +171,8 @@ class PecE2E extends PecE2EBase {
     }
 
     @Test
-    @DisplayName("Critère 11 : un code déjà utilisé dans le cabinet est refusé avec un message sur les champs bureau, année et n° d'ordre ; aucune PEC créée")
-    void critere11_code_en_double_refuse_avec_message_par_champ() {
+    @DisplayName("Critère 11 : un code déjà utilisé dans le cabinet est refusé avec UN SEUL message (pec-code-erreur, correction S6b lot 1) ; aucune PEC créée")
+    void critere11_code_en_double_refuse_avec_un_seul_message() {
         Patient premier = patientUnique();
         int numero = PecApi.numeroUnique();
         PecApi.creer(kine, PecApi.corps(premier.id(), numero, 10));
@@ -184,10 +184,13 @@ class PecE2E extends PecE2EBase {
         form.numeroOrdre(numero).prescrites(5);
         form.enregistrer();
 
-        form.attendreErreurChamp("numeroOrdre");
+        form.attendreCodeErreur();
+        assertThat(form.nombreCodeErreur()).as("un seul message").isEqualTo(1);
+        assertThat(form.codeErreur()).isEqualTo("Une PEC avec ce bureau, cette année et ce n° d'ordre existe déjà dans le cabinet.");
         for (String champ : List.of("bureauCnam", "annee", "numeroOrdre")) {
-            assertThat(form.erreurChamp(champ)).as("message sur le champ " + champ).isEqualTo("Ce code de PEC existe déjà");
+            assertThat(form.erreurChampPresente(champ)).as("aucun message répété sur le champ " + champ).isFalse();
         }
+        assertThat(driver.findElement(org.openqa.selenium.By.tagName("body")).getText().split("existe déjà dans le cabinet", -1).length - 1).as("occurrences du message dans la page").isEqualTo(1);
         assertThat(chemin()).as("on reste sur le formulaire").endsWith("/pec/nouveau");
         assertThat(PecApi.pecsDuPatient(kine, second.id())).as("aucune PEC créée").isEmpty();
 
@@ -205,7 +208,7 @@ class PecE2E extends PecE2EBase {
         form.rechercherBureau("13", "13").choisirOptionBureau("13");
         form.numeroOrdre(numero).prescrites(5);
         form.enregistrer();
-        form.attendreErreurChamp("numeroOrdre");
+        form.attendreCodeErreur();
 
         form.numeroOrdre(PecApi.numeroUnique());
         form.enregistrer();

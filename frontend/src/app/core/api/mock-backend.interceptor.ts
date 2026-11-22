@@ -8,7 +8,7 @@ import { libellePatient, reinitialiserPatients, traiterPatients } from './mock-p
 import { AuditLog, ConfigPublique, Moi, Permission, Utilisateur } from './models';
 
 // Mock du contrat S1 pour développer sans back (ng serve --configuration mock). Données fictives uniquement (mock-data.ts).
-const PERMISSIONS_KINE: Permission[] = ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'CABINET_PARAMETRER', 'PRISE_EN_CHARGE_LIRE', 'PRISE_EN_CHARGE_ECRIRE', 'ENCAISSER', 'ENCAISSEMENT_ANNULER'];
+const PERMISSIONS_KINE: Permission[] = ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'CABINET_PARAMETRER', 'PRISE_EN_CHARGE_LIRE', 'PRISE_EN_CHARGE_ECRIRE', 'ENCAISSER', 'ENCAISSEMENT_ANNULER', 'FACTURE_PEC_GERER', 'MEMOIRE_SEANCES_LIRE'];
 const PERMISSIONS_SECRETAIRE: Permission[] = ['PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'PRISE_EN_CHARGE_LIRE', 'ENCAISSER'];
 
 let comptes: CompteMock[] = [];

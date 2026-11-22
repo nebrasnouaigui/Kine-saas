@@ -18,5 +18,9 @@ public enum Permission {
     /** Paramètres du cabinet (S3, ADR-005 amendement v0.3) : KINE seulement. */
     CABINET_PARAMETRER,
     /** Annuler un paiement, émettre un avoir, corriger un encaissement (S6a, ADR-005 v0.4) : KINE seulement. ENCAISSER (KINE et SECRETAIRE) couvre le reste. */
-    ENCAISSEMENT_ANNULER
+    ENCAISSEMENT_ANNULER,
+    /** Facture CNAM d'une PEC : état de facturation, génération, lecture, impression (S6b, ADR-005 v0.5, ADR-029 point 7) : KINE seulement par défaut. */
+    FACTURE_PEC_GERER,
+    /** Mémoire de séances d'une PEC (S6b, ADR-005 v0.5) : KINE seulement par défaut. */
+    MEMOIRE_SEANCES_LIRE
 }

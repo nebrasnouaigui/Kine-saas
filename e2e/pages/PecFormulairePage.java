@@ -110,6 +110,12 @@ public class PecFormulairePage extends BasePage {
     public void enregistrer() { cliquer("pec-enregistrer"); }
     public void annuler() { cliquer("pec-annuler"); }
 
+    /** S6b lot 1 : code de PEC en double = UN seul message (data-testid pec-code-erreur), plus de message par champ. */
+    public boolean codeErreurPresent() { return present("pec-code-erreur"); }
+    public String codeErreur() { return texte("pec-code-erreur"); }
+    public int nombreCodeErreur() { return driver.findElements(tid("pec-code-erreur")).size(); }
+    public PecFormulairePage attendreCodeErreur() { visible("pec-code-erreur"); return this; }
+
     public boolean erreurChampPresente(String champ) { return present("pec-" + champ + "-erreur"); }
     public String erreurChamp(String champ) { return texte("pec-" + champ + "-erreur"); }
     public PecFormulairePage attendreErreurChamp(String champ) { visible("pec-" + champ + "-erreur"); return this; }

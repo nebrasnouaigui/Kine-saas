@@ -293,7 +293,7 @@ public final class ReglesArchitecture {
         return noClasses().that().resideInAPackage(paquetSource)
                 .should().dependOnClassesThat(new DescribedPredicate<JavaClass>("sont dans " + paquetCible + " hors " + autorisees) {
                     @Override public boolean test(JavaClass c) {
-                        return c.getPackage().getName().startsWith(paquetCible.replace("..", "")) && !autorisees.contains(c.getName());
+                        return c.getPackage().getName().startsWith(paquetCible.replace("..", "")) && !autorisees.contains(c.getName().split("[$]")[0]);
                     }
                 })
                 .allowEmptyShould(true);

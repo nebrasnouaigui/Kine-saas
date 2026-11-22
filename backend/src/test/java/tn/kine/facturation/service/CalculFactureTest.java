@@ -23,7 +23,10 @@ class CalculFactureTest {
                 Arguments.of(138_000L, 128_972L, 9_028L),
                 Arguments.of(172_500L, 161_215L, 11_285L),
                 Arguments.of(26_500L, 24_766L, 1_734L),
-                Arguments.of(11_500L, 10_748L, 752L));
+                Arguments.of(11_500L, 10_748L, 752L),
+                // S6b-1 : totaux de factures CNAM (n séances x 11 500), calcul sur le TOTAL et non ligne par ligne
+                Arguments.of(92_000L, 85_981L, 6_019L),
+                Arguments.of(34_500L, 32_243L, 2_257L));
     }
 
     @ParameterizedTest(name = "TTC {0} a 7 % : HT {1}, TVA {2}")
@@ -33,6 +36,24 @@ class CalculFactureTest {
         assertThat(v.ttc().valeur()).isEqualTo(ttc);
         assertThat(v.ht().valeur()).isEqualTo(ht);
         assertThat(v.tva().valeur()).isEqualTo(tva);
+    }
+
+    @Test
+    void s6b1_le_calcul_sur_le_total_ne_vaut_pas_la_somme_des_lignes_et_ht_plus_tva_egale_ttc_pour_1_a_200_seances() {
+        Ventilation dix = CalculFacture.depuisTtc(Millimes.de(10 * 11_500L), 700);
+        long sommeDesLignes = 10 * CalculFacture.depuisTtc(Millimes.de(11_500L), 700).ht().valeur();
+        assertThat(dix.ht().valeur()).isEqualTo(107_477L).isNotEqualTo(sommeDesLignes);
+        for (int n = 1; n <= 200; n++) {
+            Ventilation v = CalculFacture.depuisTtc(Millimes.de(n * 11_500L), 700);
+            assertThat(v.ht().plus(v.tva())).isEqualTo(v.ttc());
+        }
+    }
+
+    @Test
+    void s6b9_a_taux_zero_le_ht_egale_le_ttc_et_la_tva_est_nulle() {
+        Ventilation v = CalculFacture.depuisTtc(Millimes.de(115_000L), 0);
+        assertThat(v.ht().valeur()).isEqualTo(115_000L);
+        assertThat(v.tva().valeur()).isZero();
     }
 
     @Test

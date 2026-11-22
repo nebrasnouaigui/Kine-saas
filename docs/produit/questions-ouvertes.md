@@ -54,6 +54,17 @@ Retirées de cette liste en v0.5 car RÉPONDUES : QO-38 (hors CNAM : facture ave
 | 53 | Un trop-perçu (le patient donne plus que le reste à charge) : rendu en espèces, ou acompte sur la séance suivante ? | Sœur | Surpaiement refusé (400 `OUT_OF_RANGE`) ; un trop-perçu se traite par annulation puis nouveau paiement |
 | 54 | Séance déjà payée puis rattachée à une PEC (H24) : la sœur préfère-t-elle rembourser le patient ou garder la part CNAM à encaisser ? | Sœur | Signal « part CNAM à régulariser » ; parcours annuler le paiement, avoir, corriger, ré-encaisser (aucune modification silencieuse) |
 
+## Questions ajoutées par le plan S6b (2026-11-22, à poser à la sœur, au comptable ou au CEO)
+
+| # | Question | À qui | État du code |
+|---|---|---|---|
+| 42b | La facture CNAM porte-t-elle seulement la part CNAM (séances x 11,5 DT) ou le total (part CNAM + part patient) ? | Sœur | Part CNAM seule, derrière `BaseFacturePec` (défaut figé par test) ; basculer sur TOTAL : 1 à 2 jours (D-70) |
+| 34 | Moment de génération de la facture PEC (QO-34) | CEO | TRANCHÉE pour le MVP : à la demande depuis une PEC CONFIRMÉE |
+| 55 | Facture-t-elle la CNAM avant d'avoir reçu l'accord ? | Sœur | Non : accord ACCORDEE ou REDUITE requis (`ReglesFacturePec.accordSuffisant`) |
+| 56 | Une facture par PEC en fin de cycle, ou plusieurs en cours de cycle ? Que fait-elle d'une séance faite après la facture ? | Sœur | Une facture active par PEC ; séance faite après : avoir puis nouvelle facture |
+| 57 | Le mémoire de séances inclut-il les séances hors accord ? Fréquence de l'ordonnance ou observée ? Autres mentions ? | Sœur | Hors accord exclues ; fréquence prescrite de la PEC |
+| 58 | Qui prépare les dossiers CNAM quand il y a une secrétaire ou plusieurs kinés ? | CEO, sœur | KINE seulement ; une ligne de `Permissions` pour changer ; devient un réglage du cabinet (D-72) |
+
 ## À poser au comptable
 
 Seulement ce qui reste après les réponses du 2026-11-20.

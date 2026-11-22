@@ -42,10 +42,10 @@ kine-saas/
       patient/                  Patient, Consentement, recherche, doublons, PatientResumeLecture, PatientNoms      (S2)
       rendezvous/               SerieSeances, RendezVous, conflits, ports ControleAccord, ResumesPec, GardeStatutSeance (S3, S4, S6a)
       priseencharge/            PEC : accord, cycle, compteurs, implémente ControleAccord et ResumesPec ; nomme le bureau par referentiel.service   (S4)
-      facturation/              encaissement, paiement, reçu, caisse (S6a) ; facture (S6b)
+      facturation/              encaissement, paiement, reçu, caisse (S6a) ; facture CNAM d'une PEC, mémoire de séances (S6b ; lot 1 livré : mémoire et aperçu)
       declaration/              déclaration, remboursement, fichier (port ADR-019)                                       (S7a, S7b)
       demo/ onboarding/         profils d'exploitation ; chargeurs de démo par module (PatientDemo, AgendaDemo, PecDemo, EncaissementDemo)
-    src/main/resources/db/migration/       Flyway V1 (livré), V2 S2, V3 S3, V4 S4, V4_1 référentiel centres CNAM, V4_2 jours fériés, V5 S6a (paramètres, mode essai, compteurs, encaissement, facture ; GELÉE), V5_1 S6a (paiement_patient, recu)
+    src/main/resources/db/migration/       Flyway V1 (livré), V2 S2, V3 S3, V4 S4, V4_1 référentiel centres CNAM, V4_2 jours fériés, V5 S6a (paramètres, mode essai, compteurs, encaissement, facture ; GELÉE), V5_1 S6a (paiement_patient, recu), V6 S6b lot 2 (facture CNAM : colonnes PEC sur `facture`, `facture_seance` ; PRÉVUE)
     src/test/java/...           miroir des packages, AbstractIntegrationTest, AbstractApiTest (deux cabinets)
   frontend/                     Angular, standalone, signals, Material (ADR-011) ; shared/bureau-cnam (sélecteur et pipe, S4)
   e2e/                          Maven, Selenium, JUnit 5, Page Objects
@@ -68,7 +68,7 @@ Un reverse proxy (Caddy) : TLS, HSTS, limitation de débit sur `/api/v1/auth/log
 | patient | Fiche, consentement, recherche, doublons, résumé pour PEC et agenda | audit |
 | rendezvous | Séries, rendez-vous, durée variable, statuts, conflits par praticien | patient (résumé), utilisateur (port Praticiens), audit |
 | priseencharge (S4) | PEC, accord, cycle, compteurs ; implémente `ControleAccord` et `ResumesPec` ; nom et avertissement du bureau CNAM | patient (résumé), rendezvous (lecture des compteurs bruts), utilisateur, audit, referentiel (service) |
-| facturation (S6a, S6b) | Encaissements, paiements, reçus, caisse ; factures | priseencharge (tarif CNAM), rendezvous (lecture), cabinet (paramètres), commun (numérotation) |
+| facturation (S6a, S6b) | Encaissements, paiements, reçus, caisse ; factures de séance et de PEC ; mémoire de séances ; base `BaseFacturePec` (PART_CNAM, un seul @Bean) | priseencharge (`PecLecture` seule : tarif, accord, compteurs), patient, utilisateur (`Praticiens`), rendezvous (lecture), cabinet (paramètres), commun (numérotation) |
 | declaration (S7a, S7b) | Déclaration, remboursement, fichier | facturation, priseencharge, utilisateur, cabinet (bureau de dépôt), referentiel |
 Dépendances interdites (ArchUnit) : `rendezvous` vers `priseencharge`, `facturation` et `referentiel` ; `audit` vers `cabinet` ; `commun` vers n'importe quel module ; `referentiel` vers tout module sauf `commun` ; aucun module n'importe l'entité ni le repository de `referentiel` (seulement `referentiel.service`).
 
@@ -143,15 +143,15 @@ Relations : cabinet 1-N de toutes les tables SAUF `centre_cnam` (globale) ; pati
 
 Index principaux : `utilisateur(lower(email))` unique ; `patient(cabinet_id, nom, prenom)`, `(cabinet_id, piece_bidx)`, `(cabinet_id, affiliation_bidx)` ; `rendez_vous(cabinet_id, debut)`, `(cabinet_id, praticien_id, debut)`, `(pec_id, statut)` ; `paiement_patient(cabinet_id, date_paiement)` ; `audit_log(cabinet_id, occurred_at)`, `(cabinet_id, patient_id)` ; `centre_cnam(code)` par sa clé primaire (57 lignes, aucun autre index).
 
-### Prospective (INDICATIF, bloqué ou hors MVP) : S5, S6b, S7a, S7b
+### Prospective (INDICATIF, bloqué ou hors MVP) : S5, S7a, S7b
 ```
 -- S5 (proposé hors MVP)
 compte_rendu_seance(rendez_vous_id UNIQUE, eva 0..10, notes, techniques), bilan(patient_id, pec_id NULL, type INITIAL|FINAL, eva, notes)
--- S6b (BLOQUÉ : QO-29, QO-42)
-facture(id, cabinet_id, pec_id, annee, numero, date_facture, statut GENEREE|ANNULEE, taux_tva_bp, total_ttc_millimes, total_ht_millimes, tva_millimes, motif_annulation,
-  annule_par, annule_le, UNIQUE (cabinet_id, annee, numero), UNIQUE (pec_id) WHERE statut='GENEREE')   -- ADR-016, ADR-017 ; taux mémorisé par facture
-facture_seance(facture_id, rendez_vous_id UNIQUE WHERE facture active)
-cabinet + seuil_alerte_declaration_jours, seuil_retard_paiement_jours
+-- S6b : REMPLACÉ par la migration V6 (plan S6b section 2, ADR-029) ; lot 1 livré sans migration (lecture seule)
+-- V6 (lot 2, PRÉVUE) : facture + pec_id, praticien_id, praticien_nom, pec_code, base, nb_seances, dates de PEC ; encaissement_id et date_prestation NULLABLES ; ck_facture_cible ;
+--   ux_facture_pec_active (pec_id) WHERE type='FACTURE' AND statut='EMISE' ; facture_seance(facture_id, rendez_vous_id, date_seance, montant_ttc_millimes, liberee,
+--   ux_facture_seance_active (rendez_vous_id) WHERE NOT liberee) ; droits : UPDATE (statut) sur facture, UPDATE (liberee) sur facture_seance, aucun DELETE
+-- hors S6b : cabinet + seuil_alerte_declaration_jours, seuil_retard_paiement_jours
 -- S7a (BLOQUÉ, palier minimal : regroupement manuel)
 cabinet + bureau_depot_cnam VARCHAR(10) NULL      -- bureau de dépôt du cabinet, en-tête de déclaration ; VALEUR NON FIGÉE (QO-31) ;
                                                   -- choisi dans centre_cnam (même sélecteur), validé par avertissement ; ajouté par la migration de S7a
@@ -190,7 +190,8 @@ TLS partout, volume chiffré, AES-256-GCM applicatif v2 avec AAD par colonne sur
 ## 9. Interfaces entre modules (déjà décidées pour éviter les cycles)
 - `rendezvous` -> port `ControleAccord` (`verifier(pecId, patientId, nouveauStatut)` : OK, SANS_ACCORD, HORS_ACCORD) implémenté par `priseencharge` ; port `ResumesPec` (pastille de l'agenda, par lot) ; port `GardeStatutSeance` implémenté par `facturation` ; `priseencharge` lit les compteurs bruts par `RendezVousLecture`.
 - `audit` -> ports `NomsUtilisateurs`, `NomsPatients`, `FuseauCabinet`.
-- `facturation` -> `PecLecture` (tarif CNAM), `RendezVousLecture`, paramètres du cabinet.
+- `facturation` -> `PecLecture` (tarif CNAM, cycle, accord, compteurs ; types imbriqués `CyclePec`, `AccordPec`, `PecPourFacturation`), `RendezVousLecture`, paramètres du cabinet.
+- S6b (ADR-029) : `GardeStatutSeance` gagne `verifierDetacherDePec` (lot 2) ; nouveau port `GardePecFacturee` défini dans `priseencharge.service`, implémenté par `facturation` (une seule implémentation, `priseencharge` n'importe rien de `facturation`) ; `BaseFacturePec` (interface, une implémentation `BaseFacturePartCnam`, choisie par un seul @Bean `ConfigurationFacturePec`).
 - `referentiel.service.CentreCnamService` (lecture seule : `lister()`, `nomsParCodes(codes)`, `existe(code)`) : appelé par `priseencharge` (nom et avertissement du bureau d'une PEC) et plus tard par `cabinet` ou `declaration` (bureau de dépôt). Aucun module n'importe l'entité ni le repository.
 - Invariants à tester dès qu'ils existent : isolation par cabinet sur chaque nouvelle table (sauf les tables de référence globales, testées en lecture seule) ; audit de chaque lecture et écriture de PEC, d'encaissement, de reçu (ADR-006) avec `patient_id` renseigné ; permissions selon la matrice (ADR-005) ; somme des lignes égale au total ; numéros sans trou ; aucun `double` ni `BigDecimal` dans `facturation` et `declaration` ; aucune écriture UPDATE ou DELETE sur `paiement_patient` ; aucune écriture applicative sur `centre_cnam`.
 
@@ -281,3 +282,8 @@ Une seule décision BLOQUE l'écriture de tests (S4) ; les autres ont une valeur
 - Défaut de modèle si PEC et prestation divergent (QO-34) : on ajoute un lien, pas un second compteur.
 - Pas de suppression d'une PEC saisie par erreur (aucun DELETE) : statut ABANDONNEE ajoutable par migration additive.
 - Dépendance au seul retour de la sœur : toute décision de S6b à S7b est réversible tant qu'aucune table n'est migrée.
+
+## 15. S6b : décisions de rangement (2026-11-22, plan S6b v0.1, ADR-029)
+- Base de la facture CNAM : PART_CNAM (tarif CNAM de la PEC x séances facturables), HYPOTHÈSE QO-42b isolée derrière `BaseFacturePec` ; la base est enregistrée sur chaque facture (lot 2). Passer à TOTAL coûte 1 à 2 jours (dette D-70).
+- QO-34 (moment de génération) : tranchée MVP, génération à la demande depuis une PEC CONFIRMEE ; une facture ACTIVE par PEC ; accord ACCORDEE ou REDUITE requis (hypothèse QO-55).
+- Lot 1 livré (mémoire de séances et aperçu, lecture seule, contrat 0.9.0) ; lot 2 (V6, génération, séances liées, gardes, avoir) à venir.
