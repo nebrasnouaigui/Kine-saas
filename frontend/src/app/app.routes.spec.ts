@@ -41,3 +41,34 @@ describe('routes S6a : facture imprimable', () => {
     expect(evaluer()).toBeInstanceOf(UrlTree);
   });
 });
+
+describe('routes S6a T4 à T7 : reçu, détail d encaissement, caisse, impayés', () => {
+  const chemins = ['recus/:id', 'encaissements/:id', 'caisse', 'impayes'];
+
+  it.each(chemins)('/%s est protégée par ENCAISSER et chargée À LA DEMANDE (aucun poids ajouté au bundle initial)', (chemin) => {
+    const r = route(chemin);
+    expect(r, chemin).toBeTruthy();
+    expect(r!.canActivate).toContain(permissionGuard);
+    expect(r!.data).toEqual({ permission: 'ENCAISSER' });
+    expect(r!.component).toBeUndefined();
+    expect(typeof r!.loadComponent).toBe('function');
+  });
+
+  it.each(chemins)('/%s : le garde laisse passer le KINE et la secrétaire, renvoie vers l accueil sans ENCAISSER', (chemin) => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    const r = route(chemin)!;
+    const evaluer = (): boolean | UrlTree =>
+      runInInjectionContext(TestBed.inject(EnvironmentInjector), () => permissionGuard({ data: r.data } as never, {} as never)) as boolean | UrlTree;
+    connecterEn(KINE);
+    expect(evaluer()).toBe(true);
+    connecterEn(SECRETAIRE);
+    expect(evaluer()).toBe(true);
+    connecterEn(LECTEUR);
+    expect(evaluer()).toBeInstanceOf(UrlTree);
+  });
+
+  it('chaque chemin charge le bon composant', async () => {
+    const noms = await Promise.all(chemins.map(async (c) => ((await (route(c)!.loadComponent as () => Promise<{ name: string }>)()) as { name: string }).name));
+    expect(noms.map((n) => n.replace(/^_/, ''))).toEqual(['RecuImprimableComponent', 'EncaissementDetailComponent', 'CaisseJourComponent', 'ImpayesListeComponent']);
+  });
+});

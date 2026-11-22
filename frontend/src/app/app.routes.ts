@@ -76,6 +76,30 @@ export const routes: Routes = [
         loadComponent: () => import('./features/facture/facture-imprimable.component').then((m) => m.FactureImprimableComponent),
       },
       {
+        path: 'recus/:id',
+        canActivate: [permissionGuard],
+        data: { permission: 'ENCAISSER' },
+        loadComponent: () => import('./features/encaissement/recu-imprimable.component').then((m) => m.RecuImprimableComponent),
+      },
+      {
+        path: 'encaissements/:id',
+        canActivate: [permissionGuard],
+        data: { permission: 'ENCAISSER' },
+        loadComponent: () => import('./features/encaissement/encaissement-detail.component').then((m) => m.EncaissementDetailComponent),
+      },
+      {
+        path: 'caisse',
+        canActivate: [permissionGuard],
+        data: { permission: 'ENCAISSER' },
+        loadComponent: () => import('./features/encaissement/caisse-jour.component').then((m) => m.CaisseJourComponent),
+      },
+      {
+        path: 'impayes',
+        canActivate: [permissionGuard],
+        data: { permission: 'ENCAISSER' },
+        loadComponent: () => import('./features/encaissement/impayes-liste.component').then((m) => m.ImpayesListeComponent),
+      },
+      {
         path: 'utilisateurs',
         canActivate: [permissionGuard],
         data: { permission: 'UTILISATEUR_GERER' },

@@ -30,6 +30,24 @@ public class ShellPage extends BasePage {
         return present("menu-agenda");
     }
 
+    public boolean menuCaissePresent() {
+        return present("menu-caisse");
+    }
+
+    public boolean menuImpayesPresent() {
+        return present("menu-impayes");
+    }
+
+    public CaissePage ouvrirCaisse() {
+        cliquer("menu-caisse");
+        return new CaissePage(driver).attendreCharge();
+    }
+
+    public ImpayesPage ouvrirImpayes() {
+        cliquer("menu-impayes");
+        return new ImpayesPage(driver).attendreCharge();
+    }
+
     public boolean menuParametresPresent() {
         return present("menu-parametres");
     }

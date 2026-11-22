@@ -69,6 +69,36 @@ public class EncaissementDialogPage extends BasePage {
         return new FacturePage(driver).attendreCharge();
     }
 
+    // ---- paiement (S6a T4) ----
+    public PaiementFormPage paiement() { return new PaiementFormPage(driver); }
+    public boolean messagePaiementAffiche() { return present("encaissement-message-paiement"); }
+    public String messagePaiement() { return texte("encaissement-message-paiement"); }
+    public EncaissementDialogPage attendreMessagePaiement() { visible("encaissement-message-paiement"); return this; }
+    public boolean totalPayeAffiche() { return present("encaissement-total-paye"); }
+    public String totalPaye() { return texte("encaissement-total-paye"); }
+    public String solde() { return texte("encaissement-solde"); }
+    public boolean imprimerRecuPresent() { return present("encaissement-imprimer-recu"); }
+    public boolean imprimerFacturePresent() { return present("encaissement-imprimer-facture"); }
+    public boolean detailPresent() { return present("encaissement-detail"); }
+
+    public RecuPage imprimerRecu() {
+        cliquer("encaissement-imprimer-recu");
+        attendreUrlContient("/recus/");
+        return new RecuPage(driver).attendreCharge();
+    }
+
+    public FacturePage imprimerFacture() {
+        cliquer("encaissement-imprimer-facture");
+        attendreUrlContient("/factures/");
+        return new FacturePage(driver).attendreCharge();
+    }
+
+    public EncaissementDetailPage voirDetail() {
+        cliquer("encaissement-detail");
+        attendreUrlContient("/encaissements/");
+        return new EncaissementDetailPage(driver).attendreCharge();
+    }
+
     public void fermer() { cliquer("encaissement-fermer"); }
 
     public EncaissementDialogPage attendreFerme() {

@@ -6,7 +6,7 @@ Ils testent l'application RÉELLE : front Angular (`ng serve`, configuration par
 
 ```bash
 bash e2e/scripts/stack.sh up      # base jetable + back (profil demo, qui crée aussi le cabinet B) + ng serve. ~3 min
-cd e2e && mvn test                # 171 tests S1 à S3b (4 ignorés : RTL arabe) + 36 tests S6a lot 1 (2 ignorés) ; la suite complète n'a pas encore été rejouée avec S6a
+cd e2e && mvn test                # 171 tests S1 à S3b (4 ignorés : RTL arabe) + 36 tests S6a lot 1 (2 ignorés) + 25 tests S6a lot 2 ; suite complète du 2026-11-22 : 231 comptés, 6 ignorés (RTL), 1 rouge connu (BUG-1 de `recette-S6a-lot2.md` : `AgendaFerieE2E.critere1_bandeau_en_vue_jour...` échoue un dimanche) ; durée environ 40 min
 bash e2e/scripts/stack.sh down    # arrête tout (ATTENTION : tue ce qui écoute sur 8080 et 4200, supprime le conteneur kine-e2e-pg)
 ```
 
@@ -46,6 +46,15 @@ Quatre classes (25 tests, 1 ignoré) : `JoursFeriesE2E` (8 : saisie, doublon, va
 - La liste de `/parametres` ne montre qu'UNE année (l'année courante par défaut) : `JoursFeriesPage.afficherAnnee(année)` choisit l'année d'un férié saisi par l'API ; un ajout par l'écran bascule seul sur l'année de la date ajoutée.
 - Les testid `jour-ferie-<date>` (bandeau) et `jour-ferie-seances-<date>` partagent un préfixe : `AgendaFeriePage` n'utilise que des sélecteurs exacts. Une absence de bandeau est vérifiée avec un témoin (un autre férié de la même requête, visible) ; l'absence d'avertissement après un ajout attend 3 secondes (attente explicite bornée).
 - Le test RTL est ignoré tant que l'arabe est masqué (D-S3b-2), comme en S2 à S4.
+
+## S6a lot 2 (paiements, reçu, annulation, caisse, impayés, solde, garde de statut, régularisation, T8b, isolation)
+
+Sept classes, détail et résultats dans `docs/produit/recette-S6a-lot2.md` : `PaiementE2E` (T4 et T5 : reçu R-, facture automatique d'essai au solde nul, partiel, trop-perçu, modes, annulation, secrétaire), `CaisseE2E` (T6), `ImpayesSoldeE2E` (T7), `GardeStatutE2E` (T8 : SEANCE_ENCAISSEE, SEANCE_FACTUREE, abandon et réouverture, correction, T8b avec espion des requêtes du front), `RegularisationE2E` (T8 : signal puis annuler, avoir, corriger, ré-encaisser), `IsolationEncaissementE2E` (T9). Page Objects : `PaiementFormPage`, `RecuPage`, `AnnulerPaiementDialogPage`, `CorrigerDialogPage`, `EncaissementDetailPage`, `CaissePage`, `ImpayesPage`, `SoldePanneauPage` (+ méthodes de paiement dans `EncaissementDialogPage`, menus Caisse et Impayés dans `ShellPage`, panneau de solde dans `PatientDetailPage`). Support : `Lot2E2EBase` (créances préparées par l'API : `creancePec`, `creanceHorsCnam`), `FacturationApi` et `FacturationDb` étendus (paiements, annulation, caisse, impayés, solde, correction, rattachement de séance ; lecture des reçus et paiements).
+- NETTOYAGE : `FacturationDb.nettoyer` supprime aussi, par SQL propriétaire, les reçus puis les paiements (annulations d'abord) des patients du test, et recale le compteur `RECU` sur le plus grand numéro restant. Les numéros de reçu attendus sont lus dans la base (précédent + 1).
+- La démo S6a charge des paiements AUJOURD'HUI : les contrôles de la caisse se font par DIFFÉRENCE (caisse lue avant et après), jamais sur une valeur absolue. Un paiement d'hier est préparé en SQL (`FacturationDb.deplacerPaiement`) pour tester l'annulation d'un autre jour.
+- Ouvrir le dialogue « Encaisser » d'une séance déjà ouverte par l'API affiche d'abord l'étape du tarif : `ouvrirEtAttendreResume()` (idempotent, 200) donne le résumé.
+- L'écran des impayés est paginé (20) et la démo en contient : les contrôles d'écran passent par le filtre `?patientId=` (lien du panneau de solde).
+- T8b (D-60) : `GardeStatutE2E.t8b_...` installe un espion JavaScript (XMLHttpRequest et fetch) avant le clic et lit les corps des PUT `/statut` envoyés par le front.
 
 ## S6a lot 1 (paramètres de facturation, ouverture de l'encaissement, facture hors CNAM en mode essai, avoir, impression)
 

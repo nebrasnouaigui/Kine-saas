@@ -3,10 +3,11 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { afterEach, vi } from 'vitest';
+import { PaiementEmis } from '../../core/api/encaissement.models';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { PARAMETRES, rdv } from '../../testing/agenda.fixtures';
 import {
-  ID_ENC, ID_FACTURE, ID_RDV_ENC, URL_ENCAISSEMENTS, encaissement, encaissementPec, facture,
+  ID_ENC, ID_FACTURE, ID_RDV_ENC, ID_RECU, URL_ENCAISSEMENTS, URL_PAIEMENTS, encaissement, encaissementPaye, encaissementPec, facture, paiement, paiementEmis,
 } from '../../testing/encaissement.fixtures';
 import { chargerTraductionsFr, providersTest } from '../../testing/fixtures';
 import { erreur400 } from '../../testing/patients.fixtures';
@@ -191,15 +192,15 @@ describe('EncaissementDialogComponent (S6a-1, S6a-6, S6a-10 : ouvrir l\'encaisse
       expect(region.contains(q('encaissement-resume'))).toBe(true);
     });
 
-    it("m-9 : la bascule étape 1 -> étape 2 donne le focus à l'action principale (émettre la facture), sinon à Fermer", async () => {
+    it("m-9 : la bascule étape 1 -> étape 2 donne le focus à l'action principale (le montant du paiement), sinon à Fermer", async () => {
       await monter({ traductions: true });
       await ouvrirAvec();
-      expect(document.activeElement).toBe(q('encaissement-emettre-facture'));
+      expect(document.activeElement).toBe(q('paiement-montant'));
     });
 
-    it('m-9 : sans action principale (reçu), le focus va sur Fermer', async () => {
+    it('m-9 : sans rien à payer (part CNAM >= tarif), le focus va sur Fermer', async () => {
       await monter({ traductions: true });
-      await ouvrirAvec(encaissementPec());
+      await ouvrirAvec(encaissement({ resteAChargeMillimes: 0, soldeMillimes: 0, partCnamMillimes: 26500 }));
       expect(document.activeElement).toBe(q('encaissement-fermer'));
     });
 
@@ -302,6 +303,87 @@ describe('EncaissementDialogComponent (S6a-1, S6a-6, S6a-10 : ouvrir l\'encaisse
       await ouvrirAvec();
       q<HTMLButtonElement>('encaissement-fermer')!.click();
       expect(close).toHaveBeenCalledWith(expect.objectContaining({ id: ID_ENC }));
+    });
+  });
+
+  describe('T4 : paiement dans la boîte (S6a-2, S6a-3)', () => {
+    async function ouvrirAvec(e = encaissementPec()) {
+      ouvrir();
+      http.expectOne(URL_ENCAISSEMENTS).flush(e, { status: 201, statusText: 'Created' });
+      await maj();
+    }
+    const payer = async (reponse: PaiementEmis) => {
+      q<HTMLButtonElement>('paiement-enregistrer')!.click();
+      http.expectOne(URL_PAIEMENTS(ID_ENC)).flush(reponse, { status: 201, statusText: 'Created' });
+      await maj();
+    };
+
+    it('le formulaire de paiement apparaît avec le solde (15,000) proposé ; absent avant ouverture', async () => {
+      await monter({ traductions: true });
+      expect(q('paiement-montant')).toBeNull();
+      await ouvrirAvec();
+      expect(q<HTMLInputElement>('paiement-montant')!.value).toBe('15,000');
+    });
+
+    it('rien à payer ou encaissement abandonné : aucun formulaire de paiement', async () => {
+      await monter({ traductions: true });
+      await ouvrirAvec(encaissement({ soldeMillimes: 0, resteAChargeMillimes: 0, partCnamMillimes: 26500 }));
+      expect(q('paiement-montant')).toBeNull();
+    });
+
+    it('document RECU : après le paiement, « Imprimer le reçu » ouvre /recus/{id} et ferme la boîte ; solde 0 annoncé', async () => {
+      await monter({ traductions: true });
+      await ouvrirAvec();
+      await payer(paiementEmis());
+      expect(q('encaissement-message-paiement')?.textContent).toContain('Soldé');
+      expect(q('paiement-montant')).toBeNull();
+      expect(q('encaissement-imprimer-facture')).toBeNull();
+      expect(document.activeElement).toBe(q('encaissement-imprimer-recu'));
+      q<HTMLButtonElement>('encaissement-imprimer-recu')!.click();
+      expect(navigate).toHaveBeenCalledWith(['/recus', ID_RECU]);
+      expect(close).toHaveBeenCalledWith(expect.objectContaining({ id: ID_ENC }));
+    });
+
+    it('document FACTURE émise au solde nul : « Imprimer la facture » ouvre /factures/{id}, jamais de bouton reçu', async () => {
+      await monter({ traductions: true });
+      await ouvrirAvec(encaissement());
+      const f = facture();
+      const enc = encaissementPaye({ typeDocument: 'FACTURE', pecId: null, partCnamMillimes: 0, facture: { id: f.id, numeroAffiche: f.numeroAffiche, statut: 'EMISE', type: 'FACTURE', essai: true } });
+      await payer(paiementEmis({ recu: null, facture: f, encaissement: enc }));
+      expect(q('encaissement-imprimer-recu')).toBeNull();
+      expect(q('encaissement-voir-facture')).toBeNull();
+      q<HTMLButtonElement>('encaissement-imprimer-facture')!.click();
+      expect(navigate).toHaveBeenCalledWith(['/factures', ID_FACTURE]);
+    });
+
+    it('paiement partiel patient hors CNAM : aucun document, le solde restant est affiché et reproposé', async () => {
+      await monter({ traductions: true });
+      await ouvrirAvec(encaissement());
+      const partiel = encaissement({ version: 1, totalPayeMillimes: 10000, soldeMillimes: 16500, paiements: [paiement({ montantMillimes: 10000, recuId: null })] });
+      await payer(paiementEmis({ paiement: paiement({ montantMillimes: 10000, recuId: null }), recu: null, facture: null, encaissement: partiel }));
+      expect(q('encaissement-imprimer-recu')).toBeNull();
+      expect(q('encaissement-imprimer-facture')).toBeNull();
+      expect(q('encaissement-total-paye')?.textContent).toContain('10,000 DT');
+      expect(q('encaissement-solde')?.textContent).toContain('16,500 DT');
+      expect(q('encaissement-message-paiement')?.textContent).toContain('Paiement partiel');
+      expect(q<HTMLInputElement>('paiement-montant')!.value).toBe('16,500');
+    });
+
+    it('VERSION_CONFLICT : encaissement relu (GET) et le nouveau solde reproposé', async () => {
+      await monter({ traductions: true });
+      await ouvrirAvec();
+      q<HTMLButtonElement>('paiement-enregistrer')!.click();
+      http.expectOne(URL_PAIEMENTS(ID_ENC)).flush({ status: 409, code: 'VERSION_CONFLICT' }, { status: 409, statusText: 'Conflict' });
+      http.expectOne(`${URL_ENCAISSEMENTS}/${ID_ENC}`).flush(encaissementPec({ version: 3, soldeMillimes: 5000, totalPayeMillimes: 10000 }));
+      await maj();
+      expect(q<HTMLInputElement>('paiement-montant')!.value).toBe('5,000');
+    });
+
+    it('un lien « Voir le détail » mène à /encaissements/{id}', async () => {
+      await monter({ traductions: true });
+      await ouvrirAvec();
+      q<HTMLButtonElement>('encaissement-detail')!.click();
+      expect(navigate).toHaveBeenCalledWith(['/encaissements', ID_ENC]);
     });
   });
 

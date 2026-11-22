@@ -9,6 +9,7 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import tn.kine.audit.service.AuditAmorcageDemo;
 import tn.kine.patient.service.PatientDemo;
+import tn.kine.facturation.service.EncaissementDemo;
 import tn.kine.priseencharge.service.PecDemo;
 import tn.kine.rendezvous.service.AgendaDemo;
 import tn.kine.utilisateur.service.UtilisateurDemo;
@@ -20,7 +21,7 @@ class IsolationProfilDemoTest {
     @ArchTest
     static final ArchRule chemins_demo_reserves_au_profil_demo = classes()
             .that().areAssignableTo(AuditAmorcageDemo.class).or().areAssignableTo(UtilisateurDemo.class)
-            .or().areAssignableTo(PatientDemo.class).or().areAssignableTo(AgendaDemo.class).or().areAssignableTo(PecDemo.class).or().areAssignableTo(DemoDataLoader.class)
+            .or().areAssignableTo(PatientDemo.class).or().areAssignableTo(AgendaDemo.class).or().areAssignableTo(PecDemo.class).or().areAssignableTo(EncaissementDemo.class).or().areAssignableTo(DemoDataLoader.class)
             .should().beAnnotatedWith(org.springframework.context.annotation.Profile.class)
             .andShould(new com.tngtech.archunit.lang.ArchCondition<com.tngtech.archunit.core.domain.JavaClass>("être limités au profil demo") {
                 @Override
@@ -40,9 +41,11 @@ class IsolationProfilDemoTest {
             .and().doNotHaveFullyQualifiedName(PatientDemo.class.getName())
             .and().doNotHaveFullyQualifiedName(AgendaDemo.class.getName())
             .and().doNotHaveFullyQualifiedName(PecDemo.class.getName())
+            .and().doNotHaveFullyQualifiedName(EncaissementDemo.class.getName())
             .should().dependOnClassesThat().haveFullyQualifiedName(AuditAmorcageDemo.class.getName())
             .orShould().dependOnClassesThat().haveFullyQualifiedName(UtilisateurDemo.class.getName())
             .orShould().dependOnClassesThat().haveFullyQualifiedName(PatientDemo.class.getName())
             .orShould().dependOnClassesThat().haveFullyQualifiedName(AgendaDemo.class.getName())
-            .orShould().dependOnClassesThat().haveFullyQualifiedName(PecDemo.class.getName());
+            .orShould().dependOnClassesThat().haveFullyQualifiedName(PecDemo.class.getName())
+            .orShould().dependOnClassesThat().haveFullyQualifiedName(EncaissementDemo.class.getName());
 }

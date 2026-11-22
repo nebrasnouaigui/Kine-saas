@@ -25,6 +25,9 @@ public class PatientDetailPage extends BasePage {
     }
 
     public boolean ficheAffichee() { return present("detail-nom"); }
+
+    /** Panneau « montant non payé » (S6a T7) de la fiche. */
+    public SoldePanneauPage solde() { return new SoldePanneauPage(driver); }
     public boolean introuvableAffiche() { return present("patient-introuvable"); }
     public String messageIntrouvable() { return texte("patient-introuvable"); }
 

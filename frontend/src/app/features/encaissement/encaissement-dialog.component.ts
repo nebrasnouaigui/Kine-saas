@@ -8,7 +8,7 @@ import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RendezVous } from '../../core/api/agenda.models';
 import { cleErreur } from '../../core/api/erreur.util';
-import { Encaissement } from '../../core/api/encaissement.models';
+import { Encaissement, PaiementEmis } from '../../core/api/encaissement.models';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { FormatDatePipe } from '../../core/i18n/format-date.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
@@ -16,6 +16,7 @@ import { TARIF_MAX_MILLIMES, formaterMillimes, parserDt } from '../../shared/mon
 import { tarifSaisi } from '../../shared/montant/nombre-saisi';
 import { appliquerErreursServeur, cleChamp } from '../agenda/erreurs-agenda';
 import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.service';
+import { PaiementFormComponent } from './paiement-form.component';
 
 export interface EncaissementDialogData {
   rdv: RendezVous;
@@ -25,11 +26,12 @@ export interface EncaissementDialogData {
  * Encaisser une séance EFFECTUE (S6a-1, S6a-6, S6a-10). Étape 1 : le tarif total (prérempli avec le tarif par défaut du cabinet, obligatoire
  * sans défaut) ; un clic ouvre l'encaissement (POST idempotent). Étape 2 : le résumé calculé par le serveur (tarif, part CNAM seulement si
  * elle est supérieure à 0, reste à charge, avertissements) et le document remis : FACTURE (émission en un clic, mode essai signalé) ou REÇU.
- * Les paiements et le reçu sont l'objet de la tranche suivante (T4). Résultat de fermeture : l'encaissement ouvert, ou rien.
+ * T4 : le paiement (montant proposé = solde, mode) se fait dans la même boîte, puis « Imprimer le reçu » ou « Imprimer la facture ».
+ * Résultat de fermeture : l'encaissement ouvert (à jour), ou rien.
  */
 @Component({
   selector: 'app-encaissement-dialog',
-  imports: [DtPipe, FormatDatePipe, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
+  imports: [DtPipe, FormatDatePipe, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, PaiementFormComponent, ReactiveFormsModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="encaissement-titre">{{ 'encaissement.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -55,7 +57,20 @@ export interface EncaissementDialogData {
             <dt>{{ 'encaissement.reste' | translate }}</dt>
             <dd class="montant" data-testid="encaissement-reste">{{ e.resteAChargeMillimes | dt }}</dd>
           </div>
+          @if (e.totalPayeMillimes > 0) {
+            <div>
+              <dt>{{ 'encaissement.paiement.totalPaye' | translate }}</dt>
+              <dd class="montant" data-testid="encaissement-total-paye">{{ e.totalPayeMillimes | dt }}</dd>
+            </div>
+            <div class="solde">
+              <dt>{{ 'encaissement.paiement.solde' | translate }}</dt>
+              <dd class="montant" data-testid="encaissement-solde">{{ e.soldeMillimes | dt }}</dd>
+            </div>
+          }
         </dl>
+        @if (message(); as k) {
+          <p class="info" role="status" data-testid="encaissement-message-paiement">{{ k | translate }}</p>
+        }
 
         @if (e.avertissements.includes('TARIF_PEC_MANQUANT')) {
           <p class="avertissement" role="status" data-testid="encaissement-avertissement-tarif-pec">{{ 'encaissement.avertissement.TARIF_PEC_MANQUANT' | translate }}</p>
@@ -77,6 +92,9 @@ export interface EncaissementDialogData {
         }
       }
       </div>
+      @if (peutPayer()) {
+        <app-paiement-form [encaissement]="enc()!" (paye)="apresPaiement($event)" (recharger)="relire()" />
+      }
       @if (!enc()) {
         <mat-form-field appearance="outline" class="champ">
           <mat-label>{{ 'encaissement.tarif.label' | translate }}</mat-label>
@@ -96,9 +114,14 @@ export interface EncaissementDialogData {
     <mat-dialog-actions>
       @if (enc(); as e) {
         <button mat-button type="button" (click)="fermer()" data-testid="encaissement-fermer">{{ 'common.fermer' | translate }}</button>
-        @if (e.facture; as f) {
+        @if (dernierDocument(); as d) {
+          <button mat-flat-button type="button" (click)="imprimer(d)" [attr.data-testid]="d.type === 'recu' ? 'encaissement-imprimer-recu' : 'encaissement-imprimer-facture'">
+            {{ (d.type === 'recu' ? 'encaissement.imprimerRecu' : 'encaissement.imprimerFacture') | translate }}
+          </button>
+        } @else if (e.facture; as f) {
           <button mat-stroked-button type="button" (click)="voirFacture(f.id)" data-testid="encaissement-voir-facture">{{ 'encaissement.voirFacture' | translate: { numero: f.numeroAffiche } }}</button>
         }
+        <button mat-stroked-button type="button" (click)="voirDetail(e.id)" data-testid="encaissement-detail">{{ 'encaissement.voirDetail' | translate }}</button>
         @if (peutEmettre()) {
           <button mat-flat-button type="button" [disabled]="enCours()" (click)="emettre(e)" data-testid="encaissement-emettre-facture">{{ 'encaissement.emettreFacture' | translate }}</button>
         }
@@ -116,7 +139,8 @@ export interface EncaissementDialogData {
     .montants dt { opacity: 0.85; }
     .montants dd { margin: 0; }
     .montant { font-variant-numeric: tabular-nums; unicode-bidi: isolate; direction: ltr; }
-    .reste { font-weight: 700; font-size: 1.15rem; }
+    .reste, .solde { font-weight: 700; font-size: 1.15rem; }
+    .info { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-primary); background: var(--mat-sys-secondary-container); }
     .erreur { color: var(--mat-sys-error); }
     .avertissement, .essai { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-tertiary); background: var(--mat-sys-tertiary-container); }
     mat-dialog-actions button { min-block-size: 2.75rem; }
@@ -142,6 +166,14 @@ export class EncaissementDialogComponent {
   protected readonly enc = signal<Encaissement | null>(null);
   protected readonly enCours = signal(false);
   protected readonly erreur = signal<string | null>(null);
+  protected readonly message = signal<string | null>(null);
+  /** Document remis par le dernier paiement (reçu, ou facture émise au solde nul) : proposé à l'impression. */
+  protected readonly dernierDocument = signal<{ type: 'recu' | 'facture'; id: string } | null>(null);
+  /** Le formulaire de paiement n'apparaît que pour une créance OUVERTE avec un solde restant. */
+  protected readonly peutPayer = computed(() => {
+    const e = this.enc();
+    return !!e && e.statut === 'OUVERTE' && e.soldeMillimes > 0;
+  });
   /** Une facture active (EMISE) interdit une seconde émission ; une facture annulée par avoir permet d'en émettre une nouvelle (nouveau numéro). */
   protected readonly peutEmettre = computed(() => {
     const e = this.enc();
@@ -174,11 +206,12 @@ export class EncaissementDialogComponent {
     });
   }
 
-  /** La bascule étape 1 -> 2 détruit le champ focalisé : le focus va à l'action principale (émettre la facture), sinon à Fermer. */
+  /** La bascule étape 1 -> 2 détruit le champ focalisé : le focus va à l'action principale (montant du paiement), puis émettre la facture, sinon Fermer. */
   private focaliserEtape2(): void {
     afterNextRender(() => {
       const racine = this.hote.nativeElement as HTMLElement;
-      const cible = racine.querySelector<HTMLElement>('[data-testid="encaissement-emettre-facture"]')
+      const cible = racine.querySelector<HTMLElement>('[data-testid="paiement-montant"]')
+        ?? racine.querySelector<HTMLElement>('[data-testid="encaissement-emettre-facture"]')
         ?? racine.querySelector<HTMLElement>('[data-testid="encaissement-fermer"]');
       cible?.focus();
     }, { injector: this.injector });
@@ -198,6 +231,43 @@ export class EncaissementDialogComponent {
         this.erreur.set(cleErreur(err, CODES_ERREUR_ENCAISSEMENT));
       },
     });
+  }
+
+  /** Après un paiement : l'encaissement du serveur remplace celui de l'écran ; le reçu OU la facture émise est proposé à l'impression. */
+  protected apresPaiement(r: PaiementEmis): void {
+    this.enc.set(r.encaissement);
+    this.dernierDocument.set(r.recu ? { type: 'recu', id: r.recu.id } : r.facture ? { type: 'facture', id: r.facture.id } : null);
+    this.message.set(r.encaissement.soldeMillimes > 0 ? 'encaissement.paiement.partiel' : 'encaissement.paiement.solde0');
+    this.focaliserApresPaiement();
+  }
+
+  /** VERSION_CONFLICT : l'écran est périmé, on relit l'encaissement (aucune donnée n'est conservée localement). */
+  protected relire(): void {
+    const e = this.enc();
+    if (!e) return;
+    this.service.lire(e.id).subscribe({ next: (x) => this.enc.set(x), error: () => undefined });
+  }
+
+  /** Le focus reste dans la boîte : sur l'impression du document remis, sinon sur le montant restant à payer ou sur Fermer. */
+  private focaliserApresPaiement(): void {
+    afterNextRender(() => {
+      const racine = this.hote.nativeElement as HTMLElement;
+      const cible = racine.querySelector<HTMLElement>('[data-testid="encaissement-imprimer-recu"]')
+        ?? racine.querySelector<HTMLElement>('[data-testid="encaissement-imprimer-facture"]')
+        ?? racine.querySelector<HTMLElement>('[data-testid="paiement-montant"]')
+        ?? racine.querySelector<HTMLElement>('[data-testid="encaissement-fermer"]');
+      cible?.focus();
+    }, { injector: this.injector });
+  }
+
+  protected imprimer(d: { type: 'recu' | 'facture'; id: string }): void {
+    void this.router.navigate([d.type === 'recu' ? '/recus' : '/factures', d.id]);
+    this.ref.close(this.enc() ?? undefined);
+  }
+
+  protected voirDetail(id: string): void {
+    void this.router.navigate(['/encaissements', id]);
+    this.ref.close(this.enc() ?? undefined);
   }
 
   protected voirFacture(id: string): void {

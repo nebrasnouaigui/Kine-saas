@@ -59,16 +59,22 @@ class ContratOpenApiTest extends AbstractApiTest {
     /** Propriétés du contrat qui appartiennent à une tranche pas encore codée, par schéma (S6a T1 a livré les paramètres de facturation : plus aucune). */
     static final Map<String, Set<String>> PROPRIETES_HORS_S3 = Map.of();
 
-    /** S6a, tranches T1 à T3 livrées : chemins et MÉTHODES livrés (le contrat décrit aussi T4 à T9, marqué x-livraison, hors de ce test). */
-    static final Map<String, Set<String>> CHEMINS_S6A_LIVRES = Map.of(
-            "/encaissements", Set.of("post"),
-            "/encaissements/{id}", Set.of("get"),
-            "/encaissements/{id}/facture", Set.of("post"),
-            "/factures/{id}", Set.of("get"),
-            "/factures/{id}/avoir", Set.of("post"));
+    /** S6a, tranches T1 à T8 livrées : chemins et MÉTHODES livrés (seul /encaissements/a-ouvrir, P2, reste marqué x-livraison, hors de ce test). */
+    static final Map<String, Set<String>> CHEMINS_S6A_LIVRES = Map.ofEntries(
+            Map.entry("/encaissements", Set.of("post", "get")),
+            Map.entry("/encaissements/{id}", Set.of("get")),
+            Map.entry("/encaissements/{id}/facture", Set.of("post")),
+            Map.entry("/factures/{id}", Set.of("get")),
+            Map.entry("/factures/{id}/avoir", Set.of("post")),
+            Map.entry("/encaissements/{id}/paiements", Set.of("post")),
+            Map.entry("/recus/{id}", Set.of("get")),
+            Map.entry("/paiements/{id}/annulation", Set.of("post")),
+            Map.entry("/encaissements/{id}/corriger", Set.of("post")),
+            Map.entry("/caisse", Set.of("get")),
+            Map.entry("/patients/{id}/solde", Set.of("get")));
 
     static final List<String> SCHEMAS_S6A_LIVRES = List.of("OuvrirEncaissement", "PatientNom", "Regularisation", "FactureRef", "Encaissement",
-            "AvoirRequest", "Facture");
+            "AvoirRequest", "Facture", "Paiement", "PaiementRequest", "Recu", "PaiementEmis", "PageEncaissement", "CorrigerRequest", "LigneCaisse", "TotauxParMode", "Caisse", "SoldePatient");
 
     /** Chemins S3 explicites (les chemins de S4 sont dans CHEMINS_S4). */
     static final Set<String> CHEMINS_S3 = Set.of("/series/simulation", "/series", "/rendez-vous", "/rendez-vous/{id}", "/rendez-vous/{id}/statut",
@@ -317,7 +323,7 @@ class ContratOpenApiTest extends AbstractApiTest {
     }
 
     @Test
-    void chemins_methodes_parametres_et_schemas_S6a_T1_a_T3_conformes_au_contrat() throws Exception {
+    void chemins_methodes_parametres_et_schemas_S6a_T1_a_T8_conformes_au_contrat() throws Exception {
         JsonNode contrat = contrat();
         JsonNode genere = genere();
         List<String> ecarts = new ArrayList<>();
@@ -347,8 +353,9 @@ class ContratOpenApiTest extends AbstractApiTest {
         assertThat(valeurs(schemas.get("TypeDocument").get("enum"))).isEqualTo(noms(tn.kine.facturation.service.TypeDocument.values()));
         assertThat(valeurs(schemas.get("CodeErreur").get("enum"))).contains("SEANCE_NON_EFFECTUEE", "SEANCE_FACTUREE", "ENCAISSEMENT_ABANDONNE",
                 "DOCUMENT_NON_FACTURABLE", "FACTURE_DEJA_ANNULEE", "ENCAISSEMENT_NON_CORRIGEABLE");
-        assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_FACTURE", "READ_FACTURE", "CREATE_AVOIR", "UPDATE_ENCAISSEMENT");
-        assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("FACTURE");
+        assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_FACTURE", "READ_FACTURE", "CREATE_AVOIR", "UPDATE_ENCAISSEMENT",
+                "CREATE_PAIEMENT", "CANCEL_PAIEMENT", "READ_RECU", "READ_CAISSE", "LIST_IMPAYES");
+        assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("FACTURE", "PAIEMENT", "RECU", "CAISSE");
     }
 
     @Test

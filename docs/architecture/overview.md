@@ -45,7 +45,7 @@ kine-saas/
       facturation/              encaissement, paiement, reçu, caisse (S6a) ; facture (S6b)
       declaration/              déclaration, remboursement, fichier (port ADR-019)                                       (S7a, S7b)
       demo/ onboarding/         profils d'exploitation ; chargeurs de démo par module (PatientDemo, AgendaDemo, PecDemo, EncaissementDemo)
-    src/main/resources/db/migration/       Flyway V1 (livré), V2 S2, V3 S3, V4 S4, V4_1 référentiel centres CNAM, V5 S6a
+    src/main/resources/db/migration/       Flyway V1 (livré), V2 S2, V3 S3, V4 S4, V4_1 référentiel centres CNAM, V4_2 jours fériés, V5 S6a (paramètres, mode essai, compteurs, encaissement, facture ; GELÉE), V5_1 S6a (paiement_patient, recu)
     src/test/java/...           miroir des packages, AbstractIntegrationTest, AbstractApiTest (deux cabinets)
   frontend/                     Angular, standalone, signals, Material (ADR-011) ; shared/bureau-cnam (sélecteur et pipe, S4)
   e2e/                          Maven, Selenium, JUnit 5, Page Objects
@@ -125,14 +125,19 @@ centre_cnam(code CHAR(2) PRIMARY KEY CHECK (code ~ '^[0-9]{2}$'), nom VARCHAR(80
   -- 57 lignes issues de docs/recherche/ref-bureaux-cnam.md (observé, non officiel, à valider) ; ni fax ni téléphone ;
   -- correction = nouvelle migration, jamais de mise à jour manuelle ni de suppression (on désactive)
 
--- V5 (S6a)
-cabinet + taux_tva_bp INT NOT NULL DEFAULT 700 CHECK (0..10000), tarif_seance_defaut_millimes NULL
-compteur_numerotation(cabinet_id, type CHECK(FACTURE|RECU|DECLARATION), cle, dernier_numero, PK (cabinet_id, type, cle))   -- ADR-016
-encaissement(id, cabinet_id, rendez_vous_id UNIQUE, patient_id, pec_id NULL, tarif_total_millimes, part_cnam_millimes, reste_a_charge_millimes,
+-- V5 (S6a, T1 à T3, FIGÉE depuis le commit du lot 1)
+cabinet + taux_tva_bp INT NOT NULL DEFAULT 700 CHECK (0..10000), tarif_seance_defaut_millimes NULL CHECK (1..100000000), identifiant_fiscal NULL, adresse NULL
+validation_facturation(cabinet_id PK, confirmee_le, reference)           -- SELECT seulement pour le rôle applicatif : absente = MODE ESSAI (ADR-028)
+compteur_numerotation(cabinet_id, type CHECK(FACTURE|FACTURE_ESSAI|RECU|DECLARATION), cle, dernier_numero, PK (cabinet_id, type, cle))   -- ADR-016
+encaissement(id, cabinet_id, rendez_vous_id UNIQUE, patient_id, pec_id NULL, hors_accord, tarif_total_millimes, part_cnam_millimes, reste_a_charge_millimes,
   statut CHECK(OUVERTE|ABANDONNEE), created_at, updated_at, version)                               -- instantané figé (ADR-025)
+facture(id, cabinet_id, type CHECK(FACTURE|AVOIR), essai, annee, numero, date_emission, patient_id, encaissement_id, facture_origine_id NULL, statut CHECK(EMISE|ANNULEE),
+  motif_avoir NULL (liste fermée), taux_tva_bp, total_ttc/ht/tva_millimes, date_prestation, client_nom, emetteur_*, cree_par, created_at,
+  UNIQUE (cabinet_id, essai, annee, numero))                                                       -- INSERT/SELECT, UPDATE (statut) seulement (ADR-028)
+-- V5_1 (S6a, T4)
 paiement_patient(id, cabinet_id, encaissement_id, type CHECK(PAIEMENT|ANNULATION), montant_millimes > 0, mode CHECK(ESPECES|CHEQUE|VIREMENT),
-  date_paiement, annule_paiement_id NULL UNIQUE, cree_par, created_at)                             -- INSERT/SELECT seulement
-recu(id, cabinet_id, paiement_id UNIQUE, annee, numero, statut CHECK(EMIS|ANNULE), taux_tva_bp_applique, created_at, UNIQUE (cabinet_id, annee, numero))  -- UPDATE (statut) seulement
+  date_paiement, annule_paiement_id NULL UNIQUE (FK composite vers la MÊME créance), cree_par, created_at)   -- INSERT/SELECT seulement
+recu(id, cabinet_id, paiement_id UNIQUE, annee, numero, statut CHECK(EMIS|ANNULE), created_at, UNIQUE (cabinet_id, annee, numero))  -- UPDATE (statut) seulement ; pas de taux de TVA (le reçu n'est pas un document fiscal, D10)
 ```
 Relations : cabinet 1-N de toutes les tables SAUF `centre_cnam` (globale) ; patient 1-N consentement, serie_seances, rendez_vous, prise_en_charge, encaissement ; serie_seances 1-N rendez_vous ; prise_en_charge 1-N rendez_vous (rattachés) ; rendez_vous 0-1 encaissement ; encaissement 1-N paiement_patient ; paiement_patient 0-1 recu ; utilisateur (KINE = praticien) 1-N serie_seances, rendez_vous, prise_en_charge (responsable). Lien « mou » sans clé étrangère : `prise_en_charge.bureau_cnam` désigne (par valeur) `centre_cnam.code` ; un code absent AVERTIT sans bloquer (liste non officielle, ADR-026).
 
@@ -241,8 +246,8 @@ Une seule décision BLOQUE l'écriture de tests (S4) ; les autres ont une valeur
 | 1 | S4-12 : condition de confirmation d'une PEC (code, n° d'assuré complet, prescrites > 0, tarif, SANS accord requis ; PEC refusée non confirmable) et accord/autorisées modifiables après confirmation | OUI pour `ReglesPecTest` de S4 (réponse en une ligne) ; pas pour S2, S3, S6a | proposition du PO + ajouts de l'architecte (ADR-018 amendé) | plan S4 section 10 |
 | 2 | S2-14 : champs obligatoires à l'enregistrement (hypothèse du PO « EN ATTENTE DE DÉCISION DU CEO » : nom, prénom, téléphone ; pièce et prescripteur/pathologie seulement signalés « fiche incomplète ») | NON : politique unique `PolitiquePatient` | hypothèse du PO | plan S2 section 2.2 |
 | 3 | S5 : hors MVP (recommandé), reste, ou limite relevée à 9 | NON (aucun effet sur S2 à S6a) | hors MVP | PRD |
-| 4 | QO-38 : reçu ou facture hors CNAM, avec ou sans TVA ; réponse du comptable | NON : isolé dans `PolitiqueDocumentPatient` (S6a), à lever avant la première vraie facture | reçu provisoire, TVA non affichée | plan S6a section 0 |
-| 5 | S6a : séance hors accord facturée au patient au tarif complet ; pas d'antidatage ; annulation ouverte à tout détenteur d'ENCAISSER ; caisse : annulation comptée le jour de sa saisie ; préfixe `R-` | NON | valeurs du plan | plan S6a section 10 |
+| 4 | QO-38 : RÉPONDUE [CC] (facture avec TVA pour un patient hors CNAM) ; reste la confirmation écrite du comptable, AVANT la première vraie facture (mode essai actif d'ici là, ADR-028) | NON : isolé dans `PolitiqueDocumentPatient` et `facture-mentions.ts` | facture numérotée en MODE ESSAI (`E-0001/2026`, filigrane) | plan S6a v0.2 section 0 |
+| 5 | S6a : séance hors accord facturée au patient au tarif complet ; pas d'antidatage ; annulation, avoir et correction réservés au KINE (`ENCAISSEMENT_ANNULER`, la secrétaire encaisse et imprime) ; `confirmerHorsAccord` exige `PRISE_EN_CHARGE_ECRIRE` (D-31, T8b) ; caisse : annulation comptée le jour de sa saisie ; préfixe `R-` | NON | valeurs du plan v0.2 (livrées, lot 2) | plan S6a v0.2 sections 1 et 6 |
 | 6 | Qui obtient l'avis du comptable (TVA 7 %, numérotation sans trou, portée par cabinet ou par praticien) | NON pour S6a ; OUI avant S6b et avant la première vraie facture | - | ADR-016, ADR-017 |
 | 7 | Texte du consentement et forme (écrit ou électronique) ; pathologie et prescripteur en clair en base ; avis juridique d'hébergement | NON pour le code ; OUI avant G-DATA | brouillon `2026-11-BROUILLON`, volume chiffré | ADR-003, ADR-007 |
 | 8 | Borne de durée de séance (8 h dans le PRD) et durée par défaut initiale (30 min) | NON | 5 à 480 min, 30 min | ADR-022 |
@@ -268,7 +273,7 @@ Une seule décision BLOQUE l'écriture de tests (S4) ; les autres ont une valeur
 - `@TenantId` et requêtes natives : règles ArchUnit R2 et R3, tests d'isolation par story, clés étrangères composites.
 - Exception à R2 pour le paquet `referentiel` (ADR-026) : une entité de donnée de cabinet placée par erreur dans ce paquet échapperait au filtre ; atténué par R10, SELECT seul en base et revue obligatoire de tout paquet dispensé.
 - Référentiel des bureaux CNAM non officiel, possiblement incomplet, avec une anomalie de doublon : avertissement non bloquant, champ `verifie_officiellement`, correction par migration ; le fichier de déclaration ne porte que des codes.
-- Numéro de migration `V4_1` : surveiller l'ordre si S6a (`V5`) était livrée avant S4 (plan S4 section 11).
+- Numéro de migration `V4_1` : SOLDÉ (D-46). La chaîne livrée est V1, V2, V3, V4, V4_1, V4_2, V5 (gelée), V5_1 ; l'ordre de version 4 < 4.1 < 4.2 < 5 < 5.1 est vérifié par les tests de migration.
 - Contrainte d'exclusion des créneaux : analysée dans ADR-022, NON exécutée à ce jour ; `ContrainteCreneauTest` est la première tâche de S3.
 - Extension `btree_gist` indisponible chez l'hébergeur : S3 bloquée (ADR-003).
 - Normalisation de l'index aveugle et contextes AAD : figés avant toute donnée (ADR-021).

@@ -1,7 +1,6 @@
 package tn.kine.facturation.service;
 
 import java.time.Clock;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +8,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -18,21 +20,22 @@ import tn.kine.audit.service.AuditService;
 import tn.kine.cabinet.service.CabinetService;
 import tn.kine.commun.erreur.Contraintes;
 import tn.kine.commun.erreur.Exceptions.Conflit;
+import tn.kine.commun.erreur.Exceptions.ConflitAvecDetails;
 import tn.kine.commun.erreur.Exceptions.RessourceIntrouvable;
 import tn.kine.commun.erreur.Exceptions.ValidationMetier;
 import tn.kine.commun.montant.Millimes;
-import tn.kine.commun.numerotation.FormatNumeroDocument;
 import tn.kine.commun.tenant.TenantContext;
 import tn.kine.facturation.domain.Encaissement;
 import tn.kine.facturation.domain.EncaissementRepository;
-import tn.kine.facturation.domain.Facture;
 import tn.kine.facturation.domain.FactureRepository;
+import tn.kine.facturation.domain.PaiementPatientRepository;
 import tn.kine.facturation.domain.StatutEncaissement;
+import tn.kine.facturation.domain.TotalPaiement;
+import tn.kine.facturation.domain.TypePaiement;
 import tn.kine.facturation.service.VuesFacturation.EncaissementVue;
-import tn.kine.facturation.service.VuesFacturation.FactureRefVue;
+import tn.kine.facturation.service.VuesFacturation.PageEncaissementsVue;
 import tn.kine.facturation.service.VuesFacturation.PatientNomVue;
 import tn.kine.facturation.service.VuesFacturation.ResultatOuverture;
-import tn.kine.patient.service.PatientResume;
 import tn.kine.patient.service.PatientResumeLecture;
 import tn.kine.priseencharge.service.PecLecture;
 import tn.kine.rendezvous.service.RendezVousLecture;
@@ -51,22 +54,27 @@ import tn.kine.rendezvous.service.RendezVousLecture.SeancePourEncaissement;
 public class EncaissementService {
 
     private final EncaissementRepository encaissements;
+    private final VueurEncaissement vueur;
+    private final PatientResumeLecture patients;
     private final FactureRepository factures;
+    private final PaiementPatientRepository paiements;
     private final RendezVousLecture seances;
     private final PecLecture pecs;
-    private final PatientResumeLecture patients;
     private final CabinetService cabinets;
     private final AuditService audit;
     private final Clock clock;
     private final TransactionTemplate transaction;
 
-    public EncaissementService(EncaissementRepository encaissements, FactureRepository factures, RendezVousLecture seances, PecLecture pecs,
-                               PatientResumeLecture patients, CabinetService cabinets, AuditService audit, Clock clock, TransactionTemplate transaction) {
+    public EncaissementService(EncaissementRepository encaissements, VueurEncaissement vueur, RendezVousLecture seances, PecLecture pecs,
+                               PatientResumeLecture patients, FactureRepository factures,
+                               PaiementPatientRepository paiements, CabinetService cabinets, AuditService audit, Clock clock, TransactionTemplate transaction) {
         this.encaissements = encaissements;
+        this.vueur = vueur;
+        this.patients = patients;
         this.factures = factures;
+        this.paiements = paiements;
         this.seances = seances;
         this.pecs = pecs;
-        this.patients = patients;
         this.cabinets = cabinets;
         this.audit = audit;
         this.clock = clock;
@@ -156,33 +164,100 @@ public class EncaissementService {
     }
 
     /**
-     * Assemble la vue : solde, document, avertissements et signal de régularisation sont CALCULÉS (jamais stockés). {@code courante} est l'état actuel de
-     * la séance ({@code null} si elle a disparu : aucun signal).
+     * Impayés du cabinet : UNE page de créances, la plus récente d'abord ; {@code soldeRestant} vrai ne garde que les créances OUVERTES dont le solde est supérieur
+     * à 0 ; {@code patientId} restreint à un patient (un identifiant inconnu ou d'un autre cabinet donne une page vide, sans distinction). Lectures groupées (aucune
+     * requête par ligne). Audité (LIST_IMPAYES) dans la transaction : non {@code readOnly} (ADR-006).
+     *
+     * @throws ValidationMetier 400 {@code page} ou {@code size} hors bornes (page de 0, taille de 1 à 100)
      */
-    private EncaissementVue vue(Encaissement e, SeancePourEncaissement courante, PatientNomVue patient) {
-        Regularisation regularisation = courante == null ? Regularisation.AUCUNE
-                : RegularisationCalcul.evaluer(e.getPecId(), e.isHorsAccord(), courante.pecId(), courante.horsAccord());
-        List<AvertissementEncaissement> avertissements = new ArrayList<>();
-        if (e.getPecId() != null && !e.isHorsAccord() && e.getPartCnamMillimes() == 0) avertissements.add(AvertissementEncaissement.TARIF_PEC_MANQUANT);
-        if (regularisation.requise()) avertissements.add(AvertissementEncaissement.PART_CNAM_A_REGULARISER);
-        long totalPaye = 0; // les paiements arrivent avec la tranche T4
-        return new EncaissementVue(e.getId(), e.getVersion() == null ? 0 : e.getVersion(), e.getRendezVousId(), patient, e.getPecId(),
-                e.isHorsAccord(), courante == null ? null : courante.debut(), e.getTarifTotalMillimes(), e.getPartCnamMillimes(), e.getResteAChargeMillimes(),
-                totalPaye, e.getResteAChargeMillimes() - totalPaye, e.getStatut(), PolitiqueDocumentPatient.typeDocument(e.getPecId(), e.isHorsAccord()),
-                List.of(), factureRef(e.getId()), regularisation, avertissements);
+    @Transactional
+    public PageEncaissementsVue impayes(boolean soldeRestant, UUID patientId, int page, int size) {
+        if (page < 0) throw new ValidationMetier("page", "OUT_OF_RANGE");
+        if (size < 1 || size > 100) throw new ValidationMetier("size", "OUT_OF_RANGE");
+        UUID cabinetId = TenantContext.courant();
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Encaissement> resultat = patientId == null ? encaissements.pageDuCabinet(cabinetId, soldeRestant, pageable)
+                : encaissements.pageDuPatient(cabinetId, patientId, soldeRestant, pageable);
+        List<EncaissementVue> vues = vueur.vues(resultat.getContent());
+        boolean patientDuCabinet = patientId != null && patients.resume(patientId).isPresent(); // jamais l'identifiant d'un autre cabinet dans le journal
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("soldeRestant", soldeRestant);
+        details.put("page", page);
+        details.put("size", size);
+        details.put("nombre", vues.size());
+        audit.enregistrer(AuditAction.LIST_IMPAYES, TypeRessource.ENCAISSEMENT, null, patientDuCabinet ? patientId : null, details);
+        return new PageEncaissementsVue(vues, page, size, resultat.getTotalElements());
     }
 
-    /** Dernière FACTURE de la créance (annulée ou non) : l'écran montre une facture annulée et propose d'en émettre une autre. */
-    private FactureRefVue factureRef(UUID encaissementId) {
-        Optional<Facture> f = factures.findFirstByEncaissementIdAndCabinetIdAndTypeOrderByCreatedAtDescIdDesc(encaissementId, TenantContext.courant(),
-                tn.kine.facturation.domain.TypeFacture.FACTURE);
-        return f.map(x -> new FactureRefVue(x.getId(), FormatNumeroDocument.facture(x.getAnnee(), x.getNumero(), x.isEssai()), x.getStatut().name(),
-                x.getType().name(), x.isEssai())).orElse(null);
+    /**
+     * Re-fige l'instantané d'une créance d'après l'état COURANT de la séance (PEC, hors accord) et, si fourni, un nouveau tarif total : sert à régulariser la part
+     * CNAM après un rattachement tardif (H24) et à corriger une faute de frappe. Refusé tant qu'un paiement non annulé ou une facture active existe : parcours
+     * annuler le paiement, émettre l'avoir, corriger, ré-encaisser. ORDRE DES VERROUX : PEC, rendez-vous (partagé), PUIS la créance.
+     *
+     * @throws Conflit 409 ENCAISSEMENT_NON_CORRIGEABLE (extension {@code raison} : PAIEMENT_ACTIF, FACTURE_ACTIVE, ENCAISSEMENT_ABANDONNE) ; 409 VERSION_CONFLICT ;
+     *                 409 SEANCE_NON_EFFECTUEE
+     */
+    public EncaissementVue corriger(UUID id, Long tarifDemande, long version) {
+        if (tarifDemande != null && (tarifDemande <= 0 || tarifDemande > Millimes.MAX_TARIF)) throw new ValidationMetier("tarifTotalMillimes", "OUT_OF_RANGE");
+        return transaction.execute(s -> corrigerDansTransaction(id, tarifDemande, version));
+    }
+
+    private EncaissementVue corrigerDansTransaction(UUID id, Long tarifDemande, long version) {
+        UUID cabinetId = TenantContext.courant();
+        UUID rendezVousId = encaissements.findRendezVousId(id, cabinetId).orElseThrow(RessourceIntrouvable::new);
+        SeancePourEncaissement lue = seances.pourEncaissement(rendezVousId).orElseThrow(RessourceIntrouvable::new);
+        Optional<Millimes> tarifPec = lue.pecId() == null ? Optional.empty() : pecs.verrouillerEtLireTarif(lue.pecId()); // (2)
+        SeancePourEncaissement seance = seances.pourEncaissementVerrouPartage(rendezVousId).orElseThrow(RessourceIntrouvable::new); // (3)
+        if (!Objects.equals(seance.pecId(), lue.pecId())) throw new Conflit("VERSION_CONFLICT");
+        Encaissement e = encaissements.findByIdForUpdate(id, cabinetId).orElseThrow(RessourceIntrouvable::new); // (4) premier accès à la créance
+        PatientNomVue patient = patient(e.getPatientId());
+        if (e.getVersion() == null || e.getVersion() != version) throw new Conflit("VERSION_CONFLICT");
+        if (e.getStatut() != StatutEncaissement.OUVERTE) throw nonCorrigeable("ENCAISSEMENT_ABANDONNE");
+        if (!seance.effectue()) throw new Conflit("SEANCE_NON_EFFECTUEE");
+        long paye = 0;
+        for (TotalPaiement t : paiements.totaux(List.of(e.getId()), cabinetId)) {
+            paye += t.type() == TypePaiement.PAIEMENT ? t.total() : -t.total();
+        }
+        if (paye > 0) throw nonCorrigeable("PAIEMENT_ACTIF");
+        if (factures.findActive(e.getId(), cabinetId).isPresent()) throw nonCorrigeable("FACTURE_ACTIVE");
+
+        long ancienTotal = e.getTarifTotalMillimes();
+        long anciennePart = e.getPartCnamMillimes();
+        long ancienReste = e.getResteAChargeMillimes();
+        boolean ancienneAvecPec = e.getPecId() != null && !e.isHorsAccord();
+        Millimes total = Millimes.de(tarifDemande != null ? tarifDemande : ancienTotal);
+        Millimes part = seance.pecId() != null && !seance.horsAccord() ? tarifPec.orElse(Millimes.ZERO) : Millimes.ZERO;
+        Millimes reste = ResteAChargeCalcul.reste(total, part);
+        e.corriger(seance.pecId(), seance.horsAccord(), total.valeur(), part.valeur(), reste.valeur(), clock.instant());
+        e = encaissements.saveAndFlush(e);
+
+        Map<String, Object> ancien = new LinkedHashMap<>();
+        ancien.put("tarifTotalMillimes", ancienTotal);
+        ancien.put("partCnamMillimes", anciennePart);
+        ancien.put("resteAChargeMillimes", ancienReste);
+        ancien.put("avecPec", ancienneAvecPec);
+        Map<String, Object> nouveau = new LinkedHashMap<>();
+        nouveau.put("tarifTotalMillimes", total.valeur());
+        nouveau.put("partCnamMillimes", part.valeur());
+        nouveau.put("resteAChargeMillimes", reste.valeur());
+        nouveau.put("avecPec", seance.pecId() != null && !seance.horsAccord());
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("operation", "CORRECTION");
+        details.put("ancien", ancien);
+        details.put("nouveau", nouveau);
+        audit.enregistrer(AuditAction.UPDATE_ENCAISSEMENT, TypeRessource.ENCAISSEMENT, e.getId(), e.getPatientId(), details);
+        return vue(e, seance, patient);
+    }
+
+    private static Conflit nonCorrigeable(String raison) {
+        return new ConflitAvecDetails("ENCAISSEMENT_NON_CORRIGEABLE", Map.of("raison", raison));
+    }
+
+    private EncaissementVue vue(Encaissement e, SeancePourEncaissement courante, PatientNomVue patient) {
+        return vueur.vue(e, courante, patient);
     }
 
     private PatientNomVue patient(UUID patientId) {
-        PatientResume r = patients.resumes(List.of(patientId)).get(patientId);
-        if (r == null) throw new RessourceIntrouvable(); // patient archivé ou indisponible : jamais 200 avec un nom vide (minimisation)
-        return new PatientNomVue(patientId, r.nom(), r.prenom());
+        return vueur.patientOu404(patientId);
     }
 }

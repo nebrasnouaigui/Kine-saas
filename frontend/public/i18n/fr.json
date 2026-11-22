@@ -21,7 +21,9 @@
     "audit": "Journal d'accès",
     "patients": "Patients",
     "agenda": "Agenda",
-    "parametres": "Paramètres"
+    "parametres": "Paramètres",
+    "caisse": "Caisse",
+    "impayes": "Impayés"
   },
   "accueil": {
     "bienvenue": "Bonjour {{nom}}"
@@ -114,7 +116,13 @@
       "READ_ENCAISSEMENT": "Consultation d'un encaissement",
       "CREATE_FACTURE": "Émission d'une facture",
       "READ_FACTURE": "Consultation d'une facture",
-      "CREATE_AVOIR": "Émission d'un avoir"
+      "CREATE_AVOIR": "Émission d'un avoir",
+      "LIST_IMPAYES": "Consultation des impayés",
+      "CREATE_PAIEMENT": "Enregistrement d'un paiement",
+      "CANCEL_PAIEMENT": "Annulation d'un paiement",
+      "READ_RECU": "Consultation d'un reçu",
+      "READ_CAISSE": "Consultation de la caisse",
+      "UPDATE_ENCAISSEMENT": "Correction d'un encaissement"
     },
     "ressource": {
       "UTILISATEUR": "Utilisateur",
@@ -127,7 +135,10 @@
       "JOUR_FERIE": "Jour férié",
       "CABINET": "Cabinet",
       "ENCAISSEMENT": "Encaissement",
-      "FACTURE": "Facture"
+      "FACTURE": "Facture",
+      "PAIEMENT": "Paiement",
+      "RECU": "Reçu",
+      "CAISSE": "Caisse"
     },
     "patient_indisponible": "patient indisponible",
     "filtrePatient": "Filtre : un seul patient",
@@ -168,7 +179,10 @@
     "PAIEMENT_DEJA_ANNULE": "Ce paiement est déjà annulé.",
     "DOCUMENT_NON_FACTURABLE": "Cette séance donne droit à un reçu, pas à une facture.",
     "FACTURE_DEJA_ANNULEE": "Cette facture est déjà annulée (ou c'est un avoir).",
-    "ENCAISSEMENT_NON_CORRIGEABLE": "Cet encaissement ne peut pas être corrigé tant qu'un paiement ou une facture est actif."
+    "ENCAISSEMENT_NON_CORRIGEABLE": "Cet encaissement ne peut pas être corrigé tant qu'un paiement ou une facture est actif.",
+    "METHODE_NON_SUPPORTEE": "Cette opération n'est pas prise en charge.",
+    "TYPE_NON_SUPPORTE": "Ce format de données n'est pas pris en charge.",
+    "ERREUR_INTERNE": "Une erreur interne est survenue. Réessayez plus tard."
   },
   "validation": {
     "REQUIRED": "Champ obligatoire",
@@ -651,7 +665,57 @@
     },
     "message": {
       "ouvert": "Encaissement ouvert pour la séance."
-    }
+    },
+    "imprimerRecu": "Imprimer le reçu",
+    "imprimerFacture": "Imprimer la facture",
+    "voirDetail": "Voir le détail et les paiements",
+    "paiement": {
+      "titre": "Paiement",
+      "montant": {
+        "label": "Montant reçu (DT)",
+        "aide": "Proposé : le solde restant, qui est aussi le maximum."
+      },
+      "maxSolde": "Le montant ne peut pas dépasser le solde restant.",
+      "enregistrer": "Enregistrer le paiement",
+      "enregistre": "Paiement enregistré.",
+      "partiel": "Paiement partiel enregistré : il reste à payer le solde.",
+      "solde": "Solde restant",
+      "totalPaye": "Déjà payé",
+      "solde0": "Soldé : plus rien à payer.",
+      "documentRecu": "Reçu émis",
+      "documentFacture": "Facture émise"
+    },
+    "detail": {
+      "titre": "Encaissement de la séance",
+      "retour": "Retour aux impayés",
+      "paiements": "Paiements",
+      "aucunPaiement": "Aucun paiement enregistré.",
+      "type": {
+        "PAIEMENT": "Paiement",
+        "ANNULATION": "Annulation"
+      },
+      "annule": "annulé",
+      "voirRecu": "Voir le reçu",
+      "annulerPaiement": "Annuler le paiement",
+      "annulerPaiementLabel": "Annuler le paiement de {{montant}}",
+      "corriger": "Corriger l'encaissement",
+      "correctionBloquee": "Pour corriger : annulez d'abord les paiements actifs et la facture par un avoir.",
+      "statut": {
+        "OUVERTE": "Ouvert",
+        "ABANDONNEE": "Abandonné"
+      },
+      "facture": "Facture",
+      "patient": "Patient",
+      "seance": "Séance du",
+      "dejaPaye": "Déjà payé"
+    },
+    "regularisationMotif": {
+      "PEC_AJOUTEE": "Une prise en charge a été ajoutée à la séance.",
+      "PEC_RETIREE": "La prise en charge a été retirée de la séance.",
+      "PEC_CHANGEE": "La séance a été rattachée à une autre prise en charge.",
+      "HORS_ACCORD_MODIFIE": "Le caractère « hors accord » de la séance a changé."
+    },
+    "regularisationSignal": "Part CNAM à régulariser"
   },
   "facture": {
     "actions": "Actions sur le document",
@@ -699,5 +763,86 @@
     },
     "abandonner": "Ne pas annuler",
     "confirmer": "Émettre l'avoir"
+  },
+  "mode": {
+    "label": "Mode de paiement",
+    "ESPECES": "Espèces",
+    "CHEQUE": "Chèque",
+    "VIREMENT": "Virement"
+  },
+  "annulation": {
+    "titre": "Annuler le paiement",
+    "paiement": "Paiement de",
+    "aide": "Rien n'est supprimé : une écriture inverse est ajoutée et le reçu est marqué annulé. La facture, s'il y en a une, n'est pas touchée.",
+    "abandonner": "Ne pas annuler",
+    "confirmer": "Annuler le paiement",
+    "fait": "Paiement annulé."
+  },
+  "correction": {
+    "titre": "Corriger l'encaissement",
+    "aide": "Recalcule la part CNAM d'après la séance actuelle. Laissez le tarif vide pour le conserver.",
+    "tarif": {
+      "label": "Nouveau tarif total (DT, facultatif)"
+    },
+    "abandonner": "Ne pas corriger",
+    "confirmer": "Corriger",
+    "fait": "Encaissement corrigé."
+  },
+  "recu": {
+    "retour": "Retour à l'agenda",
+    "actions": "Actions sur le reçu",
+    "imprimer": "Imprimer",
+    "titre": "Reçu",
+    "numero": "N°",
+    "annule": "Annulé",
+    "patient": "Patient",
+    "seance": "Séance du",
+    "montant": "Montant reçu",
+    "mode": "Mode de paiement",
+    "datePaiement": "Date du paiement",
+    "mention": "Ce reçu ne tient pas lieu de facture. Mention provisoire."
+  },
+  "caisse": {
+    "titre": "Caisse du jour",
+    "jour": "Jour",
+    "precedent": "Jour précédent",
+    "suivant": "Jour suivant",
+    "aujourdhui": "Aujourd'hui",
+    "dateInvalide": "Choisissez une date entre 2000 et 2100.",
+    "totaux": "Totaux par mode",
+    "total": "Total de la journée",
+    "vide": "Aucun encaissement ce jour-là.",
+    "annulation": "Annulation",
+    "col": {
+      "patient": "Patient",
+      "mode": "Mode",
+      "type": "Opération",
+      "montant": "Montant"
+    }
+  },
+  "impayes": {
+    "titre": "Impayés",
+    "vide": "Aucun impayé.",
+    "filtre": "Impayés d'un seul patient.",
+    "tous": "Voir tous les impayés",
+    "ouvrir": "Ouvrir",
+    "ouvrirLabel": "Ouvrir l'encaissement de {{patient}}",
+    "col": {
+      "patient": "Patient",
+      "seance": "Séance",
+      "reste": "Reste à charge",
+      "solde": "Solde",
+      "etat": "État"
+    },
+    "aRegulariser": "Part CNAM à régulariser"
+  },
+  "solde": {
+    "titre": "Montant non payé",
+    "total": "Total non payé",
+    "impayes": "Encaissements impayés",
+    "aEncaisser": "Séances à encaisser",
+    "aRegulariser": "Parts CNAM à régulariser",
+    "voirImpayes": "Voir les impayés",
+    "aucun": "Rien à payer."
   }
 }

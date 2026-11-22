@@ -49,14 +49,14 @@ public class RendezVousController {
     }
 
     @PutMapping("/{id}/statut")
-    @PreAuthorize("hasAuthority('AGENDA_ECRIRE')")
+    @PreAuthorize("hasAuthority('AGENDA_ECRIRE') and (!#corps.confirmer() or hasAuthority('PRISE_EN_CHARGE_ECRIRE'))")
     public RendezVousDto changerStatut(@PathVariable UUID id, @Valid @RequestBody ChangerStatut corps) {
         return RendezVousDto.de(service.changerStatut(id, corps.statut(), corps.version(), corps.confirmer()));
     }
 
     /** S4-19 : rattacher ou détacher UN rendez-vous d'une PEC, y compris après la séance. */
     @PutMapping("/{id}/pec")
-    @PreAuthorize("hasAuthority('AGENDA_ECRIRE') and hasAuthority('PRISE_EN_CHARGE_LIRE')")
+    @PreAuthorize("hasAuthority('AGENDA_ECRIRE') and hasAuthority('PRISE_EN_CHARGE_LIRE') and (!#corps.confirmer() or hasAuthority('PRISE_EN_CHARGE_ECRIRE'))")
     public RendezVousDto rattacher(@PathVariable UUID id, @Valid @RequestBody RattacherRendezVous corps) {
         return RendezVousDto.de(service.rattacher(id, corps.pecId(), corps.confirmer(), corps.version()));
     }

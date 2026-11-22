@@ -77,6 +77,19 @@ public class CabinetService implements FuseauCabinet {
     }
 
     /**
+     * Paramètres de facturation du jeu de DÉMONSTRATION (profil demo, appelé par le seul chargeur de démo) : sans audit, sans utilisateur authentifié. Ne touche
+     * JAMAIS le mode essai (l'API ne peut pas le lever).
+     */
+    @Transactional
+    public void parametrerFacturationPourDemo(UUID cabinetId, long tarifParDefautMillimes, String identifiantFiscal, String adresse) {
+        Cabinet cabinet = repository.findById(cabinetId).orElseThrow(RessourceIntrouvable::new);
+        cabinet.definirTarifSeanceDefautMillimes(tarifParDefautMillimes);
+        cabinet.definirIdentifiantFiscal(identifiantFiscal);
+        cabinet.definirAdresse(adresse);
+        repository.save(cabinet);
+    }
+
+    /**
      * Modifie les paramètres. Les champs nuls sont inchangés ; si rien ne change réellement, ni écriture ni audit. Les bornes sont toutes vérifiées AVANT
      * la moindre écriture et TOUTES les erreurs sont rapportées ensemble (jamais la valeur rejetée). Un changement n'affecte aucune série, aucun rendez-vous
      * ni aucun document déjà émis (la TVA est copiée sur chaque facture). Audit UPDATE_CABINET_PARAMETRES : {@code details = {champ: {ancien, nouveau}}},

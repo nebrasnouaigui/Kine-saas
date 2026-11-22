@@ -11,7 +11,7 @@ import { API } from '../../core/auth/auth.service';
 /** Codes d'erreur de premier niveau que les écrans de l'agenda savent traduire (error.<code>). */
 export const CODES_ERREUR_AGENDA: readonly string[] = [
   'VALIDATION_ERROR', 'ACCES_REFUSE', 'RESSOURCE_INTROUVABLE', 'VERSION_CONFLICT', 'CRENEAU_OCCUPE', 'CSRF_INVALIDE', 'NON_AUTHENTIFIE',
-  'PEC_VERROUILLEE', 'RDV_DEJA_RATTACHE', 'HORS_ACCORD_CONFIRMATION_REQUISE',
+  'PEC_VERROUILLEE', 'RDV_DEJA_RATTACHE', 'HORS_ACCORD_CONFIRMATION_REQUISE', 'SEANCE_ENCAISSEE', 'SEANCE_FACTUREE',
 ];
 
 /** Renvoie le problème si c'est un 409 CRENEAU_OCCUPE, sinon null. */

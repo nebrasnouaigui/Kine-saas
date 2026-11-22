@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 import { Moi } from '../api/models';
-import { KINE, SECRETAIRE, providersTest } from '../../testing/fixtures';
+import { KINE, LECTEUR, SECRETAIRE, providersTest } from '../../testing/fixtures';
 import { AuthService } from '../auth/auth.service';
 import { PraticiensService } from '../api/praticiens.service';
 import { CabinetStore } from '../cabinet/cabinet.store';
@@ -45,6 +45,20 @@ describe('ShellComponent (menu selon permissions)', () => {
     const g = await monter(SECRETAIRE);
     expect(q(g.nativeElement, 'menu-agenda')).toBeTruthy();
     expect(q(g.nativeElement, 'menu-parametres')).toBeNull();
+  });
+
+  it('S6a T6-T7 : Caisse et Impayés sont visibles avec ENCAISSER (kiné ET secrétaire), absents sans cette permission', async () => {
+    const f = await monter(KINE);
+    expect(q(f.nativeElement, 'menu-caisse')).toBeTruthy();
+    expect(q(f.nativeElement, 'menu-impayes')).toBeTruthy();
+    TestBed.resetTestingModule();
+    const g = await monter(SECRETAIRE);
+    expect(q(g.nativeElement, 'menu-caisse')).toBeTruthy();
+    expect(q(g.nativeElement, 'menu-impayes')).toBeTruthy();
+    TestBed.resetTestingModule();
+    const h = await monter(LECTEUR);
+    expect(q(h.nativeElement, 'menu-caisse')).toBeNull();
+    expect(q(h.nativeElement, 'menu-impayes')).toBeNull();
   });
 
   it('E-7 : après connexion, charge les paramètres du cabinet (fuseau) et les praticiens ; tout est vidé à la déconnexion', async () => {

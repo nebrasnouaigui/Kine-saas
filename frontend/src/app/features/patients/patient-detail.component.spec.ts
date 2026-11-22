@@ -10,6 +10,7 @@ import { Patient } from '../../core/api/patient.models';
 import { PatientDetailComponent } from './patient-detail.component';
 
 const URL_P = `/api/v1/patients/${ID_P1}`;
+const URL_SOLDE = `${URL_P}/solde`;
 
 describe('PatientDetailComponent', () => {
   let fixture: ComponentFixture<PatientDetailComponent>;
@@ -42,10 +43,24 @@ describe('PatientDetailComponent', () => {
       await maj();
       // S4 : la liste des PEC du patient se charge avec la fiche (page vide = patient hors CNAM).
       http.match((r) => r.url === '/api/v1/pec').forEach((r) => r.flush({ content: pecs, page: 0, size: 100, totalElements: pecs.length }));
+      // S6a T7 : le panneau « montant non payé » se charge avec la fiche pour qui a ENCAISSER.
+      http.match(URL_SOLDE).forEach((r) => r.flush({ totalNonPayeMillimes: 5000, encaissementsImpayes: 1, seancesAEncaisser: 0, encaissementsARegulariser: 0 }));
     }
     await maj();
   }
   afterEach(() => http.verify());
+
+  it('S6a T7 : le panneau « montant non payé » est visible avec ENCAISSER (secrétaire, kiné), absent sans (lecteur, aucun appel)', async () => {
+    await monter(patient());
+    expect(q('solde-panneau')).toBeTruthy();
+    expect(q('solde-total')?.textContent).toContain('5,000');
+    TestBed.resetTestingModule();
+    await monter(patient(), KINE);
+    expect(q('solde-panneau')).toBeTruthy();
+    TestBed.resetTestingModule();
+    await monter(patient(), LECTEUR);
+    expect(q('solde-panneau')).toBeNull();
+  });
 
   it('affiche l’identité, la pièce, la clinique et le consentement recueilli (version brouillon signalée)', async () => {
     await monter(patient({ adresse: 'Rue Imaginaire' }));
@@ -204,6 +219,7 @@ describe('PatientDetailComponent', () => {
     http.expectOne(URL_P).flush(patient());
     await maj();
     http.match((r) => r.url === '/api/v1/pec').forEach((r) => r.flush({ content: [], page: 0, size: 100, totalElements: 0 }));
+    http.match(URL_SOLDE).forEach((r) => r.flush({ totalNonPayeMillimes: 0, encaissementsImpayes: 0, seancesAEncaisser: 0, encaissementsARegulariser: 0 }));
     expect(q('detail-nom')).toBeTruthy();
   });
 
@@ -214,6 +230,7 @@ describe('PatientDetailComponent', () => {
     http.expectOne(URL_P).flush(patient());
     await maj();
     http.match((r) => r.url === '/api/v1/pec').forEach((r) => r.flush({ content: [], page: 0, size: 100, totalElements: 0 }));
+    http.match(URL_SOLDE).forEach((r) => r.flush({ totalNonPayeMillimes: 0, encaissementsImpayes: 0, seancesAEncaisser: 0, encaissementsARegulariser: 0 }));
     expect(q('detail-chargement')).toBeNull();
     expect(el.querySelector('main')).toBeNull();
   });

@@ -61,6 +61,47 @@ public abstract class FacturationTestBase extends PecTestBase {
         org.assertj.core.api.Assertions.assertThat(numeros).as("suite %s %d : continuité 1..max", essai ? "essai" : "réelle", annee).isEqualTo(attendus);
     }
 
+    protected static final String PAIEMENTS_SUFFIXE = "/paiements";
+    protected static final String PAIEMENTS = "/api/v1/paiements";
+    protected static final String RECUS = "/api/v1/recus";
+    protected static final String CAISSE = "/api/v1/caisse";
+
+    private int numeroPecSuivant = 0;
+
+    protected long versionEncaissement(UUID enc) {
+        Long v = proprietaire().queryForObject("select version from encaissement where id = ?", Long.class, enc);
+        return v == null ? -1 : v;
+    }
+
+    /** Paiement avec la version COURANTE de l'encaissement (lue en base). */
+    protected ResultActions payer(ClientHttp c, UUID enc, long montant, String mode) throws Exception {
+        return payer(c, enc, montant, mode, versionEncaissement(enc));
+    }
+
+    protected ResultActions payer(ClientHttp c, UUID enc, long montant, String mode, long version) throws Exception {
+        Map<String, Object> corps = new LinkedHashMap<>();
+        corps.put("montantMillimes", montant);
+        corps.put("mode", mode);
+        corps.put("version", version);
+        return c.post(ENC + "/" + enc + PAIEMENTS_SUFFIXE, corps);
+    }
+
+    protected ResultActions annulerPaiement(ClientHttp c, UUID paiement) throws Exception {
+        return c.post(PAIEMENTS + "/" + paiement + "/annulation", Map.of());
+    }
+
+    /** Patient CNAM, PEC au tarif CNAM 11 500, séance EFFECTUE rattachée, encaissement ouvert au tarif total donné : part 11 500. */
+    protected UUID encaissementAvecPec(ClientHttp kine, String prenom, String jourIso, String heure, long total) throws Exception {
+        UUID patient = patientCnam(kine, prenom);
+        UUID pec = pecCreee(kine, pec(patient, "13", ++numeroPecSuivant));
+        UUID rdv = seanceEffectueeAvecPec(kine, patient, pec, jourIso, heure);
+        return encaissementOuvert(kine, rdv, total);
+    }
+
+    protected UUID idDuPaiement(ResultActions r) throws Exception {
+        return UUID.fromString(lire(r, "$.paiement.id"));
+    }
+
     protected ResultActions emettreFacture(ClientHttp c, UUID encaissement) throws Exception {
         return c.post(ENC + "/" + encaissement + "/facture", Map.of());
     }

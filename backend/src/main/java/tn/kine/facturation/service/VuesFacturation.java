@@ -8,6 +8,7 @@ import tn.kine.facturation.domain.ModePaiement;
 import tn.kine.facturation.domain.MotifAvoir;
 import tn.kine.facturation.domain.StatutEncaissement;
 import tn.kine.facturation.domain.StatutFacture;
+import tn.kine.facturation.domain.StatutRecu;
 import tn.kine.facturation.domain.TypeFacture;
 
 /**
@@ -23,9 +24,11 @@ public final class VuesFacturation {
         @Override public String toString() { return "PatientNomVue[" + id + "]"; }
     }
 
-    /** Une ligne de paiement ou d'annulation (tranche T4 : la liste est vide tant que les paiements ne sont pas livrés). */
+    /** Une ligne de paiement ou d'annulation ; {@code recuId} est nul pour une annulation et pour un document FACTURE. */
     public record PaiementVue(UUID id, String type, long montantMillimes, ModePaiement mode, LocalDate datePaiement, UUID annulePaiementId, UUID recuId,
-                              Instant createdAt) {}
+                              Instant createdAt) {
+        @Override public String toString() { return "PaiementVue[" + id + "]"; }
+    }
 
     /** Référence d'une facture ou d'un avoir (null tant qu'aucune facture active n'existe pour l'encaissement). */
     public record FactureRefVue(UUID id, String numeroAffiche, String statut, String type, boolean essai) {}
@@ -53,4 +56,34 @@ public final class VuesFacturation {
 
     /** Résultat d'une émission : {@code cree} vaut vrai pour la première émission (201), faux pour la facture déjà émise (200, aucun numéro consommé). */
     public record ResultatEmission(FactureVue facture, boolean cree) {}
+
+    /** Reçu à imprimer (patient AVEC PEC) : non fiscal, provisoire (QO-49). Le nom du patient ne figure jamais dans {@code toString()}. */
+    public record RecuVue(UUID id, UUID encaissementId, UUID paiementId, int annee, int numero, String numeroAffiche, StatutRecu statut, PatientNomVue patient, Instant debutSeance,
+                          long montantMillimes, ModePaiement mode, LocalDate datePaiement, String mentionCle) {
+        @Override public String toString() { return "RecuVue[" + id + "]"; }
+    }
+
+    /** Résultat d'un paiement ou d'une annulation : l'écriture, le reçu (le cas échéant), la facture émise au solde nul (le cas échéant), la créance à jour. */
+    public record PaiementEmisVue(PaiementVue paiement, RecuVue recu, FactureVue facture, EncaissementVue encaissement) {
+        @Override public String toString() { return "PaiementEmisVue[" + paiement.id() + "]"; }
+    }
+
+    /** Une ligne de la caisse : le paiement ou l'annulation et le patient (nom vide si la fiche est archivée : la caisse doit rester complète). */
+    public record LigneCaisseVue(PaiementVue paiement, UUID encaissementId, PatientNomVue patient) {
+        @Override public String toString() { return "LigneCaisseVue[" + paiement.id() + "]"; }
+    }
+
+    /** Caisse d'un jour du cabinet : totaux NETS par mode (un paiement compte en positif, une annulation en négatif) et général, en millimes. */
+    public record CaisseVue(java.time.LocalDate date, long especesMillimes, long chequeMillimes, long virementMillimes, long totalGeneralMillimes,
+                            List<LigneCaisseVue> lignes) {
+        @Override public String toString() { return "CaisseVue[" + date + "]"; }
+    }
+
+    /** Une page de créances (impayés) : {@code totalElements} compte TOUTES les créances du filtre, pas seulement la page. */
+    public record PageEncaissementsVue(List<EncaissementVue> content, int page, int size, long totalElements) {}
+
+    /** Solde d'un patient : montant non payé, impayés, séances EFFECTUE sans créance ouverte (montant inconnu) et créances dont la part CNAM est à régulariser. */
+    public record SoldePatientVue(long totalNonPayeMillimes, int encaissementsImpayes, int seancesAEncaisser, int encaissementsARegulariser) {
+        @Override public String toString() { return "SoldePatientVue"; }
+    }
 }

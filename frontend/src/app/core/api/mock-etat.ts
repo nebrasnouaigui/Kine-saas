@@ -95,3 +95,13 @@ export function resumePecDe(pecId: string | null): ResumePec | null {
 export function placesPec(p: PecMock): { accordEnAttente: boolean; places: number } {
   return { accordEnAttente: p.statutAccord === 'EN_ATTENTE', places: Math.max(0, p.nbAutorisees - compteursDe(p).faites) };
 }
+
+/**
+ * Garde du statut d'une séance (S6a T8) : le mock des encaissements s'y branche au chargement, sans import circulaire avec le mock de l'agenda.
+ * `verifier` renvoie le code d'erreur 409 à servir pour quitter EFFECTUE (SEANCE_ENCAISSEE, SEANCE_FACTUREE) ou null ; `quitter` abandonne la créance
+ * ouverte quand la séance quitte effectivement EFFECTUE.
+ */
+export const gardeStatutSeance: { verifier: (rdvId: string) => string | null; quitter: (rdvId: string) => void } = {
+  verifier: () => null,
+  quitter: () => undefined,
+};

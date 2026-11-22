@@ -7,7 +7,7 @@ import {
   SerieResume, SimulationSerie, StatutRendezVous, STATUTS_RDV,
 } from './agenda.models';
 import { ok, probleme } from './mock-http';
-import { KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, RdvMock, SerieMock, pecParId, placesPec, praticiens, rdvs, resumePecDe, series } from './mock-etat';
+import { KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, RdvMock, SerieMock, gardeStatutSeance, pecParId, placesPec, praticiens, rdvs, resumePecDe, series } from './mock-etat';
 import { ContexteMock, patientId, resumePatient } from './mock-patients';
 
 // Mock du contrat S3 (openapi v0.7.0, tags agenda et cabinet ; rattachement à une PEC et GET /series de S4 ; jours fériés S3b) pour développer sans back (ng serve --configuration mock).
@@ -426,6 +426,10 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
     if (pec && (entre || quitte)) {
       if (pec.statutCycle === 'DEPOSEE' || pec.statutCycle === 'REMBOURSEE') return probleme(409, 'PEC_VERROUILLEE');
     }
+    if (quitte) {
+      const refus = gardeStatutSeance.verifier(r.id); // S6a T8 : séance encaissée ou facturée
+      if (refus) return probleme(409, refus);
+    }
     let horsAccord = quitte ? false : r.horsAccord;
     if (pec && entre) {
       // S4-6 : séances autorisées épuisées (ou accord refusé) : confirmation explicite ; accord en attente : jamais hors accord (S4-7).
@@ -435,6 +439,7 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
         horsAccord = true;
       }
     }
+    if (quitte) gardeStatutSeance.quitter(r.id);
     r.horsAccord = horsAccord;
     r.statut = statut as StatutRendezVous;
     r.version += 1;

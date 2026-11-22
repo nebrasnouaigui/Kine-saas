@@ -44,6 +44,16 @@ Décisions déjà en attente ailleurs, inchangées : fichier de référence anon
 
 Retirées de cette liste en v0.5 car RÉPONDUES : QO-38 (hors CNAM : facture avec TVA) et QO-29 partie terrain (règle sans trou obtenue du comptable ; la cause du trou « 002 » n'est plus bloquante, voir tableau).
 
+## Questions ajoutées par le lot 2 de S6a (2026-11-22, à poser à la sœur ou au comptable)
+
+| # | Question | À qui | État du code |
+|---|---|---|---|
+| 50 | Quand le patient hors CNAM paie en deux fois (acompte puis solde), faut-il un document pour le premier versement, ou seulement la facture au solde ? (QO-49, suite) | Sœur | Aucun document pour un paiement partiel hors CNAM ; facture émise au solde nul ou sur demande (`PolitiqueDocumentPatient.momentEmission()`) |
+| 51 | L'avoir prend-il un numéro dans la MÊME suite que les factures ? (QO-29 point 2) ; le numéro de la facture annulée reste utilisé | Comptable | Même suite (`PorteeNumerotation.suiteAvoir()`), à confirmer par écrit AVANT la première facture réelle ; mode essai actif d'ici là |
+| 52 | La secrétaire doit-elle pouvoir lire la caisse d'un jour passé, et annuler un paiement ? (D-50) | Sœur | Lecture : oui (ENCAISSER) ; annulation, avoir, correction : KINE seulement (`ENCAISSEMENT_ANNULER`) |
+| 53 | Un trop-perçu (le patient donne plus que le reste à charge) : rendu en espèces, ou acompte sur la séance suivante ? | Sœur | Surpaiement refusé (400 `OUT_OF_RANGE`) ; un trop-perçu se traite par annulation puis nouveau paiement |
+| 54 | Séance déjà payée puis rattachée à une PEC (H24) : la sœur préfère-t-elle rembourser le patient ou garder la part CNAM à encaisser ? | Sœur | Signal « part CNAM à régulariser » ; parcours annuler le paiement, avoir, corriger, ré-encaisser (aucune modification silencieuse) |
+
 ## À poser au comptable
 
 Seulement ce qui reste après les réponses du 2026-11-20.

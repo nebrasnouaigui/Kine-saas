@@ -64,6 +64,18 @@ public class Encaissement {
         this.statut = StatutEncaissement.OUVERTE;
     }
 
+    /** Abandon (la séance quitte EFFECTUE sans paiement ni facture) : la créance et son instantané restent ; elle ne se paie plus tant qu'elle n'est pas rouverte. */
+    public void abandonner(Instant maintenant) {
+        this.statut = StatutEncaissement.ABANDONNEE;
+        toucher(maintenant);
+    }
+
+    /** Correction (S6a T8) : RE-FIGE l'instantané. L'appelant a vérifié qu'aucun paiement non annulé ni facture active n'existe. */
+    public void corriger(UUID pec, boolean hors, long total, long part, long reste, Instant maintenant) {
+        figer(pec, hors, total, part, reste, maintenant);
+        toucher(maintenant);
+    }
+
     /** Marque la créance modifiée : Hibernate incrémente {@code version} au flush, ce qui fait échouer la double soumission d'une version périmée (verrou posé par le repository). */
     public void toucher(Instant maintenant) {
         // toujours un changement réel (au moins une microseconde, la précision de la colonne) : sans lui, deux écritures dans la même milliseconde ne seraient pas vues « sales »

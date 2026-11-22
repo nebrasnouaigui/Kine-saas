@@ -22,6 +22,8 @@ public final class Contraintes {
     public static final String FACTURE_ACTIVE = "ux_facture_active";
     /** Un seul avoir par facture d'origine (V5) : course entre deux avoirs, la perdante reçoit FACTURE_DEJA_ANNULEE. */
     public static final String AVOIR_ORIGINE = "ux_avoir_origine";
+    /** Un paiement ne s'annule qu'une fois (V5_1) : course entre deux annulations, la perdante reçoit PAIEMENT_DEJA_ANNULE. */
+    public static final String PAIEMENT_ANNULATION = "ux_paiement_annulation";
     public static final String SQLSTATE_UNICITE = "23505";
     public static final String SQLSTATE_EXCLUSION = "23P01";
     public static final String SQLSTATE_CHECK = "23514";

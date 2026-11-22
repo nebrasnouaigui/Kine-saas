@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.kine.commun.montant.Millimes;
 import tn.kine.facturation.domain.ModePaiement;
@@ -35,6 +36,7 @@ import tn.kine.facturation.service.TypeDocument;
 import tn.kine.facturation.service.VuesFacturation.EncaissementVue;
 import tn.kine.facturation.service.VuesFacturation.FactureRefVue;
 import tn.kine.facturation.service.VuesFacturation.PaiementVue;
+import tn.kine.facturation.service.VuesFacturation.PageEncaissementsVue;
 import tn.kine.facturation.service.VuesFacturation.ResultatOuverture;
 
 /**
@@ -120,6 +122,26 @@ public class EncaissementController {
         @Override public String toString() { return "EncaissementDto[" + id + "]"; }
     }
 
+    @Schema(name = "PageEncaissement")
+    public record PageEncaissementDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<EncaissementDto> content,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int page,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int size,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalElements) {
+        static PageEncaissementDto de(PageEncaissementsVue v) {
+            return new PageEncaissementDto(v.content().stream().map(EncaissementDto::de).toList(), v.page(), v.size(), v.totalElements());
+        }
+
+        @Override public String toString() { return "PageEncaissementDto[" + page + "]"; }
+    }
+
+    @Schema(name = "CorrigerRequest")
+    public record CorrigerRequest(
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "1", maximum = "" + Millimes.MAX_TARIF, description = "Nul = tarif inchangé") @Min(1) @Max(Millimes.MAX_TARIF) Long tarifTotalMillimes,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Version de l'encaissement") @NotNull Long version) {
+        @Override public String toString() { return "CorrigerRequest"; }
+    }
+
     private final EncaissementService service;
     private final FactureService factures;
 
@@ -138,10 +160,25 @@ public class EncaissementController {
         return ResponseEntity.status(r.cree() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(EncaissementDto.de(r.encaissement()));
     }
 
+    /** Impayés du cabinet (soldeRestant vrai) ou toutes les créances, paginés ; audit LIST_IMPAYES. */
+    @GetMapping
+    @PreAuthorize("hasAuthority('ENCAISSER')")
+    public ResponseEntity<PageEncaissementDto> lister(@RequestParam(defaultValue = "false") boolean soldeRestant, @RequestParam(required = false) UUID patientId,
+                                                      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(PageEncaissementDto.de(service.impayes(soldeRestant, patientId, page, size)));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('ENCAISSER')")
     public ResponseEntity<EncaissementDto> lire(@PathVariable UUID id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(EncaissementDto.de(service.lire(id)));
+    }
+
+    /** Re-fige l'instantané (ENCAISSEMENT_ANNULER) : refusé tant qu'un paiement non annulé ou une facture active existe. */
+    @PostMapping("/{id}/corriger")
+    @PreAuthorize("hasAuthority('ENCAISSEMENT_ANNULER')")
+    public ResponseEntity<EncaissementDto> corriger(@PathVariable UUID id, @Valid @RequestBody CorrigerRequest corps) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(EncaissementDto.de(service.corriger(id, corps.tarifTotalMillimes(), corps.version())));
     }
 
     /** Émet la facture de la séance (document FACTURE), idempotent : 201 à la première émission, 200 ensuite (aucun numéro consommé). Sans corps. */

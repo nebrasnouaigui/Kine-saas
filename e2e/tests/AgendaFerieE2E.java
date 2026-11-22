@@ -105,7 +105,8 @@ class AgendaFerieE2E extends JoursFeriesE2EBase {
     @DisplayName("S3b-3 critère 1 (vue jour) : le titre du jour d'aujourd'hui, s'il est férié, porte le bandeau « Férié : libellé » ; il disparaît à la suppression du férié")
     void critere1_bandeau_en_vue_jour_puis_suppression() {
         LocalDate aujourdhui = AgendaApi.aujourdhui();
-        LocalDate demain = aujourdhui.plusDays(1);
+        // témoin dans la MÊME semaine (lundi à dimanche) quel que soit le jour d'exécution : demain, sauf le dimanche (hier)
+        LocalDate demain = aujourdhui.getDayOfWeek() == java.time.DayOfWeek.SUNDAY ? aujourdhui.minusDays(1) : aujourdhui.plusDays(1);
         String libelle = JoursFeriesApi.libelleUnique();
         String id = JoursFeriesApi.creerOk(kine, aujourdhui, libelle).path("id").asText();
 

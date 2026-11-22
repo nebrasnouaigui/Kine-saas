@@ -1,6 +1,8 @@
 // Types alignés à la main sur docs/architecture/openapi.yaml (tag encaissement, contrat S6a), ADR-011.
 // Montants : entiers de millimes (int64). Taux : points de base. Aucune décimale côté API.
 
+import type { Facture } from './facture.models';
+
 export const MODES_PAIEMENT = ['ESPECES', 'CHEQUE', 'VIREMENT'] as const;
 export type ModePaiement = (typeof MODES_PAIEMENT)[number];
 
@@ -78,4 +80,73 @@ export interface OuvrirEncaissement {
   rendezVousId: string;
   /** Absent : tarif par défaut du cabinet ; sans défaut : 400 REQUIRED. */
   tarifTotalMillimes?: number;
+}
+
+// ---- T4 à T8 : paiements, reçu, caisse, impayés, solde, correction (contrat 0.8.0) ----
+
+export interface PaiementRequest {
+  /** Millimes entiers, de 1 au solde (sinon 400 OUT_OF_RANGE). */
+  montantMillimes: number;
+  mode: ModePaiement;
+  /** Version de l'encaissement lue à l'écran (une double soumission donne 409 VERSION_CONFLICT). */
+  version: number;
+}
+
+/** Reçu d'un paiement d'un patient AVEC PEC (document non fiscal, PROVISOIRE QO-49). */
+export interface Recu {
+  id: string;
+  annee: number;
+  numero: number;
+  /** R-0001/2026 : affiché tel quel. */
+  numeroAffiche: string;
+  statut: 'EMIS' | 'ANNULE';
+  patient: PatientNom;
+  debutSeance: string;
+  montantMillimes: number;
+  mode: ModePaiement;
+  datePaiement: string;
+  /** Clé i18n de la mention « ne tient pas lieu de facture ». */
+  mentionCle: string;
+}
+
+/** Réponse d'un paiement ou d'une annulation : l'écriture, le reçu OU la facture émise (le cas échéant) et l'encaissement à jour. */
+export interface PaiementEmis {
+  paiement: Paiement;
+  recu?: Recu | null;
+  facture?: Facture | null;
+  encaissement: Encaissement;
+}
+
+export interface LigneCaisse {
+  paiement: Paiement;
+  patient: PatientNom;
+}
+
+export type TotauxParMode = Record<ModePaiement, number>;
+
+export interface Caisse {
+  date: string;
+  totauxParMode: TotauxParMode;
+  totalGeneralMillimes: number;
+  lignes: LigneCaisse[];
+}
+
+export interface PageEncaissement {
+  content: Encaissement[];
+  page: number;
+  size: number;
+  totalElements: number;
+}
+
+export interface SoldePatient {
+  totalNonPayeMillimes: number;
+  encaissementsImpayes: number;
+  seancesAEncaisser: number;
+  encaissementsARegulariser: number;
+}
+
+export interface CorrigerRequest {
+  /** Nul ou absent : tarif inchangé. */
+  tarifTotalMillimes?: number | null;
+  version: number;
 }

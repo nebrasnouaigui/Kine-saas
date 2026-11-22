@@ -1,4 +1,4 @@
-import { Encaissement } from '../core/api/encaissement.models';
+import { Caisse, Encaissement, Paiement, PaiementEmis, Recu } from '../core/api/encaissement.models';
 import { Facture } from '../core/api/facture.models';
 
 // Données de test FICTIVES de l'encaissement et de la facture (S6a). Montants en millimes entiers.
@@ -38,3 +38,34 @@ export const avoir = (o: Partial<Facture> = {}): Facture =>
     id: ID_AVOIR, type: 'AVOIR', numero: 2, numeroAffiche: 'E-0002/2026', totalHtMillimes: -24766, totalTvaMillimes: -1734, totalTtcMillimes: -26500,
     motifAvoir: 'ERREUR_MONTANT', factureOrigineId: ID_FACTURE, ...o,
   });
+
+export const ID_PAIEMENT = '62000000-0000-4000-8000-000000000001';
+export const ID_PAIEMENT_ANNUL = '62000000-0000-4000-8000-000000000002';
+export const ID_RECU = '63000000-0000-4000-8000-000000000001';
+export const URL_PAIEMENTS = (idEnc: string): string => `/api/v1/encaissements/${idEnc}/paiements`;
+export const URL_ANNULATION = (id: string): string => `/api/v1/paiements/${id}/annulation`;
+export const URL_RECU = (id: string): string => `/api/v1/recus/${id}`;
+
+export const paiement = (o: Partial<Paiement> = {}): Paiement => ({
+  id: ID_PAIEMENT, type: 'PAIEMENT', montantMillimes: 15000, mode: 'ESPECES', datePaiement: '2026-12-07', annulePaiementId: null, recuId: ID_RECU,
+  createdAt: '2026-12-07T09:00:00Z', ...o,
+});
+export const annulation = (o: Partial<Paiement> = {}): Paiement =>
+  paiement({ id: ID_PAIEMENT_ANNUL, type: 'ANNULATION', annulePaiementId: ID_PAIEMENT, recuId: null, createdAt: '2026-12-07T10:00:00Z', ...o });
+
+/** Reçu de 15,000 DT (patient avec PEC). */
+export const recu = (o: Partial<Recu> = {}): Recu => ({
+  id: ID_RECU, annee: 2026, numero: 1, numeroAffiche: 'R-0001/2026', statut: 'EMIS', patient: { id: ID_PATIENT_ENC, nom: 'Fictif', prenom: 'Amel' },
+  debutSeance: '2026-12-07T08:00:00Z', montantMillimes: 15000, mode: 'ESPECES', datePaiement: '2026-12-07', mentionCle: 'recu.mention', ...o,
+});
+
+/** Encaissement avec PEC payé en totalité (15,000 DT espèces). */
+export const encaissementPaye = (o: Partial<Encaissement> = {}): Encaissement =>
+  encaissementPec({ version: 1, totalPayeMillimes: 15000, soldeMillimes: 0, paiements: [paiement()], ...o });
+
+export const paiementEmis = (o: Partial<PaiementEmis> = {}): PaiementEmis => ({ paiement: paiement(), recu: recu(), facture: null, encaissement: encaissementPaye(), ...o });
+
+export const caisse = (o: Partial<Caisse> = {}): Caisse => ({
+  date: '2026-12-07', totauxParMode: { ESPECES: 15000, CHEQUE: 0, VIREMENT: 0 }, totalGeneralMillimes: 15000,
+  lignes: [{ paiement: paiement(), patient: { id: ID_PATIENT_ENC, nom: 'Fictif', prenom: 'Amel' } }], ...o,
+});

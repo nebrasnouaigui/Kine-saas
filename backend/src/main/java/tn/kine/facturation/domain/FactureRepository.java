@@ -27,4 +27,9 @@ public interface FactureRepository extends Repository<Facture, UUID> {
 
     /** La dernière FACTURE d'un encaissement, annulée ou non (l'écran montre une facture annulée et propose d'en émettre une autre). */
     Optional<Facture> findFirstByEncaissementIdAndCabinetIdAndTypeOrderByCreatedAtDescIdDesc(UUID encaissementId, UUID cabinetId, TypeFacture type);
+
+    /** Les FACTURES (annulées ou non, jamais les avoirs) de plusieurs créances, la plus récente d'abord (UNE requête, pour les listes). */
+    @Query("select f from Facture f where f.encaissementId in :ids and f.cabinetId = :cabinetId and f.type = tn.kine.facturation.domain.TypeFacture.FACTURE"
+            + " order by f.createdAt desc, f.id desc")
+    java.util.List<Facture> findFacturesDe(@Param("ids") java.util.Collection<UUID> encaissementIds, @Param("cabinetId") UUID cabinetId);
 }

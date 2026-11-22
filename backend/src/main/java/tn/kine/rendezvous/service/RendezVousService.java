@@ -53,12 +53,14 @@ public class RendezVousService {
     private final AuditService audit;
     private final VuesRendezVous vues;
     private final ControleAccord controleAccord;
+    private final GardeStatutSeance garde;
     private final PlatformTransactionManager transactions;
     private final Clock clock;
 
     public RendezVousService(RendezVousRepository rendezVous, PraticienResolver resolver, Praticiens praticiens, CabinetService cabinets, AuditService audit,
-                             VuesRendezVous vues, ControleAccord controleAccord, PlatformTransactionManager transactions, Clock clock) {
+                             VuesRendezVous vues, ControleAccord controleAccord, GardeStatutSeance garde, PlatformTransactionManager transactions, Clock clock) {
         this.controleAccord = controleAccord;
+        this.garde = garde;
         this.rendezVous = rendezVous;
         this.resolver = resolver;
         this.praticiens = praticiens;
@@ -179,6 +181,11 @@ public class RendezVousService {
                     horsAccord = true;
                 }
             }
+        }
+        if (ancien == StatutRendezVous.EFFECTUE && nouveau != StatutRendezVous.EFFECTUE) {
+            // sortie d'EFFECTUE : (3) la ligne rendez-vous FOR UPDATE, APRES le verrou PEC, PUIS (4) la garde de la créance (ordre global des verrous)
+            rendezVous.findByIdForUpdate(id, u.cabinetId());
+            garde.verifierQuitterEffectue(id);
         }
         r.changerStatut(nouveau, horsAccord, clock.instant());
         rendezVous.saveAndFlush(r);

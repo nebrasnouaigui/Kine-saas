@@ -179,7 +179,7 @@ public final class AgendaDtos {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull StatutRendezVous statut,
             @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "false") Boolean confirmerHorsAccord,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull Long version) {
-        boolean confirmer() {
+        public boolean confirmer() {
             return Boolean.TRUE.equals(confirmerHorsAccord);
         }
     }
@@ -189,7 +189,7 @@ public final class AgendaDtos {
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Nul = détacher (remet horsAccord à faux)") UUID pecId,
             @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "false") Boolean confirmerHorsAccord,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull Long version) {
-        boolean confirmer() {
+        public boolean confirmer() {
             return Boolean.TRUE.equals(confirmerHorsAccord);
         }
     }

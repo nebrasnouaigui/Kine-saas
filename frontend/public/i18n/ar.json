@@ -21,7 +21,9 @@
     "audit": "TODO_AR Journal d'accès",
     "patients": "TODO_AR Patients",
     "agenda": "TODO_AR Agenda",
-    "parametres": "TODO_AR Paramètres"
+    "parametres": "TODO_AR Paramètres",
+    "caisse": "TODO_AR Caisse",
+    "impayes": "TODO_AR Impayés"
   },
   "accueil": {
     "bienvenue": "TODO_AR Bonjour {{nom}}"
@@ -114,7 +116,13 @@
       "READ_ENCAISSEMENT": "TODO_AR Consultation d'un encaissement",
       "CREATE_FACTURE": "TODO_AR Émission d'une facture",
       "READ_FACTURE": "TODO_AR Consultation d'une facture",
-      "CREATE_AVOIR": "TODO_AR Émission d'un avoir"
+      "CREATE_AVOIR": "TODO_AR Émission d'un avoir",
+      "LIST_IMPAYES": "TODO_AR Consultation des impayés",
+      "CREATE_PAIEMENT": "TODO_AR Enregistrement d'un paiement",
+      "CANCEL_PAIEMENT": "TODO_AR Annulation d'un paiement",
+      "READ_RECU": "TODO_AR Consultation d'un reçu",
+      "READ_CAISSE": "TODO_AR Consultation de la caisse",
+      "UPDATE_ENCAISSEMENT": "TODO_AR Correction d'un encaissement"
     },
     "ressource": {
       "UTILISATEUR": "TODO_AR Utilisateur",
@@ -127,7 +135,10 @@
       "JOUR_FERIE": "TODO_AR Jour férié",
       "CABINET": "TODO_AR Cabinet",
       "ENCAISSEMENT": "TODO_AR Encaissement",
-      "FACTURE": "TODO_AR Facture"
+      "FACTURE": "TODO_AR Facture",
+      "PAIEMENT": "TODO_AR Paiement",
+      "RECU": "TODO_AR Reçu",
+      "CAISSE": "TODO_AR Caisse"
     },
     "patient_indisponible": "TODO_AR patient indisponible",
     "filtrePatient": "TODO_AR Filtre : un seul patient",
@@ -168,7 +179,10 @@
     "PAIEMENT_DEJA_ANNULE": "TODO_AR Ce paiement est déjà annulé.",
     "DOCUMENT_NON_FACTURABLE": "TODO_AR Cette séance donne droit à un reçu, pas à une facture.",
     "FACTURE_DEJA_ANNULEE": "TODO_AR Cette facture est déjà annulée (ou c'est un avoir).",
-    "ENCAISSEMENT_NON_CORRIGEABLE": "TODO_AR Cet encaissement ne peut pas être corrigé tant qu'un paiement ou une facture est actif."
+    "ENCAISSEMENT_NON_CORRIGEABLE": "TODO_AR Cet encaissement ne peut pas être corrigé tant qu'un paiement ou une facture est actif.",
+    "METHODE_NON_SUPPORTEE": "TODO_AR Cette opération n'est pas prise en charge.",
+    "TYPE_NON_SUPPORTE": "TODO_AR Ce format de données n'est pas pris en charge.",
+    "ERREUR_INTERNE": "TODO_AR Une erreur interne est survenue. Réessayez plus tard."
   },
   "validation": {
     "REQUIRED": "TODO_AR Champ obligatoire",
@@ -651,7 +665,57 @@
     },
     "message": {
       "ouvert": "TODO_AR Encaissement ouvert pour la séance."
-    }
+    },
+    "imprimerRecu": "TODO_AR Imprimer le reçu",
+    "imprimerFacture": "TODO_AR Imprimer la facture",
+    "voirDetail": "TODO_AR Voir le détail et les paiements",
+    "paiement": {
+      "titre": "TODO_AR Paiement",
+      "montant": {
+        "label": "TODO_AR Montant reçu (DT)",
+        "aide": "TODO_AR Proposé : le solde restant, qui est aussi le maximum."
+      },
+      "maxSolde": "TODO_AR Le montant ne peut pas dépasser le solde restant.",
+      "enregistrer": "TODO_AR Enregistrer le paiement",
+      "enregistre": "TODO_AR Paiement enregistré.",
+      "partiel": "TODO_AR Paiement partiel enregistré : il reste à payer le solde.",
+      "solde": "TODO_AR Solde restant",
+      "totalPaye": "TODO_AR Déjà payé",
+      "solde0": "TODO_AR Soldé : plus rien à payer.",
+      "documentRecu": "TODO_AR Reçu émis",
+      "documentFacture": "TODO_AR Facture émise"
+    },
+    "detail": {
+      "titre": "TODO_AR Encaissement de la séance",
+      "retour": "TODO_AR Retour aux impayés",
+      "paiements": "TODO_AR Paiements",
+      "aucunPaiement": "TODO_AR Aucun paiement enregistré.",
+      "type": {
+        "PAIEMENT": "TODO_AR Paiement",
+        "ANNULATION": "TODO_AR Annulation"
+      },
+      "annule": "TODO_AR annulé",
+      "voirRecu": "TODO_AR Voir le reçu",
+      "annulerPaiement": "TODO_AR Annuler le paiement",
+      "annulerPaiementLabel": "TODO_AR Annuler le paiement de {{montant}}",
+      "corriger": "TODO_AR Corriger l'encaissement",
+      "correctionBloquee": "TODO_AR Pour corriger : annulez d'abord les paiements actifs et la facture par un avoir.",
+      "statut": {
+        "OUVERTE": "TODO_AR Ouvert",
+        "ABANDONNEE": "TODO_AR Abandonné"
+      },
+      "facture": "TODO_AR Facture",
+      "patient": "TODO_AR Patient",
+      "seance": "TODO_AR Séance du",
+      "dejaPaye": "TODO_AR Déjà payé"
+    },
+    "regularisationMotif": {
+      "PEC_AJOUTEE": "TODO_AR Une prise en charge a été ajoutée à la séance.",
+      "PEC_RETIREE": "TODO_AR La prise en charge a été retirée de la séance.",
+      "PEC_CHANGEE": "TODO_AR La séance a été rattachée à une autre prise en charge.",
+      "HORS_ACCORD_MODIFIE": "TODO_AR Le caractère « hors accord » de la séance a changé."
+    },
+    "regularisationSignal": "TODO_AR Part CNAM à régulariser"
   },
   "facture": {
     "actions": "TODO_AR Actions sur le document",
@@ -699,5 +763,86 @@
     },
     "abandonner": "TODO_AR Ne pas annuler",
     "confirmer": "TODO_AR Émettre l'avoir"
+  },
+  "mode": {
+    "label": "TODO_AR Mode de paiement",
+    "ESPECES": "TODO_AR Espèces",
+    "CHEQUE": "TODO_AR Chèque",
+    "VIREMENT": "TODO_AR Virement"
+  },
+  "annulation": {
+    "titre": "TODO_AR Annuler le paiement",
+    "paiement": "TODO_AR Paiement de",
+    "aide": "TODO_AR Rien n'est supprimé : une écriture inverse est ajoutée et le reçu est marqué annulé. La facture, s'il y en a une, n'est pas touchée.",
+    "abandonner": "TODO_AR Ne pas annuler",
+    "confirmer": "TODO_AR Annuler le paiement",
+    "fait": "TODO_AR Paiement annulé."
+  },
+  "correction": {
+    "titre": "TODO_AR Corriger l'encaissement",
+    "aide": "TODO_AR Recalcule la part CNAM d'après la séance actuelle. Laissez le tarif vide pour le conserver.",
+    "tarif": {
+      "label": "TODO_AR Nouveau tarif total (DT, facultatif)"
+    },
+    "abandonner": "TODO_AR Ne pas corriger",
+    "confirmer": "TODO_AR Corriger",
+    "fait": "TODO_AR Encaissement corrigé."
+  },
+  "recu": {
+    "retour": "TODO_AR Retour à l'agenda",
+    "actions": "TODO_AR Actions sur le reçu",
+    "imprimer": "TODO_AR Imprimer",
+    "titre": "TODO_AR Reçu",
+    "numero": "TODO_AR N°",
+    "annule": "TODO_AR Annulé",
+    "patient": "TODO_AR Patient",
+    "seance": "TODO_AR Séance du",
+    "montant": "TODO_AR Montant reçu",
+    "mode": "TODO_AR Mode de paiement",
+    "datePaiement": "TODO_AR Date du paiement",
+    "mention": "TODO_AR Ce reçu ne tient pas lieu de facture. Mention provisoire."
+  },
+  "caisse": {
+    "titre": "TODO_AR Caisse du jour",
+    "jour": "TODO_AR Jour",
+    "precedent": "TODO_AR Jour précédent",
+    "suivant": "TODO_AR Jour suivant",
+    "aujourdhui": "TODO_AR Aujourd'hui",
+    "dateInvalide": "TODO_AR Choisissez une date entre 2000 et 2100.",
+    "totaux": "TODO_AR Totaux par mode",
+    "total": "TODO_AR Total de la journée",
+    "vide": "TODO_AR Aucun encaissement ce jour-là.",
+    "annulation": "TODO_AR Annulation",
+    "col": {
+      "patient": "TODO_AR Patient",
+      "mode": "TODO_AR Mode",
+      "type": "TODO_AR Opération",
+      "montant": "TODO_AR Montant"
+    }
+  },
+  "impayes": {
+    "titre": "TODO_AR Impayés",
+    "vide": "TODO_AR Aucun impayé.",
+    "filtre": "TODO_AR Impayés d'un seul patient.",
+    "tous": "TODO_AR Voir tous les impayés",
+    "ouvrir": "TODO_AR Ouvrir",
+    "ouvrirLabel": "TODO_AR Ouvrir l'encaissement de {{patient}}",
+    "col": {
+      "patient": "TODO_AR Patient",
+      "seance": "TODO_AR Séance",
+      "reste": "TODO_AR Reste à charge",
+      "solde": "TODO_AR Solde",
+      "etat": "TODO_AR État"
+    },
+    "aRegulariser": "TODO_AR Part CNAM à régulariser"
+  },
+  "solde": {
+    "titre": "TODO_AR Montant non payé",
+    "total": "TODO_AR Total non payé",
+    "impayes": "TODO_AR Encaissements impayés",
+    "aEncaisser": "TODO_AR Séances à encaisser",
+    "aRegulariser": "TODO_AR Parts CNAM à régulariser",
+    "voirImpayes": "TODO_AR Voir les impayés",
+    "aucun": "TODO_AR Rien à payer."
   }
 }

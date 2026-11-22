@@ -159,3 +159,24 @@ M-1 (écran Paramètres qui n'efface pas) et M-2 (plafond de montants, 100 000 D
 | D-55 | Coercion Jackson des scalaires | `ACCEPT_FLOAT_AS_INT` : 7.5 accepté pour un entier (taux, montants) ; réglage global | AU FIL DE L'EAU | P3 |
 | D-56 | Accessibilité du dialogue d'encaissement | Reste après les correctifs : annonces, ordre du focus avancé | AU FIL DE L'EAU | P3 |
 | D-57 | Contenu légal de la facture (QO-42) | Texte provisoire isolé (`facture-mentions.ts`) ; confirmation écrite du comptable avant la première vraie facture ; suite de l'avoir à valider | AVANT PREMIÈRE VRAIE FACTURE | P1 |
+
+## 11. Dette issue du lot 2 de S6a et de sa revue (`revue-S6a-lot2.md`, 2026-11-22)
+
+Aucun majeur. Trois mineurs (Javadoc, imports, relecture du détail après 409) corrigés avant commit. Restent :
+
+| # | Élément | Détail | Seuil | Priorité |
+|---|---|---|---|---|
+| D-58 | `a-ouvrir` et avertissement de rattachement (P2) | `GET /encaissements/a-ouvrir` non livré (`x-livraison` conservé) ; `PART_CNAM_A_REGULARISER` absent de la réponse de `PUT /rendez-vous/{id}/pec` (champ `avertissements` et port `SignalRegularisation` à créer) ; le front n'affiche que le nombre de séances à encaisser | AU FIL DE L'EAU | P2 |
+| D-59 | Patient archivé dans les listes | Nom et prénom vides dans les impayés et la caisse (le solde du cabinet reste complet) ; le détail atteint depuis une ligne répond 404. À trancher avec D-48 (effacement) | AVANT DONNÉE RÉELLE | P2 |
+| D-60 | 403 de `confirmerHorsAccord` sans nécessité | La secrétaire reçoit 403 dès `confirmerHorsAccord = true`, même si la confirmation n'était pas requise ; le front ne l'envoie qu'après le 409 `HORS_ACCORD_CONFIRMATION_REQUISE` (vérifié en e2e). Règle D-31 à valider avec la sœur (QO-17) | AVANT DONNÉE RÉELLE | P2 |
+| D-61 | Ordre des verrous du chemin de garde | `GardeStatutSeanceConcurrenceTest` (RepeatedTest 3, départ par latch) prouve l'état final et l'absence d'interblocage, pas l'ordre ; piste : pause injectée dans le port ou verrou conseil | AU FIL DE L'EAU | P3 |
+| D-62 | Méthode de démo dans un service de production | `CabinetService.parametrerFacturationPourDemo` (sans audit) réservée au chargeur de démo ; prévoir un accès sans audit hors profil demo | AU FIL DE L'EAU | P3 |
+| D-63 | Total global des impayés | Aucun total fourni par l'API, seulement par page | AU FIL DE L'EAU | P3 |
+| D-64 | Net payé calculé à quatre endroits | `PaiementService.solde`, `GardeStatutSeanceFacturation`, `EncaissementService.corriger`, `SoldePatientService` bouclent chacun sur `totaux()` : factoriser dans `SoldeCalcul` ou le repository | AU FIL DE L'EAU | P3 |
+| D-65 | RTL des écrans d'encaissement | Non testé (arabe masqué, voir D-35) | AVANT ACTIVATION DE L'ARABE | P3 |
+| D-66 | `audit_log` : `patient_id` et montant ensemble | Conforme au plan ; à garder en tête pour S9 (lecture du journal réservée au KINE) | AVEC S9 | P3 |
+| D-67 | e2e : dialogue d'une séance déjà ouverte | S'ouvre sur l'étape du tarif (un clic de plus) ; les impayés n'affichent pas une créance payée puis à régulariser ; écriture anonyme sans CSRF répond 403 et non 401 | AU FIL DE L'EAU | P3 |
+| D-68 | Tests du lot 2 écrits après le code | T5 à T8 (back) et la plupart des composants front : rouge d'abord non démontré ; compensé par 10 mutants tués (reviewer). Reprendre le rouge d'abord au lot suivant | Méthode | P3 |
+
+Soldées pendant le lot : demandes de contrat du front (`Recu.encaissementId` et `paiementId`, `LigneCaisse.encaissementId`, `raison` énumérée) ; test Q avec rouge démontré (mutation de l'UPSERT) ; test S3b dépendant du jour d'exécution (`AgendaFerieE2E.critere1…`).
+

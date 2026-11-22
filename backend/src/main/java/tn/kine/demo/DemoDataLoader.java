@@ -17,6 +17,7 @@ import tn.kine.cabinet.service.CabinetService;
 import tn.kine.commun.config.EnvironnementKine;
 import tn.kine.demo.JournalDemo.Compte;
 import tn.kine.demo.JournalDemo.LigneJournal;
+import tn.kine.facturation.service.EncaissementDemo;
 import tn.kine.patient.service.PatientDemo;
 import tn.kine.priseencharge.service.PecDemo;
 import tn.kine.rendezvous.service.AgendaDemo;
@@ -59,12 +60,13 @@ public class DemoDataLoader {
     private final PatientDemo patients;
     private final AgendaDemo agenda;
     private final PecDemo pecs;
+    private final EncaissementDemo encaissements;
     private final PlatformTransactionManager transactions;
     private final Clock clock;
     private final String motDePasse;
 
     public DemoDataLoader(CabinetService cabinets, UtilisateurDemo utilisateurs, AuditAmorcageDemo audit, PatientDemo patients,
-                          AgendaDemo agenda, PecDemo pecs, PlatformTransactionManager transactions, Clock clock,
+                          AgendaDemo agenda, PecDemo pecs, EncaissementDemo encaissements, PlatformTransactionManager transactions, Clock clock,
                           @Value("${kine.demo.mot-de-passe:Demo-Fictif-2026}") String motDePasse) {
         this.cabinets = cabinets;
         this.utilisateurs = utilisateurs;
@@ -72,6 +74,7 @@ public class DemoDataLoader {
         this.patients = patients;
         this.agenda = agenda;
         this.pecs = pecs;
+        this.encaissements = encaissements;
         this.transactions = transactions;
         this.clock = clock;
         this.motDePasse = motDePasse;
@@ -97,6 +100,7 @@ public class DemoDataLoader {
         patients.charger(c.a(), c.secretaireA(), c.b(), c.kineB());
         agenda.charger(c.a(), c.kineA(), c.b(), c.kineB()); // après les patients : l'agenda les référence
         pecs.charger(c.a(), c.kineA()); // après l'agenda : les PEC rattachent ses séries (S4)
+        encaissements.charger(c.a(), c.kineA()); // après les PEC : tarif CNAM et séances hors accord (S6a)
     }
 
     private Cabinets chargerComptesEtJournal() {

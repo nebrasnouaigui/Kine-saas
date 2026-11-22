@@ -82,4 +82,64 @@ public final class FacturationApi {
         return AgendaApi.rendezVousDuPatient(api, patient, jour, jour).stream()
                 .filter(n -> !n.path("statut").asText().equals("ANNULE")).findFirst().orElseThrow();
     }
+
+    // ---- Lot 2 (T4 à T8) ----
+
+    public static ApiClient.Reponse payer(ApiClient api, String encaissementId, long montantMillimes, String mode, long version) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("montantMillimes", montantMillimes);
+        m.put("mode", mode);
+        m.put("version", version);
+        return api.ecrire("POST", "/api/v1/encaissements/" + encaissementId + "/paiements", m);
+    }
+
+    /** Paiement sur la version COURANTE de l'encaissement (relue) ; échoue si la réponse n'est pas 201. Retourne PaiementEmis. */
+    public static JsonNode payerOk(ApiClient api, String encaissementId, long montantMillimes, String mode) {
+        long version = lireEncaissement(api, encaissementId).json().path("version").asLong();
+        ApiClient.Reponse r = payer(api, encaissementId, montantMillimes, mode, version);
+        if (r.statut() != 201 && r.statut() != 200) throw new IllegalStateException("Paiement refusé : " + r.statut() + " " + r.corps());
+        return r.json();
+    }
+
+    public static ApiClient.Reponse annulerPaiement(ApiClient api, String paiementId) {
+        return api.ecrire("POST", "/api/v1/paiements/" + paiementId + "/annulation", null);
+    }
+
+    public static JsonNode annulerPaiementOk(ApiClient api, String paiementId) {
+        ApiClient.Reponse r = annulerPaiement(api, paiementId);
+        if (r.statut() != 200 && r.statut() != 201) throw new IllegalStateException("Annulation refusée : " + r.statut() + " " + r.corps());
+        return r.json();
+    }
+
+    public static ApiClient.Reponse lireRecu(ApiClient api, String id) {
+        return api.get("/api/v1/recus/" + id);
+    }
+
+    public static ApiClient.Reponse caisse(ApiClient api, String dateOuNull) {
+        return api.get("/api/v1/caisse" + (dateOuNull == null ? "" : "?date=" + dateOuNull));
+    }
+
+    public static ApiClient.Reponse impayes(ApiClient api, String requete) {
+        return api.get("/api/v1/encaissements" + (requete == null || requete.isEmpty() ? "" : "?" + requete));
+    }
+
+    public static ApiClient.Reponse solde(ApiClient api, UUID patient) {
+        return api.get("/api/v1/patients/" + patient + "/solde");
+    }
+
+    public static ApiClient.Reponse corriger(ApiClient api, String encaissementId, long version, Long tarifMillimes) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        if (tarifMillimes != null) m.put("tarifTotalMillimes", tarifMillimes);
+        m.put("version", version);
+        return api.ecrire("POST", "/api/v1/encaissements/" + encaissementId + "/corriger", m);
+    }
+
+    /** Rattache (ou détache avec pecId nul) un rendez-vous à une PEC : PUT /rendez-vous/{id}/pec. */
+    public static ApiClient.Reponse rattacherRdv(ApiClient api, String rdvId, long version, String pecId, boolean confirmer) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("pecId", pecId);
+        m.put("version", version);
+        if (confirmer) m.put("confirmerHorsAccord", true);
+        return api.ecrire("PUT", "/api/v1/rendez-vous/" + rdvId + "/pec", m);
+    }
 }

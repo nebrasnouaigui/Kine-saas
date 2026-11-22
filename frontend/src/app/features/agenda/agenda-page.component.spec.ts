@@ -420,6 +420,20 @@ describe('AgendaPageComponent', () => {
       expect(q('agenda-erreur-action')?.textContent).toContain('déposée ou remboursée');
     });
 
+    it.each([
+      ['SEANCE_ENCAISSEE', 'déjà un paiement'],
+      ['SEANCE_FACTUREE', 'a une facture'],
+    ])('S6a T8 : quitter EFFECTUE une séance %s est refusé (409) : message traduit, séance relue, statut inchangé', async (code, texte) => {
+      const effectue = rdv('a', '09:00', 30, { statut: 'EFFECTUE' });
+      await monter({ rdvs: [effectue], traductions: true });
+      q('rdv-action-ABSENT-a')!.click();
+      http.expectOne('/api/v1/rendez-vous/a/statut').flush({ status: 409, code }, { status: 409, statusText: 'KO' });
+      http.expectOne(URL_RDV).flush([effectue]);
+      await maj();
+      expect(q('agenda-erreur-action')?.textContent).toContain(texte);
+      expect(q('rdv-statut-a')?.textContent).toContain('Effectué');
+    });
+
     it('S4-19 : « Rattacher à une PEC » (rendez-vous sans PEC) ouvre le dialogue ; le résultat met la carte à jour', async () => {
       await monter({ rdvs: [rdv('a', '09:00', 30, { statut: 'EFFECTUE' })], traductions: true });
       expect(q('rdv-detacher-a')).toBeNull();

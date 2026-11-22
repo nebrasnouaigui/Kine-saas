@@ -76,4 +76,17 @@ public interface RendezVousRepository extends Repository<RendezVous, UUID>, Rend
     default List<RendezVous> findOverlappingExcludingId(UUID cabinetId, UUID praticienId, Instant debut, Instant fin, UUID exclu) {
         return chercherChevauchantsExcluant(cabinetId, praticienId, StatutRendezVous.ACTIFS, debut, fin, exclu);
     }
+
+    /**
+     * Verrou d'ÉCRITURE ({@code SELECT ... FOR UPDATE}, ordre global : praticien, PEC, rendez-vous, encaissement, compteur) : posé par la SORTIE du statut EFFECTUE
+     * (S6a T8) avant la garde de la créance. Le rendez-vous est déjà chargé dans la session : ce verrou n'actualise pas son état, c'est le {@code @Version} de
+     * l'écriture qui détecte une modification concurrente (409 VERSION_CONFLICT). R6 l'autorise nommément.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from RendezVous r where r.id = :id and r.cabinetId = :cabinetId")
+    Optional<RendezVous> findByIdForUpdate(@Param("id") UUID id, @Param("cabinetId") UUID cabinetId);
+
+    /** Identifiants des séances EFFECTUE d'un patient (projection, aucune entité). */
+    @Query("select r.id from RendezVous r where r.cabinetId = :cabinetId and r.patientId = :patientId and r.statut = tn.kine.rendezvous.domain.StatutRendezVous.EFFECTUE")
+    List<UUID> idsEffectuesDuPatient(@Param("cabinetId") UUID cabinetId, @Param("patientId") UUID patientId);
 }

@@ -69,6 +69,12 @@ public class RendezVousLecture {
         return rendezVous.findByIdForShare(id, TenantContext.courant()).map(SeancePourEncaissement::de);
     }
 
+    /** Identifiants des séances EFFECTUE d'un patient du cabinet courant (projection, sans audit : l'appelant audite son cas d'usage). */
+    @Transactional(readOnly = true)
+    public List<UUID> effectuesDuPatient(UUID patientId) {
+        return rendezVous.idsEffectuesDuPatient(TenantContext.courant(), patientId);
+    }
+
     /** Identifiants des séries d'un patient du cabinet courant (la plus récente d'abord). Lecture seule, sans audit : réservé au chargeur de démonstration. */
     @Transactional(readOnly = true)
     public java.util.List<UUID> seriesDuPatient(UUID patientId) {

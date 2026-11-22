@@ -42,4 +42,28 @@ class ToStringFacturationSansDonneesTest {
             FacturationTestBase.assertSansMontant(texte, 26_517);
         }
     }
+
+    @Test
+    void les_vues_et_dto_du_lot_2_ne_revelent_ni_nom_ni_montant() {
+        UUID id = UUID.randomUUID();
+        PatientNomVue patient = new PatientNomVue(id, "Zorglub", "Quenelle");
+        var paiement = new tn.kine.facturation.service.VuesFacturation.PaiementVue(id, "PAIEMENT", 14_123, tn.kine.facturation.domain.ModePaiement.ESPECES,
+                java.time.LocalDate.of(2026, 12, 7), null, null, Instant.parse("2026-12-07T09:00:00Z"));
+        var recu = new tn.kine.facturation.service.VuesFacturation.RecuVue(id, id, id, 2026, 1, "R-0001/2026", tn.kine.facturation.domain.StatutRecu.EMIS, patient,
+                Instant.parse("2026-12-07T09:00:00Z"), 14_123, tn.kine.facturation.domain.ModePaiement.ESPECES, java.time.LocalDate.of(2026, 12, 7), "recu.mention");
+        var emis = new tn.kine.facturation.service.VuesFacturation.PaiementEmisVue(paiement, recu, null, null);
+        var ligne = new tn.kine.facturation.service.VuesFacturation.LigneCaisseVue(paiement, id, patient);
+        var caisse = new tn.kine.facturation.service.VuesFacturation.CaisseVue(java.time.LocalDate.of(2026, 12, 7), 14_123, 0, 0, 14_123, java.util.List.of(ligne));
+        var solde = new tn.kine.facturation.service.VuesFacturation.SoldePatientVue(14_123, 1, 0, 0);
+        var corps = new tn.kine.facturation.api.PaiementController.PaiementRequest(14_123L, tn.kine.facturation.domain.ModePaiement.ESPECES, 0L);
+        for (String texte : new String[] {paiement.toString(), recu.toString(), emis.toString(), ligne.toString(), caisse.toString(), solde.toString(), corps.toString(),
+                tn.kine.facturation.api.RecuDto.de(recu).toString()}) {
+            assertThat(texte).doesNotContain("Zorglub").doesNotContain("Quenelle");
+            FacturationTestBase.assertSansMontant(texte, 14_123);
+        }
+        var pe = tn.kine.facturation.domain.PaiementPatient.payer(id, id, 14_123, tn.kine.facturation.domain.ModePaiement.ESPECES, java.time.LocalDate.of(2026, 12, 7), id,
+                Instant.parse("2026-12-07T09:00:00Z"));
+        FacturationTestBase.assertSansMontant(pe.toString(), 14_123);
+        assertThat(tn.kine.facturation.domain.Recu.emettre(id, id, 2026, 14123, Instant.now()).toString()).doesNotContain("14123");
+    }
 }

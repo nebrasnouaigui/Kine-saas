@@ -74,7 +74,8 @@ class ArchitectureTest {
 
     @ArchTest static final ArchRule r7_chemins_d_ecriture_de_demo_reserves_au_paquet_demo =
             ReglesArchitecture.cheminsDemoReserves("tn.kine.demo..", "tn.kine.audit.service.AuditAmorcageDemo",
-                    "tn.kine.utilisateur.service.UtilisateurDemo", "tn.kine.patient.service.PatientDemo", "tn.kine.rendezvous.service.AgendaDemo", "tn.kine.priseencharge.service.PecDemo");
+                    "tn.kine.utilisateur.service.UtilisateurDemo", "tn.kine.patient.service.PatientDemo", "tn.kine.rendezvous.service.AgendaDemo", "tn.kine.priseencharge.service.PecDemo",
+                    "tn.kine.facturation.service.EncaissementDemo");
 
     /** R8 (ADR-021) : seul commun.crypto touche AesGcmCipher ; tout le reste chiffre par un convertisseur de colonne. */
     @ArchTest static final ArchRule r8_seul_commun_crypto_utilise_aesgcmcipher =
@@ -141,6 +142,9 @@ class ArchitectureTest {
 
     @ArchTest static final ArchRule r9_resumespec_n_est_implemente_que_par_resumespecagenda =
             ReglesArchitecture.uneSeuleImplementation("tn.kine.rendezvous.service.ResumesPec", "tn.kine.priseencharge.service.ResumesPecAgenda");
+
+    @ArchTest static final ArchRule r9_gardestatutseance_n_est_implemente_que_par_gardestatutseancefacturation =
+            ReglesArchitecture.uneSeuleImplementation("tn.kine.rendezvous.service.GardeStatutSeance", "tn.kine.facturation.service.GardeStatutSeanceFacturation");
 
     // Règles propres à S3b (plan test 5, ADR-027)
 
