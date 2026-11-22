@@ -140,5 +140,22 @@ Code S3b conforme (aucun majeur). Corrigés avant commit : M-1 (test flaky `PecC
 | D-43 | Libellé libre copié dans `audit_log.details` | Risque de nom propre (« congé Mme X ») ; aide à la saisie « n'y mettez aucun nom de patient » ou liste de libellés | AVANT DONNÉE RÉELLE | P2 |
 | D-44 | Test flaky `PecConfidentialiteTest` | CORRIGÉ avant commit | Fait | P1 |
 | D-45 | e2e : balayage des fériés de test | `JoursFeriesApi.balayer` n'est appelé que par les classes S3b ; un férié résiduel (classe tuée) décalerait les séries d'`AgendaE2E`/S4 : remonter le balayage dans `E2EBase` ou `stack.sh up` ; `AgendaFerieE2E.critere1` pose un férié « aujourd'hui » (risque minuit) | AU FIL DE L'EAU | P3 |
-| D-46 | Migration `V4_2` | Si S6a (`V5`) était fusionnée avant S3b, renommer en `V6` et mettre à jour `JourFerieMigrationTest` (`version = '4.2'` en dur) | À LA FUSION | P3 |
+| D-46 | Migration `V4_2` | SOLDÉE le 2026-11-21 : `V5` (S6a) vient après `V4_2` dans la chaîne réelle, aucun renumérotage | Fait | P3 |
 | D-47 | Tests instables corrigés avant commit | `auth.service.spec` (stockage partagé entre specs : `localStorage.clear()` ajouté) ; `ParametresCabinetE2E.parametres_duree_hors_bornes_refusee` (course : attente de l'erreur dans `ParametresPage.erreurDureeAffichee`) | Fait | P2 |
+
+## 10. Dette issue du plan S6a et de la revue du lot 1 (`revue-S6a-lot1.md`, 2026-11-21)
+
+M-1 (écran Paramètres qui n'efface pas) et M-2 (plafond de montants, 100 000 DT) corrigés avant commit, avec les trous de tests O, Q, T1 et E. Restent :
+
+| # | Élément | Détail | Seuil | Priorité |
+|---|---|---|---|---|
+| D-48 | Minimisation de la facture | Le nom du client est copié sur la facture : conflit possible avec l'effacement d'un patient | AVANT DONNÉE RÉELLE | P2 |
+| D-49 | Journal des factures | Liste, export et contrôle de continuité en écran, avec S6b | AVEC S6b | P3 |
+| D-50 | Permissions fines de la caisse | Historique réservé au KINE si la secrétaire devient réelle | AU FIL DE L'EAU | P3 |
+| D-51 | Lever le mode essai | Outil d'administration audité à la place d'une ligne SQL posée à la main | AVANT PREMIÈRE VRAIE FACTURE | P2 |
+| D-52 | Contraintes SQL de cohérence de la facture | Arrondi du HT, année = année de `date_emission`, `essai` d'un avoir = celui de l'origine, `essai = false` exige une validation ; `GRANT UPDATE` colonne par colonne sur `encaissement` ; transitions ANNULEE vers EMISE interdites | AU FIL DE L'EAU | P3 |
+| D-53 | Tarif par défaut non effaçable | `PATCH null` = inchangé ; option : `0` pour effacer ou route dédiée | AU FIL DE L'EAU | P3 |
+| D-54 | Permissions par route sans test de valeur | R1 vérifie la présence de `@PreAuthorize`, pas son contenu ; à traiter quand un rôle sans ENCAISSER existera | AU FIL DE L'EAU | P3 |
+| D-55 | Coercion Jackson des scalaires | `ACCEPT_FLOAT_AS_INT` : 7.5 accepté pour un entier (taux, montants) ; réglage global | AU FIL DE L'EAU | P3 |
+| D-56 | Accessibilité du dialogue d'encaissement | Reste après les correctifs : annonces, ordre du focus avancé | AU FIL DE L'EAU | P3 |
+| D-57 | Contenu légal de la facture (QO-42) | Texte provisoire isolé (`facture-mentions.ts`) ; confirmation écrite du comptable avant la première vraie facture ; suite de l'avoir à valider | AVANT PREMIÈRE VRAIE FACTURE | P1 |

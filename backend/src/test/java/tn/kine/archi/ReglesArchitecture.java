@@ -168,6 +168,23 @@ public final class ReglesArchitecture {
                 .allowEmptyShould(true);
     }
 
+    /** Vrai si la classe appelle une méthode de JdbcOperations ou de JdbcClient (SQL direct). */
+    public static boolean utiliseJdbc(JavaClass c) {
+        return c.getMethodCallsFromSelf().stream().anyMatch(a -> a.getTargetOwner().isAssignableTo("org.springframework.jdbc.core.JdbcOperations")
+                || a.getTargetOwner().isAssignableTo("org.springframework.jdbc.core.simple.JdbcClient"));
+    }
+
+    /** ADR-016 : seule la classe autorisée parle SQL directement (JdbcOperations, JdbcClient). Vide permis : la présence de la classe est vérifiée à part. */
+    public static ArchRule seuleClasseUtilisantJdbc(String classeAutorisee) {
+        return classes().that().doNotHaveFullyQualifiedName(classeAutorisee)
+                .should(new ArchCondition<JavaClass>("ne pas utiliser JDBC directement") {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        if (utiliseJdbc(c)) ev.add(violated(c, c.getName() + " utilise JDBC directement"));
+                    }
+                })
+                .allowEmptyShould(true);
+    }
+
     /** R5 : un @Convert ne vise qu'une sous-classe de ChampChiffreConverter ; un @Converter en est une, sans autoApply. */
     public static ArchRule convertLimiteAuxChampsChiffres(String classeDeBase) {
         return members().that().areAnnotatedWith(jakarta.persistence.Convert.class)
@@ -265,6 +282,50 @@ public final class ReglesArchitecture {
                     }
                 })
                 .allowEmptyShould(true);
+    }
+
+    /**
+     * Les classes du paquet source n'utilisent, dans le paquet cible, QUE les classes autorisées (ex. la facturation n'utilise de {@code priseencharge} que
+     * {@code PecLecture}, qui seule verrouille une PEC dans le bon ordre).
+     */
+    public static ArchRule uniquementCesClassesDuPaquet(String paquetSource, String paquetCible, String... classesAutorisees) {
+        Set<String> autorisees = Set.of(classesAutorisees);
+        return noClasses().that().resideInAPackage(paquetSource)
+                .should().dependOnClassesThat(new DescribedPredicate<JavaClass>("sont dans " + paquetCible + " hors " + autorisees) {
+                    @Override public boolean test(JavaClass c) {
+                        return c.getPackage().getName().startsWith(paquetCible.replace("..", "")) && !autorisees.contains(c.getName());
+                    }
+                })
+                .allowEmptyShould(true);
+    }
+
+    private static final Set<String> TYPES_DECIMAUX = Set.of("double", "float", "java.math.BigDecimal", "java.lang.Double", "java.lang.Float");
+
+    /**
+     * Montants (ADR-009) : aucun champ, paramètre, retour, appel ni accès de champ de type double, float, BigDecimal (ni leurs enveloppes) dans ces
+     * paquets. Une sélection VIDE fait échouer la règle (un paquet renommé ne la rend pas muette). Règle sur le bytecode ; {@code SourcesSansDecimalTest} la complète pour les variables locales, que le bytecode ne type pas.
+     */
+    public static ArchRule aucunTypeDecimal(String... paquets) {
+        return classes().that().resideInAnyPackage(paquets)
+                .should(new ArchCondition<JavaClass>("n'utiliser ni double, float ni BigDecimal") {
+                    private void verifier(String contexte, JavaClass type, Object source, ConditionEvents ev) {
+                        if (TYPES_DECIMAUX.contains(type.getName())) ev.add(violated(source, contexte + " : type décimal " + type.getName()));
+                    }
+
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        c.getFields().forEach(f -> verifier(f.getFullName(), f.getRawType(), f, ev));
+                        c.getCodeUnits().forEach(m -> {
+                            m.getRawParameterTypes().forEach(t -> verifier(m.getFullName() + " (paramètre)", t, m, ev));
+                            if (m instanceof JavaMethod jm) verifier(m.getFullName() + " (retour)", jm.getRawReturnType(), m, ev);
+                        });
+                        c.getMethodCallsFromSelf().forEach(a -> {
+                            verifier(a.getDescription() + " (retour de l'appel)", a.getTarget().getRawReturnType(), a, ev);
+                            a.getTarget().getRawParameterTypes().forEach(t -> verifier(a.getDescription() + " (argument)", t, a, ev));
+                            verifier(a.getDescription() + " (classe appelée)", a.getTargetOwner(), a, ev);
+                        });
+                        c.getFieldAccessesFromSelf().forEach(a -> verifier(a.getDescription(), a.getTarget().getRawType(), a, ev));
+                    }
+                });
     }
 
     /** R7 : les chemins d'écriture réservés au chargeur de démo ne sont utilisables que depuis le paquet demo. */

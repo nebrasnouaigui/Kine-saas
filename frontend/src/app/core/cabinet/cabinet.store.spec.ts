@@ -58,6 +58,53 @@ describe('CabinetStore (E-7 : fuseau et durée par défaut du cabinet)', () => {
     expect(reponse).toBeTruthy();
   });
 
+  it('S6a : paramètres de facturation avant chargement : TVA 7 % (700 bp), pas de tarif par défaut, mode essai (facturation non réelle)', () => {
+    expect(store.tauxTvaBp()).toBe(700);
+    expect(store.tarifSeanceDefautMillimes()).toBeNull();
+    expect(store.identifiantFiscal()).toBe('');
+    expect(store.adresse()).toBe('');
+    expect(store.facturationReelle()).toBe(false);
+  });
+
+  it('S6a : charger alimente TVA, tarif par défaut, identifiant fiscal, adresse et facturationReelle', () => {
+    store.charger();
+    http.expectOne(URL).flush({
+      fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30, tauxTvaBp: 0, tarifSeanceDefautMillimes: 26500,
+      identifiantFiscal: '0000000/X/A/M/000', adresse: '1 rue Fictive, Tunis', facturationReelle: true,
+    });
+    expect(store.tauxTvaBp()).toBe(0);
+    expect(store.tarifSeanceDefautMillimes()).toBe(26500);
+    expect(store.identifiantFiscal()).toBe('0000000/X/A/M/000');
+    expect(store.adresse()).toBe('1 rue Fictive, Tunis');
+    expect(store.facturationReelle()).toBe(true);
+  });
+
+  it('S6a : un serveur sans les champs de facturation laisse les défauts', () => {
+    store.charger();
+    http.expectOne(URL).flush({ fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 });
+    expect(store.tauxTvaBp()).toBe(700);
+    expect(store.facturationReelle()).toBe(false);
+  });
+
+  it('S6a : modifier envoie SEULEMENT les champs fournis et applique la réponse', () => {
+    store.modifier({ tauxTvaBp: 0, tarifSeanceDefautMillimes: 30000 }).subscribe();
+    const r = http.expectOne(URL);
+    expect(r.request.method).toBe('PATCH');
+    expect(r.request.body).toEqual({ tauxTvaBp: 0, tarifSeanceDefautMillimes: 30000 });
+    r.flush({ fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30, tauxTvaBp: 0, tarifSeanceDefautMillimes: 30000, facturationReelle: false });
+    expect(store.tauxTvaBp()).toBe(0);
+    expect(store.tarifSeanceDefautMillimes()).toBe(30000);
+  });
+
+  it('S6a : vider remet les paramètres de facturation à zéro', () => {
+    store.appliquer({ fuseau: 'UTC', dureeSeanceDefautMinutes: 60, tauxTvaBp: 1900, tarifSeanceDefautMillimes: 1, adresse: 'x', identifiantFiscal: 'y', facturationReelle: true });
+    store.vider();
+    expect(store.tauxTvaBp()).toBe(700);
+    expect(store.tarifSeanceDefautMillimes()).toBeNull();
+    expect(store.adresse()).toBe('');
+    expect(store.facturationReelle()).toBe(false);
+  });
+
   it('vider : retour aux valeurs par défaut (déconnexion)', () => {
     store.appliquer({ fuseau: 'UTC', dureeSeanceDefautMinutes: 60 });
     store.vider();

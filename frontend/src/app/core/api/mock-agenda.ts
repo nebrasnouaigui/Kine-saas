@@ -1,5 +1,6 @@
 import { HttpEvent } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { TARIF_MAX_MILLIMES } from '../../shared/montant/montant';
 import { ajouterJours, aujourdhuiCabinet, jourDe, jourSemaine, lundiDe, versInstant } from '../i18n/dates-cabinet';
 import {
   DUREE_MAX, DUREE_MIN, JOURS_SEMAINE, JourFerie, JourFerieSaute, LIBELLE_FERIE_MAX, NOMBRE_MAX, NOMBRE_MIN, Occurrence, ParametresCabinet, PatientRef, PraticienResume, RendezVous, SerieCreee,
@@ -21,7 +22,14 @@ const serieIdDe = (n: number): string => `41000000-0000-4000-8000-${String(n).pa
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
-let parametres: ParametresCabinet = { fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 };
+/** Paramètres fictifs du cabinet de démonstration : mode essai (aucune validation de facturation), TVA 7 %, tarif par défaut 26,500 DT. */
+const parametresInitiaux = (): ParametresCabinet => ({
+  fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30, tauxTvaBp: 700, tarifSeanceDefautMillimes: 26500,
+  identifiantFiscal: '0000000/X/A/M/000', adresse: '1 rue Fictive, 1000 Tunis', facturationReelle: false,
+});
+let parametres: ParametresCabinet = parametresInitiaux();
+/** Lecture seule pour le mock d'encaissement (tarif par défaut, taux de TVA, émetteur des factures). */
+export const parametresMock = (): ParametresCabinet => parametres;
 /** Jours fériés du cabinet (S3b) : aucun préchargé (ADR-027 D7). */
 const joursFeries: JourFerie[] = [];
 let seqFerie = 0;
@@ -46,7 +54,7 @@ function poser(patient: number, praticienId: string, debut: number, dureeMin: nu
 export function reinitialiserAgenda(maintenant: Date = new Date()): void {
   joursFeries.length = 0;
   seqFerie = 0;
-  parametres = { fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 };
+  parametres = parametresInitiaux();
   praticiens.splice(0, praticiens.length, PRATICIEN_UNIQUE);
   rdvs.length = 0;
   series.length = 0;
@@ -113,6 +121,7 @@ function lire(corps: unknown): Record<string, unknown> {
   return corps && typeof corps === 'object' ? (corps as Record<string, unknown>) : {};
 }
 
+const present = (v: unknown): boolean => v !== undefined && v !== null;
 const dureeValide = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= DUREE_MIN && (v as number) <= DUREE_MAX;
 
 interface SerieValide { sauter: boolean; erreurs: Champ[]; praticien?: PraticienResume; duree: number; jours: string[]; nombre: number; dateDebut: string; heure: string; patient: number | null }
@@ -270,9 +279,28 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
     if (req.method === 'GET') return peut('AGENDA_LIRE') ? ok({ ...parametres }) : probleme(403, 'ACCES_REFUSE');
     if (req.method === 'PATCH') {
       if (!peut('CABINET_PARAMETRER')) return probleme(403, 'ACCES_REFUSE');
-      const d = lire(req.body)['dureeSeanceDefautMinutes'];
-      if (d !== undefined && d !== null && !dureeValide(d)) return probleme(400, 'VALIDATION_ERROR', [e('dureeSeanceDefautMinutes', 'OUT_OF_RANGE')]);
-      if (d !== undefined && d !== null) parametres = { ...parametres, dureeSeanceDefautMinutes: d as number };
+      const b = lire(req.body);
+      const d = b['dureeSeanceDefautMinutes'];
+      const erreurs: Champ[] = [];
+      if (d !== undefined && d !== null && !dureeValide(d)) erreurs.push(e('dureeSeanceDefautMinutes', 'OUT_OF_RANGE'));
+      const tva = b['tauxTvaBp'];
+      if (present(tva) && !(Number.isInteger(tva) && (tva as number) >= 0 && (tva as number) <= 10000)) erreurs.push(e('tauxTvaBp', 'OUT_OF_RANGE'));
+      const tarif = b['tarifSeanceDefautMillimes'];
+      if (present(tarif) && !(Number.isInteger(tarif) && (tarif as number) >= 1 && (tarif as number) <= TARIF_MAX_MILLIMES)) erreurs.push(e('tarifSeanceDefautMillimes', 'OUT_OF_RANGE'));
+      for (const [champ, max] of [['identifiantFiscal', 40], ['adresse', 200]] as const) {
+        const v = b[champ];
+        if (present(v) && (typeof v !== 'string' || v.length > max)) erreurs.push(e(champ, 'INVALID_LENGTH'));
+      }
+      if (erreurs.length) return probleme(400, 'VALIDATION_ERROR', erreurs);
+      // facturationReelle est en lecture seule : ignoré s'il est envoyé (seul l'exploitant lève le mode essai).
+      parametres = {
+        ...parametres,
+        ...(present(d) ? { dureeSeanceDefautMinutes: d as number } : {}),
+        ...(present(tva) ? { tauxTvaBp: tva as number } : {}),
+        ...(present(tarif) ? { tarifSeanceDefautMillimes: tarif as number } : {}),
+        ...(present(b['identifiantFiscal']) ? { identifiantFiscal: b['identifiantFiscal'] as string } : {}),
+        ...(present(b['adresse']) ? { adresse: b['adresse'] as string } : {}),
+      };
       return ok({ ...parametres });
     }
     return null;

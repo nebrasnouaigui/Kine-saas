@@ -1,0 +1,85 @@
+package support;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Préparation et lecture de l'encaissement et des factures (S6a) par l'API réelle. Montants en millimes. */
+public final class FacturationApi {
+    private FacturationApi() {}
+
+    public static ApiClient.Reponse ouvrir(ApiClient api, String rdvId, Long tarifMillimes) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("rendezVousId", rdvId);
+        if (tarifMillimes != null) m.put("tarifTotalMillimes", tarifMillimes);
+        return api.ecrire("POST", "/api/v1/encaissements", m);
+    }
+
+    /** Ouvre l'encaissement et échoue si la réponse n'est pas 200 ou 201. */
+    public static JsonNode ouvrirOk(ApiClient api, String rdvId, long tarifMillimes) {
+        ApiClient.Reponse r = ouvrir(api, rdvId, tarifMillimes);
+        if (r.statut() != 200 && r.statut() != 201) throw new IllegalStateException("Ouverture refusée : " + r.statut() + " " + r.corps());
+        return r.json();
+    }
+
+    public static ApiClient.Reponse emettre(ApiClient api, String encaissementId) {
+        return api.ecrire("POST", "/api/v1/encaissements/" + encaissementId + "/facture", null);
+    }
+
+    public static JsonNode emettreOk(ApiClient api, String encaissementId) {
+        ApiClient.Reponse r = emettre(api, encaissementId);
+        if (r.statut() != 200 && r.statut() != 201) throw new IllegalStateException("Émission refusée : " + r.statut() + " " + r.corps());
+        return r.json();
+    }
+
+    public static ApiClient.Reponse avoir(ApiClient api, String factureId, String motif) {
+        return api.ecrire("POST", "/api/v1/factures/" + factureId + "/avoir", Map.of("motif", motif));
+    }
+
+    public static JsonNode avoirOk(ApiClient api, String factureId, String motif) {
+        ApiClient.Reponse r = avoir(api, factureId, motif);
+        if (r.statut() != 201 && r.statut() != 200) throw new IllegalStateException("Avoir refusé : " + r.statut() + " " + r.corps());
+        return r.json();
+    }
+
+    public static ApiClient.Reponse lireEncaissement(ApiClient api, String id) {
+        return api.get("/api/v1/encaissements/" + id);
+    }
+
+    public static ApiClient.Reponse lireFacture(ApiClient api, String id) {
+        return api.get("/api/v1/factures/" + id);
+    }
+
+    public static JsonNode parametres(ApiClient api) {
+        return api.get("/api/v1/cabinet/parametres").json();
+    }
+
+    public static ApiClient.Reponse patcher(ApiClient api, Map<String, Object> corps) {
+        return api.ecrire("PATCH", "/api/v1/cabinet/parametres", corps);
+    }
+
+    /** Séance unique (nombre = 1) à 18h00 le jour donné, marquée EFFECTUE par l'API. Retourne le rendez-vous (id, version). */
+    public static JsonNode seanceEffectuee(ApiClient api, UUID patient, LocalDate jour) {
+        return seanceEffectuee(api, patient, jour, null, false);
+    }
+
+    /** Séance unique à 18h00 le jour donné, éventuellement rattachée à une PEC (accord déjà posé), marquée EFFECTUE. */
+    public static JsonNode seanceEffectuee(ApiClient api, UUID patient, LocalDate jour, String pecId, boolean confirmerHorsAccord) {
+        JsonNode rdv = seancePlanifiee(api, patient, jour, pecId);
+        ApiClient.Reponse r = PecApi.statutRdv(api, rdv.path("id").asText(), rdv.path("version").asLong(), "EFFECTUE", confirmerHorsAccord);
+        if (r.statut() != 200) throw new IllegalStateException("EFFECTUE refusé : " + r.statut() + " " + r.corps());
+        return r.json();
+    }
+
+    public static JsonNode seancePlanifiee(ApiClient api, UUID patient, LocalDate jour, String pecId) {
+        Map<String, Object> corps = AgendaApi.serie(patient, 1, List.of(jour.getDayOfWeek()), LocalTime.of(18, 0), 30, jour);
+        if (pecId != null) corps.put("pecId", pecId);
+        AgendaApi.creerSerie(api, corps);
+        return AgendaApi.rendezVousDuPatient(api, patient, jour, jour).stream()
+                .filter(n -> !n.path("statut").asText().equals("ANNULE")).findFirst().orElseThrow();
+    }
+}

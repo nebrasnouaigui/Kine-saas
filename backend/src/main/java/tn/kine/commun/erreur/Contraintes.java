@@ -16,6 +16,12 @@ public final class Contraintes {
     public static final String CODE_PEC = "ux_pec_code";
     /** Unicité d'un jour férié par cabinet (V4_2, S3b) : 23505 sur ce nom = 409 JOUR_FERIE_DEJA_EXISTANT. */
     public static final String JOUR_FERIE_JOUR = "ux_jour_ferie_cabinet_jour";
+    /** Une seule créance par séance (V5, S6a) : 23505 sur ce nom = l'ouverture concurrente d'une autre requête a gagné ; l'existante est renvoyée (200). */
+    public static final String ENCAISSEMENT_RDV = "ux_encaissement_rdv";
+    /** Une seule facture ACTIVE par encaissement (V5) : course entre deux émissions, la perdante relit la gagnante. */
+    public static final String FACTURE_ACTIVE = "ux_facture_active";
+    /** Un seul avoir par facture d'origine (V5) : course entre deux avoirs, la perdante reçoit FACTURE_DEJA_ANNULEE. */
+    public static final String AVOIR_ORIGINE = "ux_avoir_origine";
     public static final String SQLSTATE_UNICITE = "23505";
     public static final String SQLSTATE_EXCLUSION = "23P01";
     public static final String SQLSTATE_CHECK = "23514";
@@ -27,6 +33,11 @@ public final class Contraintes {
             if (t instanceof SQLException s) return Optional.of(s);
         }
         return Optional.empty();
+    }
+
+    /** Vrai si l'exception est une violation d'unicité (23505) de la contrainte NOMMÉE donnée. */
+    public static boolean violeUnicite(Throwable e, String contrainte) {
+        return sql(e).filter(s -> SQLSTATE_UNICITE.equals(s.getSQLState()) && contrainte.equals(nom(s))).isPresent();
     }
 
     /** Nom de la contrainte violée (renseigné par le serveur PostgreSQL), ou {@code null}. */

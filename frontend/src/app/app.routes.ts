@@ -70,6 +70,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/patients/patient-detail.component').then((m) => m.PatientDetailComponent),
       },
       {
+        path: 'factures/:id',
+        canActivate: [permissionGuard],
+        data: { permission: 'ENCAISSER' },
+        loadComponent: () => import('./features/facture/facture-imprimable.component').then((m) => m.FactureImprimableComponent),
+      },
+      {
         path: 'utilisateurs',
         canActivate: [permissionGuard],
         data: { permission: 'UTILISATEUR_GERER' },

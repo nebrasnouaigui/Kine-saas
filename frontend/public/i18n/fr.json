@@ -13,7 +13,8 @@
       "groupe": "Langue"
     },
     "reessayer": "Réessayer",
-    "enregistrer": "Enregistrer"
+    "enregistrer": "Enregistrer",
+    "fermer": "Fermer"
   },
   "menu": {
     "utilisateurs": "Utilisateurs",
@@ -107,7 +108,13 @@
       "LIST_PEC": "Liste des PEC",
       "UPDATE_PEC": "Modification de PEC",
       "CREATE_JOUR_FERIE": "Ajout d'un jour férié",
-      "DELETE_JOUR_FERIE": "Suppression d'un jour férié"
+      "DELETE_JOUR_FERIE": "Suppression d'un jour férié",
+      "UPDATE_CABINET_PARAMETRES": "Modification des paramètres du cabinet",
+      "CREATE_ENCAISSEMENT": "Ouverture d'un encaissement",
+      "READ_ENCAISSEMENT": "Consultation d'un encaissement",
+      "CREATE_FACTURE": "Émission d'une facture",
+      "READ_FACTURE": "Consultation d'une facture",
+      "CREATE_AVOIR": "Émission d'un avoir"
     },
     "ressource": {
       "UTILISATEUR": "Utilisateur",
@@ -117,7 +124,10 @@
       "SERIE": "Série de séances",
       "RENDEZ_VOUS": "Rendez-vous",
       "PEC": "Prise en charge",
-      "JOUR_FERIE": "Jour férié"
+      "JOUR_FERIE": "Jour férié",
+      "CABINET": "Cabinet",
+      "ENCAISSEMENT": "Encaissement",
+      "FACTURE": "Facture"
     },
     "patient_indisponible": "patient indisponible",
     "filtrePatient": "Filtre : un seul patient",
@@ -150,7 +160,15 @@
     "PEC_VERROUILLEE": "Cette PEC est déposée ou remboursée : elle n'est plus modifiable.",
     "TRANSITION_INTERDITE": "Cette opération n'est pas possible dans l'état actuel de la PEC. Rechargez-la.",
     "HORS_ACCORD_CONFIRMATION_REQUISE": "Une confirmation « hors accord » est nécessaire.",
-    "RDV_DEJA_RATTACHE": "Ce rendez-vous est déjà rattaché à une autre PEC : détachez-le d'abord."
+    "RDV_DEJA_RATTACHE": "Ce rendez-vous est déjà rattaché à une autre PEC : détachez-le d'abord.",
+    "SEANCE_NON_EFFECTUEE": "Cette séance n'est pas marquée « effectuée » : marquez-la d'abord comme effectuée.",
+    "SEANCE_ENCAISSEE": "Cette séance a déjà un paiement : annulez d'abord le paiement avant de changer son statut.",
+    "SEANCE_FACTUREE": "Cette séance a une facture : annulez d'abord la facture par un avoir avant de changer son statut.",
+    "ENCAISSEMENT_ABANDONNE": "Cet encaissement est abandonné : rouvrez-le depuis l'agenda.",
+    "PAIEMENT_DEJA_ANNULE": "Ce paiement est déjà annulé.",
+    "DOCUMENT_NON_FACTURABLE": "Cette séance donne droit à un reçu, pas à une facture.",
+    "FACTURE_DEJA_ANNULEE": "Cette facture est déjà annulée (ou c'est un avoir).",
+    "ENCAISSEMENT_NON_CORRIGEABLE": "Cet encaissement ne peut pas être corrigé tant qu'un paiement ou une facture est actif."
   },
   "validation": {
     "REQUIRED": "Champ obligatoire",
@@ -165,6 +183,7 @@
     "INVALID_LENGTH": "Longueur invalide",
     "TROP_DE_JOURS_FERIES": "Trop de jours fériés sur la période",
     "INVALID_FORMAT": "Format invalide",
+    "TARIF_PLAFOND": "Le tarif ne peut pas dépasser 100 000 DT",
     "OUT_OF_RANGE": "Valeur hors limites",
     "INVALID": "Valeur invalide",
     "DATE_FUTURE": "La date ne peut pas être dans le futur",
@@ -302,7 +321,8 @@
       "ANNULE": "Annulé",
       "PLANIFIE": "Remettre à planifié",
       "deplacer": "Déplacer",
-      "duree": "Durée"
+      "duree": "Durée",
+      "encaisser": "Encaisser"
     },
     "actionLabel": {
       "EFFECTUE": "Marquer effectué : {{patient}}, {{heure}}",
@@ -310,7 +330,8 @@
       "ANNULE": "Marquer annulé : {{patient}}, {{heure}}",
       "PLANIFIE": "Remettre à planifié : {{patient}}, {{heure}}",
       "deplacer": "Déplacer le rendez-vous : {{patient}}, {{heure}}",
-      "duree": "Modifier la durée : {{patient}}, {{heure}}"
+      "duree": "Modifier la durée : {{patient}}, {{heure}}",
+      "encaisser": "Encaisser la séance : {{patient}}, {{heure}}"
     },
     "message": {
       "serieCreee": "Série créée : {{n}} séance(s).",
@@ -395,7 +416,25 @@
       "aide": "Utilisée pour les nouvelles séries. Ne modifie pas les séries ni les rendez-vous existants."
     },
     "fuseau": "Fuseau horaire du cabinet",
-    "enregistre": "Paramètres enregistrés."
+    "enregistre": "Paramètres enregistrés.",
+    "facturation": {
+      "titre": "Facturation"
+    },
+    "bandeauEssai": "Mode essai : les factures émises sont des factures d'essai, sans valeur fiscale (numéros E-0001/2026). Le mode réel est activé par l'exploitant après accord écrit du comptable.",
+    "tva": {
+      "label": "Taux de TVA (%)",
+      "aide": "7 par défaut. Ce taux n'est pas validé par un comptable : faites-le confirmer avant de facturer pour de vrai. Chaque facture garde le taux du jour d'émission."
+    },
+    "tarif": {
+      "label": "Tarif d'une séance par défaut (DT)",
+      "aide": "Proposé à l'encaissement d'une séance. Exemple : 26,500."
+    },
+    "identifiantFiscal": {
+      "label": "Identifiant fiscal du cabinet"
+    },
+    "adresse": {
+      "label": "Adresse du cabinet (imprimée sur les factures)"
+    }
   },
   "joursFeries": {
     "titre": "Jours fériés du cabinet",
@@ -583,5 +622,82 @@
     "detacherLabel": "Détacher de la PEC : {{patient}}, {{heure}}",
     "messageRattache": "Rendez-vous rattaché à la PEC.",
     "messageDetache": "Rendez-vous détaché de la PEC."
+  },
+  "devise": {
+    "dt": "DT"
+  },
+  "encaissement": {
+    "titre": "Encaisser la séance",
+    "tarif": {
+      "label": "Tarif total de la séance (DT)",
+      "aide": "Tarif complet de la séance, part CNAM comprise. Exemple : 26,500."
+    },
+    "ouvrir": "Encaisser",
+    "tarifTotal": "Tarif total",
+    "partCnam": "Part CNAM",
+    "reste": "Reste à charge du patient",
+    "rienAPayer": "Rien à payer : la part CNAM couvre la séance.",
+    "abandonne": "Cet encaissement est abandonné (la séance n'est plus « effectuée »). Rouvrez-le depuis l'agenda une fois la séance de nouveau effectuée.",
+    "regularisation": "Le rattachement de cette séance à une prise en charge a changé depuis l'encaissement. Rien n'a été modifié : annulez le paiement et la facture avant de corriger.",
+    "document": {
+      "facture": "Le document remis au patient est une facture.",
+      "recu": "Le document remis au patient est un reçu, à chaque paiement."
+    },
+    "essai": "Mode essai : la facture sera une facture d'essai, sans valeur fiscale.",
+    "emettreFacture": "Émettre la facture",
+    "voirFacture": "Voir la facture {{numero}}",
+    "avertissement": {
+      "TARIF_PEC_MANQUANT": "Le tarif CNAM de la prise en charge n'est pas renseigné : la part CNAM est comptée à 0 et le patient est encaissé au tarif complet. Renseignez le tarif sur la prise en charge."
+    },
+    "message": {
+      "ouvert": "Encaissement ouvert pour la séance."
+    }
+  },
+  "facture": {
+    "actions": "Actions sur le document",
+    "retour": "Retour à l'agenda",
+    "imprimer": "Imprimer",
+    "annulerParAvoir": "Annuler par un avoir",
+    "suffixeEssai": "d'essai",
+    "essai": "Facture d'essai, sans valeur fiscale",
+    "annulee": "Annulée",
+    "type": {
+      "FACTURE": "Facture",
+      "AVOIR": "Avoir"
+    },
+    "numero": "N°",
+    "dateEmission": "Date d'émission",
+    "datePrestation": "Date de la séance",
+    "client": "Patient",
+    "identifiantFiscal": "Identifiant fiscal",
+    "motifAvoir": "Motif de l'avoir",
+    "origine": "Voir la facture d'origine",
+    "designation": "Désignation",
+    "ligne": "Séance de kinésithérapie du {{date}}",
+    "ht": "Montant HT",
+    "totalHt": "Total HT",
+    "tva": "TVA",
+    "totalTtc": "Total TTC",
+    "mention": {
+      "tva": "Montants en dinars tunisiens (DT), TVA incluse dans le total TTC au taux indiqué.",
+      "avoir": "Avoir : annule la facture d'origine, les montants sont repris en négatif. Il n'annule pas les paiements.",
+      "devise": "Document établi en dinars tunisiens (DT), trois décimales.",
+      "provisoires": "Mentions provisoires : le contenu légal de ce document doit être validé par un comptable avant tout usage réel."
+    }
+  },
+  "avoir": {
+    "titre": "Annuler la facture par un avoir",
+    "facture": "Facture n°",
+    "aide": "Rien n'est supprimé : le numéro reste utilisé et un avoir, aux montants opposés, est émis. Les paiements ne sont pas annulés.",
+    "motif": {
+      "label": "Motif de l'annulation",
+      "ERREUR_MONTANT": "Erreur de montant",
+      "ERREUR_PATIENT": "Erreur de patient",
+      "SEANCE_NON_REALISEE": "Séance non réalisée",
+      "REGULARISATION_CNAM": "Régularisation CNAM",
+      "AUTRE": "Autre motif"
+    },
+    "abandonner": "Ne pas annuler",
+    "confirmer": "Émettre l'avoir"
   }
 }

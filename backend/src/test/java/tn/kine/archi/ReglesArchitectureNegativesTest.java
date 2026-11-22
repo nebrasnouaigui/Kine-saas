@@ -275,4 +275,45 @@ class ReglesArchitectureNegativesTest {
         ArchRule regle = ReglesArchitecture.jamaisAppeler("archfictif.verrou.pec..", FAUX_PRATICIENS, "verrouiller", "java.util.UUID", "java.util.UUID");
         doitPasser(regle, importer(archfictif.verrou.pec.Transitif.class, archfictif.verrou.Intermediaire.class, archfictif.verrou.FauxPraticiens.class));
     }
+
+    // Montants (ADR-009) : aucun type décimal
+
+    @Test
+    void aucun_type_decimal_detecte_un_champ_un_retour_un_parametre_et_un_appel_decimaux() {
+        ArchRule regle = ReglesArchitecture.aucunTypeDecimal("archfictif.montant..");
+        doitEchouer(regle, importer(archfictif.montant.FixturesMontant.ChampDouble.class), "ChampDouble", "double");
+        doitEchouer(regle, importer(archfictif.montant.FixturesMontant.ChampDoubleObjet.class), "ChampDoubleObjet", "java.lang.Double");
+        doitEchouer(regle, importer(archfictif.montant.FixturesMontant.RetourFloat.class), "RetourFloat", "float");
+        doitEchouer(regle, importer(archfictif.montant.FixturesMontant.ParametreBigDecimal.class), "ParametreBigDecimal", "BigDecimal");
+        doitEchouer(regle, importer(archfictif.montant.FixturesMontant.AppelMathDouble.class), "AppelMathDouble", "double");
+    }
+
+    @Test
+    void aucun_type_decimal_accepte_un_montant_entier() {
+        doitPasser(ReglesArchitecture.aucunTypeDecimal("archfictif.montant.."), importer(archfictif.montant.FixturesMontant.Conforme.class));
+    }
+
+    @Test
+    void aucun_type_decimal_echoue_quand_aucune_classe_n_est_analysee() {
+        doitEchouer(ReglesArchitecture.aucunTypeDecimal("archfictif.paquet.inexistant.."), importer(archfictif.montant.FixturesMontant.Conforme.class),
+                "failed to check any classes");
+    }
+
+    // JDBC direct : une seule classe autorisée (ADR-016)
+
+    @Test
+    void seule_classe_utilisant_jdbc_detecte_une_autre_classe_et_accepte_la_classe_autorisee() {
+        ArchRule regle = ReglesArchitecture.seuleClasseUtilisantJdbc("archfictif.commun.numerotation.AutoriseJdbc");
+        doitEchouer(regle, importer(archfictif.jpa.FixturesNatif.ServiceJdbc.class, AutoriseJdbc.class), "ServiceJdbc", "utilise JDBC directement");
+        doitPasser(regle, importer(AutoriseJdbc.class, archfictif.montant.FixturesMontant.Conforme.class));
+    }
+
+    // Un seul point d'entrée dans un autre module (facturation vers priseencharge : PecLecture)
+
+    @Test
+    void uniquement_ces_classes_detecte_l_usage_d_une_autre_classe_du_paquet_cible_et_accepte_la_classe_autorisee() {
+        ArchRule regle = ReglesArchitecture.uniquementCesClassesDuPaquet("archfictif.seul.source..", "archfictif.seul.cible..", "archfictif.seul.cible.Autorisee");
+        doitEchouer(regle, importer(archfictif.seul.source.UsageInterdit.class, archfictif.seul.cible.Interdite.class), "UsageInterdit", "Interdite");
+        doitPasser(regle, importer(archfictif.seul.source.UsageAutorise.class, archfictif.seul.cible.Autorisee.class));
+    }
 }

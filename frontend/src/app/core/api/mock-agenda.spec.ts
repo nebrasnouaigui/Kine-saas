@@ -30,7 +30,27 @@ describe('mock S3 : agenda, séries et paramètres du cabinet (contrat v0.5.0)',
 
   it('GET /cabinet/parametres : fuseau et durée par défaut', async () => {
     const p = await firstValueFrom(http.get<ParametresCabinet>(`${API}/cabinet/parametres`));
-    expect(p).toEqual({ fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 });
+    expect(p).toEqual({
+      fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30, tauxTvaBp: 700, tarifSeanceDefautMillimes: 26500,
+      identifiantFiscal: '0000000/X/A/M/000', adresse: '1 rue Fictive, 1000 Tunis', facturationReelle: false,
+    });
+  });
+
+  it('S6a PATCH /cabinet/parametres : TVA, tarif, identifiant fiscal, adresse ; bornes OUT_OF_RANGE ; facturationReelle jamais modifiable', async () => {
+    await firstValueFrom(http.post(`${API}/auth/logout`, {}));
+    await connecter('kine@example.test');
+    const patch = (corps: Record<string, unknown>) => firstValueFrom(http.patch<ParametresCabinet>(`${API}/cabinet/parametres`, corps));
+    for (const bp of [-1, 10001]) {
+      expect((await echec(patch({ tauxTvaBp: bp }))).error['errors'], `tva ${bp}`).toEqual([{ field: 'tauxTvaBp', code: 'OUT_OF_RANGE', params: {} }]);
+    }
+    expect((await echec(patch({ tarifSeanceDefautMillimes: 0 }))).error['errors']).toEqual([{ field: 'tarifSeanceDefautMillimes', code: 'OUT_OF_RANGE', params: {} }]);
+    expect((await echec(patch({ tarifSeanceDefautMillimes: 100000001 }))).error['errors']).toEqual([{ field: 'tarifSeanceDefautMillimes', code: 'OUT_OF_RANGE', params: {} }]);
+    expect((await echec(patch({ tarifSeanceDefautMillimes: 12.5 }))).error['errors']).toEqual([{ field: 'tarifSeanceDefautMillimes', code: 'OUT_OF_RANGE', params: {} }]);
+    expect((await patch({ tauxTvaBp: 0 })).tauxTvaBp).toBe(0);
+    expect((await patch({ tauxTvaBp: 10000 })).tauxTvaBp).toBe(10000);
+    const p = await patch({ tarifSeanceDefautMillimes: 30000, identifiantFiscal: 'ID-FICTIF', adresse: 'Rue fictive', facturationReelle: true });
+    expect(p).toMatchObject({ tauxTvaBp: 10000, tarifSeanceDefautMillimes: 30000, identifiantFiscal: 'ID-FICTIF', adresse: 'Rue fictive', facturationReelle: false });
+    expect((await firstValueFrom(http.get<ParametresCabinet>(`${API}/cabinet/parametres`))).tarifSeanceDefautMillimes).toBe(30000);
   });
 
   it('PATCH /cabinet/parametres : 403 pour la secrétaire, 200 pour le kiné, 400 hors bornes', async () => {

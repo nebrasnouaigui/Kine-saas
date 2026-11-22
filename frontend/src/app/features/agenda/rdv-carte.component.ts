@@ -14,7 +14,8 @@ export type ActionRdv =
   | { type: 'deplacer'; rdv: RendezVous }
   | { type: 'duree'; rdv: RendezVous }
   | { type: 'rattacher'; rdv: RendezVous }
-  | { type: 'detacher'; rdv: RendezVous };
+  | { type: 'detacher'; rdv: RendezVous }
+  | { type: 'encaisser'; rdv: RendezVous };
 
 /** Hauteur minimale d'un bloc : proportionnelle à la durée (0,16 rem par minute : 30 min = 4,8 rem, 45 min = 7,2 rem). */
 export const REM_PAR_MINUTE = 0.16;
@@ -52,6 +53,11 @@ export const REM_PAR_MINUTE = 0.16;
       }
       @if (praticiens.plusieurs()) {
         <span class="praticien" [attr.data-testid]="'rdv-praticien-' + r.id">{{ nomPraticien(r.praticien) }}</span>
+      }
+      @if (r.statut === 'EFFECTUE' && auth.a('ENCAISSER')) {
+        <div class="actions encaisser">
+          <button mat-flat-button type="button" (click)="action.emit({ type: 'encaisser', rdv: r })" [attr.aria-label]="'agenda.actionLabel.encaisser' | translate: contexte()" [attr.data-testid]="'rdv-encaisser-' + r.id">{{ 'agenda.action.encaisser' | translate }}</button>
+        </div>
       }
       @if (auth.a('AGENDA_ECRIRE')) {
         <div class="actions" role="group" [attr.aria-label]="'agenda.actions' | translate">

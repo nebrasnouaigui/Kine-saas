@@ -7,6 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RendezVous, SerieCreee, StatutRendezVous } from '../../core/api/agenda.models';
+import { Encaissement } from '../../core/api/encaissement.models';
 import { cleErreur } from '../../core/api/erreur.util';
 import { PraticiensService, nomPraticien } from '../../core/api/praticiens.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -14,6 +15,7 @@ import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { aujourdhuiCabinet, formaterJourLong, jourDe } from '../../core/i18n/dates-cabinet';
 import { formaterJour } from '../../core/i18n/format-date.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { EncaissementDialogComponent, EncaissementDialogData } from '../encaissement/encaissement-dialog.component';
 import { PatientsService } from '../patients/patients.service';
 import { AgendaJourComponent } from './agenda-jour.component';
 import { AgendaSemaineComponent } from './agenda-semaine.component';
@@ -205,6 +207,15 @@ export class AgendaPageComponent {
         },
         error: (e: unknown) => this.surErreurAction(e),
       });
+      return;
+    }
+    if (a.type === 'encaisser') {
+      this.dialog
+        .open<EncaissementDialogComponent, EncaissementDialogData, Encaissement>(EncaissementDialogComponent, { ...OPTIONS_DIALOGUE, data: { rdv: a.rdv } })
+        .afterClosed()
+        .subscribe((e) => {
+          if (e) this.message.set({ cle: 'encaissement.message.ouvert', params: {} });
+        });
       return;
     }
     if (a.type === 'rattacher') {

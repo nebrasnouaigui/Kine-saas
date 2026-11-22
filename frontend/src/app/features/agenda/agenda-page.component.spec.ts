@@ -12,6 +12,8 @@ import {
 } from '../../testing/agenda.fixtures';
 import { KINE, LECTEUR, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
 import { ID_P1, ID_P2, patient, resume } from '../../testing/patients.fixtures';
+import { encaissement } from '../../testing/encaissement.fixtures';
+import { EncaissementDialogComponent } from '../encaissement/encaissement-dialog.component';
 import { AgendaPageComponent } from './agenda-page.component';
 import { DeplacerDialogComponent } from './deplacer-dialog.component';
 import { DureeDialogComponent } from './duree-dialog.component';
@@ -458,6 +460,47 @@ describe('AgendaPageComponent', () => {
     it('la secrétaire peut rattacher un rendez-vous', async () => {
       await monter({ moi: SECRETAIRE, rdvs: [rdv('a', '09:00', 30)] });
       expect(q('rdv-rattacher-a')).toBeTruthy();
+    });
+  });
+
+  describe('S6a-T2 : action « Encaisser » sur une séance EFFECTUE', () => {
+    it('visible SEULEMENT sur une séance EFFECTUE et avec la permission ENCAISSER, avec un libellé contextuel', async () => {
+      await monter({
+        moi: KINE, traductions: true,
+        rdvs: [rdv('a', '09:00', 30, { statut: 'EFFECTUE' }), rdv('b', '10:00', 30), rdv('c', '11:00', 30, { statut: 'ABSENT' }), rdv('d', '12:00', 30, { statut: 'ANNULE' })],
+      });
+      expect(q('rdv-encaisser-a')).toBeTruthy();
+      expect(q('rdv-encaisser-a')!.textContent).toContain('Encaisser');
+      expect(q('rdv-encaisser-a')!.getAttribute('aria-label')).toBe('Encaisser la séance : Fictif Amel, 09:00');
+      for (const id of ['b', 'c', 'd']) expect(q(`rdv-encaisser-${id}`), id).toBeNull();
+    });
+
+    it('la secrétaire (ENCAISSER) encaisse ; sans ENCAISSER, aucun bouton', async () => {
+      await monter({ moi: SECRETAIRE, rdvs: [rdv('a', '09:00', 30, { statut: 'EFFECTUE' })] });
+      expect(q('rdv-encaisser-a')).toBeTruthy();
+    });
+
+    it('sans ENCAISSER : aucun bouton Encaisser', async () => {
+      await monter({ moi: { ...SECRETAIRE, permissions: ['PATIENT_LIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE'] }, rdvs: [rdv('a', '09:00', 30, { statut: 'EFFECTUE' })] });
+      expect(q('rdv-encaisser-a')).toBeNull();
+    });
+
+    it('un clic ouvre le dialogue d\'encaissement avec la séance ; son résultat annonce l\'ouverture', async () => {
+      await monter({ moi: KINE, traductions: true, rdvs: [rdv('a', '09:00', 30, { statut: 'EFFECTUE' })] });
+      dialogOpen.mockReturnValue({ afterClosed: () => of(encaissement()) });
+      q('rdv-encaisser-a')!.click();
+      await maj();
+      expect(dialogOpen.mock.calls[0][0]).toBe(EncaissementDialogComponent);
+      expect(dialogOpen.mock.calls[0][1].data.rdv.id).toBe('a');
+      expect(q('agenda-message')?.textContent).toContain('Encaissement');
+    });
+
+    it('fermeture sans ouverture d\'encaissement : aucun message', async () => {
+      await monter({ moi: KINE, rdvs: [rdv('a', '09:00', 30, { statut: 'EFFECTUE' })] });
+      dialogOpen.mockReturnValue({ afterClosed: () => of(undefined) });
+      q('rdv-encaisser-a')!.click();
+      await maj();
+      expect(q('agenda-message')).toBeNull();
     });
   });
 });

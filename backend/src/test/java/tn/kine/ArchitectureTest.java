@@ -67,7 +67,7 @@ class ArchitectureTest {
 
     @ArchTest static final ArchRule r6_repositories_sans_acces_generique =
             ReglesArchitecture.repositoriesSansAccesGenerique("tn.kine.utilisateur.domain..", "tn.kine.audit.domain..", "tn.kine.patient.domain..",
-                    "tn.kine.rendezvous.domain..", "tn.kine.referentiel.domain..", "tn.kine.priseencharge.domain..");
+                    "tn.kine.rendezvous.domain..", "tn.kine.referentiel.domain..", "tn.kine.priseencharge.domain..", "tn.kine.facturation.domain..");
 
     /** R10 (ADR-026, plan S4) : le référentiel est en lecture seule (entités @Immutable, Repository + find*, aucun @Modifying). */
     @ArchTest static final ArchRule r10_referentiel_en_lecture_seule = ReglesArchitecture.referentielEnLectureSeule("tn.kine.referentiel..");
@@ -149,6 +149,44 @@ class ArchitectureTest {
             .that().haveFullyQualifiedName("tn.kine.cabinet.domain.JourFerieRepository")
             .should().beAssignableTo(org.springframework.data.repository.CrudRepository.class)
             .orShould().beAssignableTo(org.springframework.data.jpa.repository.JpaRepository.class);
+
+    // Règles propres à S6a (plan v0.2 : T1)
+
+    /** ADR-009 : aucun double, float ni BigDecimal dans la facturation, les montants et la numérotation. */
+    @ArchTest static final ArchRule s6a_aucun_type_decimal_dans_facturation_montant_et_numerotation =
+            ReglesArchitecture.aucunTypeDecimal("tn.kine.facturation..", "tn.kine.commun.montant..", "tn.kine.commun.numerotation..");
+
+    /** ADR-016 : Numerotation est la SEULE classe du code qui parle SQL directement (requête paramétrée avec cabinet_id). */
+    @Test
+    void s6a_la_seule_classe_de_production_qui_utilise_jdbc_est_numerotation() {
+        var classes = new com.tngtech.archunit.core.importer.ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages("tn.kine");
+        ReglesArchitecture.seuleClasseUtilisantJdbc("tn.kine.commun.numerotation.Numerotation").check(classes);
+        var utilisatrices = classes.stream().filter(ReglesArchitecture::utiliseJdbc).map(com.tngtech.archunit.core.domain.JavaClass::getName).toList();
+        assertThat(utilisatrices).containsExactly("tn.kine.commun.numerotation.Numerotation");
+    }
+
+    /** Ordre des verrous (plan S6a 3.7) : la facturation ne prend JAMAIS le verrou praticien (règle directe, non transitive : EncaissementConcurrenceTest la complète). */
+    @ArchTest static final ArchRule s6a_facturation_n_appelle_jamais_praticiens_verrouiller = ReglesArchitecture.jamaisAppeler("tn.kine.facturation..",
+            "tn.kine.utilisateur.service.Praticiens", "verrouiller", "java.util.UUID", "java.util.UUID");
+
+    /** Ordre des verrous : seul PecLecture verrouille une PEC depuis la facturation ; rien d'autre du module priseencharge n'est utilisé (PecLecture ne prend jamais le verrou praticien). */
+    @ArchTest static final ArchRule s6a_facturation_n_utilise_du_module_priseencharge_que_peclecture = ReglesArchitecture.uniquementCesClassesDuPaquet(
+            "tn.kine.facturation..", "tn.kine.priseencharge..", "tn.kine.priseencharge.service.PecLecture");
+
+    /** La PEC n'appelle jamais la facturation (le sens des dépendances va de facturation vers priseencharge). */
+    @ArchTest static final ArchRule s6a_priseencharge_ne_depend_pas_de_facturation = noClasses()
+            .that().resideInAPackage("tn.kine.priseencharge..").should().dependOnClassesThat().resideInAPackage("tn.kine.facturation..");
+
+    /** Le rendez-vous ne dépend pas de la facturation : il définit des ports (GardeStatutSeance) que la facturation implémente. */
+    @ArchTest static final ArchRule s6a_rendezvous_ne_depend_pas_de_facturation = noClasses()
+            .that().resideInAPackage("tn.kine.rendezvous..").should().dependOnClassesThat().resideInAPackage("tn.kine.facturation..");
+
+    /** La part CNAM d'un encaissement est un instantané : aucune écriture sur le rendez-vous ni sur la PEC depuis la facturation (ports de lecture seulement). */
+    @ArchTest static final ArchRule s6a_facturation_ne_touche_aucun_domaine_d_un_autre_module = noClasses()
+            .that().resideInAPackage("tn.kine.facturation..")
+            .should().dependOnClassesThat().resideInAnyPackage("tn.kine.rendezvous.domain..", "tn.kine.priseencharge.domain..", "tn.kine.patient.domain..",
+                    "tn.kine.cabinet.domain..", "tn.kine.utilisateur.domain..", "tn.kine.audit.domain..");
 
     @ArchTest static final ArchRule pas_d_entite_dans_les_dto = noClasses().that().resideInAPackage("..api..")
             .should().dependOnClassesThat().areAnnotatedWith(jakarta.persistence.Entity.class);

@@ -13,6 +13,8 @@ export function cleChamp(c: AbstractControl): string | null {
   const serveur = e['serveur'] as string | undefined;
   if (serveur) return (CODES_ERREUR_CHAMP as readonly string[]).includes(serveur) ? `validation.${serveur}` : 'validation.INVALID';
   if (e['required']) return 'validation.REQUIRED';
+  if (e['plafond']) return 'validation.TARIF_PLAFOND';
+  if (e['format']) return 'validation.INVALID_FORMAT';
   return 'validation.OUT_OF_RANGE';
 }
 

@@ -24,3 +24,15 @@ body {
 .mat-mdc-raised-button {
   min-block-size: 48px;
 }
+
+// Impression (ADR-023 : rendu HTML par le navigateur) : la barre de navigation du shell n'est jamais imprimée.
+@media print {
+  mat-toolbar,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+}

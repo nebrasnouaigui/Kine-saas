@@ -16,5 +16,7 @@ public enum Permission {
     ENCAISSER,
     BORDEREAU_GERER,
     /** Paramètres du cabinet (S3, ADR-005 amendement v0.3) : KINE seulement. */
-    CABINET_PARAMETRER
+    CABINET_PARAMETRER,
+    /** Annuler un paiement, émettre un avoir, corriger un encaissement (S6a, ADR-005 v0.4) : KINE seulement. ENCAISSER (KINE et SECRETAIRE) couvre le reste. */
+    ENCAISSEMENT_ANNULER
 }

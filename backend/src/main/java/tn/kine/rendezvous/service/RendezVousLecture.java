@@ -3,12 +3,17 @@ package tn.kine.rendezvous.service;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.kine.commun.tenant.TenantContext;
+import tn.kine.rendezvous.domain.RendezVous;
 import tn.kine.rendezvous.domain.RendezVousRepository;
+import tn.kine.rendezvous.domain.SeanceLigne;
 import tn.kine.rendezvous.domain.SerieSeancesRepository;
 import tn.kine.rendezvous.domain.StatutRendezVous;
 
@@ -25,6 +30,43 @@ public class RendezVousLecture {
     public RendezVousLecture(RendezVousRepository rendezVous, SerieSeancesRepository series) {
         this.rendezVous = rendezVous;
         this.series = series;
+    }
+
+    /** Séance vue par l'encaissement (S6a) : {@code effectue} vaut vrai pour le statut EFFECTUE ; aucune donnée de santé. */
+    public record SeancePourEncaissement(UUID id, UUID patientId, boolean effectue, UUID pecId, boolean horsAccord, Instant debut) {
+        @Override public String toString() { return "SeancePourEncaissement[" + id + "]"; }
+
+        static SeancePourEncaissement de(SeanceLigne l) {
+            return new SeancePourEncaissement(l.id(), l.patientId(), l.statut() == StatutRendezVous.EFFECTUE, l.pecId(), l.horsAccord(), l.debut());
+        }
+
+        static SeancePourEncaissement de(RendezVous r) {
+            return new SeancePourEncaissement(r.getId(), r.getPatientId(), r.getStatut() == StatutRendezVous.EFFECTUE, r.getPecId(), r.isHorsAccord(), r.getDebut());
+        }
+    }
+
+    /** Valeurs COURANTES de séances du cabinet courant, par lot (UNE requête) ; les identifiants inconnus ou d'un autre cabinet sont absents. Sans audit. */
+    @Transactional(readOnly = true)
+    public Map<UUID, SeancePourEncaissement> pourEncaissement(Collection<UUID> ids) {
+        if (ids.isEmpty()) return Map.of();
+        Map<UUID, SeancePourEncaissement> resultat = new HashMap<>();
+        rendezVous.lireSeances(TenantContext.courant(), ids).forEach(l -> resultat.put(l.id(), SeancePourEncaissement.de(l)));
+        return resultat;
+    }
+
+    /** Une séance du cabinet courant, lecture simple (aucun verrou, aucune entité retenue dans la session). */
+    @Transactional(readOnly = true)
+    public Optional<SeancePourEncaissement> pourEncaissement(UUID id) {
+        return Optional.ofNullable(pourEncaissement(List.of(id)).get(id));
+    }
+
+    /**
+     * Relit la séance sous verrou PARTAGÉ ({@code FOR SHARE}) : statut et PEC faisant foi jusqu'à la fin de la transaction de l'appelant. Ordre global
+     * des verrous : à appeler APRÈS le verrou de la PEC. Exige une transaction ouverte.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<SeancePourEncaissement> pourEncaissementVerrouPartage(UUID id) {
+        return rendezVous.findByIdForShare(id, TenantContext.courant()).map(SeancePourEncaissement::de);
     }
 
     /** Identifiants des séries d'un patient du cabinet courant (la plus récente d'abord). Lecture seule, sans audit : réservé au chargeur de démonstration. */

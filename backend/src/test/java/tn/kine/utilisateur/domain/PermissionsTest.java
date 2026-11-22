@@ -28,7 +28,9 @@ class PermissionsTest {
                 Arguments.of(CLINIQUE_ECRIRE, true, false),
                 Arguments.of(ENCAISSER, true, true),
                 Arguments.of(BORDEREAU_GERER, true, false),
-                Arguments.of(CABINET_PARAMETRER, true, false));
+                Arguments.of(CABINET_PARAMETRER, true, false),
+                // S6a (ADR-005 v0.4, décision du CEO) : annuler un paiement, émettre un avoir, corriger un encaissement = KINE seulement
+                Arguments.of(ENCAISSEMENT_ANNULER, true, false));
     }
 
     @ParameterizedTest(name = "{0} : kine={1}, secretaire={2}")

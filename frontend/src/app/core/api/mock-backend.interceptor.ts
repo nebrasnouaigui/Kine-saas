@@ -2,13 +2,14 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { reinitialiserAgenda, traiterAgenda } from './mock-agenda';
 import { CABINET_ID, CompteMock, creerDonneesMock } from './mock-data';
 import { ok, probleme } from './mock-http';
+import { reinitialiserEncaissement, traiterEncaissement } from './mock-encaissement';
 import { reinitialiserPec, traiterPec } from './mock-pec';
 import { libellePatient, reinitialiserPatients, traiterPatients } from './mock-patients';
 import { AuditLog, ConfigPublique, Moi, Permission, Utilisateur } from './models';
 
 // Mock du contrat S1 pour développer sans back (ng serve --configuration mock). Données fictives uniquement (mock-data.ts).
-const PERMISSIONS_KINE: Permission[] = ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'CABINET_PARAMETRER', 'PRISE_EN_CHARGE_LIRE', 'PRISE_EN_CHARGE_ECRIRE'];
-const PERMISSIONS_SECRETAIRE: Permission[] = ['PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'PRISE_EN_CHARGE_LIRE'];
+const PERMISSIONS_KINE: Permission[] = ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'CABINET_PARAMETRER', 'PRISE_EN_CHARGE_LIRE', 'PRISE_EN_CHARGE_ECRIRE', 'ENCAISSER', 'ENCAISSEMENT_ANNULER'];
+const PERMISSIONS_SECRETAIRE: Permission[] = ['PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'PRISE_EN_CHARGE_LIRE', 'ENCAISSER'];
 
 let comptes: CompteMock[] = [];
 let journal: AuditLog[] = [];
@@ -24,6 +25,7 @@ export const reinitialiserMock = (maintenant: Date = new Date()) => {
   reinitialiserPatients();
   reinitialiserAgenda(maintenant);
   reinitialiserPec(maintenant);
+  reinitialiserEncaissement();
 };
 reinitialiserMock();
 
@@ -114,6 +116,8 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   if (reponseAgenda) return reponseAgenda;
   const reponsePec = traiterPec({ req, path, moi: courant, auditer: logPatient });
   if (reponsePec) return reponsePec;
+  const reponseEncaissement = traiterEncaissement({ req, path, moi: courant, auditer: logPatient });
+  if (reponseEncaissement) return reponseEncaissement;
   if (path === '/audit-logs') {
     if (!courant.permissions.includes('AUDIT_LIRE')) return probleme(403, 'ACCES_REFUSE');
     const q = req.params;

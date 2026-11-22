@@ -15,17 +15,20 @@ describe('ParametresComponent (S3-12 : durée de séance par défaut)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   };
-  const saisir = async (valeur: string) => {
-    const i = q<HTMLInputElement>('parametres-duree')!;
+  const saisirDans = async (testid: string, valeur: string) => {
+    const i = q<HTMLInputElement | HTMLTextAreaElement>(testid)!;
     i.value = valeur;
     i.dispatchEvent(new Event('input'));
     await maj();
   };
+  const saisir = (valeur: string) => saisirDans('parametres-duree', valeur);
+  const enregistrer = () => q<HTMLButtonElement>('parametres-enregistrer')!.click();
+  const FACTURATION = { tauxTvaBp: 700, tarifSeanceDefautMillimes: 26500, identifiantFiscal: '0000000/X/A/M/000', adresse: '1 rue Fictive, Tunis', facturationReelle: false };
 
-  async function monter(charge = true, traductions = false) {
+  async function monter(charge = true, traductions = false, facturation: Record<string, unknown> = {}) {
     await TestBed.configureTestingModule({ imports: [ParametresComponent], providers: providersTest() }).compileComponents();
     http = TestBed.inject(HttpTestingController);
-    if (charge) TestBed.inject(CabinetStore).appliquer({ ...PARAMETRES, dureeSeanceDefautMinutes: 45 });
+    if (charge) TestBed.inject(CabinetStore).appliquer({ ...PARAMETRES, dureeSeanceDefautMinutes: 45, ...FACTURATION, ...facturation });
     if (traductions) chargerTraductionsFr();
     fixture = TestBed.createComponent(ParametresComponent);
     el = fixture.nativeElement;
@@ -86,6 +89,199 @@ describe('ParametresComponent (S3-12 : durée de séance par défaut)', () => {
     expect(q('jours-feries')).toBeTruthy();
     expect(q('jours-feries-titre')?.textContent).toContain('Jours fériés du cabinet');
     expect(q('parametres-form')).toBeTruthy();
+  });
+
+  describe('S6a-T1 : paramètres de facturation', () => {
+    it("affiche la TVA en % (700 bp = 7), le tarif par défaut en DT, l'identifiant fiscal et l'adresse, sans clé brute", async () => {
+      await monter(true, true);
+      expect(q<HTMLInputElement>('parametres-tva')!.value).toBe('7');
+      expect(q<HTMLInputElement>('parametres-tarif')!.value).toBe('26,500');
+      expect(q<HTMLInputElement>('parametres-identifiant-fiscal')!.value).toBe('0000000/X/A/M/000');
+      expect(q<HTMLTextAreaElement>('parametres-adresse')!.value).toBe('1 rue Fictive, Tunis');
+      expect(el.textContent).not.toMatch(/\b(parametres|common|validation|facture|devise)\.[A-Za-z]/);
+    });
+
+    it('sans tarif par défaut, le champ est vide', async () => {
+      await monter(true, true, { tarifSeanceDefautMillimes: null });
+      expect(q<HTMLInputElement>('parametres-tarif')!.value).toBe('');
+    });
+
+    it("l'aide dit que la TVA n'est pas validée par un comptable", async () => {
+      await monter(true, true);
+      expect(q('parametres-tva-aide')?.textContent).toContain('pas validé par un comptable');
+    });
+
+    it("MODE ESSAI : le bandeau est visible tant que la facturation n'est pas réelle, avec le libellé « sans valeur fiscale »", async () => {
+      await monter(true, true, { facturationReelle: false });
+      expect(q('parametres-bandeau-essai')).toBeTruthy();
+      expect(q('parametres-bandeau-essai')?.textContent).toContain('sans valeur fiscale');
+      expect(q('parametres-bandeau-essai')?.getAttribute('role')).toBe('status');
+    });
+
+    it("facturation réelle : aucun bandeau d'essai", async () => {
+      await monter(true, true, { facturationReelle: true });
+      expect(q('parametres-bandeau-essai')).toBeNull();
+    });
+
+    it('régler la TVA à 0 : PATCH {tauxTvaBp: 0} SEULEMENT (les autres champs ne bougent pas)', async () => {
+      await monter();
+      await saisirDans('parametres-tva', '0');
+      enregistrer();
+      const r = http.expectOne(URL_CABINET);
+      expect(r.request.method).toBe('PATCH');
+      expect(r.request.body).toEqual({ tauxTvaBp: 0 });
+      r.flush({ ...PARAMETRES, ...FACTURATION, tauxTvaBp: 0 });
+      await maj();
+      expect(q('parametres-message')).toBeTruthy();
+      expect(TestBed.inject(CabinetStore).tauxTvaBp()).toBe(0);
+    });
+
+    it('TVA 7,5 % et tarif 30 DT : convertis en 750 bp et 30000 millimes entiers', async () => {
+      await monter();
+      await saisirDans('parametres-tva', '7,5');
+      await saisirDans('parametres-tarif', '30');
+      enregistrer();
+      const r = http.expectOne(URL_CABINET);
+      expect(r.request.body).toEqual({ tauxTvaBp: 750, tarifSeanceDefautMillimes: 30000 });
+      r.flush({ ...PARAMETRES, ...FACTURATION, tauxTvaBp: 750, tarifSeanceDefautMillimes: 30000 });
+    });
+
+    it('identifiant fiscal et adresse : envoyés rognés quand ils changent', async () => {
+      await monter();
+      await saisirDans('parametres-identifiant-fiscal', '  1234567/A/B/C/000 ');
+      await saisirDans('parametres-adresse', ' 5 avenue Fictive ');
+      enregistrer();
+      const r = http.expectOne(URL_CABINET);
+      expect(r.request.body).toEqual({ identifiantFiscal: '1234567/A/B/C/000', adresse: '5 avenue Fictive' });
+      r.flush({ ...PARAMETRES, ...FACTURATION });
+    });
+
+    it.each([
+      ['parametres-tva', 'abc', 'parametres-tva-erreur'],
+      ['parametres-tva', '100,01', 'parametres-tva-erreur'],
+      ['parametres-tva', '7,255', 'parametres-tva-erreur'],
+      ['parametres-tva', '', 'parametres-tva-erreur'],
+      ['parametres-tarif', '0', 'parametres-tarif-erreur'],
+      ['parametres-tarif', '1,2345', 'parametres-tarif-erreur'],
+      ['parametres-tarif', 'xx', 'parametres-tarif-erreur'],
+    ])('%s = « %s » : refusé avant tout appel, erreur sur le champ', async (champ, valeur, erreur) => {
+      await monter(true, true);
+      await saisirDans(champ, valeur);
+      enregistrer();
+      await maj();
+      expect(q(erreur), `${champ} ${valeur}`).toBeTruthy();
+      http.expectNone(URL_CABINET);
+    });
+
+    it('TVA 100 et tarif 0,001 sont acceptés (bornes du contrat : 0 à 10000 bp, tarif >= 1 millime)', async () => {
+      await monter();
+      await saisirDans('parametres-tva', '100');
+      await saisirDans('parametres-tarif', '0,001');
+      enregistrer();
+      const r = http.expectOne(URL_CABINET);
+      expect(r.request.body).toEqual({ tauxTvaBp: 10000, tarifSeanceDefautMillimes: 1 });
+      r.flush({ ...PARAMETRES, ...FACTURATION });
+    });
+
+    it('400 OUT_OF_RANGE du serveur sur tauxTvaBp : message sur le champ TVA', async () => {
+      await monter(true, true);
+      await saisirDans('parametres-tva', '50');
+      enregistrer();
+      http.expectOne(URL_CABINET).flush(
+        { status: 400, code: 'VALIDATION_ERROR', errors: [{ field: 'tauxTvaBp', code: 'OUT_OF_RANGE', params: {} }] }, { status: 400, statusText: 'Bad' },
+      );
+      await maj();
+      expect(q('parametres-tva-erreur')?.textContent).toContain('Valeur hors limites');
+    });
+
+    it('400 sur tarifSeanceDefautMillimes et INVALID_LENGTH sur adresse : un message par champ', async () => {
+      await monter(true, true);
+      await saisirDans('parametres-tarif', '10');
+      await saisirDans('parametres-adresse', 'x');
+      enregistrer();
+      http.expectOne(URL_CABINET).flush(
+        { status: 400, code: 'VALIDATION_ERROR', errors: [
+          { field: 'tarifSeanceDefautMillimes', code: 'OUT_OF_RANGE', params: {} }, { field: 'adresse', code: 'INVALID_LENGTH', params: {} },
+        ] }, { status: 400, statusText: 'Bad' },
+      );
+      await maj();
+      expect(q('parametres-tarif-erreur')?.textContent).toContain('Valeur hors limites');
+      expect(q('parametres-adresse-erreur')?.textContent).toContain('Longueur invalide');
+    });
+
+    it("contrat : une chaîne blanche EFFACE : identifiant fiscal et adresse vidés partent en '' (PATCH), le champ reste vide après l'enregistrement", async () => {
+      await monter();
+      await saisirDans('parametres-identifiant-fiscal', '   ');
+      await saisirDans('parametres-adresse', '');
+      enregistrer();
+      const r = http.expectOne(URL_CABINET);
+      expect(r.request.method).toBe('PATCH');
+      expect(r.request.body).toEqual({ identifiantFiscal: '', adresse: '' });
+      r.flush({ ...PARAMETRES, ...FACTURATION, identifiantFiscal: null, adresse: null });
+      await maj();
+      expect(q('parametres-message')).toBeTruthy();
+      expect(q<HTMLInputElement>('parametres-identifiant-fiscal')!.value).toBe('');
+      expect(q<HTMLTextAreaElement>('parametres-adresse')!.value).toBe('');
+    });
+
+    it("identifiant fiscal et adresse déjà vides et laissés vides : rien n'est envoyé", async () => {
+      await monter(true, false, { identifiantFiscal: null, adresse: null });
+      enregistrer();
+      await maj();
+      http.expectNone(URL_CABINET);
+    });
+
+    it("M-1 : le tarif par défaut n'est pas effaçable : vidé alors qu'une valeur existe => erreur de champ REQUIRED, aucun appel", async () => {
+      await monter(true, true);
+      await saisirDans('parametres-tarif', '  ');
+      enregistrer();
+      await maj();
+      http.expectNone(URL_CABINET);
+      expect(q('parametres-tarif-erreur')?.textContent).toContain('Champ obligatoire');
+    });
+
+    it('M-2 : tarif au-delà de 100 000 DT refusé avec un message citant le plafond ; 100 000 DT pile accepté (100000000 millimes)', async () => {
+      await monter(true, true);
+      await saisirDans('parametres-tarif', '100000,001');
+      enregistrer();
+      await maj();
+      http.expectNone(URL_CABINET);
+      expect(q('parametres-tarif-erreur')?.textContent).toContain('100 000 DT');
+      await saisirDans('parametres-tarif', '100 000');
+      enregistrer();
+      const r = http.expectOne(URL_CABINET);
+      expect(r.request.body).toEqual({ tarifSeanceDefautMillimes: 100000000 });
+      r.flush({ ...PARAMETRES, ...FACTURATION, tarifSeanceDefautMillimes: 100000000 });
+    });
+
+    it('M-2 : une saisie énorme ne produit ni NaN ni appel (format invalide)', async () => {
+      await monter(true, true);
+      await saisirDans('parametres-tarif', '9'.repeat(40));
+      enregistrer();
+      await maj();
+      http.expectNone(URL_CABINET);
+      expect(q('parametres-tarif-erreur')).toBeTruthy();
+    });
+
+    it('longueurs du contrat : identifiant fiscal 40 caractères, adresse 200', async () => {
+      await monter();
+      expect(q<HTMLInputElement>('parametres-identifiant-fiscal')!.getAttribute('maxlength')).toBe('40');
+      expect(q<HTMLTextAreaElement>('parametres-adresse')!.getAttribute('maxlength')).toBe('200');
+    });
+
+    it("rien n'a changé : aucun appel, message de confirmation", async () => {
+      await monter();
+      enregistrer();
+      await maj();
+      http.expectNone(URL_CABINET);
+      expect(q('parametres-message')).toBeTruthy();
+    });
+
+    it('saisie décimale adaptée à la tablette', async () => {
+      await monter();
+      expect(q<HTMLInputElement>('parametres-tva')!.getAttribute('inputmode')).toBe('decimal');
+      expect(q<HTMLInputElement>('parametres-tarif')!.getAttribute('inputmode')).toBe('decimal');
+    });
   });
 
   it('403 : message error.ACCES_REFUSE', async () => {

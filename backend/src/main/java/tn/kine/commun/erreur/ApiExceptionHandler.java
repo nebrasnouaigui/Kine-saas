@@ -204,6 +204,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             case "ck_pec_tarif" -> new ErreurChamp("tarifCnamMillimes", "OUT_OF_RANGE");
             case "ck_pec_frequence" -> new ErreurChamp("frequenceParSemaine", "OUT_OF_RANGE");
             case "ck_pec_qualite" -> new ErreurChamp("qualite", "INVALID_FORMAT");
+            case "ck_cabinet_tva" -> new ErreurChamp("tauxTvaBp", "OUT_OF_RANGE");
+            case "ck_cabinet_tarif" -> new ErreurChamp("tarifSeanceDefautMillimes", "OUT_OF_RANGE");
             case "ck_jour_ferie_jour" -> new ErreurChamp("jour", "OUT_OF_RANGE");
             case "ck_jour_ferie_libelle" -> new ErreurChamp("libelle", "REQUIRED");
             default -> new ErreurChamp("corps", "INVALID");

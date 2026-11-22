@@ -1,9 +1,11 @@
 package tn.kine.rendezvous.domain;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -19,6 +21,20 @@ public interface RendezVousRepository extends Repository<RendezVous, UUID>, Rend
     RendezVous saveAndFlush(RendezVous rendezVous);
 
     Optional<RendezVous> findByIdAndCabinetId(UUID id, UUID cabinetId);
+
+    /**
+     * Verrou PARTAGÉ ({@code SELECT ... FOR SHARE}, ordre global : praticien, PEC, rendez-vous, encaissement, compteur) : l'ouverture d'un encaissement
+     * relit le statut et la PEC de la séance sans empêcher une autre ouverture, mais en empêchant la séance de quitter EFFECTUE avant la fin de la transaction.
+     * À n'appeler que sur une séance pas encore chargée dans la session (sinon l'entité déjà gérée garde son ancien état) : R6 l'autorise nommément.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select r from RendezVous r where r.id = :id and r.cabinetId = :cabinetId")
+    Optional<RendezVous> findByIdForShare(@Param("id") UUID id, @Param("cabinetId") UUID cabinetId);
+
+    /** Lecture par lot, en projection (UNE requête, aucune entité) : valeurs courantes de séances du cabinet. */
+    @Query("select new tn.kine.rendezvous.domain.SeanceLigne(r.id, r.patientId, r.statut, r.pecId, r.horsAccord, r.debut) from RendezVous r"
+            + " where r.cabinetId = :cabinetId and r.id in :ids")
+    List<SeanceLigne> lireSeances(@Param("cabinetId") UUID cabinetId, @Param("ids") java.util.Collection<UUID> ids);
 
     /** Le cabinet a-t-il déjà un rendez-vous ? Sert à l'idempotence du jeu de démonstration. */
     boolean existsByCabinetId(UUID cabinetId);

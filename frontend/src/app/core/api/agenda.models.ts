@@ -25,12 +25,23 @@ export interface ParametresCabinet {
   /** Fuseau IANA du cabinet (lecture seule). */
   fuseau: string;
   dureeSeanceDefautMinutes: number;
+  /** S6a : points de base (700 = 7 %), 700 par défaut. NON validé par un comptable. */
   tauxTvaBp?: number;
+  /** S6a : millimes ; nul = saisi à chaque encaissement. */
   tarifSeanceDefautMillimes?: number | null;
+  identifiantFiscal?: string | null;
+  adresse?: string | null;
+  /** Lecture seule : faux = mode essai (factures sans valeur fiscale, numéros E-0001/2026). Seul l'exploitant peut le lever. */
+  facturationReelle?: boolean;
 }
 
+/** Champs absents ou nuls = inchangés (contrat). */
 export interface ModifierParametresCabinet {
   dureeSeanceDefautMinutes?: number | null;
+  tauxTvaBp?: number | null;
+  tarifSeanceDefautMillimes?: number | null;
+  identifiantFiscal?: string | null;
+  adresse?: string | null;
 }
 
 /** Référence minimale d'un patient (D-26) : ni téléphone ni date de naissance. Nom et prénom vides = patient archivé ou indisponible. */

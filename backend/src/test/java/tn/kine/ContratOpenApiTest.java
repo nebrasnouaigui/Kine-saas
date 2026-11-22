@@ -56,10 +56,19 @@ class ContratOpenApiTest extends AbstractApiTest {
 
     static final Set<String> CHEMINS_S3B = Set.of("/cabinet/jours-feries", "/cabinet/jours-feries/{id}");
 
-    /** Propriétés du contrat qui appartiennent à S4 ou S6a (non codées en S3), par schéma. */
-    static final Map<String, Set<String>> PROPRIETES_HORS_S3 = Map.of(
-            "ParametresCabinet", Set.of("tauxTvaBp", "tarifSeanceDefautMillimes"),
-            "ModifierParametresCabinet", Set.of("tauxTvaBp", "tarifSeanceDefautMillimes"));
+    /** Propriétés du contrat qui appartiennent à une tranche pas encore codée, par schéma (S6a T1 a livré les paramètres de facturation : plus aucune). */
+    static final Map<String, Set<String>> PROPRIETES_HORS_S3 = Map.of();
+
+    /** S6a, tranches T1 à T3 livrées : chemins et MÉTHODES livrés (le contrat décrit aussi T4 à T9, marqué x-livraison, hors de ce test). */
+    static final Map<String, Set<String>> CHEMINS_S6A_LIVRES = Map.of(
+            "/encaissements", Set.of("post"),
+            "/encaissements/{id}", Set.of("get"),
+            "/encaissements/{id}/facture", Set.of("post"),
+            "/factures/{id}", Set.of("get"),
+            "/factures/{id}/avoir", Set.of("post"));
+
+    static final List<String> SCHEMAS_S6A_LIVRES = List.of("OuvrirEncaissement", "PatientNom", "Regularisation", "FactureRef", "Encaissement",
+            "AvoirRequest", "Facture");
 
     /** Chemins S3 explicites (les chemins de S4 sont dans CHEMINS_S4). */
     static final Set<String> CHEMINS_S3 = Set.of("/series/simulation", "/series", "/rendez-vous", "/rendez-vous/{id}", "/rendez-vous/{id}/statut",
@@ -151,6 +160,12 @@ class ContratOpenApiTest extends AbstractApiTest {
     }
 
     private static void comparerChemins(JsonNode contrat, JsonNode genere, Predicate<String> perimetre, boolean avecParametres, List<String> ecarts) {
+        comparerChemins(contrat, genere, perimetre, null, avecParametres, ecarts);
+    }
+
+    /** {@code methodesLivrees} (facultatif) restreint la comparaison aux méthodes déjà codées d'un chemin dont le contrat décrit aussi des tranches à venir. */
+    private static void comparerChemins(JsonNode contrat, JsonNode genere, Predicate<String> perimetre, Map<String, Set<String>> methodesLivrees,
+                                        boolean avecParametres, List<String> ecarts) {
         for (String chemin : noms(contrat.get("paths"))) {
             if (!perimetre.test(chemin)) continue;
             JsonNode attendu = contrat.get("paths").get(chemin);
@@ -158,6 +173,7 @@ class ContratOpenApiTest extends AbstractApiTest {
             if (reel == null) { ecarts.add("chemin manquant " + chemin); continue; }
             Set<String> methodesAttendues = noms(attendu);
             methodesAttendues.removeIf(m -> m.equals("parameters"));
+            if (methodesLivrees != null) methodesAttendues.retainAll(methodesLivrees.get(chemin));
             Set<String> methodesReelles = noms(reel);
             if (!methodesAttendues.equals(methodesReelles)) ecarts.add(chemin + " méthodes " + methodesReelles + " au lieu de " + methodesAttendues);
             for (String m : methodesAttendues) {
@@ -297,7 +313,42 @@ class ContratOpenApiTest extends AbstractApiTest {
         assertThat(valeurs(schemas.get("CodeErreurChamp").get("enum"))).contains("TROP_DE_JOURS_FERIES");
         assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_JOUR_FERIE", "DELETE_JOUR_FERIE");
         assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("JOUR_FERIE");
-        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.7.0");
+        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.8.0");
+    }
+
+    @Test
+    void chemins_methodes_parametres_et_schemas_S6a_T1_a_T3_conformes_au_contrat() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere();
+        List<String> ecarts = new ArrayList<>();
+        comparerChemins(contrat, genere, CHEMINS_S6A_LIVRES::containsKey, CHEMINS_S6A_LIVRES, true, ecarts);
+        comparerSchemas(contrat, genere, SCHEMAS_S6A_LIVRES, ecarts);
+        assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void s6a_aucune_route_delete_ni_put_sur_les_ressources_d_encaissement_et_les_enumerations_correspondent() throws Exception {
+        JsonNode contrat = contrat();
+        for (String chemin : noms(contrat.get("paths"))) {
+            if (chemin.startsWith("/encaissements") || chemin.startsWith("/paiements") || chemin.startsWith("/factures") || chemin.startsWith("/recus")
+                    || chemin.startsWith("/caisse")) {
+                assertThat(noms(contrat.get("paths").get(chemin))).as("contrat " + chemin).doesNotContain("delete", "put");
+            }
+        }
+        for (var e : genere().get("paths").properties()) {
+            String chemin = e.getKey();
+            if (chemin.startsWith("/api/v1/encaissements") || chemin.startsWith("/api/v1/paiements") || chemin.startsWith("/api/v1/factures")
+                    || chemin.startsWith("/api/v1/recus") || chemin.startsWith("/api/v1/caisse")) {
+                assertThat(noms(e.getValue())).as("code " + chemin).doesNotContain("delete", "put");
+            }
+        }
+        JsonNode schemas = contrat.get("components").get("schemas");
+        assertThat(valeurs(schemas.get("MotifAvoir").get("enum"))).isEqualTo(noms(tn.kine.facturation.domain.MotifAvoir.values()));
+        assertThat(valeurs(schemas.get("TypeDocument").get("enum"))).isEqualTo(noms(tn.kine.facturation.service.TypeDocument.values()));
+        assertThat(valeurs(schemas.get("CodeErreur").get("enum"))).contains("SEANCE_NON_EFFECTUEE", "SEANCE_FACTUREE", "ENCAISSEMENT_ABANDONNE",
+                "DOCUMENT_NON_FACTURABLE", "FACTURE_DEJA_ANNULEE", "ENCAISSEMENT_NON_CORRIGEABLE");
+        assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_FACTURE", "READ_FACTURE", "CREATE_AVOIR", "UPDATE_ENCAISSEMENT");
+        assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("FACTURE");
     }
 
     @Test
@@ -344,6 +395,17 @@ class ContratOpenApiTest extends AbstractApiTest {
         JsonNode borne = contrat.get("ModifierRendezVous").get("properties").get("dureeMinutes");
         assertThat(borne.get("minimum").asInt()).isEqualTo(tn.kine.commun.duree.ReglesDuree.MIN_MINUTES);
         assertThat(borne.get("maximum").asInt()).isEqualTo(tn.kine.commun.duree.ReglesDuree.MAX_MINUTES);
+    }
+
+    @Test
+    void le_plafond_des_tarifs_du_contrat_est_la_constante_unique_du_code_et_les_deux_cotes_l_annoncent() throws Exception {
+        for (String[] p : new String[][] {{"OuvrirEncaissement", "tarifTotalMillimes"}, {"ParametresCabinet", "tarifSeanceDefautMillimes"},
+                {"ModifierParametresCabinet", "tarifSeanceDefautMillimes"}}) {
+            for (JsonNode racine : List.of(contrat(), genere())) {
+                assertThat(racine.get("components").get("schemas").get(p[0]).get("properties").get(p[1]).get("maximum").asLong())
+                        .as(p[0] + "." + p[1]).isEqualTo(tn.kine.commun.montant.Millimes.MAX_TARIF);
+            }
+        }
     }
 
     @Test

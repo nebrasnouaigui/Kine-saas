@@ -13,7 +13,8 @@
       "groupe": "اللغة"
     },
     "reessayer": "TODO_AR Réessayer",
-    "enregistrer": "TODO_AR Enregistrer"
+    "enregistrer": "TODO_AR Enregistrer",
+    "fermer": "TODO_AR Fermer"
   },
   "menu": {
     "utilisateurs": "TODO_AR Utilisateurs",
@@ -107,7 +108,13 @@
       "LIST_PEC": "TODO_AR Liste des PEC",
       "UPDATE_PEC": "TODO_AR Modification de PEC",
       "CREATE_JOUR_FERIE": "TODO_AR Ajout d'un jour férié",
-      "DELETE_JOUR_FERIE": "TODO_AR Suppression d'un jour férié"
+      "DELETE_JOUR_FERIE": "TODO_AR Suppression d'un jour férié",
+      "UPDATE_CABINET_PARAMETRES": "TODO_AR Modification des paramètres du cabinet",
+      "CREATE_ENCAISSEMENT": "TODO_AR Ouverture d'un encaissement",
+      "READ_ENCAISSEMENT": "TODO_AR Consultation d'un encaissement",
+      "CREATE_FACTURE": "TODO_AR Émission d'une facture",
+      "READ_FACTURE": "TODO_AR Consultation d'une facture",
+      "CREATE_AVOIR": "TODO_AR Émission d'un avoir"
     },
     "ressource": {
       "UTILISATEUR": "TODO_AR Utilisateur",
@@ -117,7 +124,10 @@
       "SERIE": "TODO_AR Série de séances",
       "RENDEZ_VOUS": "TODO_AR Rendez-vous",
       "PEC": "TODO_AR Prise en charge",
-      "JOUR_FERIE": "TODO_AR Jour férié"
+      "JOUR_FERIE": "TODO_AR Jour férié",
+      "CABINET": "TODO_AR Cabinet",
+      "ENCAISSEMENT": "TODO_AR Encaissement",
+      "FACTURE": "TODO_AR Facture"
     },
     "patient_indisponible": "TODO_AR patient indisponible",
     "filtrePatient": "TODO_AR Filtre : un seul patient",
@@ -150,7 +160,15 @@
     "PEC_VERROUILLEE": "TODO_AR Cette PEC est déposée ou remboursée : elle n'est plus modifiable.",
     "TRANSITION_INTERDITE": "TODO_AR Cette opération n'est pas possible dans l'état actuel de la PEC. Rechargez-la.",
     "HORS_ACCORD_CONFIRMATION_REQUISE": "TODO_AR Une confirmation « hors accord » est nécessaire.",
-    "RDV_DEJA_RATTACHE": "TODO_AR Ce rendez-vous est déjà rattaché à une autre PEC : détachez-le d'abord."
+    "RDV_DEJA_RATTACHE": "TODO_AR Ce rendez-vous est déjà rattaché à une autre PEC : détachez-le d'abord.",
+    "SEANCE_NON_EFFECTUEE": "TODO_AR Cette séance n'est pas marquée « effectuée » : marquez-la d'abord comme effectuée.",
+    "SEANCE_ENCAISSEE": "TODO_AR Cette séance a déjà un paiement : annulez d'abord le paiement avant de changer son statut.",
+    "SEANCE_FACTUREE": "TODO_AR Cette séance a une facture : annulez d'abord la facture par un avoir avant de changer son statut.",
+    "ENCAISSEMENT_ABANDONNE": "TODO_AR Cet encaissement est abandonné : rouvrez-le depuis l'agenda.",
+    "PAIEMENT_DEJA_ANNULE": "TODO_AR Ce paiement est déjà annulé.",
+    "DOCUMENT_NON_FACTURABLE": "TODO_AR Cette séance donne droit à un reçu, pas à une facture.",
+    "FACTURE_DEJA_ANNULEE": "TODO_AR Cette facture est déjà annulée (ou c'est un avoir).",
+    "ENCAISSEMENT_NON_CORRIGEABLE": "TODO_AR Cet encaissement ne peut pas être corrigé tant qu'un paiement ou une facture est actif."
   },
   "validation": {
     "REQUIRED": "TODO_AR Champ obligatoire",
@@ -165,6 +183,7 @@
     "INVALID_LENGTH": "TODO_AR Longueur invalide",
     "TROP_DE_JOURS_FERIES": "TODO_AR Trop de jours fériés sur la période",
     "INVALID_FORMAT": "TODO_AR Format invalide",
+    "TARIF_PLAFOND": "TODO_AR Le tarif ne peut pas dépasser 100 000 DT",
     "OUT_OF_RANGE": "TODO_AR Valeur hors limites",
     "INVALID": "TODO_AR Valeur invalide",
     "DATE_FUTURE": "TODO_AR La date ne peut pas être dans le futur",
@@ -302,7 +321,8 @@
       "ANNULE": "TODO_AR Annulé",
       "PLANIFIE": "TODO_AR Remettre à planifié",
       "deplacer": "TODO_AR Déplacer",
-      "duree": "TODO_AR Durée"
+      "duree": "TODO_AR Durée",
+      "encaisser": "TODO_AR Encaisser"
     },
     "actionLabel": {
       "EFFECTUE": "TODO_AR Marquer effectué : {{patient}}, {{heure}}",
@@ -310,7 +330,8 @@
       "ANNULE": "TODO_AR Marquer annulé : {{patient}}, {{heure}}",
       "PLANIFIE": "TODO_AR Remettre à planifié : {{patient}}, {{heure}}",
       "deplacer": "TODO_AR Déplacer le rendez-vous : {{patient}}, {{heure}}",
-      "duree": "TODO_AR Modifier la durée : {{patient}}, {{heure}}"
+      "duree": "TODO_AR Modifier la durée : {{patient}}, {{heure}}",
+      "encaisser": "TODO_AR Encaisser la séance : {{patient}}, {{heure}}"
     },
     "message": {
       "serieCreee": "TODO_AR Série créée : {{n}} séance(s).",
@@ -395,7 +416,25 @@
       "aide": "TODO_AR Utilisée pour les nouvelles séries. Ne modifie pas les séries ni les rendez-vous existants."
     },
     "fuseau": "TODO_AR Fuseau horaire du cabinet",
-    "enregistre": "TODO_AR Paramètres enregistrés."
+    "enregistre": "TODO_AR Paramètres enregistrés.",
+    "facturation": {
+      "titre": "TODO_AR Facturation"
+    },
+    "bandeauEssai": "TODO_AR Mode essai : les factures émises sont des factures d'essai, sans valeur fiscale (numéros E-0001/2026). Le mode réel est activé par l'exploitant après accord écrit du comptable.",
+    "tva": {
+      "label": "TODO_AR Taux de TVA (%)",
+      "aide": "TODO_AR 7 par défaut. Ce taux n'est pas validé par un comptable : faites-le confirmer avant de facturer pour de vrai. Chaque facture garde le taux du jour d'émission."
+    },
+    "tarif": {
+      "label": "TODO_AR Tarif d'une séance par défaut (DT)",
+      "aide": "TODO_AR Proposé à l'encaissement d'une séance. Exemple : 26,500."
+    },
+    "identifiantFiscal": {
+      "label": "TODO_AR Identifiant fiscal du cabinet"
+    },
+    "adresse": {
+      "label": "TODO_AR Adresse du cabinet (imprimée sur les factures)"
+    }
   },
   "joursFeries": {
     "titre": "TODO_AR Jours fériés du cabinet",
@@ -583,5 +622,82 @@
     "detacherLabel": "TODO_AR Détacher de la PEC : {{patient}}, {{heure}}",
     "messageRattache": "TODO_AR Rendez-vous rattaché à la PEC.",
     "messageDetache": "TODO_AR Rendez-vous détaché de la PEC."
+  },
+  "devise": {
+    "dt": "TODO_AR DT"
+  },
+  "encaissement": {
+    "titre": "TODO_AR Encaisser la séance",
+    "tarif": {
+      "label": "TODO_AR Tarif total de la séance (DT)",
+      "aide": "TODO_AR Tarif complet de la séance, part CNAM comprise. Exemple : 26,500."
+    },
+    "ouvrir": "TODO_AR Encaisser",
+    "tarifTotal": "TODO_AR Tarif total",
+    "partCnam": "TODO_AR Part CNAM",
+    "reste": "TODO_AR Reste à charge du patient",
+    "rienAPayer": "TODO_AR Rien à payer : la part CNAM couvre la séance.",
+    "abandonne": "TODO_AR Cet encaissement est abandonné (la séance n'est plus « effectuée »). Rouvrez-le depuis l'agenda une fois la séance de nouveau effectuée.",
+    "regularisation": "TODO_AR Le rattachement de cette séance à une prise en charge a changé depuis l'encaissement. Rien n'a été modifié : annulez le paiement et la facture avant de corriger.",
+    "document": {
+      "facture": "TODO_AR Le document remis au patient est une facture.",
+      "recu": "TODO_AR Le document remis au patient est un reçu, à chaque paiement."
+    },
+    "essai": "TODO_AR Mode essai : la facture sera une facture d'essai, sans valeur fiscale.",
+    "emettreFacture": "TODO_AR Émettre la facture",
+    "voirFacture": "TODO_AR Voir la facture {{numero}}",
+    "avertissement": {
+      "TARIF_PEC_MANQUANT": "TODO_AR Le tarif CNAM de la prise en charge n'est pas renseigné : la part CNAM est comptée à 0 et le patient est encaissé au tarif complet. Renseignez le tarif sur la prise en charge."
+    },
+    "message": {
+      "ouvert": "TODO_AR Encaissement ouvert pour la séance."
+    }
+  },
+  "facture": {
+    "actions": "TODO_AR Actions sur le document",
+    "retour": "TODO_AR Retour à l'agenda",
+    "imprimer": "TODO_AR Imprimer",
+    "annulerParAvoir": "TODO_AR Annuler par un avoir",
+    "suffixeEssai": "TODO_AR d'essai",
+    "essai": "TODO_AR Facture d'essai, sans valeur fiscale",
+    "annulee": "TODO_AR Annulée",
+    "type": {
+      "FACTURE": "TODO_AR Facture",
+      "AVOIR": "TODO_AR Avoir"
+    },
+    "numero": "TODO_AR N°",
+    "dateEmission": "TODO_AR Date d'émission",
+    "datePrestation": "TODO_AR Date de la séance",
+    "client": "TODO_AR Patient",
+    "identifiantFiscal": "TODO_AR Identifiant fiscal",
+    "motifAvoir": "TODO_AR Motif de l'avoir",
+    "origine": "TODO_AR Voir la facture d'origine",
+    "designation": "TODO_AR Désignation",
+    "ligne": "TODO_AR Séance de kinésithérapie du {{date}}",
+    "ht": "TODO_AR Montant HT",
+    "totalHt": "TODO_AR Total HT",
+    "tva": "TODO_AR TVA",
+    "totalTtc": "TODO_AR Total TTC",
+    "mention": {
+      "tva": "TODO_AR Montants en dinars tunisiens (DT), TVA incluse dans le total TTC au taux indiqué.",
+      "avoir": "TODO_AR Avoir : annule la facture d'origine, les montants sont repris en négatif. Il n'annule pas les paiements.",
+      "devise": "TODO_AR Document établi en dinars tunisiens (DT), trois décimales.",
+      "provisoires": "TODO_AR Mentions provisoires : le contenu légal de ce document doit être validé par un comptable avant tout usage réel."
+    }
+  },
+  "avoir": {
+    "titre": "TODO_AR Annuler la facture par un avoir",
+    "facture": "TODO_AR Facture n°",
+    "aide": "TODO_AR Rien n'est supprimé : le numéro reste utilisé et un avoir, aux montants opposés, est émis. Les paiements ne sont pas annulés.",
+    "motif": {
+      "label": "TODO_AR Motif de l'annulation",
+      "ERREUR_MONTANT": "TODO_AR Erreur de montant",
+      "ERREUR_PATIENT": "TODO_AR Erreur de patient",
+      "SEANCE_NON_REALISEE": "TODO_AR Séance non réalisée",
+      "REGULARISATION_CNAM": "TODO_AR Régularisation CNAM",
+      "AUTRE": "TODO_AR Autre motif"
+    },
+    "abandonner": "TODO_AR Ne pas annuler",
+    "confirmer": "TODO_AR Émettre l'avoir"
   }
 }

@@ -1,15 +1,32 @@
 openapi: 3.0.3
 info:
-  title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a planifiée)
-  version: 0.7.0
+  title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a en cours, tranches T1 à T3)
+  version: 0.8.0
   description: |
     Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
     S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). Pas encore au contrat : S5 (proposée hors MVP), S6b (facture), S7a et S7b
     (déclaration et fichier), toutes bloquées ou en attente de décision (voir les plans et `docs/produit/stories.md`).
     Conventions : docs/decisions/ADR-008 (et son amendement v0.2). Erreurs en application/problem+json.
     Statut : les parties S1, S2, S3, S3b et S4 décrivent le back RÉELLEMENT livré (alignées sur le code) plus les ajouts marqués `x-livraison`.
-    Les parties S6a (et les champs marqués S6a) sont un contrat cible : le back correspondant n'existe pas encore dans le dépôt.
+    Les parties S6a sont livrées par tranches (plan S6a v0.2) ; chaque chemin ou champ porte `x-livraison: S6a Tn`. Livrés : T1 (paramètres), T2 (ouvrir
+    et lire un encaissement), T3 (facture d'une séance hors CNAM, avoir). Les tranches T4 à T9 restent un contrat cible, hors du test de contrat.
     Aucune donnée réelle dans les exemples.
+
+    ## Changements de la v0.8 par rapport à la v0.7.0 (plan S6a v0.2, ADR-028 ; encaissement, facture numérotée, avoir, mode essai)
+    - T1 : `ParametresCabinet` et `ModifierParametresCabinet` gagnent `tauxTvaBp` (0 à 10000, 700 par défaut), `tarifSeanceDefautMillimes`, `identifiantFiscal`,
+      `adresse` ; `ParametresCabinet.facturationReelle` (lecture seule) vaut faux tant que la confirmation écrite du comptable n'est pas enregistrée (MODE ESSAI :
+      l'API ne peut JAMAIS lever le mode).
+    - POST et GET /encaissements/{id} répondent 404 pour un patient archivé (comme POST /encaissements/{id}/facture), sans rien écrire.
+    - Plafond d'un tarif : 100 000 000 millimes (100 000 DT), `tarifTotalMillimes` et `tarifSeanceDefautMillimes` (constante unique du code, mêmes bornes en base).
+    - T2 : POST /encaissements (ouvrir, idempotent) et GET /encaissements/{id}. Schémas `PatientNom` (minimisation : ni téléphone ni date de naissance),
+      `TypeDocument`, `Regularisation`, `Encaissement` (modifié : `patient` est un `PatientNom`, + `horsAccord`, `typeDocument`, `facture`, `regularisation`).
+    - T3 : POST /encaissements/{id}/facture (idempotent), GET /factures/{id}, POST /factures/{id}/avoir. Schémas `Facture` (factures ET avoirs), `FactureRef`,
+      `MotifAvoir`, `AvoirRequest`. Mode essai : `essai` vrai, numéro affiché `E-0001/2026`, suite séparée. Aucune route DELETE ni PUT sur ces ressources.
+    - T4 à T8 (contrat cible, `x-livraison` marqué) : `Recu` (patient `PatientNom`, `afficherTva` retiré, `numeroAffiche` `R-0001/2026`), `PaiementEmis` (`recu`
+      ET `facture` nullables), `LigneCaisse` (`PatientNom`), `SoldePatient` (+ `encaissementsARegulariser`), POST /encaissements/{id}/corriger.
+    - Nouvelle permission `ENCAISSEMENT_ANNULER` (KINE seulement : annuler un paiement, avoir, corriger). Nouveaux codes d'erreur : `SEANCE_FACTUREE`,
+      `DOCUMENT_NON_FACTURABLE`, `FACTURE_DEJA_ANNULEE`, `ENCAISSEMENT_NON_CORRIGEABLE` ; avertissements `TARIF_PEC_MANQUANT`, `PART_CNAM_A_REGULARISER`.
+      Audit : actions CREATE_FACTURE, READ_FACTURE, CREATE_AVOIR, UPDATE_ENCAISSEMENT ; ressource FACTURE.
 
     ## Changements de la v0.7 par rapport à la v0.6.0 (plan S3b v0.1, ADR-027 ; jours fériés du cabinet, tous additifs)
     - Nouveau GET, POST et DELETE /cabinet/jours-feries (schémas `JourFerie`, `JourFerieEcriture`). Lecture AGENDA_LIRE, écriture CABINET_PARAMETRER.
@@ -304,7 +321,7 @@ paths:
   /cabinet/parametres:
     get:
       tags: [cabinet]
-      x-livraison: S3 (fuseau, dureeSeanceDefautMinutes) ; S6a (tauxTvaBp, tarifSeanceDefautMillimes)
+      x-livraison: S3 (fuseau, dureeSeanceDefautMinutes) ; S6a T1 (tauxTvaBp, tarifSeanceDefautMillimes, identifiantFiscal, adresse, facturationReelle)
       summary: Paramètres du cabinet de l'utilisateur connecté
       description: |
         Le cabinet est toujours celui de la session (aucun identifiant de cabinet dans l'URL). Permission AGENDA_LIRE
@@ -319,7 +336,7 @@ paths:
         '403': { $ref: '#/components/responses/Interdit' }
     patch:
       tags: [cabinet]
-      x-livraison: S3 ; S6a
+      x-livraison: S3 ; S6a T1
       summary: Modifier les paramètres du cabinet (permission CABINET_PARAMETRER ; audit UPDATE_CABINET_PARAMETRES avec ancienne et nouvelle valeur)
       description: |
         Les champs absents ou nuls sont inchangés. Un changement de durée par défaut n'affecte aucune série ni aucun rendez-vous existant ;
@@ -338,7 +355,7 @@ paths:
         '400':
           description: |
             VALIDATION_ERROR. errors[] : `dureeSeanceDefautMinutes` OUT_OF_RANGE (5 à 480) ; `tauxTvaBp` OUT_OF_RANGE (0 à 10000) ;
-            `tarifSeanceDefautMillimes` OUT_OF_RANGE (supérieur à 0).
+            `tarifSeanceDefautMillimes` OUT_OF_RANGE (de 1 à 100 000 000 millimes, soit 100 000 DT) ; `identifiantFiscal` et `adresse` INVALID_LENGTH.
           content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
@@ -577,8 +594,10 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     get:
       tags: [encaissement]
-      x-livraison: S6a
+      x-livraison: S6a T7
       summary: Montant non payé par le patient et séances à encaisser (permission ENCAISSER ; audit READ_ENCAISSEMENT)
+      description: |
+        Encaissement inconnu, d'un autre cabinet ou dont le patient est ARCHIVÉ (fiche indisponible) : 404 `RESSOURCE_INTROUVABLE`, corps identique, rien d'audité.
       responses:
         '200':
           description: OK
@@ -742,7 +761,7 @@ paths:
         `confirmerHorsAccord = true` (sinon 409 HORS_ACCORD_CONFIRMATION_REQUISE avec `nbHorsAccord` et rien n'est écrit) ; la séance est alors marquée
         `horsAccord`. Accord EN_ATTENTE : jamais hors accord (la séance est « sans accord » à l'affichage). Quitter EFFECTUE remet `horsAccord`
         à faux. Entrer ou quitter EFFECTUE pour un rendez-vous rattaché à une PEC DEPOSEE ou REMBOURSEE : 409 PEC_VERROUILLEE.
-        S6a : quitter EFFECTUE une séance encaissée est refusé (409 SEANCE_ENCAISSEE).
+        S6a T8 : quitter EFFECTUE une séance encaissée est refusé (409 SEANCE_ENCAISSEE), une séance facturée aussi (409 SEANCE_FACTUREE).
       requestBody:
         required: true
         content:
@@ -761,7 +780,7 @@ paths:
         '409':
           description: |
             CRENEAU_OCCUPE en cas de retour à un statut actif, VERSION_CONFLICT, HORS_ACCORD_CONFIRMATION_REQUISE (extension `nbHorsAccord`),
-            PEC_VERROUILLEE, SEANCE_ENCAISSEE.
+            PEC_VERROUILLEE, SEANCE_ENCAISSEE, SEANCE_FACTUREE.
           content:
             application/problem+json:
               schema:
@@ -1037,7 +1056,7 @@ paths:
   /encaissements:
     get:
       tags: [encaissement]
-      x-livraison: S6a
+      x-livraison: S6a T7
       summary: Encaissements (impayés patients avec soldeRestant=true ; audit LIST_IMPAYES)
       parameters:
         - { name: soldeRestant, in: query, schema: { type: boolean, default: false }, description: Seulement les encaissements OUVERTS dont le solde est supérieur à 0 }
@@ -1055,12 +1074,14 @@ paths:
         '403': { $ref: '#/components/responses/Interdit' }
     post:
       tags: [encaissement]
-      x-livraison: S6a
-      summary: Ouvrir l'encaissement d'une séance EFFECTUE (audit CREATE_ENCAISSEMENT) ; idempotent
+      x-livraison: S6a T2
+      summary: Ouvrir l'encaissement d'une séance EFFECTUE (permission ENCAISSER ; audit CREATE_ENCAISSEMENT) ; idempotent
       description: |
         Fige le tarif total, la part CNAM (tarif CNAM de la PEC si la séance a une PEC et n'est pas hors accord, sinon 0) et le reste à charge.
         `tarifTotalMillimes` absent : tarif par défaut du cabinet ; sans défaut : 400 REQUIRED. Déjà ouvert : 200 et l'encaissement existant.
-        Création ou réouverture d'un encaissement abandonné : 201.
+        Création ou réouverture d'un encaissement abandonné : 201. PEC sans tarif CNAM : part 0, avertissement TARIF_PEC_MANQUANT et document RECU.
+        Si le tarif total est inférieur ou égal à la part CNAM, le reste à charge est 0 (rien à payer, aucun document).
+        Patient ARCHIVÉ (fiche indisponible) : 404 `RESSOURCE_INTROUVABLE`, comme pour la lecture et l'émission ; jamais 200 avec un nom vide.
       requestBody:
         required: true
         content:
@@ -1087,7 +1108,7 @@ paths:
   /encaissements/a-ouvrir:
     get:
       tags: [encaissement]
-      x-livraison: S6a (priorité P2)
+      x-livraison: S6a T7 (priorité P2)
       summary: Séances EFFECTUE sans encaissement ouvert, période de 31 jours maximum (audit LIST_IMPAYES)
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
@@ -1107,8 +1128,8 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     get:
       tags: [encaissement]
-      x-livraison: S6a
-      summary: Détail d'un encaissement avec ses paiements et son solde (audit READ_ENCAISSEMENT)
+      x-livraison: S6a T2
+      summary: Détail d'un encaissement avec ses paiements, son solde, son document et sa facture (permission ENCAISSER ; audit READ_ENCAISSEMENT)
       responses:
         '200':
           description: OK
@@ -1122,11 +1143,11 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     post:
       tags: [encaissement]
-      x-livraison: S6a
-      summary: Enregistrer un paiement et émettre son reçu numéroté (audit CREATE_PAIEMENT)
+      x-livraison: S6a T4
+      summary: Enregistrer un paiement ; reçu numéroté (document RECU) OU facture automatique au solde nul (document FACTURE) (audit CREATE_PAIEMENT)
       description: |
         Date du paiement = jour courant du cabinet (pas d'antidatage). Le montant va de 1 millime au solde restant (sinon 400 OUT_OF_RANGE).
-        Le reçu est numéroté sans trou dans la même transaction.
+        Le document est numéroté sans trou dans la même transaction.
       requestBody:
         required: true
         content:
@@ -1134,7 +1155,7 @@ paths:
             schema: { $ref: '#/components/schemas/PaiementRequest' }
       responses:
         '201':
-          description: Paiement et reçu créés
+          description: Paiement créé, avec son reçu OU la facture émise (le cas échéant)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PaiementEmis' }
@@ -1149,8 +1170,8 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     post:
       tags: [encaissement]
-      x-livraison: S6a
-      summary: Annuler un paiement par une écriture inverse (rien n'est supprimé ; reçu marqué ANNULE ; audit CANCEL_PAIEMENT)
+      x-livraison: S6a T5
+      summary: Annuler un paiement par une écriture inverse (permission ENCAISSEMENT_ANNULER ; rien n'est supprimé ; reçu marqué ANNULE ; audit CANCEL_PAIEMENT)
       responses:
         '200':
           description: L'écriture d'annulation, le reçu annulé et l'encaissement à jour
@@ -1167,8 +1188,8 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     get:
       tags: [encaissement]
-      x-livraison: "S6a (mention et TVA : BLOQUÉ, en attente de QO-38)"
-      summary: Données du reçu à imprimer (audit READ_RECU) ; le rendu imprimable est fait par le navigateur (ADR-023)
+      x-livraison: S6a T4
+      summary: Données du reçu à imprimer (reçu non fiscal d'un patient avec PEC ; audit READ_RECU) ; le rendu imprimable est fait par le navigateur (ADR-023)
       responses:
         '200':
           description: OK
@@ -1181,7 +1202,7 @@ paths:
   /caisse:
     get:
       tags: [encaissement]
-      x-livraison: S6a
+      x-livraison: S6a T6
       summary: Caisse d'un jour (audit READ_CAISSE)
       description: Paiements et annulations dont la date de saisie est le jour demandé (fuseau du cabinet) ; une annulation compte en négatif le jour où elle est saisie.
       parameters:
@@ -1195,6 +1216,106 @@ paths:
         '400': { $ref: '#/components/responses/Validation' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
+
+  /encaissements/{id}/facture:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [encaissement]
+      x-livraison: S6a T3
+      summary: Émettre la facture d'une séance hors CNAM (permission ENCAISSER ; audit CREATE_FACTURE) ; idempotent
+      description: |
+        Sans corps. Facture PAR SÉANCE : TTC = reste à charge (document FACTURE seulement), TVA au taux du cabinet à cet instant (mémorisé sur la facture).
+        Mode essai (aucune confirmation du comptable pour ce cabinet) : `essai` vrai, suite de numéros séparée (`E-0001/2026`). Déjà émise : 200 et la
+        facture existante, aucun numéro consommé. Première émission : 201. Possible avant tout paiement tant que la créance est OUVERTE.
+        409 DOCUMENT_NON_FACTURABLE (document RECU : patient avec PEC) ; 409 ENCAISSEMENT_ABANDONNE.
+      responses:
+        '200':
+          description: Déjà émise
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Facture' }
+        '201':
+          description: Émise
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Facture' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: DOCUMENT_NON_FACTURABLE, ENCAISSEMENT_ABANDONNE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /factures/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [encaissement]
+      x-livraison: S6a T3
+      summary: Données d'une facture ou d'un avoir à imprimer (permission ENCAISSER ; audit READ_FACTURE) ; le rendu imprimable est fait par le navigateur (ADR-023)
+      description: Les mentions légales sont PROVISOIRES et vivent côté front (QO-42) ; le serveur ne livre que des données figées à l'émission (instantané).
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Facture' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /factures/{id}/avoir:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [encaissement]
+      x-livraison: S6a T3
+      summary: Annuler une facture par un avoir (permission ENCAISSEMENT_ANNULER ; audit CREATE_AVOIR)
+      description: |
+        Crée la ligne AVOIR (montants opposés à ceux de la facture, SON PROPRE numéro dans la même suite que les factures, essai ou réelle comme l'origine)
+        et passe la facture à ANNULEE, dans la même transaction. Le numéro de la facture annulée reste utilisé. Motif : liste fermée (aucun texte libre).
+        L'avoir n'annule PAS les paiements. Une nouvelle facture de la même séance reçoit un NOUVEAU numéro.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvoirRequest' }
+      responses:
+        '201':
+          description: L'avoir émis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Facture' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: FACTURE_DEJA_ANNULEE (facture déjà annulée, ou la ligne visée est un avoir)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /encaissements/{id}/corriger:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [encaissement]
+      x-livraison: S6a T8
+      summary: Re-figer l'instantané d'un encaissement (permission ENCAISSEMENT_ANNULER ; audit UPDATE_ENCAISSEMENT)
+      description: |
+        Recalcule la part CNAM et le reste à charge d'après l'état courant de la séance, et change éventuellement le tarif total. Refusé tant qu'un
+        paiement non annulé ou une facture active existe (409 ENCAISSEMENT_NON_CORRIGEABLE, extension `raison`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorrigerRequest' }
+      responses:
+        '200':
+          description: L'encaissement à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Encaissement' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: ENCAISSEMENT_NON_CORRIGEABLE, VERSION_CONFLICT
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
 
 components:
   securitySchemes:
@@ -1255,8 +1376,8 @@ components:
              VALIDATION_ERROR, RESSOURCE_INTROUVABLE, METHODE_NON_SUPPORTEE, TYPE_NON_SUPPORTE, ERREUR_INTERNE,
              EMAIL_DEJA_UTILISE, VERSION_CONFLICT, DOUBLON_PATIENT, CONSENTEMENT_DEJA_ACTIF, CRENEAU_OCCUPE,
              JOUR_FERIE_DEJA_EXISTANT, CODE_PEC_DEJA_UTILISE, PEC_INCOMPLETE, PEC_REFUSEE, PEC_FIGEE, PEC_VERROUILLEE, TRANSITION_INTERDITE,
-             HORS_ACCORD_CONFIRMATION_REQUISE, RDV_DEJA_RATTACHE, SEANCE_NON_EFFECTUEE, SEANCE_ENCAISSEE, PAIEMENT_DEJA_ANNULE,
-             ENCAISSEMENT_ABANDONNE]
+             HORS_ACCORD_CONFIRMATION_REQUISE, RDV_DEJA_RATTACHE, SEANCE_NON_EFFECTUEE, SEANCE_ENCAISSEE, SEANCE_FACTUREE, PAIEMENT_DEJA_ANNULE,
+             ENCAISSEMENT_ABANDONNE, DOCUMENT_NON_FACTURABLE, FACTURE_DEJA_ANNULEE, ENCAISSEMENT_NON_CORRIGEABLE]
     CodeErreurChamp:
       type: string
       description: Catalogue des codes de champ (errors[].code ; documentation, extensible).
@@ -1327,10 +1448,10 @@ components:
       enum: [KINE, SECRETAIRE]
     Permission:
       type: string
-      description: Permissions nommées (ADR-005). Une permission inconnue doit être ignorée par le client. CABINET_PARAMETRER est ajoutée par S3 (KINE seulement).
+      description: Permissions nommées (ADR-005). Une permission inconnue doit être ignorée par le client. CABINET_PARAMETRER est ajoutée par S3 (KINE seulement). ENCAISSEMENT_ANNULER (S6a, KINE seulement) pour annuler un paiement, émettre un avoir ou corriger un encaissement ; ENCAISSER (KINE et SECRETAIRE) pour encaisser, émettre et imprimer une facture ou un reçu.
       enum: [UTILISATEUR_GERER, AUDIT_LIRE, PATIENT_LIRE, PATIENT_ECRIRE, CONSENTEMENT_ECRIRE, AGENDA_LIRE, AGENDA_ECRIRE,
              PRISE_EN_CHARGE_LIRE, PRISE_EN_CHARGE_ECRIRE, CLINIQUE_LIRE, CLINIQUE_ECRIRE, ENCAISSER, BORDEREAU_GERER,
-             CABINET_PARAMETRER]
+             CABINET_PARAMETRER, ENCAISSEMENT_ANNULER]
     Moi:
       type: object
       required: [id, email, nom, role, cabinetId, permissions, doitChangerMotDePasse]
@@ -1403,7 +1524,7 @@ components:
       type: string
       description: Des valeurs seront ajoutées avec les stories suivantes (FACTURE, DECLARATION...) ; le client tolère une valeur inconnue.
       enum: [UTILISATEUR, AUDIT, PATIENT, CONSENTEMENT, SERIE, RENDEZ_VOUS,
-             PEC, ENCAISSEMENT, PAIEMENT, RECU, CAISSE, CABINET, JOUR_FERIE]
+             PEC, ENCAISSEMENT, PAIEMENT, RECU, FACTURE, CAISSE, CABINET, JOUR_FERIE]
     AuditAction:
       type: string
       description: Catalogue extensible (les stories suivantes ajoutent leurs actions).
@@ -1412,6 +1533,7 @@ components:
              CREATE_SERIE, LIST_RDV, UPDATE_RDV,
              CREATE_PEC, READ_PEC, LIST_PEC, UPDATE_PEC,
              CREATE_ENCAISSEMENT, READ_ENCAISSEMENT, LIST_IMPAYES, CREATE_PAIEMENT, CANCEL_PAIEMENT, READ_RECU, READ_CAISSE,
+             CREATE_FACTURE, READ_FACTURE, CREATE_AVOIR, UPDATE_ENCAISSEMENT,
              UPDATE_CABINET_PARAMETRES, CREATE_JOUR_FERIE, DELETE_JOUR_FERIE]
     AuditLog:
       type: object
@@ -1446,8 +1568,7 @@ components:
         totalElements: { type: integer, format: int64 }
     ParametresCabinet:
       type: object
-      required: [fuseau, dureeSeanceDefautMinutes]
-      description: Les propriétés tauxTvaBp et tarifSeanceDefautMillimes sont renvoyées à partir de S6a (le test de contrat de S3 ne les exige pas).
+      required: [fuseau, dureeSeanceDefautMinutes, tauxTvaBp, facturationReelle]
       properties:
         fuseau: { type: string, example: "Africa/Tunis", description: Fuseau du cabinet (lecture seule) ; le front affiche les heures dans ce fuseau }
         dureeSeanceDefautMinutes: { type: integer, minimum: 5, maximum: 480, example: 30, description: S3 ; durée d'une nouvelle série sans durée explicite ; sans effet rétroactif }
@@ -1456,21 +1577,31 @@ components:
           minimum: 0
           maximum: 10000
           example: 700
-          x-livraison: S6a
+          x-livraison: S6a T1
           description: Taux de TVA en points de base (700 = 7 %), 700 par défaut à la création d'un cabinet. Chaque document émis mémorise le taux appliqué. NON validé par un comptable (gate de mise en production).
         tarifSeanceDefautMillimes:
           type: integer
           format: int64
+          minimum: 1
+          maximum: 100000000
           nullable: true
-          x-livraison: S6a
-          description: Tarif total d'une séance proposé à l'encaissement ; nul = saisi à chaque encaissement
+          x-livraison: S6a T1
+          description: Tarif total d'une séance proposé à l'encaissement ; nul = saisi à chaque encaissement. Plafond 100 000 DT (100 000 000 millimes).
+        identifiantFiscal: { type: string, maxLength: 40, nullable: true, x-livraison: S6a T1, description: Identification fiscale de l'émetteur, saisie par le cabinet (PROVISOIRE, QO-42) ; nulle = non renseignée }
+        adresse: { type: string, maxLength: 200, nullable: true, x-livraison: S6a T1, description: Adresse de l'émetteur, saisie par le cabinet (PROVISOIRE, QO-42) ; nulle = non renseignée }
+        facturationReelle:
+          type: boolean
+          x-livraison: S6a T1
+          description: Lecture seule. Faux = MODE ESSAI (toute facture est marquée essai, suite de numéros séparée, filigrane) ; vrai seulement quand l'exploitant a enregistré la confirmation écrite du comptable. Aucune route ne peut le modifier.
     ModifierParametresCabinet:
       type: object
-      description: Champs absents ou nuls = inchangés.
+      description: Champs absents ou nuls = inchangés. Une chaîne vide ou blanche pour `identifiantFiscal` ou `adresse` EFFACE la valeur (le tarif par défaut ne s'efface pas par l'API). `facturationReelle` n'est PAS modifiable par l'API.
       properties:
         dureeSeanceDefautMinutes: { type: integer, minimum: 5, maximum: 480, nullable: true }
         tauxTvaBp: { type: integer, minimum: 0, maximum: 10000, nullable: true }
-        tarifSeanceDefautMillimes: { type: integer, format: int64, minimum: 1, nullable: true }
+        tarifSeanceDefautMillimes: { type: integer, format: int64, minimum: 1, maximum: 100000000, nullable: true }
+        identifiantFiscal: { type: string, maxLength: 40, nullable: true }
+        adresse: { type: string, maxLength: 200, nullable: true }
     TypeAssure:
       type: string
       enum: [ASSURE_PRINCIPAL, AYANT_DROIT]
@@ -1924,32 +2055,65 @@ components:
       required: [rendezVousId]
       properties:
         rendezVousId: { type: string, format: uuid }
-        tarifTotalMillimes: { type: integer, format: int64, minimum: 1, nullable: true, description: Absent = tarif par défaut du cabinet ; sans défaut = 400 REQUIRED }
+        tarifTotalMillimes: { type: integer, format: int64, minimum: 1, maximum: 100000000, nullable: true, description: Absent = tarif par défaut du cabinet ; sans défaut = 400 REQUIRED ; plafond 100 000 DT (100 000 000 millimes) sinon 400 OUT_OF_RANGE }
+    PatientNom:
+      type: object
+      required: [id, nom, prenom]
+      x-livraison: S6a (D-26)
+      description: Référence minimale d'un patient dans l'encaissement et la facture, sans téléphone, ni date de naissance, ni adresse, ni pièce, ni affiliation.
+      properties:
+        id: { type: string, format: uuid }
+        nom: { type: string }
+        prenom: { type: string }
+    TypeDocument:
+      type: string
+      description: Document remis au patient. FACTURE si le patient paie tout (aucune PEC ou séance hors accord) ; sinon RECU provisoire pour sa part (QO-49).
+      enum: [FACTURE, RECU]
     StatutEncaissement:
       type: string
       description: Statut de la créance (OUVERTE ou ABANDONNEE) ; le solde dit si elle est payée
       enum: [OUVERTE, ABANDONNEE]
+    Regularisation:
+      type: object
+      required: [requise, motif]
+      x-livraison: S6a T2
+      description: Signal calculé (jamais stocké) quand la PEC ou le caractère hors accord de la séance a changé depuis l'ouverture de l'encaissement ; la part CNAM figée n'est jamais recalculée seule.
+      properties:
+        requise: { type: boolean }
+        motif: { type: string, nullable: true, enum: [PEC_AJOUTEE, PEC_RETIREE, PEC_CHANGEE, HORS_ACCORD_MODIFIE], description: Nul si requise est faux }
+    FactureRef:
+      type: object
+      required: [id, numeroAffiche, statut, type, essai]
+      x-livraison: S6a T3
+      properties:
+        id: { type: string, format: uuid }
+        numeroAffiche: { type: string, example: "E-0001/2026" }
+        statut: { type: string, enum: [EMISE, ANNULEE] }
+        type: { type: string, enum: [FACTURE, AVOIR] }
+        essai: { type: boolean }
     Paiement:
       type: object
       required: [id, type, montantMillimes, mode, datePaiement, createdAt]
+      x-livraison: S6a T4
       properties:
         id: { type: string, format: uuid }
         type: { type: string, enum: [PAIEMENT, ANNULATION] }
         montantMillimes: { type: integer, format: int64 }
         mode: { $ref: '#/components/schemas/ModePaiement' }
-        datePaiement: { type: string, format: date, description: Jour de saisie, fuseau du cabinet }
+        datePaiement: { type: string, format: date, description: Jour de saisie (fuseau du cabinet) }
         annulePaiementId: { type: string, format: uuid, nullable: true, description: Renseigné pour une ANNULATION }
-        recuId: { type: string, format: uuid, nullable: true, description: Reçu du paiement (nul pour une ANNULATION) }
+        recuId: { type: string, format: uuid, nullable: true, description: Reçu du paiement (nul pour une ANNULATION et pour un document FACTURE) }
         createdAt: { type: string, format: date-time }
     Encaissement:
       type: object
-      required: [id, version, rendezVousId, patient, debutSeance, tarifTotalMillimes, partCnamMillimes, resteAChargeMillimes, totalPayeMillimes, soldeMillimes, statut, paiements, avertissements]
+      required: [id, version, rendezVousId, patient, horsAccord, debutSeance, tarifTotalMillimes, partCnamMillimes, resteAChargeMillimes, totalPayeMillimes, soldeMillimes, statut, typeDocument, paiements, regularisation, avertissements]
       properties:
         id: { type: string, format: uuid }
         version: { type: integer, format: int64 }
         rendezVousId: { type: string, format: uuid }
-        patient: { $ref: '#/components/schemas/PatientResume' }
-        pecId: { type: string, format: uuid, nullable: true, description: Nul pour un patient hors CNAM }
+        patient: { $ref: '#/components/schemas/PatientNom' }
+        pecId: { type: string, format: uuid, nullable: true, description: Figé à l'ouverture ; nul pour un patient hors CNAM }
+        horsAccord: { type: boolean, description: Figé à l'ouverture ; séance hors accord (jamais de part CNAM) }
         debutSeance: { type: string, format: date-time }
         tarifTotalMillimes: { type: integer, format: int64, description: Figé à l'ouverture }
         partCnamMillimes: { type: integer, format: int64, description: 0 sans PEC ou séance hors accord ; l'écran ne l'affiche que si elle est supérieure à 0 }
@@ -1957,13 +2121,17 @@ components:
         totalPayeMillimes: { type: integer, format: int64, description: Paiements moins annulations }
         soldeMillimes: { type: integer, format: int64 }
         statut: { $ref: '#/components/schemas/StatutEncaissement' }
-        paiements: { type: array, items: { $ref: '#/components/schemas/Paiement' } }
+        typeDocument: { $ref: '#/components/schemas/TypeDocument' }
+        paiements: { type: array, items: { $ref: '#/components/schemas/Paiement' }, description: Vide tant que S6a T4 n'est pas livrée }
+        facture: { $ref: '#/components/schemas/FactureRef' }
+        regularisation: { $ref: '#/components/schemas/Regularisation' }
         avertissements:
           type: array
-          items: { type: string, enum: [TARIF_PEC_MANQUANT] }
+          items: { type: string, enum: [TARIF_PEC_MANQUANT, PART_CNAM_A_REGULARISER] }
     PageEncaissement:
       type: object
       required: [content, page, size, totalElements]
+      x-livraison: S6a T7
       properties:
         content: { type: array, items: { $ref: '#/components/schemas/Encaissement' } }
         page: { type: integer }
@@ -1972,42 +2140,98 @@ components:
     PaiementRequest:
       type: object
       required: [montantMillimes, mode, version]
+      x-livraison: S6a T4
       properties:
         montantMillimes: { type: integer, format: int64, minimum: 1 }
         mode: { $ref: '#/components/schemas/ModePaiement' }
         version: { type: integer, format: int64, description: Version de l'encaissement }
+    MotifAvoir:
+      type: string
+      description: Liste fermée (aucun texte libre, donc aucune donnée personnelle).
+      enum: [ERREUR_MONTANT, ERREUR_PATIENT, SEANCE_NON_REALISEE, REGULARISATION_CNAM, AUTRE]
+    AvoirRequest:
+      type: object
+      required: [motif]
+      x-livraison: S6a T3
+      properties:
+        motif: { $ref: '#/components/schemas/MotifAvoir' }
+    CorrigerRequest:
+      type: object
+      required: [version]
+      x-livraison: S6a T8
+      properties:
+        tarifTotalMillimes: { type: integer, format: int64, minimum: 1, nullable: true, description: Nul = tarif inchangé }
+        version: { type: integer, format: int64, description: Version de l'encaissement }
+    Facture:
+      type: object
+      required: [id, type, essai, annee, numero, numeroAffiche, statut, dateEmission, datePrestation, encaissementId, patientId, tauxTvaBp, totalTtcMillimes, totalHtMillimes, totalTvaMillimes, clientNom, emetteurNom]
+      x-livraison: S6a T3
+      description: |
+        Facture ou avoir, INSTANTANÉ figé à l'émission (taux de TVA, montants, nom du client, identification de l'émetteur) : un document émis ne change
+        jamais, sauf `statut` (EMISE vers ANNULEE quand un avoir est émis). Un avoir porte les montants de la facture d'origine en NÉGATIF.
+        `essai` vrai : document d'essai, sans valeur (suite de numéros séparée ; le front affiche le filigrane).
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [FACTURE, AVOIR] }
+        essai: { type: boolean }
+        annee: { type: integer }
+        numero: { type: integer }
+        numeroAffiche: { type: string, example: "E-0001/2026", description: "0001/2026 ; essai E-0001/2026" }
+        statut: { type: string, enum: [EMISE, ANNULEE] }
+        dateEmission: { type: string, format: date, description: Jour du cabinet ; l'année du numéro en est l'année }
+        datePrestation: { type: string, format: date, description: Jour local de la séance }
+        encaissementId: { type: string, format: uuid }
+        patientId: { type: string, format: uuid }
+        factureOrigineId: { type: string, format: uuid, nullable: true, description: Renseigné pour un avoir }
+        motifAvoir:
+          allOf:
+            - $ref: '#/components/schemas/MotifAvoir'
+          nullable: true
+          description: Renseigné pour un avoir
+        tauxTvaBp: { type: integer, description: Taux de TVA mémorisé à l'émission (points de base) }
+        totalTtcMillimes: { type: integer, format: int64, description: Négatif pour un avoir }
+        totalHtMillimes: { type: integer, format: int64 }
+        totalTvaMillimes: { type: integer, format: int64 }
+        clientNom: { type: string, description: Nom et prénom du patient à l'émission (copie ; document légal) }
+        emetteurNom: { type: string }
+        emetteurIdentifiantFiscal: { type: string, nullable: true }
+        emetteurAdresse: { type: string, nullable: true }
     Recu:
       type: object
-      required: [id, numero, annee, numeroAffiche, statut, patient, debutSeance, montantMillimes, mode, datePaiement, mentionCle, afficherTva]
+      required: [id, numero, annee, numeroAffiche, statut, patient, debutSeance, montantMillimes, mode, datePaiement, mentionCle]
+      x-livraison: S6a T4
       properties:
         id: { type: string, format: uuid }
         annee: { type: integer }
         numero: { type: integer }
-        numeroAffiche: { type: string, example: "R-2026/0001" }
+        numeroAffiche: { type: string, example: "R-0001/2026" }
         statut: { type: string, enum: [EMIS, ANNULE] }
-        patient: { $ref: '#/components/schemas/PatientResume' }
+        patient: { $ref: '#/components/schemas/PatientNom' }
         debutSeance: { type: string, format: date-time }
         montantMillimes: { type: integer, format: int64 }
         mode: { $ref: '#/components/schemas/ModePaiement' }
         datePaiement: { type: string, format: date }
-        mentionCle: { type: string, example: "recu.mention", description: Clé i18n de la mention du reçu. PROVISOIRE, BLOQUÉ en attente de QO-38 (reçu ou facture hors CNAM) }
-        afficherTva: { type: boolean, description: Toujours faux au MVP (BLOQUÉ QO-38) ; le taux appliqué est mémorisé côté serveur }
+        mentionCle: { type: string, example: "recu.mention", description: Clé i18n de la mention « ne tient pas lieu de facture ». PROVISOIRE (QO-49) }
     PaiementEmis:
       type: object
-      required: [paiement, recu, encaissement]
+      required: [paiement, encaissement]
+      x-livraison: S6a T4
       properties:
         paiement: { $ref: '#/components/schemas/Paiement' }
         recu: { $ref: '#/components/schemas/Recu' }
+        facture: { $ref: '#/components/schemas/Facture' }
         encaissement: { $ref: '#/components/schemas/Encaissement' }
     LigneCaisse:
       type: object
       required: [paiement, patient]
+      x-livraison: S6a T6
       properties:
         paiement: { $ref: '#/components/schemas/Paiement' }
-        patient: { $ref: '#/components/schemas/PatientResume' }
+        patient: { $ref: '#/components/schemas/PatientNom' }
     TotauxParMode:
       type: object
       required: [ESPECES, CHEQUE, VIREMENT]
+      x-livraison: S6a T6
       properties:
         ESPECES: { type: integer, format: int64 }
         CHEQUE: { type: integer, format: int64 }
@@ -2015,15 +2239,18 @@ components:
     Caisse:
       type: object
       required: [date, totauxParMode, totalGeneralMillimes, lignes]
+      x-livraison: S6a T6
       properties:
         date: { type: string, format: date }
         totauxParMode: { $ref: '#/components/schemas/TotauxParMode' }
         totalGeneralMillimes: { type: integer, format: int64 }
-        lignes: { type: array, items: { $ref: '#/components/schemas/LigneCaisse' }, description: Journée d'un cabinet, bornée (non paginée) }
+        lignes: { type: array, items: { $ref: '#/components/schemas/LigneCaisse' }, description: Journée du cabinet (bornée, non paginée) }
     SoldePatient:
       type: object
-      required: [totalNonPayeMillimes, encaissementsImpayes, seancesAEncaisser]
+      required: [totalNonPayeMillimes, encaissementsImpayes, seancesAEncaisser, encaissementsARegulariser]
+      x-livraison: S6a T7
       properties:
         totalNonPayeMillimes: { type: integer, format: int64 }
         encaissementsImpayes: { type: integer }
         seancesAEncaisser: { type: integer, description: Séances EFFECTUE sans encaissement ouvert (montant inconnu) }
+        encaissementsARegulariser: { type: integer, description: Encaissements dont la part CNAM est à régulariser (la PEC de la séance a changé) }
