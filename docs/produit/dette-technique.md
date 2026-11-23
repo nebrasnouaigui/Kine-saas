@@ -214,7 +214,7 @@ D-69 (indication « facturée » dans l'agenda) est soldée par le lot 2 pour le
 | D-87 | Requête de contrôle du runbook | `deploy/RUNBOOK.md` : requête de contrôle de la numérotation à valider sur une base réelle ; `raison` d'ACCORD_REQUIS exploitée côté front | AVANT PREMIÈRE VRAIE FACTURE | P3 |
 | D-88 | `generable` vrai avec facture active | L'aperçu peut proposer de générer alors qu'une facture est active (le serveur répond 200 idempotent) | AU FIL DE L'EAU | P3 |
 | D-89 | Rouge non démontré au lot 2 | Tests écrits avec le code (back et front : i18n-s6b.spec, test de détachement agenda, panneau « après avoir », garde `mat-hint`, deux tests `raison`) ; compensé par 7 mutants tués ; reprendre la méthode au lot suivant | MÉTHODE | P3 |
-| D-90 | Suite e2e complète non rejouée après correction | 1 rouge de test corrigé et rejoué seul (≈50 min pour la suite entière) | AVANT MERGE | P3 |
+| D-90 | Suite e2e complète non rejouée après correction | SOLDÉE le 2026-11-23 : suite complète rejouée sur 880eeec, 268 verts, 0 rouge | SOLDÉE | P3 |
 | D-91 | `praticien_nom` vide possible sur une facture | `Praticiens.resumes` (D-82) peut renvoyer un nom vide et V6 n'interdit que NULL : refuser en 409 ou `CHECK (length(trim(praticien_nom)) > 0)` | AVANT PREMIÈRE VRAIE FACTURE | P2 |
 | D-92 | Empreinte de la liste de séances | `LISTE_SEANCES_CHANGEE` compare nombre et total ; un échange de séance à nombre et total égaux passe : ajouter l'empreinte des `rendezVousId` | AU FIL DE L'EAU | P3 |
 | D-93 | Contrat à relire | Texte d'`info` d'openapi mis à jour au lot 2 ; test de contrat aveugle sur le titre | AU FIL DE L'EAU | P3 |
