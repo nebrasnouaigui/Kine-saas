@@ -42,7 +42,9 @@
       "label": "البريد الإلكتروني"
     },
     "motDePasse": {
-      "label": "كلمة المرور"
+      "label": "كلمة المرور",
+      "afficher": "TODO_AR Afficher le mot de passe",
+      "masquer": "TODO_AR Masquer le mot de passe"
     },
     "mdp": {
       "titre": "TODO_AR Changer mon mot de passe",

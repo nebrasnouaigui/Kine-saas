@@ -42,7 +42,9 @@
       "label": "E-mail"
     },
     "motDePasse": {
-      "label": "Mot de passe"
+      "label": "Mot de passe",
+      "afficher": "Afficher le mot de passe",
+      "masquer": "Masquer le mot de passe"
     },
     "mdp": {
       "titre": "Changer mon mot de passe",
