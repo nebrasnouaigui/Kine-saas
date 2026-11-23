@@ -7,7 +7,7 @@ import {
   SerieResume, SimulationSerie, StatutRendezVous, STATUTS_RDV,
 } from './agenda.models';
 import { ok, probleme } from './mock-http';
-import { KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, RdvMock, SerieMock, gardeStatutSeance, pecParId, placesPec, praticiens, rdvs, resumePecDe, series } from './mock-etat';
+import { KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, RdvMock, SerieMock, gardeStatutSeance, pecParId, placesPec, praticiens, rdvs, resumePecDe, series, seanceSurFacturePec } from './mock-etat';
 import { ContexteMock, patientId, resumePatient } from './mock-patients';
 
 // Mock du contrat S3 (openapi v0.7.0, tags agenda et cabinet ; rattachement à une PEC et GET /series de S4 ; jours fériés S3b) pour développer sans back (ng serve --configuration mock).
@@ -239,6 +239,7 @@ function rattacherRdv(ctx: ContexteMock, r: RdvMock, b: Record<string, unknown>)
     if (!r.pecId) return ok(versRdv(r));
     const actuelle = pecParId(r.pecId)!;
     if (actuelle.statutCycle === 'DEPOSEE' || actuelle.statutCycle === 'REMBOURSEE') return probleme(409, 'PEC_VERROUILLEE');
+    if (seanceSurFacturePec(r.id)) return probleme(409, 'SEANCE_FACTUREE'); // S6b T4 : une séance sur une facture CNAM ne se détache pas
     r.pecId = null;
     r.horsAccord = false;
     r.version += 1;

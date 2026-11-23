@@ -110,13 +110,14 @@ public class EncaissementController {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) TypeDocument typeDocument,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<PaiementDto> paiements,
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) FactureRefDto facture,
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Facture CNAM ACTIVE qui porte la séance (S6b) ; nul si la séance n'est pas facturée à la CNAM, y compris après l'avoir") FactureRefDto factureCnam,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) RegularisationDto regularisation,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<AvertissementEncaissement> avertissements) {
         static EncaissementDto de(EncaissementVue v) {
             return new EncaissementDto(v.id(), v.version(), v.rendezVousId(), PatientNomDto.de(v.patient()), v.pecId(), v.horsAccord(), v.debutSeance(),
                     v.tarifTotalMillimes(), v.partCnamMillimes(), v.resteAChargeMillimes(), v.totalPayeMillimes(), v.soldeMillimes(), v.statut(),
                     v.typeDocument(), v.paiements().stream().map(PaiementDto::de).toList(), FactureRefDto.de(v.facture()),
-                    RegularisationDto.de(v.regularisation()), v.avertissements());
+                    FactureRefDto.de(v.factureCnam()), RegularisationDto.de(v.regularisation()), v.avertissements());
         }
 
         @Override public String toString() { return "EncaissementDto[" + id + "]"; }

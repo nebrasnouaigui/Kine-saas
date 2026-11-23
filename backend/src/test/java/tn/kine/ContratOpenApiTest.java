@@ -332,17 +332,19 @@ class ContratOpenApiTest extends AbstractApiTest {
         assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
     }
 
-    /** S6b lot 1 : chemins et méthodes livrés (T1 mémoire de séances, T2 aperçu) ; les chemins de T3 à T5 gardent x-livraison et ne sont pas comparés. */
+    /** S6b lots 1 et 2 : chemins et méthodes livrés (T1 mémoire, T2 aperçu, T3 génération et lecture, T5 avoir). Plus aucun chemin S6b ne garde x-livraison. */
     static final Map<String, Set<String>> CHEMINS_S6B_LIVRES = Map.ofEntries(
             Map.entry("/pec/{id}/memoire-seances", Set.of("get")),
-            Map.entry("/pec/{id}/facturation", Set.of("get")));
+            Map.entry("/pec/{id}/facturation", Set.of("get")),
+            Map.entry("/pec/{id}/facture", Set.of("post")),
+            Map.entry("/factures-pec/{id}", Set.of("get")),
+            Map.entry("/factures-pec/{id}/avoir", Set.of("post")));
 
-    static final Set<String> CHEMINS_S6B_A_VENIR = Set.of("/pec/{id}/facture", "/factures-pec/{id}", "/factures-pec/{id}/avoir");
-
-    static final List<String> SCHEMAS_S6B_LIVRES = List.of("MemoireSeances", "FacturationPec", "LigneFacturePec", "SeanceNonFacturable");
+    static final List<String> SCHEMAS_S6B_LIVRES = List.of("MemoireSeances", "FacturationPec", "LigneFacturePec", "SeanceNonFacturable", "FacturePec",
+            "GenererFacturePecRequest");
 
     @Test
-    void chemins_methodes_parametres_et_schemas_S6b_lot_1_conformes_au_contrat() throws Exception {
+    void chemins_methodes_parametres_et_schemas_S6b_conformes_au_contrat() throws Exception {
         JsonNode contrat = contrat();
         JsonNode genere = genere();
         List<String> ecarts = new ArrayList<>();
@@ -352,16 +354,27 @@ class ContratOpenApiTest extends AbstractApiTest {
     }
 
     @Test
-    void s6b_les_chemins_non_livres_gardent_x_livraison() throws Exception {
+    void s6b_plus_aucun_chemin_ni_schema_de_la_facturation_cnam_ne_garde_x_livraison_sauf_les_ajouts_de_s6a_a_ouvrir() throws Exception {
         JsonNode contrat = contrat();
-        for (String chemin : CHEMINS_S6B_A_VENIR) {
+        for (String chemin : CHEMINS_S6B_LIVRES.keySet()) {
             JsonNode attendu = contrat.get("paths").get(chemin);
             assertThat(attendu).as("contrat " + chemin).isNotNull();
             for (String methode : noms(attendu)) {
                 if (methode.equals("parameters")) continue;
-                assertThat(attendu.get(methode).has("x-livraison")).as(chemin + " " + methode + " garde x-livraison").isTrue();
+                assertThat(attendu.get(methode).has("x-livraison")).as(chemin + " " + methode + " est livré : plus de x-livraison").isFalse();
             }
         }
+        JsonNode schemas = contrat.get("components").get("schemas");
+        for (String schema : List.of("FacturePec", "GenererFacturePecRequest", "SignalFacturation")) {
+            assertThat(schemas.get(schema).has("x-livraison")).as("schéma " + schema + " livré : plus de x-livraison").isFalse();
+        }
+    }
+
+    @Test
+    void s6b_encaissement_porte_facture_cnam_nullable_d69() throws Exception {
+        JsonNode encaissement = contrat().get("components").get("schemas").get("Encaissement");
+        assertThat(encaissement.get("properties").has("factureCnam")).isTrue();
+        assertThat(valeurs(encaissement.get("required"))).doesNotContain("factureCnam");
     }
 
     @Test

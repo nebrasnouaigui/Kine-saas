@@ -47,4 +47,48 @@ class FacturePecLogsSansPiiTest extends FacturePecTestBase {
             assertSansMontant(ligne, TOTAL);
         }
     }
+
+    /**
+     * Lot 2 : génération (201, 200, 409 liste changée, 400, 404, 403), lecture, avoir (201, 409 déjà annulée, 403) et les gardes (409 séance facturée, PEC facturée) :
+     * aucun log ne contient le nom, le téléphone, l'affiliation, le nom du praticien ni un montant isolé (ligne, total, HT, TVA).
+     */
+    @Test
+    void generation_lecture_avoir_et_gardes_ne_journalisent_ni_nom_ni_telephone_ni_affiliation_ni_montant() throws Exception {
+        fixer(Instant.parse("2026-12-07T10:00:00Z"));
+        ClientHttp kine = connecte(KINE_A);
+        UUID patient = creer(kine, avec(corps("Zorglub", "Quenelle", "00 000 101"), "numeroAffiliation", "99000001/12", "typeAssure", "ASSURE_PRINCIPAL"));
+        Map<String, Object> corpsPec = pec(patient);
+        corpsPec.put("tarifCnamMillimes", TARIF);
+        UUID pec = pecCreee(kine, corpsPec);
+        accord(kine, pec, "ACCORDEE", 10).andExpect(status().isOk());
+        confirmer(kine, pec).andExpect(status().isOk());
+        List<UUID> rdvs = serieAvecPec(kine, patient, pec, 3);
+        effectuer(kine, rdvs, 3);
+        ClientHttp secretaire = connecte(SECRETAIRE_A);
+        long ht = Math.round(TOTAL / 1.07);
+
+        List<String> logs = capturerLogs(() -> {
+            generer(kine, pec, 2, TOTAL).andExpect(status().isConflict()); // liste changée
+            generer(kine, pec, null, null).andExpect(status().isBadRequest());
+            generer(secretaire, pec, 3, TOTAL).andExpect(status().isForbidden());
+            generer(kine, UUID.randomUUID(), 3, TOTAL).andExpect(status().isNotFound());
+            UUID facture = UUID.fromString(lire(generer(kine, pec, 3, TOTAL).andExpect(status().isCreated()), "$.id"));
+            generer(kine, pec, 3, TOTAL).andExpect(status().isOk());
+            lireFacturePec(kine, facture).andExpect(status().isOk());
+            lireFacturePec(kine, UUID.randomUUID()).andExpect(status().isNotFound());
+            statut(kine, rdvs.get(0), "ABSENT", false).andExpect(status().isConflict()); // SEANCE_FACTUREE
+            rouvrir(kine, pec).andExpect(status().isConflict()); // PEC_FACTUREE
+            avoirPec(secretaire, facture, "AUTRE").andExpect(status().isForbidden());
+            avoirPec(kine, facture, "AUTRE").andExpect(status().isCreated());
+            avoirPec(kine, facture, "AUTRE").andExpect(status().isConflict());
+        });
+        assertThat(logs).isNotEmpty();
+        for (String ligne : logs) {
+            assertThat(ligne).doesNotContain("Zorglub").doesNotContain("Quenelle").doesNotContain("00 000 101").doesNotContain("99000001").doesNotContain("A Kine");
+            assertSansMontant(ligne, TARIF);
+            assertSansMontant(ligne, TOTAL);
+            assertSansMontant(ligne, ht);
+            assertSansMontant(ligne, TOTAL - ht);
+        }
+    }
 }

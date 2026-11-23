@@ -121,6 +121,8 @@ class ParametresFacturationE2E extends FacturationE2EBase {
         ParametresFacturationPage page = new ParametresFacturationPage(driver).ouvrir();
         assertThat(page.bandeauEssaiPresent()).isTrue();
         assertThat(page.bandeauEssai()).contains("Mode essai").contains("sans valeur fiscale");
+        // le numéro d'exemple est écrit avec un tiret insécable (U+2011) pour ne jamais être coupé en fin de ligne
+        assertThat(page.bandeauEssai()).contains("E" + (char) 0x2011 + "0001/").doesNotContain("E-0001");
         assertThat(page.aideTva()).contains("pas validé par un comptable");
 
         JsonNode api = FacturationApi.parametres(kine);

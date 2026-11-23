@@ -87,7 +87,7 @@ class GardeStatutE2E extends Lot2E2EBase {
         PecAgendaPage agenda = agendaAuJour(0);
         agenda.changerStatut("ANNULE", c.rdvId());
         attente().until(d -> agenda.erreurActionAffichee());
-        assertThat(agenda.erreurAction()).contains("a une facture");
+        assertThat(agenda.erreurAction()).contains("sur une facture").contains("avoir");
         assertThat(rdv(c.patient(), c.rdvId(), 0).path("statut").asText()).isEqualTo("EFFECTUE");
         ApiClient.Reponse api = statut(kine, c.patient(), c.rdvId(), 0, "PLANIFIE", false);
         assertThat(api.statut()).isEqualTo(409);

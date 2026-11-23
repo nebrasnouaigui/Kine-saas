@@ -1,5 +1,6 @@
 // Types alignés à la main sur docs/architecture/openapi.yaml v0.9.0 (tag facturation-pec, schéma FacturationPec ; extrait normatif du plan S6b, section 5), ADR-011.
-import type { FactureRef, PatientNom } from './encaissement.models';
+import type { FactureRef, PatientNom, StatutDocument, TypeFacture } from './encaissement.models';
+import type { MotifAvoir } from './facture.models';
 
 export const BASES_FACTURATION = ['PART_CNAM', 'TOTAL'] as const;
 export type BaseFacturation = (typeof BASES_FACTURATION)[number];
@@ -36,6 +37,8 @@ export interface FacturationPec {
   pecCode: string;
   praticienNom: string;
   base: BaseFacturation | (string & {});
+  /** Mode essai (requis, contrat 0.9.0) : vrai tant que le comptable n'a pas confirmé ; la facture générée serait un document d'essai. */
+  essai: boolean;
   generable: boolean;
   refus?: RefusFacturation | (string & {}) | null;
   factureActive?: FactureRef | null;
@@ -50,4 +53,45 @@ export interface FacturationPec {
   planifiees: number;
   restantes?: number | null;
   signaux: (SignalFacturation | (string & {}))[];
+}
+/** Corps de POST /pec/{id}/facture : valeurs LUES DE L'APERÇU (jamais recalculées par le client) ; ignorées si la facture existe déjà. */
+export interface GenererFacturePecRequest {
+  nbSeances: number;
+  totalTtcMillimes: number;
+}
+
+/**
+ * Facture CNAM ou avoir, INSTANTANÉ figé à l'émission (document légal) : le nom du patient, le praticien et l'émetteur sont ceux copiés à l'émission.
+ * `lignes` est vide pour un AVOIR. Montants en millimes entiers, négatifs pour un avoir.
+ */
+export interface FacturePec {
+  id: string;
+  type: TypeFacture;
+  essai: boolean;
+  annee: number;
+  numero: number;
+  /** Numéro tel que le serveur le formate (0001/2026 ou E-0001/2026) : affiché sans transformation. */
+  numeroAffiche: string;
+  statut: StatutDocument;
+  dateEmission: string;
+  pecId: string;
+  pecCode: string;
+  patientId: string;
+  clientNom: string;
+  praticienNom: string;
+  base: BaseFacturation | (string & {});
+  nbSeances: number;
+  datePremiereSeance: string;
+  dateDerniereSeance: string;
+  tauxTvaBp: number;
+  totalTtcMillimes: number;
+  totalHtMillimes: number;
+  totalTvaMillimes: number;
+  lignes: LigneFacturePec[];
+  emetteurNom: string;
+  emetteurIdentifiantFiscal?: string | null;
+  emetteurAdresse?: string | null;
+  factureOrigineId?: string | null;
+  factureOrigineNumeroAffiche?: string | null;
+  motifAvoir?: MotifAvoir | (string & {}) | null;
 }

@@ -95,3 +95,30 @@ describe('routes S6b lot 1 : mémoire de séances imprimable', () => {
     expect(evaluer()).toBeInstanceOf(UrlTree);
   });
 });
+describe('routes S6b lot 2 : facture CNAM imprimable', () => {
+  it('/factures-pec/:id est protégée par FACTURE_PEC_GERER (confort ; le serveur reste l’autorité), chargée à la demande ; /factures/:id reste ENCAISSER', async () => {
+    const r = route('factures-pec/:id');
+    expect(r).toBeTruthy();
+    expect(r!.canActivate).toContain(permissionGuard);
+    expect(r!.data).toEqual({ permission: 'FACTURE_PEC_GERER' });
+    expect(r!.component).toBeUndefined();
+    const c = (await (r!.loadComponent as () => Promise<{ name: string }>)()) as { name: string };
+    expect(c.name.replace(/^_/, '')).toBe('FacturePecImprimableComponent');
+    expect(route('factures/:id')!.data).toEqual({ permission: 'ENCAISSER' });
+  });
+
+  it('le garde laisse passer le KINE, renvoie vers l’accueil pour la secrétaire (sans FACTURE_PEC_GERER : elle encaisse mais ne lit pas la facture CNAM)', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    const r = route('factures-pec/:id')!;
+    const evaluer = (): boolean | UrlTree =>
+      runInInjectionContext(TestBed.inject(EnvironmentInjector), () => permissionGuard({ data: r.data } as never, {} as never)) as boolean | UrlTree;
+    connecterEn(KINE);
+    expect(evaluer()).toBe(true);
+    connecterEn(SECRETAIRE);
+    expect(evaluer()).toBeInstanceOf(UrlTree);
+  });
+
+  it('aucune route de modification ni de suppression d’une facture CNAM : un seul chemin /factures-pec/:id', () => {
+    expect(routes.flatMap((x) => x.children ?? []).filter((x) => (x.path ?? '').startsWith('factures-pec')).map((x) => x.path)).toEqual(['factures-pec/:id']);
+  });
+});

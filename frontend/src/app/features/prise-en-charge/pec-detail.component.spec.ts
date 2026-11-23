@@ -208,6 +208,19 @@ describe('PecDetailComponent', () => {
     expect(q('pec-message')?.textContent).toContain('rouverte');
   });
 
+  it('S6b T4 : « Rouvrir » une PEC FACTURÉE est refusé (409 PEC_FACTUREE) : message clair (avoir d’abord), la PEC reste confirmée', async () => {
+    await monter(pec({ statutCycle: 'CONFIRMEE', version: 7 }));
+    q('pec-rouvrir')!.click();
+    http.expectOne(`${URL_D}/reouverture`).flush({ status: 409, code: 'PEC_FACTUREE' }, { status: 409, statusText: 'KO' });
+    await maj();
+    const m = q('pec-erreur')!;
+    expect(m.getAttribute('role')).toBe('alert');
+    expect(m.textContent).toContain('facture');
+    expect(m.textContent).toContain('avoir');
+    expect(m.textContent).not.toContain('Une erreur');
+    expect(q('pec-cycle')?.textContent).toContain('Confirmée');
+  });
+
   it('S4-19 : « Rattacher une série » ouvre le dialogue ; la PEC retournée remplace les compteurs affichés', async () => {
     await monter(pec({ statutAccord: 'EN_ATTENTE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 0, planifiees: 0, restantes: null, aPlanifier: null }) }));
     ouvrir.mockReturnValue({ afterClosed: () => of(pec({ version: 9, statutAccord: 'EN_ATTENTE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 2, planifiees: 2, restantes: null, aPlanifier: null }) })) });

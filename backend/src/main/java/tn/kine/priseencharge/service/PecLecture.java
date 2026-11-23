@@ -55,7 +55,22 @@ public class PecLecture {
     @Transactional(propagation = Propagation.MANDATORY)
     public PecPourFacturation lireFacturation(UUID pecId) {
         UUID cabinetId = TenantContext.courant();
-        PriseEnCharge p = pecs.findByIdAndCabinetId(pecId, cabinetId).orElseThrow(RessourceIntrouvable::new);
+        return pourFacturation(cabinetId, pecs.findByIdAndCabinetId(pecId, cabinetId).orElseThrow(RessourceIntrouvable::new));
+    }
+
+    /**
+     * Verrouille la PEC du cabinet courant ({@code FOR UPDATE}, ordre global des verrous : la PEC, puis le compteur de numérotation) et la lit pour la
+     * génération ou l'avoir d'une facture CNAM : les compteurs sont lus APRÈS le verrou, donc cohérents avec l'état que la transaction validera.
+     *
+     * @throws RessourceIntrouvable 404 : PEC absente du cabinet courant (identique à un identifiant inconnu)
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public PecPourFacturation verrouillerEtLireFacturation(UUID pecId) {
+        UUID cabinetId = TenantContext.courant();
+        return pourFacturation(cabinetId, pecs.findByIdForUpdate(pecId, cabinetId).orElseThrow(RessourceIntrouvable::new));
+    }
+
+    private PecPourFacturation pourFacturation(UUID cabinetId, PriseEnCharge p) {
         Compteurs c = compteurs.de(cabinetId, List.of(p)).get(p.getId()).compteurs();
         Optional<Millimes> tarif = p.getTarifCnamMillimes() == null ? Optional.empty() : Optional.of(Millimes.de(p.getTarifCnamMillimes()));
         Integer frequence = p.getFrequenceParSemaine() == null ? null : p.getFrequenceParSemaine().intValue();

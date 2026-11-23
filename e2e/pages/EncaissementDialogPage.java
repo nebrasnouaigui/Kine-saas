@@ -54,6 +54,9 @@ public class EncaissementDialogPage extends BasePage {
     public boolean voirFacturePresent() { return present("encaissement-voir-facture"); }
     public String voirFacture() { return texte("encaissement-voir-facture"); }
     public boolean erreurAffichee() { return present("encaissement-erreur"); }
+    public boolean factureCnamPresente() { return present("encaissement-facture-cnam"); }
+    public String factureCnam() { return texte("encaissement-facture-cnam"); }
+    public boolean factureCnamLienPresent() { return present("encaissement-facture-cnam-lien"); }
     public String erreur() { return texte("encaissement-erreur"); }
 
     /** Émet la facture : le dialogue se ferme et l'écran de la facture s'ouvre (/factures/:id). */

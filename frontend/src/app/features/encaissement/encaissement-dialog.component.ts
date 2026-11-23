@@ -4,14 +4,16 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RendezVous } from '../../core/api/agenda.models';
 import { cleErreur } from '../../core/api/erreur.util';
 import { Encaissement, PaiementEmis } from '../../core/api/encaissement.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { FormatDatePipe } from '../../core/i18n/format-date.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
+import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
 import { TARIF_MAX_MILLIMES, formaterMillimes, parserDt } from '../../shared/montant/montant';
 import { tarifSaisi } from '../../shared/montant/nombre-saisi';
 import { appliquerErreursServeur, cleChamp } from '../agenda/erreurs-agenda';
@@ -31,7 +33,7 @@ export interface EncaissementDialogData {
  */
 @Component({
   selector: 'app-encaissement-dialog',
-  imports: [DtPipe, FormatDatePipe, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, PaiementFormComponent, ReactiveFormsModule, TranslatePipe],
+  imports: [DtPipe, FormatDatePipe, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, NumeroDocumentComponent, PaiementFormComponent, ReactiveFormsModule, RouterLink, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="encaissement-titre">{{ 'encaissement.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -75,6 +77,14 @@ export interface EncaissementDialogData {
         @if (e.avertissements.includes('TARIF_PEC_MANQUANT')) {
           <p class="avertissement" role="status" data-testid="encaissement-avertissement-tarif-pec">{{ 'encaissement.avertissement.TARIF_PEC_MANQUANT' | translate }}</p>
         }
+        @if (e.factureCnam; as c) {
+          <p class="info" role="status" data-testid="encaissement-facture-cnam">
+            {{ 'encaissement.factureCnam' | translate }} <app-numero-document [numero]="c.numeroAffiche" />
+            @if (auth.a('FACTURE_PEC_GERER')) {
+              <a [routerLink]="['/factures-pec', c.id]" (click)="fermer()" data-testid="encaissement-facture-cnam-lien">{{ 'encaissement.factureCnamLien' | translate }}</a>
+            }
+          </p>
+        }
         @if (e.regularisation.requise) {
           <p class="avertissement" role="status" data-testid="encaissement-regularisation">{{ 'encaissement.regularisation' | translate }}</p>
         }
@@ -96,7 +106,7 @@ export interface EncaissementDialogData {
         <app-paiement-form [encaissement]="enc()!" (paye)="apresPaiement($event)" (recharger)="relire()" />
       }
       @if (!enc()) {
-        <mat-form-field appearance="outline" class="champ">
+        <mat-form-field subscriptSizing="dynamic" appearance="outline" class="champ">
           <mat-label>{{ 'encaissement.tarif.label' | translate }}</mat-label>
           <input matInput type="text" inputmode="decimal" autocomplete="off" [formControl]="tarif" data-testid="encaissement-tarif" />
           <mat-hint>{{ 'encaissement.tarif.aide' | translate }}</mat-hint>
@@ -150,6 +160,7 @@ export class EncaissementDialogComponent {
   protected readonly data = inject<EncaissementDialogData>(MAT_DIALOG_DATA);
   protected readonly ref = inject<MatDialogRef<EncaissementDialogComponent, Encaissement>>(MatDialogRef);
   protected readonly cabinet = inject(CabinetStore);
+  protected readonly auth = inject(AuthService);
   private readonly service = inject(EncaissementService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);

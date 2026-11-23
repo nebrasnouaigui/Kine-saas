@@ -24,9 +24,6 @@ import tn.kine.commun.erreur.Exceptions.Conflit;
 import tn.kine.commun.erreur.Exceptions.RessourceIntrouvable;
 import tn.kine.commun.montant.Millimes;
 import tn.kine.commun.numerotation.FormatNumeroDocument;
-import tn.kine.commun.numerotation.Numerotation;
-import tn.kine.commun.numerotation.PorteeNumerotation;
-import tn.kine.commun.numerotation.TypeNumero;
 import tn.kine.commun.securite.UtilisateurCourant;
 import tn.kine.commun.tenant.TenantContext;
 import tn.kine.facturation.domain.Encaissement;
@@ -38,6 +35,7 @@ import tn.kine.facturation.domain.StatutEncaissement;
 import tn.kine.facturation.domain.StatutFacture;
 import tn.kine.facturation.domain.TypeFacture;
 import tn.kine.facturation.service.CalculFacture.Ventilation;
+import tn.kine.facturation.service.EmissionNumerotee.Emission;
 import tn.kine.facturation.service.VuesFacturation.FactureVue;
 import tn.kine.facturation.service.VuesFacturation.ResultatEmission;
 import tn.kine.patient.service.PatientResume;
@@ -63,19 +61,19 @@ public class FactureService {
     private final RendezVousLecture seances;
     private final PatientResumeLecture patients;
     private final CabinetService cabinets;
-    private final Numerotation numerotation;
+    private final EmissionNumerotee emission;
     private final AuditService audit;
     private final Clock clock;
     private final TransactionTemplate transaction;
 
     public FactureService(FactureRepository factures, EncaissementRepository encaissements, RendezVousLecture seances, PatientResumeLecture patients,
-                          CabinetService cabinets, Numerotation numerotation, AuditService audit, Clock clock, TransactionTemplate transaction) {
+                          CabinetService cabinets, EmissionNumerotee emission, AuditService audit, Clock clock, TransactionTemplate transaction) {
         this.factures = factures;
         this.encaissements = encaissements;
         this.seances = seances;
         this.patients = patients;
         this.cabinets = cabinets;
-        this.numerotation = numerotation;
+        this.emission = emission;
         this.audit = audit;
         this.clock = clock;
         this.transaction = transaction;
@@ -134,11 +132,10 @@ public class FactureService {
 
         Ventilation v = CalculFacture.depuisTtc(Millimes.de(e.getResteAChargeMillimes()), parametres.tauxTvaBp());
         boolean essai = !parametres.facturationReelle();
-        TypeNumero suite = essai ? TypeNumero.FACTURE_ESSAI : TypeNumero.FACTURE;
         e.toucher(maintenant); // incrémente la version de la créance (double soumission d'une version périmée)
-        int numero = numerotation.allouer(cabinetId, suite, PorteeNumerotation.cle(maintenant, fuseau)); // le DERNIER verrou
-        Facture f = factures.saveAndFlush(Facture.emettre(UUID.randomUUID(), e.getId(), e.getPatientId(), essai, PorteeNumerotation.annee(maintenant, fuseau),
-                numero, maintenant.atZone(fuseau).toLocalDate(), seance.debut().atZone(fuseau).toLocalDate(), parametres.tauxTvaBp(), v.ttc().valeur(),
+        Emission numero = emission.emettre(cabinetId, essai, maintenant, fuseau); // le DERNIER verrou
+        Facture f = factures.saveAndFlush(Facture.emettre(UUID.randomUUID(), e.getId(), e.getPatientId(), essai, numero.annee(),
+                numero.numero(), numero.dateEmission(), seance.debut().atZone(fuseau).toLocalDate(), parametres.tauxTvaBp(), v.ttc().valeur(),
                 v.ht().valeur(), v.tva().valeur(), nomClient(patient), cabinet.nom(), parametres.identifiantFiscal(), parametres.adresse(),
                 acteur().utilisateurId(), maintenant));
         FactureVue vue = vue(f);
@@ -159,7 +156,7 @@ public class FactureService {
     /** Données d'une facture ou d'un avoir à imprimer, auditées (READ_FACTURE) dans la transaction : échec d'audit = échec de la lecture. */
     @Transactional
     public FactureVue lire(UUID id) {
-        Facture f = factures.findByIdAndCabinetId(id, TenantContext.courant()).orElseThrow(RessourceIntrouvable::new);
+        Facture f = factures.findSeanceByIdAndCabinetId(id, TenantContext.courant()).orElseThrow(RessourceIntrouvable::new); // une facture CNAM : 404, lire par /factures-pec
         FactureVue vue = vue(f);
         audit.enregistrer(AuditAction.READ_FACTURE, TypeRessource.FACTURE, f.getId(), f.getPatientId(), Map.of());
         return vue;
@@ -185,17 +182,16 @@ public class FactureService {
         UUID cabinetId = TenantContext.courant();
         UUID encaissementId = factures.findEncaissementId(factureId, cabinetId).orElseThrow(RessourceIntrouvable::new);
         Encaissement enc = encaissements.findByIdForUpdate(encaissementId, cabinetId).orElseThrow(RessourceIntrouvable::new); // (4) puis (5) le compteur
-        Facture origine = factures.findByIdAndCabinetId(factureId, cabinetId).orElseThrow(RessourceIntrouvable::new); // relue APRÈS le verrou
+        Facture origine = factures.findSeanceByIdAndCabinetId(factureId, cabinetId).orElseThrow(RessourceIntrouvable::new); // relue APRÈS le verrou
         if (origine.getType() == TypeFacture.AVOIR || origine.getStatut() == StatutFacture.ANNULEE) throw new Conflit("FACTURE_DEJA_ANNULEE");
 
         ZoneId fuseau = cabinets.fuseau(cabinetId);
         Instant maintenant = clock.instant();
         enc.toucher(maintenant);
-        TypeNumero suite = PorteeNumerotation.suiteAvoir(origine.isEssai() ? TypeNumero.FACTURE_ESSAI : TypeNumero.FACTURE);
-        int numero = numerotation.allouer(cabinetId, suite, PorteeNumerotation.cle(maintenant, fuseau));
+        Emission numero = emission.emettreAvoir(cabinetId, origine.isEssai(), maintenant, fuseau);
         Ventilation avoir = CalculFacture.avoirDe(new Ventilation(Millimes.de(origine.getTotalTtcMillimes()), Millimes.de(origine.getTotalHtMillimes()),
                 Millimes.de(origine.getTotalTvaMillimes())));
-        Facture f = Facture.avoirDe(UUID.randomUUID(), origine, PorteeNumerotation.annee(maintenant, fuseau), numero, maintenant.atZone(fuseau).toLocalDate(),
+        Facture f = Facture.avoirDe(UUID.randomUUID(), origine, numero.annee(), numero.numero(), numero.dateEmission(),
                 motif, avoir.ttc().valeur(), avoir.ht().valeur(), avoir.tva().valeur(), acteur().utilisateurId(), maintenant);
         origine.annuler();
         f = factures.saveAndFlush(f);

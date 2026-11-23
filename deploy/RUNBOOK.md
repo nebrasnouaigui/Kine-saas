@@ -18,7 +18,7 @@ Pour chaque FACTURE CNAM, le total est la somme de ses lignes et le nombre de li
      group by f.id, f.total_ttc_millimes, f.nb_seances
     having sum(l.montant_ttc_millimes) <> f.total_ttc_millimes or count(*) <> f.nb_seances;
 
-Résultat attendu : aucune ligne.
+Résultat attendu : aucune ligne. Une facture CNAM sans aucune ligne n'est pas vue par cette jointure : le nombre de lignes se contrôle aussi par `select id from facture f where pec_id is not null and type = 'FACTURE' and not exists (select 1 from facture_seance l where l.facture_id = f.id)` (attendu : aucune ligne). Un avoir n'a pas de ligne ; ses lignes d'origine passent à `liberee`.
 
 ## Mode essai
 Tant qu'aucune ligne `validation_facturation` n'existe pour un cabinet, ses factures sont des documents d'essai (`E-0001/2026`). Cette ligne est posée par l'exploitant seulement, après la confirmation écrite du comptable (gate de mise en production, QO-42).

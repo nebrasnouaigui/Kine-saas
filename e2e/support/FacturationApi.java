@@ -142,4 +142,39 @@ public final class FacturationApi {
         if (confirmer) m.put("confirmerHorsAccord", true);
         return api.ecrire("PUT", "/api/v1/rendez-vous/" + rdvId + "/pec", m);
     }
+
+    // ---- S6b lot 2 : facture sur PEC ----
+
+    public static ApiClient.Reponse apercuPec(ApiClient api, String pecId) {
+        return api.get("/api/v1/pec/" + pecId + "/facturation");
+    }
+
+    public static ApiClient.Reponse genererPec(ApiClient api, String pecId, long nbSeances, long totalTtcMillimes) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("nbSeances", nbSeances);
+        m.put("totalTtcMillimes", totalTtcMillimes);
+        return api.ecrire("POST", "/api/v1/pec/" + pecId + "/facture", m);
+    }
+
+    /** Génère la facture avec nombre et total lus de l'aperçu courant ; échoue si la réponse n'est pas 200 ou 201. */
+    public static JsonNode genererPecOk(ApiClient api, String pecId) {
+        JsonNode a = apercuPec(api, pecId).json();
+        ApiClient.Reponse r = genererPec(api, pecId, a.path("seancesFacturables").size(), a.path("totalTtcMillimes").asLong());
+        if (r.statut() != 200 && r.statut() != 201) throw new IllegalStateException("Génération refusée : " + r.statut() + " " + r.corps());
+        return r.json();
+    }
+
+    public static ApiClient.Reponse lireFacturePec(ApiClient api, String id) {
+        return api.get("/api/v1/factures-pec/" + id);
+    }
+
+    public static ApiClient.Reponse avoirPec(ApiClient api, String factureId, String motif) {
+        return api.ecrire("POST", "/api/v1/factures-pec/" + factureId + "/avoir", Map.of("motif", motif));
+    }
+
+    public static JsonNode avoirPecOk(ApiClient api, String factureId, String motif) {
+        ApiClient.Reponse r = avoirPec(api, factureId, motif);
+        if (r.statut() != 201 && r.statut() != 200) throw new IllegalStateException("Avoir PEC refusé : " + r.statut() + " " + r.corps());
+        return r.json();
+    }
 }

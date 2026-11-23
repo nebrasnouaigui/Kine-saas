@@ -1,16 +1,25 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Observable } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { cleErreur, cleErreurChamp, problemeDe } from '../../core/api/erreur.util';
+import { FacturePec } from '../../core/api/facture-pec.models';
 import { Facture, MOTIFS_AVOIR, MotifAvoir } from '../../core/api/facture.models';
 import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
 import { CODES_ERREUR_ENCAISSEMENT } from '../encaissement/encaissement.service';
+import { CODES_ERREUR_FACTURE_PEC, FacturePecService } from '../facture-pec/facture-pec.service';
 import { FactureService } from './facture.service';
 
 export interface AvoirDialogData {
-  facture: Facture;
+  /** Seuls l'identifiant et le numéro servent : la facture de séance et la facture CNAM partagent ce dialogue. */
+  facture: Pick<Facture, 'id' | 'numeroAffiche'>;
+  /** SEANCE (défaut, ENCAISSEMENT_ANNULER) ou PEC (ENCAISSEMENT_ANNULER ET FACTURE_PEC_GERER : les séances de la facture sont libérées). */
+  nature?: 'SEANCE' | 'PEC';
 }
+
+/** L'avoir créé (facture de séance ou facture CNAM). */
+export type AvoirDialogResultat = Facture | FacturePec;
 
 /**
  * Annuler une facture par un avoir (S6b-4, permission ENCAISSEMENT_ANNULER). Le motif se choisit dans une liste FERMÉE (aucun texte libre :
@@ -27,7 +36,7 @@ export interface AvoirDialogData {
         {{ 'avoir.facture' | translate }}
         <strong data-testid="avoir-numero"><app-numero-document [numero]="data.facture.numeroAffiche" /></strong>
       </p>
-      <p class="aide" data-testid="avoir-aide">{{ 'avoir.aide' | translate }}</p>
+      <p class="aide" data-testid="avoir-aide">{{ (data.nature === 'PEC' ? 'avoir.aidePec' : 'avoir.aide') | translate }}</p>
       <fieldset class="motifs">
         <legend>{{ 'avoir.motif.label' | translate }}</legend>
         @for (m of motifs; track m) {
@@ -62,8 +71,9 @@ export interface AvoirDialogData {
 })
 export class AvoirDialogComponent {
   protected readonly data = inject<AvoirDialogData>(MAT_DIALOG_DATA);
-  protected readonly ref = inject<MatDialogRef<AvoirDialogComponent, Facture>>(MatDialogRef);
+  protected readonly ref = inject<MatDialogRef<AvoirDialogComponent, AvoirDialogResultat>>(MatDialogRef);
   private readonly service = inject(FactureService);
+  private readonly servicePec = inject(FacturePecService);
   protected readonly motifs = MOTIFS_AVOIR;
   /** Motif choisi dans la liste fermée. Radios natifs sans ReactiveForms : le module de formulaires n'alourdit pas le bundle initial. */
   protected readonly motif = signal<MotifAvoir | null>(null);
@@ -85,13 +95,15 @@ export class AvoirDialogComponent {
     }
     this.enCours.set(true);
     this.erreur.set(null);
-    this.service.annulerParAvoir(this.data.facture.id, motif).subscribe({
+    const appel$: Observable<AvoirDialogResultat> =
+      this.data.nature === 'PEC' ? this.servicePec.annulerParAvoir(this.data.facture.id, motif) : this.service.annulerParAvoir(this.data.facture.id, motif);
+    appel$.subscribe({
       next: (avoir) => this.ref.close(avoir),
       error: (e: unknown) => {
         this.enCours.set(false);
         const surMotif = problemeDe(e)?.errors?.some((x) => x.field === 'motif');
         if (surMotif) this.erreurMotif.set(cleErreurChamp(e) ?? 'validation.INVALID');
-        else this.erreur.set(cleErreur(e, CODES_ERREUR_ENCAISSEMENT));
+        else this.erreur.set(cleErreur(e, [...CODES_ERREUR_ENCAISSEMENT, ...CODES_ERREUR_FACTURE_PEC]));
       },
     });
   }

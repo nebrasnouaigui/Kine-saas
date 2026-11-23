@@ -176,7 +176,7 @@
     "RDV_DEJA_RATTACHE": "TODO_AR Ce rendez-vous est déjà rattaché à une autre PEC : détachez-le d'abord.",
     "SEANCE_NON_EFFECTUEE": "TODO_AR Cette séance n'est pas marquée « effectuée » : marquez-la d'abord comme effectuée.",
     "SEANCE_ENCAISSEE": "TODO_AR Cette séance a déjà un paiement : annulez d'abord le paiement avant de changer son statut.",
-    "SEANCE_FACTUREE": "TODO_AR Cette séance a une facture : annulez d'abord la facture par un avoir avant de changer son statut.",
+    "SEANCE_FACTUREE": "TODO_AR Cette séance est sur une facture : annulez d'abord la facture par un avoir avant de modifier la séance.",
     "ENCAISSEMENT_ABANDONNE": "TODO_AR Cet encaissement est abandonné : rouvrez-le depuis l'agenda.",
     "PAIEMENT_DEJA_ANNULE": "TODO_AR Ce paiement est déjà annulé.",
     "DOCUMENT_NON_FACTURABLE": "TODO_AR Cette séance donne droit à un reçu, pas à une facture.",
@@ -189,7 +189,7 @@
     "ACCORD_REQUIS": "TODO_AR Un accord de la CNAM (accordé ou réduit) est nécessaire pour facturer cette PEC.",
     "AUCUNE_SEANCE_FACTURABLE": "TODO_AR Aucune séance facturable pour cette PEC.",
     "LISTE_SEANCES_CHANGEE": "TODO_AR La liste des séances a changé depuis l'affichage : l'aperçu est relu, vérifiez-le avant de continuer.",
-    "PEC_FACTUREE": "TODO_AR Cette PEC a une facture : annulez d'abord la facture par un avoir avant de la rouvrir.",
+    "PEC_FACTUREE": "TODO_AR Cette PEC a une facture CNAM : annulez d'abord la facture par un avoir avant de la rouvrir.",
     "TARIF_PEC_MANQUANT": "TODO_AR Le tarif CNAM de la PEC n'est pas renseigné : renseignez-le pour pouvoir facturer."
   },
   "validation": {
@@ -723,7 +723,9 @@
       "PEC_CHANGEE": "TODO_AR La séance a été rattachée à une autre prise en charge.",
       "HORS_ACCORD_MODIFIE": "TODO_AR Le caractère « hors accord » de la séance a changé."
     },
-    "regularisationSignal": "TODO_AR Part CNAM à régulariser"
+    "regularisationSignal": "TODO_AR Part CNAM à régulariser",
+    "factureCnam": "TODO_AR Séance facturée à la CNAM, facture n°",
+    "factureCnamLien": "TODO_AR Ouvrir la facture CNAM"
   },
   "facture": {
     "actions": "TODO_AR Actions sur le document",
@@ -770,7 +772,8 @@
       "AUTRE": "TODO_AR Autre motif"
     },
     "abandonner": "TODO_AR Ne pas annuler",
-    "confirmer": "TODO_AR Émettre l'avoir"
+    "confirmer": "TODO_AR Émettre l'avoir",
+    "aidePec": "TODO_AR Rien n'est supprimé : le numéro reste utilisé et un avoir, aux montants opposés, est émis. Les séances sont libérées : une nouvelle facture pourra être générée, avec un nouveau numéro."
   },
   "mode": {
     "label": "TODO_AR Mode de paiement",
@@ -899,7 +902,47 @@
       "ACCORD_REDUIT_APRES_FACTURE": "TODO_AR L'accord a été réduit après la facture : la facture n'est pas modifiée."
     },
     "generer": "TODO_AR Générer la facture",
-    "genererBientot": "TODO_AR La génération de la facture arrive dans une prochaine version : seul l'aperçu est disponible."
+    "actualiser": "TODO_AR Actualiser",
+    "ouvrirFacture": "TODO_AR Ouvrir la facture",
+    "generation": {
+      "titre": "TODO_AR Générer la facture CNAM",
+      "pec": "TODO_AR PEC",
+      "nbSeances": "TODO_AR Séances facturées",
+      "aide": "TODO_AR La facture est générée une seule fois pour cette PEC et ne se modifie pas ensuite : une erreur se corrige par un avoir, puis une nouvelle facture.",
+      "abandonner": "TODO_AR Ne pas générer",
+      "confirmer": "TODO_AR Générer la facture"
+    },
+    "facture": {
+      "actions": "TODO_AR Actions sur la facture CNAM",
+      "retour": "TODO_AR Retour à la PEC",
+      "imprimer": "TODO_AR Imprimer",
+      "annulerParAvoir": "TODO_AR Annuler par un avoir",
+      "nouvelle": "TODO_AR Générer une nouvelle facture",
+      "type": {
+        "FACTURE": "TODO_AR Facture CNAM",
+        "AVOIR": "TODO_AR Avoir CNAM"
+      },
+      "pec": "TODO_AR PEC",
+      "praticien": "TODO_AR Praticien",
+      "periode": "TODO_AR Période des séances",
+      "periodeValeur": "TODO_AR du {{debut}} au {{fin}}",
+      "nbSeances": "TODO_AR Nombre de séances",
+      "seances": "TODO_AR Séances facturées",
+      "origine": "TODO_AR Facture d'origine n°",
+      "avoirSansLigne": "TODO_AR Les séances de la facture d'origine sont annulées par cet avoir."
+    },
+    "mention": {
+      "base": {
+        "PART_CNAM": "TODO_AR Facture établie pour la part CNAM des séances listées, sur la base du tarif CNAM de la prise en charge.",
+        "TOTAL": "TODO_AR Facture établie pour le montant total des séances listées."
+      },
+      "avoir": "TODO_AR Avoir : annule la facture CNAM d'origine, les montants sont repris en négatif. Les séances de la facture sont libérées."
+    },
+    "modeEssai": "TODO_AR Mode essai : la facture sera une facture d'essai, sans valeur fiscale.",
+    "raisonAccord": {
+      "EN_ATTENTE": "TODO_AR L'accord de la CNAM n'est pas encore reçu.",
+      "REFUSEE": "TODO_AR L'accord de la CNAM a été refusé."
+    }
   },
   "raisonNonFacturable": {
     "HORS_ACCORD": "TODO_AR Séance hors accord",

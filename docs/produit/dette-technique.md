@@ -203,3 +203,23 @@ M-1 (test de fuseau de l'aperçu) et les défauts cosmétiques COSM-1 et COSM-2 
 | D-83 | Accès refusé sans message | La secrétaire sur une page interdite est renvoyée à l'agenda sans explication (capture 02) ; écran ou message « accès refusé » | AU FIL DE L'EAU | P3 |
 | D-84 | Exposition publique de la démo | Hébergement sur Raspberry Pi avec IP publique fixe : E-1 à E-3 et D-1 (MFA) avant toute donnée réelle ; démo avec mots de passe changés, clés réelles, port 443 seul, pare-feu et fail2ban | AVANT EXPOSITION | P1 |
 
+## 13. Dette issue du lot 2 de S6b et de sa revue (`revue-S6b-lot2.md`, 2026-11-23)
+
+D-69 (indication « facturée » dans l'agenda) est soldée par le lot 2 pour les séances avec créance ; le reste est en D-85. D-79 et D-80 sont soldées. Numérotation unifiée par le CEO.
+
+| # | Élément | Détail | Seuil | Priorité |
+|---|---|---|---|---|
+| D-85 | Carte agenda « facturée » absente | Séance PEC sans créance sur une facture PEC : pas d'indication dans l'agenda | AU FIL DE L'EAU | P3 |
+| D-86 | Tests de concurrence T4 | Rouge non déterministe démontré ; front : `essai` annoncé avant génération, corrigé | AU FIL DE L'EAU | P3 |
+| D-87 | Requête de contrôle du runbook | `deploy/RUNBOOK.md` : requête de contrôle de la numérotation à valider sur une base réelle ; `raison` d'ACCORD_REQUIS exploitée côté front | AVANT PREMIÈRE VRAIE FACTURE | P3 |
+| D-88 | `generable` vrai avec facture active | L'aperçu peut proposer de générer alors qu'une facture est active (le serveur répond 200 idempotent) | AU FIL DE L'EAU | P3 |
+| D-89 | Rouge non démontré au lot 2 | Tests écrits avec le code (back et front : i18n-s6b.spec, test de détachement agenda, panneau « après avoir », garde `mat-hint`, deux tests `raison`) ; compensé par 7 mutants tués ; reprendre la méthode au lot suivant | MÉTHODE | P3 |
+| D-90 | Suite e2e complète non rejouée après correction | 1 rouge de test corrigé et rejoué seul (≈50 min pour la suite entière) | AVANT MERGE | P3 |
+| D-91 | `praticien_nom` vide possible sur une facture | `Praticiens.resumes` (D-82) peut renvoyer un nom vide et V6 n'interdit que NULL : refuser en 409 ou `CHECK (length(trim(praticien_nom)) > 0)` | AVANT PREMIÈRE VRAIE FACTURE | P2 |
+| D-92 | Empreinte de la liste de séances | `LISTE_SEANCES_CHANGEE` compare nombre et total ; un échange de séance à nombre et total égaux passe : ajouter l'empreinte des `rendezVousId` | AU FIL DE L'EAU | P3 |
+| D-93 | Contrat à relire | Texte d'`info` d'openapi mis à jour au lot 2 ; test de contrat aveugle sur le titre | AU FIL DE L'EAU | P3 |
+| D-94 | `data-testid` du lien d'origine de l'avoir | Posé sur le `<p>` ; le Page Object cible `... a` | AU FIL DE L'EAU | P3 |
+| D-95 | Drapeau `GENERATION_FACTURE_PEC_DISPONIBLE` | Sans utilité depuis que le serveur est l'autorité : à supprimer | AU FIL DE L'EAU | P3 |
+| D-96 | Javadoc de `FacturePecService` | Aligner sur l'ADR-024 : sous-ordre PEC puis compteur, pas de verrou praticien ni rendez-vous (une phrase de justification) | AU FIL DE L'EAU | P3 |
+| D-97 | 400 au lieu de 409 sur corps vide | `POST /pec/{id}/facture` avec `nbSeances=0` ou `totalTtcMillimes=0` répond 400 (contrat : minimum 1) ; `AUCUNE_SEANCE_FACTURABLE` sort avec `nbSeances=1` | AU FIL DE L'EAU | P3 |
+

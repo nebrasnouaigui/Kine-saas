@@ -78,16 +78,24 @@ class FacturationPecE2E extends FacturePecE2EBase {
     }
 
     @Test
-    @DisplayName("S6b-5 Bouton « Générer la facture » présent mais DÉSACTIVÉ, avec son explication (génération non livrée au lot 1)")
-    void s6b5_bouton_generer_desactive() {
+    @DisplayName("S6b-5 Bouton « Générer la facture » ACTIF sur une PEC confirmée avec accord et séances effectuées (lot 2) ; DÉSACTIVÉ avec son refus sur une PEC non confirmée")
+    void s6b5_bouton_generer_actif_ou_desactive_avec_refus() {
         PecPrete pec = pecAvecSeances(3, 0);
         kineConnecte();
         FacturationPecPage a = new FacturationPecPage(driver).ouvrir(pec.id());
         assertThat(a.genererPresent()).isTrue();
         assertThat(a.texteGenerer()).isEqualTo("Générer la facture");
-        assertThat(a.genererActif()).isFalse();
-        assertThat(a.genererAidePresente()).isTrue();
-        assertThat(a.genererAide()).contains("aperçu");
+        assertThat(a.genererActif()).isTrue();
+        assertThat(a.refusPresent()).isFalse();
+        assertThat(a.actualiserPresent()).isTrue();
+
+        Patient p = patient();
+        String brouillon = PecApi.creer(kine, PecApi.corps(p.id(), PecApi.numeroUnique(), 3)).path("id").asText();
+        PecApi.accorder(kine, brouillon, "ACCORDEE", 3);
+        FacturationApi.seanceEffectuee(kine, p.id(), jour(5), brouillon, false);
+        FacturationPecPage b = new FacturationPecPage(driver).ouvrir(brouillon);
+        assertThat(b.genererActif()).isFalse();
+        assertThat(b.refusPresent()).isTrue();
     }
 
     @Test

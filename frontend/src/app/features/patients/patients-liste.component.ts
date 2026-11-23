@@ -30,7 +30,7 @@ import { PatientsStore } from './patients.store';
     </div>
 
     <form class="recherche" (submit)="$event.preventDefault(); store.rechercherMaintenant()" role="search" data-testid="patients-recherche-form">
-      <mat-form-field appearance="outline" class="champ-recherche">
+      <mat-form-field subscriptSizing="dynamic" appearance="outline" class="champ-recherche">
         <mat-label>{{ 'patients.recherche.label' | translate }}</mat-label>
         <input matInput type="search" autocomplete="off" maxlength="100" [value]="store.q()"
           (input)="store.rechercher($any($event.target).value)" data-testid="patients-recherche" />

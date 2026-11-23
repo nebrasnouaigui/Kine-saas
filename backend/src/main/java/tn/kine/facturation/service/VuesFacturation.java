@@ -36,7 +36,7 @@ public final class VuesFacturation {
     public record EncaissementVue(UUID id, long version, UUID rendezVousId, PatientNomVue patient, UUID pecId, boolean horsAccord, Instant debutSeance,
                                   long tarifTotalMillimes, long partCnamMillimes, long resteAChargeMillimes, long totalPayeMillimes, long soldeMillimes,
                                   StatutEncaissement statut, TypeDocument typeDocument, List<PaiementVue> paiements, FactureRefVue facture,
-                                  Regularisation regularisation, List<AvertissementEncaissement> avertissements) {
+                                  FactureRefVue factureCnam, Regularisation regularisation, List<AvertissementEncaissement> avertissements) {
         @Override public String toString() { return "EncaissementVue[" + id + "]"; }
     }
 

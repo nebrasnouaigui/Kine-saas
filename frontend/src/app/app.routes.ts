@@ -82,6 +82,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/facture/facture-imprimable.component').then((m) => m.FactureImprimableComponent),
       },
       {
+        path: 'factures-pec/:id',
+        canActivate: [permissionGuard],
+        data: { permission: 'FACTURE_PEC_GERER' },
+        loadComponent: () => import('./features/facture-pec/facture-pec-imprimable.component').then((m) => m.FacturePecImprimableComponent),
+      },
+      {
         path: 'recus/:id',
         canActivate: [permissionGuard],
         data: { permission: 'ENCAISSER' },

@@ -187,8 +187,8 @@ class FactureEmissionApiTest extends FacturationTestBase {
         statut(kine, rdvs.get(1), "EFFECTUE", true).andExpect(status().isOk());
         UUID enc = encaissementOuvert(kine, rdvs.get(1), 26_500L);
         emettreFacture(kine, enc).andExpect(status().isCreated()).andExpect(jsonPath("$.totalTtcMillimes").value(26_500));
-        List<String> colonnes = proprietaire().queryForList("select column_name from information_schema.columns where table_name = 'facture'", String.class);
-        assertThat(colonnes).doesNotContain("pec_id");
+        // depuis V6 (S6b) la table porte pec_id : une facture de séance n'est liée à aucune PEC (pec_id nul, aucun bloc PEC)
+        assertThat(compter("select count(*) from facture where encaissement_id = ? and pec_id is null and praticien_id is null and nb_seances is null", enc)).isEqualTo(1);
     }
 
     @Test

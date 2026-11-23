@@ -1,4 +1,5 @@
 import { PraticienResume, ResumePec, StatutRendezVous } from './agenda.models';
+import { FacturePec } from './facture-pec.models';
 import { Compteurs, QualitePec, StatutAccord, StatutCycle } from './pec.models';
 
 // État partagé des mocks agenda (S3) et PEC (S4) : un seul endroit pour les rendez-vous, séries et PEC, afin que les compteurs
@@ -105,3 +106,13 @@ export const gardeStatutSeance: { verifier: (rdvId: string) => string | null; qu
   verifier: () => null,
   quitter: () => undefined,
 };
+
+// S6b lot 2 : factures CNAM (contrat 0.9.0). État partagé pour que les gardes de l'agenda (statut, détachement) et de la PEC (réouverture) voient la facture
+// sans import circulaire. Une séance est « facturée » tant qu'elle figure sur une facture CNAM ACTIVE (FACTURE EMISE) : l'avoir libère ses séances.
+export const facturesPecMock: FacturePec[] = [];
+
+export const facturePecActive = (pecId: string): FacturePec | undefined =>
+  facturesPecMock.find((f) => f.pecId === pecId && f.type === 'FACTURE' && f.statut === 'EMISE');
+
+export const seanceSurFacturePec = (rdvId: string): boolean =>
+  facturesPecMock.some((f) => f.type === 'FACTURE' && f.statut === 'EMISE' && f.lignes.some((l) => l.rendezVousId === rdvId));

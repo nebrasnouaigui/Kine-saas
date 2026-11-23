@@ -9,6 +9,7 @@ import { cleErreur } from '../../core/api/erreur.util';
 import { AuthService } from '../../core/auth/auth.service';
 import { FormatDatePipe, FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
+import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
 import { AnnulerPaiementDialogComponent, AnnulerPaiementDialogData } from './annuler-paiement-dialog.component';
 import { CorrigerDialogComponent, CorrigerDialogData } from './corriger-dialog.component';
 import { CODES_ERREUR_ENCAISSEMENT, EncaissementService, RechargementDemande, estRechargement } from './encaissement.service';
@@ -23,7 +24,7 @@ const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 
  */
 @Component({
   selector: 'app-encaissement-detail',
-  imports: [DtPipe, FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, PaiementFormComponent, RouterLink, TranslatePipe],
+  imports: [DtPipe, FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, PaiementFormComponent, RouterLink, TranslatePipe],
   template: `
     <div class="entete">
       <h1 data-testid="detail-enc-titre">{{ 'encaissement.detail.titre' | translate }}</h1>
@@ -81,6 +82,14 @@ const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 
         }
         @if (e.avertissements.includes('TARIF_PEC_MANQUANT')) {
           <p class="avertissement" role="status" data-testid="detail-enc-avertissement-tarif-pec">{{ 'encaissement.avertissement.TARIF_PEC_MANQUANT' | translate }}</p>
+        }
+        @if (e.factureCnam; as c) {
+          <p class="info" role="status" data-testid="detail-enc-facture-cnam">
+            {{ 'encaissement.factureCnam' | translate }} <app-numero-document [numero]="c.numeroAffiche" />
+            @if (auth.a('FACTURE_PEC_GERER')) {
+              <a [routerLink]="['/factures-pec', c.id]" data-testid="detail-enc-facture-cnam-lien">{{ 'encaissement.factureCnamLien' | translate }}</a>
+            }
+          </p>
         }
         @if (e.regularisation.requise) {
           <div class="avertissement" role="status" data-testid="detail-enc-regularisation">

@@ -1,13 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { afterEach, beforeEach } from 'vitest';
+import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
+import { of } from 'rxjs';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { FacturationPec } from '../../core/api/facture-pec.models';
 import { ID_PEC } from '../../testing/pec.fixtures';
-import { URL_FACTURATION, facturation } from '../../testing/facture-pec.fixtures';
+import { ID_FACTURE_PEC, URL_FACTURATION, facturation, facturePec } from '../../testing/facture-pec.fixtures';
 import { KINE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
 import { FacturationPecPanneauComponent } from './facturation-pec-panneau.component';
 
-describe('FacturationPecPanneauComponent (S6b-5 : aperçu de facturation CNAM, sans génération au lot 1)', () => {
+describe('FacturationPecPanneauComponent (S6b-5 : aperçu de facturation CNAM ; S6b-1, 2 : génération)', () => {
+  const ouvrir = vi.fn();
   let fixture: ComponentFixture<FacturationPecPanneauComponent>;
   let el: HTMLElement;
   let http: HttpTestingController;
@@ -20,7 +24,11 @@ describe('FacturationPecPanneauComponent (S6b-5 : aperçu de facturation CNAM, s
   };
 
   async function monter(f: FacturationPec | { status: number; code: string } = facturation()) {
-    await TestBed.configureTestingModule({ imports: [FacturationPecPanneauComponent], providers: providersTest() }).compileComponents();
+    ouvrir.mockReset();
+    await TestBed.configureTestingModule({
+      imports: [FacturationPecPanneauComponent],
+      providers: [...providersTest(), { provide: MatDialog, useValue: { open: ouvrir, closeAll: vi.fn() } }],
+    }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     connecterEn(KINE);
     chargerTraductionsFr();
@@ -74,13 +82,122 @@ describe('FacturationPecPanneauComponent (S6b-5 : aperçu de facturation CNAM, s
     expect(el.textContent).not.toMatch(/\b(facturePec|raisonNonFacturable|common|error)\.[A-Za-z]/);
   });
 
-  it('le bouton « Générer la facture » est DÉSACTIVÉ au lot 1 (T3 non livré), même quand le serveur dit generable, avec son explication', async () => {
+  it('T3 : « Générer la facture » est ACTIVÉ quand le serveur dit generable (le client ne recalcule jamais), sans mention de « prochaine version »', async () => {
     await monter(facturation({ generable: true, refus: null }));
     const b = q<HTMLButtonElement>('facturation-generer')!;
     expect(b.textContent).toContain('Générer la facture');
+    expect(b.disabled).toBe(false);
+    expect(q('facturation-generer-aide')).toBeNull();
+    expect(el.textContent).not.toContain('prochaine version');
+  });
+
+  it('T3 : non générable (refus du serveur) : bouton désactivé, relié à la raison du refus (aria-describedby)', async () => {
+    await monter(facturation({ generable: false, refus: 'ACCORD_REQUIS' }));
+    const b = q<HTMLButtonElement>('facturation-generer')!;
     expect(b.disabled).toBe(true);
-    expect(q('facturation-generer-aide')?.textContent).toContain('prochaine version');
-    expect(b.getAttribute('aria-describedby')).toBe(q('facturation-generer-aide')!.id);
+    expect(b.getAttribute('aria-describedby')).toBe(q('facturation-refus')!.id);
+    b.click();
+    expect(ouvrir).not.toHaveBeenCalled();
+  });
+
+  it('T3 : le clic ouvre le dialogue de confirmation avec la PEC et l’aperçu AFFICHÉ', async () => {
+    await monter(facturation({ generable: true, refus: null }));
+    ouvrir.mockReturnValue({ afterClosed: () => of(undefined) });
+    q<HTMLButtonElement>('facturation-generer')!.click();
+    expect(ouvrir).toHaveBeenCalledTimes(1);
+    const data = ouvrir.mock.calls[0][1].data;
+    expect(data.pecId).toBe(ID_PEC);
+    expect(data.apercu.totalTtcMillimes).toBe(115000);
+    expect(data.apercu.seancesFacturables.length).toBe(10);
+  });
+
+  it('T3 : facture générée (201) ou déjà existante (200) : la facture s’ouvre sur /factures-pec/:id', async () => {
+    await monter(facturation({ generable: true, refus: null }));
+    const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    for (const dejaGeneree of [false, true]) {
+      ouvrir.mockReturnValue({ afterClosed: () => of({ facture: facturePec(), dejaGeneree }) });
+      q<HTMLButtonElement>('facturation-generer')!.click();
+      expect(naviguer).toHaveBeenLastCalledWith(['/factures-pec', ID_FACTURE_PEC]);
+    }
+    expect(naviguer).toHaveBeenCalledTimes(2);
+  });
+
+  it('T3 : LISTE_SEANCES_CHANGEE : l’aperçu est RELU, la raison est expliquée (alerte), le focus va sur l’explication, la facture n’est pas ouverte', async () => {
+    await monter(facturation({ generable: true, refus: null }));
+    const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    ouvrir.mockReturnValue({ afterClosed: () => of({ relire: 'LISTE_SEANCES_CHANGEE' }) });
+    q<HTMLButtonElement>('facturation-generer')!.click();
+    await maj();
+    const nouveau = facturation({ generable: true, refus: null, seancesFacturables: facturation().seancesFacturables.slice(0, 9), totalTtcMillimes: 103500, totalHtMillimes: 96729, totalTvaMillimes: 6771 });
+    http.expectOne(URL_FACTURATION()).flush(nouveau);
+    await maj();
+    const m = q('facturation-explication')!;
+    expect(m.getAttribute('role')).toBe('alert');
+    expect(m.textContent).toContain('liste des séances a changé');
+    expect(tous('facturation-facturable').length).toBe(9);
+    expect(q('facturation-ttc')?.textContent).toContain('103,500 DT');
+    expect(el.ownerDocument.activeElement).toBe(m);
+    expect(naviguer).not.toHaveBeenCalled();
+  });
+
+  it('T3 : autre refus (ACCORD_REQUIS) : aperçu relu et explication avec le message du code, sans message générique', async () => {
+    await monter(facturation({ generable: true, refus: null }));
+    ouvrir.mockReturnValue({ afterClosed: () => of({ relire: 'ACCORD_REQUIS' }) });
+    q<HTMLButtonElement>('facturation-generer')!.click();
+    await maj();
+    http.expectOne(URL_FACTURATION()).flush(facturation({ generable: false, refus: 'ACCORD_REQUIS' }));
+    await maj();
+    expect(q('facturation-explication')?.textContent).toContain('accord');
+    expect(q('facturation-explication')?.textContent).not.toContain('Une erreur');
+  });
+
+  it('T3 : une facture ACTIVE existe : pas de bouton de génération, un lien « Ouvrir la facture » vers /factures-pec/:id', async () => {
+    await monter(facturation({ factureActive: { id: ID_FACTURE_PEC, numeroAffiche: 'E-0001/2026', statut: 'EMISE', type: 'FACTURE', essai: true }, generable: true, refus: null }));
+    expect(q('facturation-generer')).toBeNull();
+    expect(q('facturation-ouvrir-facture')?.getAttribute('href')).toBe(`/factures-pec/${ID_FACTURE_PEC}`);
+  });
+
+  it('T5 : après un avoir (facture active nulle) la génération est de nouveau proposée', async () => {
+    await monter(facturation({ factureActive: null, generable: true, refus: null }));
+    expect(q('facturation-generer')).toBeTruthy();
+    expect(q('facturation-ouvrir-facture')).toBeNull();
+  });
+
+  it('D-79 : l’aperçu est lu à l’ouverture ET relu par « Actualiser » (séance changée dans l’agenda) ; le focus va sur le résumé annoncé', async () => {
+    await monter();
+    q<HTMLButtonElement>('facturation-actualiser')!.click();
+    http.expectOne(URL_FACTURATION()).flush(facturation({ planifiees: 4 }));
+    await maj();
+    expect(q('facturation-avertissement-restantes')?.textContent).toContain('4 séance(s) prévue(s)');
+    expect(q('facturation-resume')?.getAttribute('aria-live')).toBe('polite');
+    expect(el.ownerDocument.activeElement).toBe(q('facturation-resume'));
+  });
+
+  it('mode essai : annonce « la facture sera une facture d’essai sans valeur fiscale » (statut annoncé) ; rien en mode réel', async () => {
+    await monter(facturation({ essai: true, generable: true, refus: null }));
+    expect(q('facturation-mode-essai')?.textContent).toContain("facture d'essai");
+    expect(q('facturation-mode-essai')?.getAttribute('role')).toBe('status');
+    TestBed.resetTestingModule();
+    await monter(facturation({ essai: false, generable: true, refus: null }));
+    expect(q('facturation-mode-essai')).toBeNull();
+  });
+
+  it('ACCORD_REQUIS : la raison (EN_ATTENTE ou REFUSEE) est expliquée après le refus du serveur', async () => {
+    await monter(facturation({ generable: true, refus: null }));
+    ouvrir.mockReturnValue({ afterClosed: () => of({ relire: 'ACCORD_REQUIS', raison: 'REFUSEE' }) });
+    q<HTMLButtonElement>('facturation-generer')!.click();
+    await maj();
+    http.expectOne(URL_FACTURATION()).flush(facturation({ generable: false, refus: 'ACCORD_REQUIS' }));
+    await maj();
+    expect(q('facturation-explication-raison')?.textContent).toContain('refusé');
+  });
+
+  it('D-79 : « Actualiser » est désactivé pendant la lecture (pas de double lecture)', async () => {
+    await monter();
+    q<HTMLButtonElement>('facturation-actualiser')!.click();
+    await maj();
+    expect(q<HTMLButtonElement>('facturation-actualiser')!.disabled).toBe(true);
+    http.expectOne(URL_FACTURATION()).flush(facturation());
   });
 
   it('refus du serveur : la raison est affichée en clair (error.<code>) et annoncée', async () => {

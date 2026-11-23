@@ -3,11 +3,12 @@ import { Observable } from 'rxjs';
 import { jourDe } from '../i18n/dates-cabinet';
 import { PatientRef } from './agenda.models';
 import {
-  KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, PecMock, codePec, compteursDe, pecParId, pecs, placesPec, praticiens, rdvs, series,
+  KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, PecMock, codePec, compteursDe, facturePecActive, pecParId, pecs, placesPec, praticiens, rdvs, series,
 } from './mock-etat';
+import { parametresMock } from './mock-agenda';
 import { ok, probleme } from './mock-http';
 import { ContexteMock, donneesPourPec, patientId, resumePatient } from './mock-patients';
-import { FacturationPec, LigneFacturePec, RefusFacturation, SeanceNonFacturable } from './facture-pec.models';
+import { FacturationPec, LigneFacturePec, RefusFacturation, SeanceNonFacturable, SignalFacturation } from './facture-pec.models';
 import { MemoireSeances } from './memoire.models';
 import { AccordRequest, DECISIONS_ACCORD, Pec, PecPreSaisie, PecResume, QUALITES_PEC, QualitePec, StatutCycle } from './pec.models';
 import { CentreCnam } from './referentiel.models';
@@ -186,7 +187,7 @@ function memoireDe(p: PecMock): MemoireSeances {
 }
 
 /** Aperçu de la base PART_CNAM : hors accord d'abord non facturables, puis les séances au-delà du nombre autorisé ; HT arrondi au millime. */
-function apercuFacturation(p: PecMock): FacturationPec {
+export function apercuFacturation(p: PecMock): FacturationPec {
   const tarif = p.tarifCnamMillimes;
   const normales = effectuees(p).filter((r) => !r.horsAccord);
   const facturables: LigneFacturePec[] = normales.slice(0, p.nbAutorisees).map((r) => ({ rendezVousId: r.id, dateSeance: jourLocal(r.debut), montantTtcMillimes: tarif ?? 0 }));
@@ -197,6 +198,11 @@ function apercuFacturation(p: PecMock): FacturationPec {
   const total = facturables.reduce((n, l) => n + l.montantTtcMillimes, 0);
   const ht = Math.round((total * 10000) / (10000 + TAUX_TVA_MOCK_BP));
   const c = compteursDe(p);
+  // Signaux calculés à la lecture, jamais stockés : la facture active n'est JAMAIS modifiée.
+  const active = facturePecActive(p.id);
+  const signaux: SignalFacturation[] = [];
+  if (active && facturables.some((l) => !active.lignes.some((x) => x.rendezVousId === l.rendezVousId))) signaux.push('SEANCES_NON_FACTUREES');
+  if (active && active.lignes.length > p.nbAutorisees) signaux.push('ACCORD_REDUIT_APRES_FACTURE');
   let refus: RefusFacturation | null = null;
   if (verrouillee(p)) refus = 'PEC_VERROUILLEE';
   else if (p.statutCycle !== 'CONFIRMEE') refus = 'PEC_NON_CONFIRMEE';
@@ -204,9 +210,9 @@ function apercuFacturation(p: PecMock): FacturationPec {
   else if (!tarif) refus = 'TARIF_PEC_MANQUANT';
   else if (!facturables.length) refus = 'AUCUNE_SEANCE_FACTURABLE';
   return {
-    pecId: p.id, patient: patientNom(p.patientId), pecCode: codePec(p), praticienNom: nomDe(p.responsableId), base: 'PART_CNAM', generable: refus === null, refus,
-    factureActive: null, tarifCnamMillimes: tarif, seancesFacturables: facturables, seancesNonFacturables: non, totalTtcMillimes: total, totalHtMillimes: ht,
-    totalTvaMillimes: total - ht, tauxTvaBp: TAUX_TVA_MOCK_BP, faites: c.faites, planifiees: c.planifiees, restantes: c.restantes ?? null, signaux: [],
+    pecId: p.id, patient: patientNom(p.patientId), pecCode: codePec(p), praticienNom: nomDe(p.responsableId), base: 'PART_CNAM', essai: !parametresMock().facturationReelle, generable: refus === null, refus,
+    factureActive: active ? { id: active.id, numeroAffiche: active.numeroAffiche, statut: active.statut, type: active.type, essai: active.essai } : null, tarifCnamMillimes: tarif, seancesFacturables: facturables, seancesNonFacturables: non, totalTtcMillimes: total, totalHtMillimes: ht,
+    totalTvaMillimes: total - ht, tauxTvaBp: TAUX_TVA_MOCK_BP, faites: c.faites, planifiees: c.planifiees, restantes: c.restantes ?? null, signaux,
   };
 }
 
@@ -390,6 +396,7 @@ export function traiterPec(ctx: ContexteMock): Observable<HttpEvent<unknown>> | 
     p.statutCycle = 'CONFIRMEE';
   } else if (op === '/reouverture') {
     if (p.statutCycle !== 'CONFIRMEE') return probleme(409, 'TRANSITION_INTERDITE');
+    if (facturePecActive(p.id)) return probleme(409, 'PEC_FACTUREE'); // S6b T4 : avoir d'abord
     p.statutCycle = 'BROUILLON';
   } else return null;
   p.version += 1;

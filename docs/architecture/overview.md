@@ -42,10 +42,10 @@ kine-saas/
       patient/                  Patient, Consentement, recherche, doublons, PatientResumeLecture, PatientNoms      (S2)
       rendezvous/               SerieSeances, RendezVous, conflits, ports ControleAccord, ResumesPec, GardeStatutSeance (S3, S4, S6a)
       priseencharge/            PEC : accord, cycle, compteurs, implémente ControleAccord et ResumesPec ; nomme le bureau par referentiel.service   (S4)
-      facturation/              encaissement, paiement, reçu, caisse (S6a) ; facture CNAM d'une PEC, mémoire de séances (S6b ; lot 1 livré : mémoire et aperçu)
+      facturation/              encaissement, paiement, reçu, caisse (S6a) ; facture CNAM d'une PEC, mémoire de séances (S6b ; lots 1 et 2 livrés : mémoire, aperçu, génération, séances liées, gardes, avoir)
       declaration/              déclaration, remboursement, fichier (port ADR-019)                                       (S7a, S7b)
       demo/ onboarding/         profils d'exploitation ; chargeurs de démo par module (PatientDemo, AgendaDemo, PecDemo, EncaissementDemo)
-    src/main/resources/db/migration/       Flyway V1 (livré), V2 S2, V3 S3, V4 S4, V4_1 référentiel centres CNAM, V4_2 jours fériés, V5 S6a (paramètres, mode essai, compteurs, encaissement, facture ; GELÉE), V5_1 S6a (paiement_patient, recu), V6 S6b lot 2 (facture CNAM : colonnes PEC sur `facture`, `facture_seance` ; PRÉVUE)
+    src/main/resources/db/migration/       Flyway V1 (livré), V2 S2, V3 S3, V4 S4, V4_1 référentiel centres CNAM, V4_2 jours fériés, V5 S6a (paramètres, mode essai, compteurs, encaissement, facture ; GELÉE), V5_1 S6a (paiement_patient, recu), V6 S6b lot 2 (facture CNAM : colonnes PEC sur `facture`, `facture_seance` ; LIVRÉE, additive)
     src/test/java/...           miroir des packages, AbstractIntegrationTest, AbstractApiTest (deux cabinets)
   frontend/                     Angular, standalone, signals, Material (ADR-011) ; shared/bureau-cnam (sélecteur et pipe, S4)
   e2e/                          Maven, Selenium, JUnit 5, Page Objects
@@ -147,7 +147,7 @@ Index principaux : `utilisateur(lower(email))` unique ; `patient(cabinet_id, nom
 ```
 -- S5 (proposé hors MVP)
 compte_rendu_seance(rendez_vous_id UNIQUE, eva 0..10, notes, techniques), bilan(patient_id, pec_id NULL, type INITIAL|FINAL, eva, notes)
--- S6b : REMPLACÉ par la migration V6 (plan S6b section 2, ADR-029) ; lot 1 livré sans migration (lecture seule)
+-- S6b : REMPLACÉ par la migration V6 (plan S6b section 2, ADR-029), livrée au lot 2 ; V5 et V5_1 intactes. Écarts : colonne `facture_seance.rang`, clé composite de la ligne vers (facture, patient, cabinet), `ux_facture_id_patient_cabinet`
 -- V6 (lot 2, PRÉVUE) : facture + pec_id, praticien_id, praticien_nom, pec_code, base, nb_seances, dates de PEC ; encaissement_id et date_prestation NULLABLES ; ck_facture_cible ;
 --   ux_facture_pec_active (pec_id) WHERE type='FACTURE' AND statut='EMISE' ; facture_seance(facture_id, rendez_vous_id, date_seance, montant_ttc_millimes, liberee,
 --   ux_facture_seance_active (rendez_vous_id) WHERE NOT liberee) ; droits : UPDATE (statut) sur facture, UPDATE (liberee) sur facture_seance, aucun DELETE
@@ -191,7 +191,7 @@ TLS partout, volume chiffré, AES-256-GCM applicatif v2 avec AAD par colonne sur
 - `rendezvous` -> port `ControleAccord` (`verifier(pecId, patientId, nouveauStatut)` : OK, SANS_ACCORD, HORS_ACCORD) implémenté par `priseencharge` ; port `ResumesPec` (pastille de l'agenda, par lot) ; port `GardeStatutSeance` implémenté par `facturation` ; `priseencharge` lit les compteurs bruts par `RendezVousLecture`.
 - `audit` -> ports `NomsUtilisateurs`, `NomsPatients`, `FuseauCabinet`.
 - `facturation` -> `PecLecture` (tarif CNAM, cycle, accord, compteurs ; types imbriqués `CyclePec`, `AccordPec`, `PecPourFacturation`), `RendezVousLecture`, paramètres du cabinet.
-- S6b (ADR-029) : `GardeStatutSeance` gagne `verifierDetacherDePec` (lot 2) ; nouveau port `GardePecFacturee` défini dans `priseencharge.service`, implémenté par `facturation` (une seule implémentation, `priseencharge` n'importe rien de `facturation`) ; `BaseFacturePec` (interface, une implémentation `BaseFacturePartCnam`, choisie par un seul @Bean `ConfigurationFacturePec`).
+- S6b (ADR-029) : `GardeStatutSeance` gagne `verifierDetacherDePec` (livré, lot 2) ; nouveau port `GardePecFacturee` défini dans `priseencharge.service`, implémenté par `facturation` (une seule implémentation, `priseencharge` n'importe rien de `facturation`) ; `BaseFacturePec` (interface, une implémentation `BaseFacturePartCnam`, choisie par un seul @Bean `ConfigurationFacturePec`).
 - `referentiel.service.CentreCnamService` (lecture seule : `lister()`, `nomsParCodes(codes)`, `existe(code)`) : appelé par `priseencharge` (nom et avertissement du bureau d'une PEC) et plus tard par `cabinet` ou `declaration` (bureau de dépôt). Aucun module n'importe l'entité ni le repository.
 - Invariants à tester dès qu'ils existent : isolation par cabinet sur chaque nouvelle table (sauf les tables de référence globales, testées en lecture seule) ; audit de chaque lecture et écriture de PEC, d'encaissement, de reçu (ADR-006) avec `patient_id` renseigné ; permissions selon la matrice (ADR-005) ; somme des lignes égale au total ; numéros sans trou ; aucun `double` ni `BigDecimal` dans `facturation` et `declaration` ; aucune écriture UPDATE ou DELETE sur `paiement_patient` ; aucune écriture applicative sur `centre_cnam`.
 
@@ -286,4 +286,4 @@ Une seule décision BLOQUE l'écriture de tests (S4) ; les autres ont une valeur
 ## 15. S6b : décisions de rangement (2026-11-22, plan S6b v0.1, ADR-029)
 - Base de la facture CNAM : PART_CNAM (tarif CNAM de la PEC x séances facturables), HYPOTHÈSE QO-42b isolée derrière `BaseFacturePec` ; la base est enregistrée sur chaque facture (lot 2). Passer à TOTAL coûte 1 à 2 jours (dette D-70).
 - QO-34 (moment de génération) : tranchée MVP, génération à la demande depuis une PEC CONFIRMEE ; une facture ACTIVE par PEC ; accord ACCORDEE ou REDUITE requis (hypothèse QO-55).
-- Lot 1 livré (mémoire de séances et aperçu, lecture seule, contrat 0.9.0) ; lot 2 (V6, génération, séances liées, gardes, avoir) à venir.
+- Lot 1 livré (mémoire de séances et aperçu, lecture seule, contrat 0.9.0) ; lot 2 livré (V6, génération idempotente, séances liées, gardes SEANCE_FACTUREE et PEC_FACTUREE, avoir, signaux `SEANCES_NON_FACTUREES` et `ACCORD_REDUIT_APRES_FACTURE`, `Encaissement.factureCnam`, `FacturationPec.essai`). `FacturePecService` ne prend que le verrou de la PEC puis le compteur ; `EmissionNumerotee` est partagée avec la facture de séance ; `ContextePec` et `CalculFacturePec` sont partagés entre mémoire, aperçu et génération (D-77).

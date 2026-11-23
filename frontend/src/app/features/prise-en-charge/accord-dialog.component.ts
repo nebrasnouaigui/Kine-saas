@@ -39,7 +39,7 @@ export interface AccordDialogResultat {
         }
       </fieldset>
       @if (decision() === 'ACCORDEE') {
-        <mat-form-field appearance="outline">
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'accord.nbAutorisees' | translate }}</mat-label>
           <input matInput type="number" inputmode="numeric" min="1" max="200" formControlName="nbAutorisees" data-testid="accord-nb" />
           <mat-hint>{{ 'accord.nbAutoriseesAide' | translate }}</mat-hint>

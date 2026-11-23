@@ -1,6 +1,8 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { cleErreur } from '../../core/api/erreur.util';
 import { FacturationPec, RAISONS_NON_FACTURABLES, REFUS_FACTURATION, SIGNAUX_FACTURATION } from '../../core/api/facture-pec.models';
@@ -9,26 +11,32 @@ import { DtPipe } from '../../shared/montant/dt.pipe';
 import { formaterBp } from '../../shared/montant/montant';
 import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
 import { CODES_ERREUR_FACTURE_PEC, FacturePecService } from './facture-pec.service';
+import { GenererFacturePecDialogComponent, GenererFacturePecDialogData, GenererFacturePecDialogResultat } from './generer-facture-pec-dialog.component';
 
 /**
- * La génération de la facture n'est pas livrée au lot 1 (T3) : le bouton existe mais reste désactivé, avec son explication.
- * Passer à `true` à la livraison de T3 (le panneau enverra alors nbSeances et totalTtcMillimes lus de l'aperçu).
+ * Génération de la facture CNAM livrée (S6b T3) : le dialogue envoie nbSeances et totalTtcMillimes lus de l'aperçu. Le drapeau reste le point d'arrêt
+ * unique si la génération doit être coupée côté écran (le serveur reste l'autorité).
  */
-export const GENERATION_FACTURE_PEC_DISPONIBLE = false;
+export const GENERATION_FACTURE_PEC_DISPONIBLE = true;
 
 /**
  * Panneau « Facturation CNAM » du détail d'une PEC (S6b-5, permission FACTURE_PEC_GERER, KINE seulement ; le serveur reste l'autorité).
  * Aperçu en LECTURE : séances facturables (date, montant), séances non facturables avec leur raison, totaux HT, TVA et TTC au taux courant du
  * cabinet (indicatif : le taux est figé à la génération), compteurs, séances prévues restantes, signaux et raison du refus. Rien n'est écrit,
- * aucun numéro n'est consommé. Relu quand la PEC change (`version`). Les montants sont des millimes entiers (pipe dt).
+ * aucun numéro n'est consommé. Relu à l'ouverture, quand la PEC change (`version`) et par « Actualiser » (D-79 : une séance changée dans l'agenda).
+ * Génération (T3) : le bouton n'est actif que si le serveur dit `generable` ; un refus 409 relit l'aperçu et l'explique ; une facture active
+ * remplace le bouton par un lien vers elle. Les montants sont des millimes entiers (pipe dt).
  */
 @Component({
   selector: 'app-facturation-pec-panneau',
-  imports: [DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, TranslatePipe],
+  imports: [DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
   host: { class: 'no-print' },
   template: `
     <section class="carte" [attr.aria-label]="'facturePec.titre' | translate">
-      <h2 data-testid="facturation-titre">{{ 'facturePec.titre' | translate }}</h2>
+      <div class="entete">
+        <h2 data-testid="facturation-titre">{{ 'facturePec.titre' | translate }}</h2>
+        <button mat-stroked-button type="button" [disabled]="chargement()" (click)="charger('facturation-resume')" data-testid="facturation-actualiser">{{ 'facturePec.actualiser' | translate }}</button>
+      </div>
       @if (chargement()) {
         <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="facturation-chargement" />
       }
@@ -37,6 +45,15 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = false;
           {{ k | translate }}
           <button mat-button type="button" (click)="charger()" data-testid="facturation-reessayer">{{ 'common.reessayer' | translate }}</button>
         </p>
+      }
+
+      @if (explication(); as k) {
+        <div class="bandeau attention" role="alert" tabindex="-1" data-testid="facturation-explication">
+          <span>{{ k | translate }}</span>
+          @if (raison(); as r) {
+            <span data-testid="facturation-explication-raison">{{ r | translate }}</span>
+          }
+        </div>
       }
 
       @if (apercu(); as a) {
@@ -99,7 +116,10 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = false;
           </ul>
         }
 
-        <div aria-live="polite" data-testid="facturation-resume">
+        @if (a.essai) {
+          <p class="bandeau info" role="status" data-testid="facturation-mode-essai">{{ 'facturePec.modeEssai' | translate }}</p>
+        }
+        <div aria-live="polite" tabindex="-1" data-testid="facturation-resume">
           <dl class="totaux">
             <div><dt>{{ 'facture.totalHt' | translate }}</dt><dd data-testid="facturation-ht"><bdi dir="ltr">{{ a.totalHtMillimes | dt }}</bdi></dd></div>
             <div>
@@ -117,14 +137,15 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = false;
             <p class="bandeau attention" role="status" [attr.data-testid]="'facturation-signal-' + s">{{ 'facturePec.signal.' + s | translate }}</p>
           }
           @if (cleRefus(a); as k) {
-            <p class="bandeau info" role="status" data-testid="facturation-refus">{{ k | translate }}</p>
+            <p class="bandeau info" role="status" id="facturation-refus" data-testid="facturation-refus">{{ k | translate }}</p>
           }
         </div>
 
         <div class="actions">
-          <button mat-flat-button type="button" [disabled]="!generationDisponible" aria-describedby="facturation-generer-aide" data-testid="facturation-generer">{{ 'facturePec.generer' | translate }}</button>
-          @if (!generationDisponible) {
-            <p class="aide" id="facturation-generer-aide" data-testid="facturation-generer-aide">{{ 'facturePec.genererBientot' | translate }}</p>
+          @if (a.factureActive; as f) {
+            <a mat-flat-button [routerLink]="['/factures-pec', f.id]" data-testid="facturation-ouvrir-facture">{{ 'facturePec.ouvrirFacture' | translate }}</a>
+          } @else {
+            <button mat-flat-button type="button" [disabled]="!generationDisponible || !a.generable" [attr.aria-describedby]="a.generable ? null : 'facturation-refus'" (click)="generer(a)" data-testid="facturation-generer">{{ 'facturePec.generer' | translate }}</button>
           }
         </div>
       }
@@ -150,8 +171,10 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = false;
     .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.9rem; margin-block: 0.5rem; border-radius: 0.5rem; border-inline-start: 6px solid; }
     .attention { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
     .info { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .entete button { min-block-size: 2.75rem; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-block-start: 0.75rem; }
-    .actions button { min-block-size: 2.75rem; }
+    .actions button, .actions a { min-block-size: 2.75rem; }
   `,
 })
 export class FacturationPecPanneauComponent {
@@ -161,7 +184,15 @@ export class FacturationPecPanneauComponent {
   readonly version = input<number | undefined>(undefined);
 
   private readonly service = inject(FacturePecService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
+  /** Explication (clé i18n) affichée après un refus du serveur qui a rendu l'aperçu périmé (LISTE_SEANCES_CHANGEE, accord, tarif...). */
+  protected readonly explication = signal<string | null>(null);
+  /** Raison de ACCORD_REQUIS (EN_ATTENTE ou REFUSEE) : clé i18n, nulle sinon. */
+  protected readonly raison = signal<string | null>(null);
   protected readonly generationDisponible = GENERATION_FACTURE_PEC_DISPONIBLE;
   protected readonly apercu = signal<FacturationPec | null>(null);
   protected readonly chargement = signal(false);
@@ -178,13 +209,17 @@ export class FacturationPecPanneauComponent {
     });
   }
 
-  protected charger(): void {
+  /** Relit l'aperçu ; `cible` = data-testid de l'élément à focaliser une fois l'aperçu rendu (annonce pour les lecteurs d'écran). */
+  protected charger(cible: string | null = null, explication: string | null = null, raison: string | null = null): void {
+    this.raison.set(raison === 'EN_ATTENTE' || raison === 'REFUSEE' ? `facturePec.raisonAccord.${raison}` : null);
     this.chargement.set(true);
     this.erreur.set(null);
+    this.explication.set(explication);
     this.service.apercu(this.pecId()).subscribe({
       next: (a) => {
         this.chargement.set(false);
         this.apercu.set(a);
+        if (cible) afterNextRender(() => this.hote.nativeElement.querySelector<HTMLElement>(`[data-testid="${cible}"]`)?.focus(), { injector: this.injector });
       },
       error: (e: unknown) => {
         this.chargement.set(false);
@@ -192,6 +227,24 @@ export class FacturationPecPanneauComponent {
         this.erreur.set(cleErreur(e, CODES_ERREUR_FACTURE_PEC));
       },
     });
+  }
+
+  protected generer(a: FacturationPec): void {
+    this.dialog
+      .open<GenererFacturePecDialogComponent, GenererFacturePecDialogData, GenererFacturePecDialogResultat>(GenererFacturePecDialogComponent, {
+        width: '36rem', maxWidth: '96vw', data: { pecId: this.pecId(), apercu: a },
+      })
+      .afterClosed()
+      .subscribe((r) => {
+        if (!r) return;
+        if ('relire' in r) {
+          // Refus du serveur (liste de séances changée, accord, tarif...) : rien n'a été écrit ; on relit l'aperçu et on explique.
+          const cle = CODES_ERREUR_FACTURE_PEC.includes(r.relire) ? `error.${r.relire}` : 'error.UNKNOWN';
+          this.charger('facturation-explication', cle, r.relire === 'ACCORD_REQUIS' ? (r.raison ?? null) : null);
+          return;
+        }
+        void this.router.navigate(['/factures-pec', r.facture.id]); // générée (201) ou déjà existante (200) : la même facture s'ouvre
+      });
   }
 
   protected cleBase(a: FacturationPec): string {

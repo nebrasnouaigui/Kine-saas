@@ -40,7 +40,7 @@ import { UtilisateursService } from './utilisateurs.service';
             }
           }
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'utilisateurs.mdpTemporaire' | translate }}</mat-label>
           <input matInput type="password" formControlName="motDePasseTemporaire" autocomplete="new-password" data-testid="creation-mdp" />
           <mat-hint>{{ 'utilisateurs.mdpTemporaireAide' | translate: { min: min } }}</mat-hint>

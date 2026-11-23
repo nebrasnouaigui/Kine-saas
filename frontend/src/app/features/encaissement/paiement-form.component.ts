@@ -21,7 +21,7 @@ import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.s
   imports: [MatButtonModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
   template: `
     <section class="paiement" [attr.aria-label]="'encaissement.paiement.titre' | translate">
-      <mat-form-field appearance="outline" class="champ">
+      <mat-form-field subscriptSizing="dynamic" appearance="outline" class="champ">
         <mat-label>{{ 'encaissement.paiement.montant.label' | translate }}</mat-label>
         <input matInput type="text" inputmode="decimal" autocomplete="off" dir="ltr" [formControl]="montant" data-testid="paiement-montant" />
         <mat-hint>{{ 'encaissement.paiement.montant.aide' | translate }}</mat-hint>

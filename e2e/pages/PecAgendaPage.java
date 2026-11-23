@@ -62,6 +62,12 @@ public class PecAgendaPage extends AgendaPage {
         return new RattacherDialogsPage.Rdv(driver).attendreOuvert();
     }
 
+    /** Clique « Détacher » sans attendre le résultat (cas d'un refus du serveur : le message d'erreur s'affiche et la carte reste rattachée). */
+    public PecAgendaPage cliquerDetacher(String rdvId) {
+        cliquer("rdv-detacher-" + rdvId);
+        return this;
+    }
+
     public PecAgendaPage detacher(String rdvId) {
         cliquer("rdv-detacher-" + rdvId);
         attente.until(d -> present("rdv-rattacher-" + rdvId));

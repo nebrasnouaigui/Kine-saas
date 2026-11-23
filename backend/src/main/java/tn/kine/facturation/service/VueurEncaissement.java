@@ -14,6 +14,8 @@ import tn.kine.commun.tenant.TenantContext;
 import tn.kine.facturation.domain.Encaissement;
 import tn.kine.facturation.domain.Facture;
 import tn.kine.facturation.domain.FactureRepository;
+import tn.kine.facturation.domain.FactureSeance;
+import tn.kine.facturation.domain.FactureSeanceRepository;
 import tn.kine.facturation.domain.PaiementPatient;
 import tn.kine.facturation.domain.PaiementPatientRepository;
 import tn.kine.facturation.domain.Recu;
@@ -39,14 +41,16 @@ class VueurEncaissement {
     private final PaiementPatientRepository paiements;
     private final RecuRepository recus;
     private final FactureRepository factures;
+    private final FactureSeanceRepository lignesFacture;
     private final RendezVousLecture seances;
     private final PatientResumeLecture patients;
 
-    VueurEncaissement(PaiementPatientRepository paiements, RecuRepository recus, FactureRepository factures, RendezVousLecture seances,
-                      PatientResumeLecture patients) {
+    VueurEncaissement(PaiementPatientRepository paiements, RecuRepository recus, FactureRepository factures, FactureSeanceRepository lignesFacture,
+                      RendezVousLecture seances, PatientResumeLecture patients) {
         this.paiements = paiements;
         this.recus = recus;
         this.factures = factures;
+        this.lignesFacture = lignesFacture;
         this.seances = seances;
         this.patients = patients;
     }
@@ -63,7 +67,8 @@ class VueurEncaissement {
         List<PaiementPatient> lignes = paiements.findByEncaissementIdInAndCabinetIdOrderByCreatedAtAscIdAsc(List.of(e.getId()), TenantContext.courant());
         Map<UUID, Recu> recusParPaiement = recusParPaiement(lignes);
         FactureRefVue facture = factures.findFacturesDe(List.of(e.getId()), TenantContext.courant()).stream().findFirst().map(VueurEncaissement::ref).orElse(null);
-        return assembler(e, courante, patient, lignes, recusParPaiement, facture);
+        FactureRefVue factureCnam = facturesCnamParSeance(List.of(e.getRendezVousId())).get(e.getRendezVousId());
+        return assembler(e, courante, patient, lignes, recusParPaiement, facture, factureCnam);
     }
 
     /**
@@ -78,6 +83,7 @@ class VueurEncaissement {
         List<PaiementPatient> toutes = paiements.findByEncaissementIdInAndCabinetIdOrderByCreatedAtAscIdAsc(ids, cabinetId);
         toutes.forEach(p -> lignes.computeIfAbsent(p.getEncaissementId(), k -> new ArrayList<>()).add(p));
         Map<UUID, Recu> recusParPaiement = recusParPaiement(toutes);
+        Map<UUID, FactureRefVue> cnamParSeance = facturesCnamParSeance(encaissements.stream().map(Encaissement::getRendezVousId).toList());
         Map<UUID, FactureRefVue> facturesParEncaissement = new HashMap<>();
         for (Facture f : factures.findFacturesDe(ids, cabinetId)) facturesParEncaissement.putIfAbsent(f.getEncaissementId(), ref(f)); // la plus récente d'abord
         Map<UUID, SeancePourEncaissement> courantes = seances.pourEncaissement(new LinkedHashSet<>(encaissements.stream().map(Encaissement::getRendezVousId).toList()));
@@ -87,9 +93,24 @@ class VueurEncaissement {
             PatientResume r = resumes.get(e.getPatientId());
             PatientNomVue patient = r == null ? new PatientNomVue(e.getPatientId(), "", "") : new PatientNomVue(e.getPatientId(), r.nom(), r.prenom());
             vues.add(assembler(e, courantes.get(e.getRendezVousId()), patient, lignes.getOrDefault(e.getId(), List.of()), recusParPaiement,
-                    facturesParEncaissement.get(e.getId())));
+                    facturesParEncaissement.get(e.getId()), cnamParSeance.get(e.getRendezVousId())));
         }
         return vues;
+    }
+
+    /** La facture CNAM ACTIVE de chaque séance qui en a une (D-69) : UNE requête de lignes et UNE de factures, quel que soit le nombre de séances. */
+    private Map<UUID, FactureRefVue> facturesCnamParSeance(List<UUID> rendezVousIds) {
+        UUID cabinetId = TenantContext.courant();
+        List<FactureSeance> actives = lignesFacture.findActivesParRendezVous(new LinkedHashSet<>(rendezVousIds), cabinetId);
+        if (actives.isEmpty()) return Map.of();
+        Map<UUID, Facture> parId = new HashMap<>();
+        factures.findActivesParIds(actives.stream().map(FactureSeance::getFactureId).distinct().toList(), cabinetId).forEach(f -> parId.put(f.getId(), f));
+        Map<UUID, FactureRefVue> resultat = new HashMap<>();
+        for (FactureSeance l : actives) {
+            Facture f = parId.get(l.getFactureId());
+            if (f != null) resultat.put(l.getRendezVousId(), ref(f));
+        }
+        return resultat;
     }
 
     Map<UUID, Recu> recusParPaiement(List<PaiementPatient> lignes) {
@@ -101,7 +122,7 @@ class VueurEncaissement {
     }
 
     private EncaissementVue assembler(Encaissement e, SeancePourEncaissement courante, PatientNomVue patient, List<PaiementPatient> lignes,
-                                      Map<UUID, Recu> recusParPaiement, FactureRefVue facture) {
+                                      Map<UUID, Recu> recusParPaiement, FactureRefVue facture, FactureRefVue factureCnam) {
         Regularisation regularisation = courante == null ? Regularisation.AUCUNE
                 : RegularisationCalcul.evaluer(e.getPecId(), e.isHorsAccord(), courante.pecId(), courante.horsAccord());
         List<AvertissementEncaissement> avertissements = new ArrayList<>();
@@ -120,7 +141,7 @@ class VueurEncaissement {
         return new EncaissementVue(e.getId(), e.getVersion() == null ? 0 : e.getVersion(), e.getRendezVousId(), patient, e.getPecId(), e.isHorsAccord(),
                 courante == null ? null : courante.debut(), e.getTarifTotalMillimes(), e.getPartCnamMillimes(), e.getResteAChargeMillimes(),
                 SoldeCalcul.totalPaye(paye, annule).valeur(), SoldeCalcul.solde(reste, paye, annule).valeur(), e.getStatut(),
-                PolitiqueDocumentPatient.typeDocument(e.getPecId(), e.isHorsAccord()), vuesPaiements, facture, regularisation, avertissements);
+                PolitiqueDocumentPatient.typeDocument(e.getPecId(), e.isHorsAccord()), vuesPaiements, facture, factureCnam, regularisation, avertissements);
     }
 
     static PaiementVue vuePaiement(PaiementPatient p, UUID recuId) {

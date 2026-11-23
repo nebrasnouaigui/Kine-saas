@@ -58,10 +58,12 @@ public class PecService {
     private final AuditService audit;
     private final Hmac hmac;
     private final Clock clock;
+    private final GardePecFacturee gardeFacturee;
 
     public PecService(PriseEnChargeRepository pecs, PatientResumeLecture patients, PraticienResolver resolver, Praticiens praticiens,
                       CentreCnamService centres, CompteursPecService compteurs, VerrouEtPlacesPec verrou, RattachementSerie rattachement,
-                      AuditService audit, Hmac hmac, Clock clock) {
+                      GardePecFacturee gardeFacturee, AuditService audit, Hmac hmac, Clock clock) {
+        this.gardeFacturee = gardeFacturee;
         this.pecs = pecs;
         this.patients = patients;
         this.resolver = resolver;
@@ -212,6 +214,7 @@ public class PecService {
         PriseEnCharge p = verrouiller(u.cabinetId(), id, version);
         if (p.getStatutCycle().verrouille()) throw new Conflit("PEC_VERROUILLEE");
         if (!ReglesPec.reouverturePossible(p.getStatutCycle())) throw new Conflit("TRANSITION_INTERDITE");
+        gardeFacturee.verifierReouverture(p.getId()); // 409 PEC_FACTUREE : annuler la facture CNAM par un avoir d'abord (S6b)
         var ancien = p.getStatutCycle();
         p.rouvrir(clock.instant());
         pecs.saveAndFlush(p);

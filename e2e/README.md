@@ -75,3 +75,10 @@ Trois classes (36 tests, 2 ignorés, rejoués après les correctifs de la revue 
 - Le test `FactureE2E.premiere_facture_d_essai_est_E_0001` s'exécute sur le cabinet B (cabinet sans facture ni compteur ; ignoré par `Assumptions` sinon) et le nettoie ensuite.
 - Tests RTL ignorés tant que l'arabe est masqué (D-41).
 - La démo S6a (profil demo, back à jour) charge des encaissements et une facture E-0001 sur les patients de démo du cabinet A : les tests ne les touchent pas (nettoyage limité aux patients `Zz...`) et calculent leur numéro attendu à partir de la base.
+
+## S6b lot 2 (génération de la facture PEC, gardes, avoir, isolation) : 29 tests, voir `docs/produit/recette-S6b-lot2.md`
+
+Cinq classes : `FacturePecE2E` (15 : génération, idempotence, simultanéité, liste changée 409, hors accord, au-delà, accord requis, TVA mémorisée, suite unique, aucune suppression, impression, confidentialité), `FacturePecAvoirE2E` (3), `GardeSeanceFactureeE2E` (5 : SEANCE_FACTUREE, détachement, PEC_FACTUREE, signaux, D-69), `PermissionsFacturePecE2E` (3), `IsolationFacturePecLot2E` (3). Page Objects : `FacturePecPage`, `GenererFacturePecDialogPage` (+ méthodes de génération dans `FacturationPecPage`, `factureCnam*` dans `EncaissementDialogPage` et `EncaissementDetailPage`, `cliquerDetacher` dans `PecAgendaPage`). Support : `FacturationApi` (génération, avoir PEC), `FacturationDb` (lignes `facture_seance`, DELETE en rôle applicatif ; `nettoyer` supprime aussi les lignes), `FacturePecE2EBase` (`essaiAvant`, `numeroEssai`, `norm`).
+- Suite complète du 2026-11-23 sur pile neuve : 286 comptés, 267 verts et 1 rouge sur 268 exécutés, 6 ignorés (RTL), 12 ignorés (captures, sans `-De2e.captures=true`). Le rouge (message neutre de SEANCE_FACTUREE) venait du test, corrigé et rejoué seul ; la suite complète n'a pas été rejouée ensuite.
+- Le numéro d'exemple du bandeau d'essai de Paramètres utilise un tiret insécable (U+2011) : `norm()` le ramène au tiret ASCII ; `ParametresFacturationE2E.t1_4` le vérifie.
+- Seule entorse « data-testid uniquement » : le lien d'origine d'un avoir (`[data-testid='facture-pec-origine'] a`), le testid étant sur le paragraphe.

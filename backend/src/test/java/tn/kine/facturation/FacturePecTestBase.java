@@ -56,6 +56,43 @@ abstract class FacturePecTestBase extends FacturationTestBase {
         return c.get(PEC_API + "/" + pec + "/facturation");
     }
 
+    protected static final String FACTURES_PEC = "/api/v1/factures-pec";
+
+    /** POST /pec/{id}/facture avec le nombre et le total de l'aperçu (le front les lit de l'aperçu). */
+    protected ResultActions generer(ClientHttp c, UUID pec, Object nbSeances, Object totalTtcMillimes) throws Exception {
+        Map<String, Object> corps = new java.util.LinkedHashMap<>();
+        if (nbSeances != null) corps.put("nbSeances", nbSeances);
+        if (totalTtcMillimes != null) corps.put("totalTtcMillimes", totalTtcMillimes);
+        return c.post(PEC_API + "/" + pec + "/facture", corps);
+    }
+
+    /** Lit l'aperçu puis génère avec ses valeurs, exactement comme le fait le dialogue du front. */
+    protected ResultActions genererDepuisApercu(ClientHttp c, UUID pec) throws Exception {
+        String apercu = texte(facturation(c, pec).andExpect(status().isOk()));
+        Number nb = com.jayway.jsonpath.JsonPath.read(apercu, "$.seancesFacturables.length()");
+        Number total = com.jayway.jsonpath.JsonPath.read(apercu, "$.totalTtcMillimes");
+        return generer(c, pec, nb.intValue(), total.longValue());
+    }
+
+    protected UUID facturePecGeneree(ClientHttp c, UUID pec) throws Exception {
+        return UUID.fromString(lire(genererDepuisApercu(c, pec).andExpect(status().is2xxSuccessful()), "$.id"));
+    }
+
+    protected ResultActions lireFacturePec(ClientHttp c, UUID facture) throws Exception {
+        return c.get(FACTURES_PEC + "/" + facture);
+    }
+
+    protected ResultActions avoirPec(ClientHttp c, UUID facture, String motif) throws Exception {
+        return c.post(FACTURES_PEC + "/" + facture + "/avoir", Map.of("motif", motif));
+    }
+
+    /** Contrôle de cohérence (alerte du runbook, jamais de correction) : total = somme des lignes et nombre de lignes = nb_seances pour chaque FACTURE PEC. */
+    protected List<UUID> ecartsDeCoherence() {
+        return proprietaire().queryForList("select f.id from facture f where f.pec_id is not null and f.type = 'FACTURE'"
+                + " and (f.total_ttc_millimes <> (select coalesce(sum(s.montant_ttc_millimes), 0) from facture_seance s where s.facture_id = f.id)"
+                + " or f.nb_seances <> (select count(*) from facture_seance s where s.facture_id = f.id))", UUID.class);
+    }
+
     protected void archiver(UUID patient) {
         proprietaire().update("update patient set archive_le = now() where id = ?", patient);
     }
@@ -75,6 +112,21 @@ abstract class FacturePecTestBase extends FacturationTestBase {
             action.executer();
         } finally {
             if (ajoutee) permissions.remove(permission);
+        }
+    }
+
+    /** Le contraire : retire la permission au rôle dans l'unique matrice le temps de l'action (une route à DEUX permissions exige les deux). */
+    @SuppressWarnings("unchecked")
+    protected void avecPermissionRetiree(Role role, Permission permission, Action action) throws Exception {
+        java.lang.reflect.Field champ = tn.kine.utilisateur.domain.Permissions.class.getDeclaredField("MATRICE");
+        champ.setAccessible(true);
+        Map<Role, java.util.Set<Permission>> matrice = (Map<Role, java.util.Set<Permission>>) champ.get(null);
+        java.util.Set<Permission> permissions = matrice.get(role);
+        boolean retiree = permissions.remove(permission);
+        try {
+            action.executer();
+        } finally {
+            if (retiree) permissions.add(permission);
         }
     }
 }

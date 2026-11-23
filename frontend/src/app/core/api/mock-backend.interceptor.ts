@@ -3,6 +3,7 @@ import { reinitialiserAgenda, traiterAgenda } from './mock-agenda';
 import { CABINET_ID, CompteMock, creerDonneesMock } from './mock-data';
 import { ok, probleme } from './mock-http';
 import { reinitialiserEncaissement, traiterEncaissement } from './mock-encaissement';
+import { reinitialiserFacturePec, traiterFacturePec } from './mock-facture-pec';
 import { reinitialiserPec, traiterPec } from './mock-pec';
 import { libellePatient, reinitialiserPatients, traiterPatients } from './mock-patients';
 import { AuditLog, ConfigPublique, Moi, Permission, Utilisateur } from './models';
@@ -26,6 +27,7 @@ export const reinitialiserMock = (maintenant: Date = new Date()) => {
   reinitialiserAgenda(maintenant);
   reinitialiserPec(maintenant);
   reinitialiserEncaissement();
+  reinitialiserFacturePec();
 };
 reinitialiserMock();
 
@@ -116,6 +118,8 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   if (reponseAgenda) return reponseAgenda;
   const reponsePec = traiterPec({ req, path, moi: courant, auditer: logPatient });
   if (reponsePec) return reponsePec;
+  const reponseFacturePec = traiterFacturePec({ req, path, moi: courant, auditer: logPatient });
+  if (reponseFacturePec) return reponseFacturePec;
   const reponseEncaissement = traiterEncaissement({ req, path, moi: courant, auditer: logPatient });
   if (reponseEncaissement) return reponseEncaissement;
   if (path === '/audit-logs') {

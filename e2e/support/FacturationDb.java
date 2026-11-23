@@ -49,6 +49,10 @@ public final class FacturationDb {
         executer("update cabinet set tarif_seance_defaut_millimes = null where id = ?::uuid", cabinetId.toString());
     }
 
+    public static String texteUn(String sql, Object... params) {
+        return texte(sql, params);
+    }
+
     public static long compter(String sql, Object... params) {
         return Long.parseLong(texte(sql, params));
     }
@@ -123,7 +127,9 @@ public final class FacturationDb {
             executer("delete from recu where cabinet_id = ?::uuid and paiement_id in (select p.id from paiement_patient p join encaissement e on e.id = p.encaissement_id where e.patient_id = ?::uuid)", cabinetId.toString(), id);
             executer("delete from paiement_patient where type = 'ANNULATION' and encaissement_id in (select id from encaissement where patient_id = ?::uuid)", id);
             executer("delete from paiement_patient where encaissement_id in (select id from encaissement where patient_id = ?::uuid)", id);
+            executer("delete from facture_seance where patient_id = ?::uuid and facture_id in (select id from facture where type = 'AVOIR')", id);
             executer("delete from facture where patient_id = ?::uuid and type = 'AVOIR'", id);
+            executer("delete from facture_seance where patient_id = ?::uuid", id);
             executer("delete from facture where patient_id = ?::uuid", id);
             executer("delete from encaissement where patient_id = ?::uuid", id);
         }
@@ -143,6 +149,45 @@ public final class FacturationDb {
                     + "where k.cabinet_id = ?::uuid and k.type = ? and k.cle = m.annee::text", cabinetId.toString(), essai, cabinetId.toString(), type);
             executer("delete from compteur_numerotation k where k.cabinet_id = ?::uuid and k.type = ? and not exists "
                     + "(select 1 from facture f where f.cabinet_id = k.cabinet_id and f.essai = ? and f.annee::text = k.cle)", cabinetId.toString(), type, essai);
+        }
+    }
+
+    // ---- S6b lot 2 : lignes des factures PEC ----
+
+    public static long compterLignes(String factureId) {
+        return compter("select count(*) from facture_seance where facture_id = ?::uuid", factureId);
+    }
+
+    public static long compterLignesLiberees(String factureId) {
+        return compter("select count(*) from facture_seance where facture_id = ?::uuid and liberee", factureId);
+    }
+
+    public static long sommeLignes(String factureId) {
+        return compter("select coalesce(sum(montant_ttc_millimes), 0) from facture_seance where facture_id = ?::uuid", factureId);
+    }
+
+    /** Nombre de lignes de facture PEC (toutes factures) pour un rendez-vous. */
+    public static long compterLignesRdv(String rdvId) {
+        return compter("select count(*) from facture_seance where rendez_vous_id = ?::uuid", rdvId);
+    }
+
+    public static long compterFacturesPec(String pecId) {
+        return compter("select count(*) from facture where pec_id = ?::uuid", pecId);
+    }
+
+    public static long compterLignesPatient(UUID patientId) {
+        return compter("select count(*) from facture_seance where patient_id = ?::uuid", patientId.toString());
+    }
+
+    /** Tentative de DELETE d'une ligne d'une table par le rôle applicatif : retourne le message d'erreur (droit refusé) ou null si ça a réussi. */
+    public static String tenterSupprimerEnRoleApplicatif(String table, String id) {
+        try (Connection c = DriverManager.getConnection(Config.DB_URL, "kine_app", "app-local-e2e"); PreparedStatement s = c.prepareStatement(
+                "delete from " + table + " where id = ?::uuid")) {
+            s.setString(1, id);
+            s.executeUpdate();
+            return null;
+        } catch (SQLException e) {
+            return e.getMessage();
         }
     }
 

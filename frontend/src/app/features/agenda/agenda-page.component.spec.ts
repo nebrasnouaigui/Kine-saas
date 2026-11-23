@@ -422,7 +422,7 @@ describe('AgendaPageComponent', () => {
 
     it.each([
       ['SEANCE_ENCAISSEE', 'déjà un paiement'],
-      ['SEANCE_FACTUREE', 'a une facture'],
+      ['SEANCE_FACTUREE', 'sur une facture'],
     ])('S6a T8 : quitter EFFECTUE une séance %s est refusé (409) : message traduit, séance relue, statut inchangé', async (code, texte) => {
       const effectue = rdv('a', '09:00', 30, { statut: 'EFFECTUE' });
       await monter({ rdvs: [effectue], traductions: true });
@@ -458,6 +458,21 @@ describe('AgendaPageComponent', () => {
       await maj();
       expect(q('rdv-a')!.querySelector('[data-testid="pec-pastille"]')).toBeNull();
       expect(q('agenda-message')?.textContent).toContain('détaché');
+    });
+
+    it('S6b T4 : « Détacher » une séance FACTURÉE est refusé (409 SEANCE_FACTUREE) : message neutre (avoir d’abord), la pastille reste', async () => {
+      const facturee = rdv('a', '09:00', 30, { version: 3, pec: pecResume(), statut: 'EFFECTUE' });
+      await monter({ rdvs: [facturee], traductions: true });
+      q('rdv-detacher-a')!.click();
+      http.expectOne('/api/v1/rendez-vous/a/pec').flush({ status: 409, code: 'SEANCE_FACTUREE' }, { status: 409, statusText: 'KO' });
+      http.expectOne(URL_RDV).flush([facturee]);
+      await maj();
+      const m = q('agenda-erreur-action')!;
+      expect(m.getAttribute('role')).toBe('alert');
+      expect(m.textContent).toContain('sur une facture');
+      expect(m.textContent).toContain('avoir');
+      expect(m.textContent).not.toContain('changer son statut');
+      expect(q('rdv-a')!.querySelector('[data-testid="pec-pastille"]')).toBeTruthy();
     });
 
     it('aria-labels contextuels (patient et heure) sur Rattacher et Détacher', async () => {

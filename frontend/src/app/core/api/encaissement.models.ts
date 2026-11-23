@@ -71,6 +71,8 @@ export interface Encaissement {
   statut: StatutEncaissement;
   typeDocument: TypeDocument;
   facture?: FactureRef | null;
+  /** D-69 (contrat 0.9.0) : facture CNAM ACTIVE qui porte la séance ; nul si elle n'est pas facturée à la CNAM, y compris après l'avoir. */
+  factureCnam?: FactureRef | null;
   regularisation: Regularisation;
   paiements: Paiement[];
   avertissements: AvertissementEncaissement[];

@@ -10,9 +10,18 @@ import java.util.UUID;
 public interface GardeStatutSeance {
 
     /**
-     * Refuse la sortie d'EFFECTUE d'une séance encaissée ou facturée ; abandonne la créance (même transaction) sinon.
+     * Refuse la sortie d'EFFECTUE d'une séance facturée (facture CNAM active, MÊME sans créance : S6b), encaissée ou facturée (S6a) ; abandonne la créance (même
+     * transaction) sinon.
      *
-     * @throws tn.kine.commun.erreur.Exceptions.Conflit 409 SEANCE_ENCAISSEE (paiement non annulé) ou SEANCE_FACTUREE (facture active) ; rien n'est écrit
+     * @throws tn.kine.commun.erreur.Exceptions.Conflit 409 SEANCE_FACTUREE (facture CNAM ou de séance active) ou SEANCE_ENCAISSEE (paiement non annulé) ; rien n'est écrit
      */
     void verifierQuitterEffectue(UUID rendezVousId);
+
+    /**
+     * Refuse de DÉTACHER d'une PEC une séance qui figure sur une facture CNAM active (S6b, ADR-029 point 6). Appelée par le rattachement avec {@code pecId} nul,
+     * APRÈS le verrou de la PEC.
+     *
+     * @throws tn.kine.commun.erreur.Exceptions.Conflit 409 SEANCE_FACTUREE ; rien n'est écrit
+     */
+    void verifierDetacherDePec(UUID rendezVousId);
 }

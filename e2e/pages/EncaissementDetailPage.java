@@ -46,6 +46,9 @@ public class EncaissementDetailPage extends BasePage {
     public boolean imprimerRecuPresent() { return present("detail-imprimer-recu"); }
     public boolean imprimerFacturePresent() { return present("detail-imprimer-facture"); }
     public boolean voirFacturePresent() { return present("detail-enc-facture"); }
+    public boolean factureCnamPresente() { return present("detail-enc-facture-cnam"); }
+    public String factureCnam() { return texte("detail-enc-facture-cnam"); }
+    public boolean factureCnamLienPresent() { return present("detail-enc-facture-cnam-lien"); }
 
     /** Attend que le solde affiché (sans espaces) vaille la valeur (ex. « 0,000DT »). */
     public EncaissementDetailPage attendreSolde(String sansEspaces) {

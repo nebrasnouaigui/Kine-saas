@@ -24,6 +24,7 @@ public record FacturationPecDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "13/2026/0001") String pecCode,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String praticienNom,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BaseFacturation base,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Vrai tant que le comptable n'a pas confirme : la facture generee serait un document d'essai (E-0001/2026)") boolean essai,
         @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Tarif CNAM par séance de la PEC ; nul s'il n'est pas renseigné") Long tarifCnamMillimes,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean generable,
         @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Renseigné quand generable est faux") RefusFacturation refus,
@@ -60,7 +61,7 @@ public record FacturationPecDto(
     }
 
     static FacturationPecDto de(FacturationPecVue v) {
-        return new FacturationPecDto(v.pecId(), PatientNomDto.de(v.patient()), v.pecCode(), v.praticienNom(), v.base(), v.tarifCnamMillimes(), v.generable(),
+        return new FacturationPecDto(v.pecId(), PatientNomDto.de(v.patient()), v.pecCode(), v.praticienNom(), v.base(), v.essai(), v.tarifCnamMillimes(), v.generable(),
                 v.refus(), FactureRefDto.de(v.factureActive()), v.seancesFacturables().stream().map(LigneFacturePecDto::de).toList(),
                 v.seancesNonFacturables().stream().map(SeanceNonFacturableDto::de).toList(), v.totalTtcMillimes(), v.totalHtMillimes(), v.totalTvaMillimes(),
                 v.tauxTvaBp(), v.faites(), v.planifiees(), v.restantes(), v.signaux());

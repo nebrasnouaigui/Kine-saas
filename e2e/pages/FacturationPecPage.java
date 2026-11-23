@@ -53,4 +53,39 @@ public class FacturationPecPage extends BasePage {
     public boolean genererAidePresente() { return present("facturation-generer-aide"); }
     public String genererAide() { return texte("facturation-generer-aide"); }
     public String texteGenerer() { return texte("facturation-generer"); }
+
+    // ---- lot 2 (génération) ----
+    public boolean actualiserPresent() { return present("facturation-actualiser"); }
+    public boolean modeEssaiPresent() { return present("facturation-mode-essai"); }
+    public String modeEssai() { return texte("facturation-mode-essai"); }
+    public boolean explicationPresente() { return present("facturation-explication"); }
+    public String explication() { return texte("facturation-explication"); }
+    public boolean explicationRaisonPresente() { return present("facturation-explication-raison"); }
+    public String explicationRaison() { return texte("facturation-explication-raison"); }
+    public boolean ouvrirFacturePresent() { return present("facturation-ouvrir-facture"); }
+    public String factureActive() { return texte("facturation-facture-active"); }
+    public boolean signalPresent(String code) { return present("facturation-signal-" + code); }
+
+    public FacturationPecPage attendreExplication() { visible("facturation-explication"); return this; }
+
+    /** Attend que le panneau affiche n séances facturables (après une relecture). */
+    public FacturationPecPage attendreFacturables(int n) {
+        attente.until(d -> trouver("facturation-facturable").size() == n && !present("facturation-chargement"));
+        return this;
+    }
+
+    public GenererFacturePecDialogPage generer() {
+        cliquer("facturation-generer");
+        return new GenererFacturePecDialogPage(driver).attendreOuvert();
+    }
+
+    public FacturePecPage ouvrirFacture() {
+        cliquer("facturation-ouvrir-facture");
+        return new FacturePecPage(driver).attendreCharge();
+    }
+
+    public FacturationPecPage actualiser() {
+        cliquer("facturation-actualiser");
+        return attendreApercu();
+    }
 }

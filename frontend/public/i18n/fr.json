@@ -176,7 +176,7 @@
     "RDV_DEJA_RATTACHE": "Ce rendez-vous est déjà rattaché à une autre PEC : détachez-le d'abord.",
     "SEANCE_NON_EFFECTUEE": "Cette séance n'est pas marquée « effectuée » : marquez-la d'abord comme effectuée.",
     "SEANCE_ENCAISSEE": "Cette séance a déjà un paiement : annulez d'abord le paiement avant de changer son statut.",
-    "SEANCE_FACTUREE": "Cette séance a une facture : annulez d'abord la facture par un avoir avant de changer son statut.",
+    "SEANCE_FACTUREE": "Cette séance est sur une facture : annulez d'abord la facture par un avoir avant de modifier la séance.",
     "ENCAISSEMENT_ABANDONNE": "Cet encaissement est abandonné : rouvrez-le depuis l'agenda.",
     "PAIEMENT_DEJA_ANNULE": "Ce paiement est déjà annulé.",
     "DOCUMENT_NON_FACTURABLE": "Cette séance donne droit à un reçu, pas à une facture.",
@@ -189,7 +189,7 @@
     "ACCORD_REQUIS": "Un accord de la CNAM (accordé ou réduit) est nécessaire pour facturer cette PEC.",
     "AUCUNE_SEANCE_FACTURABLE": "Aucune séance facturable pour cette PEC.",
     "LISTE_SEANCES_CHANGEE": "La liste des séances a changé depuis l'affichage : l'aperçu est relu, vérifiez-le avant de continuer.",
-    "PEC_FACTUREE": "Cette PEC a une facture : annulez d'abord la facture par un avoir avant de la rouvrir.",
+    "PEC_FACTUREE": "Cette PEC a une facture CNAM : annulez d'abord la facture par un avoir avant de la rouvrir.",
     "TARIF_PEC_MANQUANT": "Le tarif CNAM de la PEC n'est pas renseigné : renseignez-le pour pouvoir facturer."
   },
   "validation": {
@@ -723,7 +723,9 @@
       "PEC_CHANGEE": "La séance a été rattachée à une autre prise en charge.",
       "HORS_ACCORD_MODIFIE": "Le caractère « hors accord » de la séance a changé."
     },
-    "regularisationSignal": "Part CNAM à régulariser"
+    "regularisationSignal": "Part CNAM à régulariser",
+    "factureCnam": "Séance facturée à la CNAM, facture n°",
+    "factureCnamLien": "Ouvrir la facture CNAM"
   },
   "facture": {
     "actions": "Actions sur le document",
@@ -770,7 +772,8 @@
       "AUTRE": "Autre motif"
     },
     "abandonner": "Ne pas annuler",
-    "confirmer": "Émettre l'avoir"
+    "confirmer": "Émettre l'avoir",
+    "aidePec": "Rien n'est supprimé : le numéro reste utilisé et un avoir, aux montants opposés, est émis. Les séances sont libérées : une nouvelle facture pourra être générée, avec un nouveau numéro."
   },
   "mode": {
     "label": "Mode de paiement",
@@ -899,7 +902,47 @@
       "ACCORD_REDUIT_APRES_FACTURE": "L'accord a été réduit après la facture : la facture n'est pas modifiée."
     },
     "generer": "Générer la facture",
-    "genererBientot": "La génération de la facture arrive dans une prochaine version : seul l'aperçu est disponible."
+    "actualiser": "Actualiser",
+    "ouvrirFacture": "Ouvrir la facture",
+    "generation": {
+      "titre": "Générer la facture CNAM",
+      "pec": "PEC",
+      "nbSeances": "Séances facturées",
+      "aide": "La facture est générée une seule fois pour cette PEC et ne se modifie pas ensuite : une erreur se corrige par un avoir, puis une nouvelle facture.",
+      "abandonner": "Ne pas générer",
+      "confirmer": "Générer la facture"
+    },
+    "facture": {
+      "actions": "Actions sur la facture CNAM",
+      "retour": "Retour à la PEC",
+      "imprimer": "Imprimer",
+      "annulerParAvoir": "Annuler par un avoir",
+      "nouvelle": "Générer une nouvelle facture",
+      "type": {
+        "FACTURE": "Facture CNAM",
+        "AVOIR": "Avoir CNAM"
+      },
+      "pec": "PEC",
+      "praticien": "Praticien",
+      "periode": "Période des séances",
+      "periodeValeur": "du {{debut}} au {{fin}}",
+      "nbSeances": "Nombre de séances",
+      "seances": "Séances facturées",
+      "origine": "Facture d'origine n°",
+      "avoirSansLigne": "Les séances de la facture d'origine sont annulées par cet avoir."
+    },
+    "mention": {
+      "base": {
+        "PART_CNAM": "Facture établie pour la part CNAM des séances listées, sur la base du tarif CNAM de la prise en charge.",
+        "TOTAL": "Facture établie pour le montant total des séances listées."
+      },
+      "avoir": "Avoir : annule la facture CNAM d'origine, les montants sont repris en négatif. Les séances de la facture sont libérées."
+    },
+    "modeEssai": "Mode essai : la facture sera une facture d'essai, sans valeur fiscale.",
+    "raisonAccord": {
+      "EN_ATTENTE": "L'accord de la CNAM n'est pas encore reçu.",
+      "REFUSEE": "L'accord de la CNAM a été refusé."
+    }
   },
   "raisonNonFacturable": {
     "HORS_ACCORD": "Séance hors accord",

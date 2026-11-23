@@ -32,4 +32,28 @@ public interface FactureRepository extends Repository<Facture, UUID> {
     @Query("select f from Facture f where f.encaissementId in :ids and f.cabinetId = :cabinetId and f.type = tn.kine.facturation.domain.TypeFacture.FACTURE"
             + " order by f.createdAt desc, f.id desc")
     java.util.List<Facture> findFacturesDe(@Param("ids") java.util.Collection<UUID> encaissementIds, @Param("cabinetId") UUID cabinetId);
+
+    // ---- facture CNAM d'une PEC (S6b) ----
+
+    /** La facture CNAM ACTIVE (FACTURE émise, non annulée) d'une PEC : au plus une (index unique partiel {@code ux_facture_pec_active}). */
+    @Query("select f from Facture f where f.pecId = :pecId and f.cabinetId = :cabinetId"
+            + " and f.type = tn.kine.facturation.domain.TypeFacture.FACTURE and f.statut = tn.kine.facturation.domain.StatutFacture.EMISE")
+    Optional<Facture> findActivePec(@Param("pecId") UUID pecId, @Param("cabinetId") UUID cabinetId);
+
+    /** Facture OU avoir CNAM (pec_id non nul) : une facture de séance répond vide (404 uniforme sur /factures-pec). */
+    @Query("select f from Facture f where f.id = :id and f.cabinetId = :cabinetId and f.pecId is not null")
+    Optional<Facture> findPecByIdAndCabinetId(@Param("id") UUID id, @Param("cabinetId") UUID cabinetId);
+
+    /** Facture OU avoir de SÉANCE (pec_id nul) : une facture CNAM répond vide (404 uniforme sur /factures). */
+    @Query("select f from Facture f where f.id = :id and f.cabinetId = :cabinetId and f.pecId is null")
+    Optional<Facture> findSeanceByIdAndCabinetId(@Param("id") UUID id, @Param("cabinetId") UUID cabinetId);
+
+    /** La PEC d'une facture CNAM (projection : aucune entité chargée), pour prendre le verrou de la PEC AVANT de relire la facture (ordre global des verrous). */
+    @Query("select f.pecId from Facture f where f.id = :id and f.cabinetId = :cabinetId and f.pecId is not null")
+    Optional<UUID> findPecId(@Param("id") UUID id, @Param("cabinetId") UUID cabinetId);
+
+    /** Les factures CNAM ACTIVES (FACTURE émise) parmi ces identifiants (UNE requête) : l'indication « facturée » des créances. */
+    @Query("select f from Facture f where f.cabinetId = :cabinetId and f.type = tn.kine.facturation.domain.TypeFacture.FACTURE"
+            + " and f.statut = tn.kine.facturation.domain.StatutFacture.EMISE and f.id in :ids")
+    java.util.List<Facture> findActivesParIds(@Param("ids") java.util.Collection<UUID> ids, @Param("cabinetId") UUID cabinetId);
 }

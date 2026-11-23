@@ -146,6 +146,18 @@ class ArchitectureTest {
     @ArchTest static final ArchRule r9_gardestatutseance_n_est_implemente_que_par_gardestatutseancefacturation =
             ReglesArchitecture.uneSeuleImplementation("tn.kine.rendezvous.service.GardeStatutSeance", "tn.kine.facturation.service.GardeStatutSeanceFacturation");
 
+    /**
+     * S6b (ADR-029 point 6, plan 3.3) : la génération et l'avoir d'une facture CNAM ne prennent NI le verrou d'une créance NI celui d'un praticien : le verrou de la PEC
+     * est LE point de sérialisation (praticien, PEC, rendez-vous, facture, compteur). Règle directe, non transitive : les courses de GardeFacturePecConcurrenceTest la complètent.
+     */
+    @ArchTest static final ArchRule s6b_facturepecservice_ne_prend_aucun_verrou_de_creance = noClasses()
+            .that().haveFullyQualifiedName("tn.kine.facturation.service.FacturePecService")
+            .should().callMethod(tn.kine.facturation.domain.EncaissementRepository.class, "findByIdForUpdate", java.util.UUID.class, java.util.UUID.class);
+
+    /** S6b T4 (ADR-029 point 6) : le port de réouverture d'une PEC facturée n'a qu'UNE implémentation, dans la facturation. */
+    @ArchTest static final ArchRule r9_gardepecfacturee_n_est_implemente_que_par_gardepecfactureefacturation =
+            ReglesArchitecture.uneSeuleImplementation("tn.kine.priseencharge.service.GardePecFacturee", "tn.kine.facturation.service.GardePecFactureeFacturation");
+
     /** S6b (ADR-029 point 1) : la base de la facture CNAM est un port à UNE implémentation (BaseFacturePartCnam, choisie par un seul @Bean). */
     @ArchTest static final ArchRule r9_basefacturepec_n_est_implemente_que_par_basefacturepartcnam =
             ReglesArchitecture.uneSeuleImplementation("tn.kine.facturation.service.BaseFacturePec", "tn.kine.facturation.service.BaseFacturePartCnam");
@@ -180,7 +192,7 @@ class ArchitectureTest {
 
     /** Ordre des verrous : seul PecLecture verrouille une PEC depuis la facturation ; rien d'autre du module priseencharge n'est utilisé (PecLecture ne prend jamais le verrou praticien). */
     @ArchTest static final ArchRule s6a_facturation_n_utilise_du_module_priseencharge_que_peclecture = ReglesArchitecture.uniquementCesClassesDuPaquet(
-            "tn.kine.facturation..", "tn.kine.priseencharge..", "tn.kine.priseencharge.service.PecLecture");
+            "tn.kine.facturation..", "tn.kine.priseencharge..", "tn.kine.priseencharge.service.PecLecture", "tn.kine.priseencharge.service.GardePecFacturee");
 
     /** La PEC n'appelle jamais la facturation (le sens des dépendances va de facturation vers priseencharge). */
     @ArchTest static final ArchRule s6a_priseencharge_ne_depend_pas_de_facturation = noClasses()

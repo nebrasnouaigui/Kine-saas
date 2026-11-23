@@ -80,7 +80,7 @@ export const NOMBRE_DEFAUT = 10;
           }
 
           <div class="ligne">
-            <mat-form-field appearance="outline">
+            <mat-form-field subscriptSizing="dynamic" appearance="outline">
               <mat-label>{{ 'serie.nombre' | translate }}</mat-label>
               <input matInput type="number" inputmode="numeric" formControlName="nombre" [attr.min]="nombreMin" [attr.max]="nombreMax" data-testid="serie-nombre" />
               <mat-hint>{{ 'serie.nombreAide' | translate: { min: nombreMin, max: nombreMax } }}</mat-hint>
@@ -89,7 +89,7 @@ export const NOMBRE_DEFAUT = 10;
               <mat-label>{{ 'serie.heure' | translate }}</mat-label>
               <input matInput type="time" formControlName="heureDebut" data-testid="serie-heure" />
             </mat-form-field>
-            <mat-form-field appearance="outline">
+            <mat-form-field subscriptSizing="dynamic" appearance="outline">
               <mat-label>{{ 'serie.duree' | translate }}</mat-label>
               <input matInput type="number" inputmode="numeric" formControlName="dureeMinutes" [attr.min]="dureeMin" [attr.max]="dureeMax" data-testid="serie-duree" />
               <mat-hint data-testid="serie-duree-aide">{{ 'serie.dureeAide' | translate: { n: cabinet.dureeSeanceDefautMinutes() } }}</mat-hint>

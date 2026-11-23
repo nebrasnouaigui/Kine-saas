@@ -212,6 +212,7 @@ public class RendezVousService {
         if (pecId == null) {
             if (ancienne == null) return vues.de(u.cabinetId(), List.of(r)).get(0); // rien à détacher : ni écriture ni audit
             controleAccord.verrouillerEtLire(ancienne, r.getPatientId()); // verrou, PEC_VERROUILLEE
+            garde.verifierDetacherDePec(id); // 409 SEANCE_FACTUREE : une séance d'une facture CNAM active ne se détache pas (S6b)
             r.detacher(clock.instant());
             rendezVous.saveAndFlush(r);
             auditerRattachement(r, ancienne, null, false);

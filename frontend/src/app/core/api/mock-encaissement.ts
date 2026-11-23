@@ -7,7 +7,7 @@ import {
 } from './encaissement.models';
 import { Facture, MOTIFS_AVOIR, MotifAvoir } from './facture.models';
 import { parametresMock } from './mock-agenda';
-import { RdvMock, gardeStatutSeance, pecParId, rdvs } from './mock-etat';
+import { RdvMock, facturesPecMock, gardeStatutSeance, pecParId, rdvs } from './mock-etat';
 import { ok, probleme } from './mock-http';
 import { ContexteMock, resumePatient } from './mock-patients';
 
@@ -97,9 +97,9 @@ export function calculerHt(ttc: number, tauxBp: number): { ht: number; tva: numb
   return { ht, tva: ttc - ht };
 }
 
-const numeroAffiche = (essai: boolean, numero: number, annee: number): string => `${essai ? 'E-' : ''}${String(numero).padStart(4, '0')}/${annee}`;
+export const numeroAffiche = (essai: boolean, numero: number, annee: number): string => `${essai ? 'E-' : ''}${String(numero).padStart(4, '0')}/${annee}`;
 
-function allouer(essai: boolean, annee: number): number {
+export function allouer(essai: boolean, annee: number): number {
   const cle = `${essai ? 'essai' : 'reel'}-${annee}`;
   const n = (compteurs.get(cle) ?? 0) + 1;
   compteurs.set(cle, n);
@@ -139,6 +139,12 @@ const versPaiement = (p: PaiementMock): Paiement => ({
   id: p.id, type: p.type, montantMillimes: p.montantMillimes, mode: p.mode, datePaiement: p.datePaiement, annulePaiementId: p.annulePaiementId, recuId: p.recuId, createdAt: p.createdAt,
 });
 
+/** D-69 : facture CNAM ACTIVE qui porte la séance (nul après l'avoir : la séance est libérée). */
+function factureCnamDe(rdvId: string): FactureRef | null {
+  const f = facturesPecMock.find((x) => x.type === 'FACTURE' && x.statut === 'EMISE' && x.lignes.some((l) => l.rendezVousId === rdvId));
+  return f ? { id: f.id, numeroAffiche: f.numeroAffiche, statut: f.statut, type: f.type, essai: f.essai } : null;
+}
+
 function versEncaissement(enc: EncaissementMock): Encaissement {
   const p = resumePatient(enc.patientId);
   const f = factureDe(enc);
@@ -146,7 +152,7 @@ function versEncaissement(enc: EncaissementMock): Encaissement {
     id: enc.id, version: enc.version, rendezVousId: enc.rendezVousId, patient: { id: enc.patientId, nom: p?.nom ?? '', prenom: p?.prenom ?? '' },
     pecId: enc.pecId, horsAccord: enc.horsAccord, debutSeance: new Date(enc.debut).toISOString(), tarifTotalMillimes: enc.tarifTotalMillimes,
     partCnamMillimes: enc.partCnamMillimes, resteAChargeMillimes: enc.resteAChargeMillimes, totalPayeMillimes: totalPaye(enc), soldeMillimes: solde(enc),
-    statut: enc.statut, typeDocument: enc.typeDocument, paiements: paiementsDe(enc).map(versPaiement), facture: f ? versRef(f) : null, regularisation: regularisationDe(enc),
+    statut: enc.statut, typeDocument: enc.typeDocument, paiements: paiementsDe(enc).map(versPaiement), facture: f ? versRef(f) : null, factureCnam: factureCnamDe(enc.rendezVousId), regularisation: regularisationDe(enc),
     avertissements: regularisationDe(enc).requise ? [...enc.avertissements, 'PART_CNAM_A_REGULARISER'] : [...enc.avertissements],
   };
 }
