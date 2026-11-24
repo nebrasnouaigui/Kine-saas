@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M2 Fiche patient (maquette, données fictives)</title>
+<link rel="stylesheet" href="kine.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-coche" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol><symbol id="i-erreur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol><symbol id="i-piece" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"/></symbol><symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol><symbol id="i-patients" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 5a3 3 0 010 6M18 14c2 .7 3.5 2.7 3.5 6"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol><symbol id="i-aide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.8.6-1.5 1-1.5 2M12 17v.5"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-ouvrir" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol><symbol id="i-impayes" viewBox="0 0 24 24"><path d="M4 4h16v16l-3-2-2.5 2L12 18l-2.5 2L7 18l-3 2z"/><path d="M8 9h8M8 13h5"/></symbol><symbol id="i-journal" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></symbol><symbol id="i-parametres" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol><symbol id="i-deconnexion" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol><symbol id="i-cercle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol><symbol id="i-encours" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol><symbol id="i-recherche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></symbol><symbol id="i-imprimer" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></symbol><symbol id="i-cadenas" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol></svg>
+<div class="bandeau-page" role="note">MAQUETTE : données fictives</div><div class="outils-page"><a href="index.html">Index</a><a href="m1-agenda.html">M1 Agenda</a><a href="m2-fiche-patient.html" aria-current="page">M2 Fiche patient</a><a href="m3-facturation.html">M3 Facturation</a><button type="button" id="rtl" data-testid="tester-rtl">Tester RTL</button></div>
+<h1 class="page-titre">M2 Fiche patient et « Prochaine action »</h1>
+<p class="sommaire">Aller à :
+<a href="#m2-1">M2.1</a><a href="#m2-2">M2.2</a><a href="#m2-3">M2.3</a><a href="#m2-4">M2.4</a><a href="#m2-5">M2.5</a><a href="#m2-6">M2.6</a><a href="#m2-7">M2.7</a></p>
+
+<!-- ================= M2.1 ================= -->
+<section class="vue" id="m2-1">
+<h2 class="legende">M2.1 Fiche de Camille Aubrac, consentement non recueilli (kiné)</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu avec-barre">
+<div class="ligne"><a class="btn btn-lien btn-compact" href="#m2-5"><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-retour"/></svg> Patients</a></div>
+<h1 class="titre" data-testid="patient-nom">Camille Aubrac</h1>
+<div class="ligne" data-testid="patient-consentement"><span class="badge n-attention"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alerte"/></svg>Consentement : non recueilli</span></div>
+<p class="secondaire" style="margin:0" data-testid="patient-pec-liste">Prises en charge : aucune</p>
+<button class="btn btn-principal" data-testid="patient-recueillir-consentement">Recueillir le consentement</button>
+<div class="rangee-actions"><button class="btn btn-contour btn-compact" data-testid="patient-modifier">Modifier</button><button class="btn btn-contour btn-compact" data-testid="patient-archiver">Archiver</button></div>
+<details class="rubrique"><summary>Coordonnées <svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary><div><ul class="lignes"><li><span class="secondaire">E-mail</span><span>camille.aubrac@example.test</span></li><li><span class="secondaire">Né(e) le</span><span>12/03/1985</span></li></ul></div></details>
+<details class="rubrique"><summary>Séances <svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary><div><p class="secondaire" style="margin:0">Aucune séance pour le moment.</p></div></details>
+<details class="rubrique"><summary>Prises en charge <svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary><div><p class="secondaire" style="margin:0">Aucune prise en charge.</p></div></details>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> un seul bouton principal, ordre « Prénom Nom », badge de consentement en mot + icône.</p>
+</section>
+
+<!-- ================= M2.2 ================= -->
+<section class="vue" id="m2-2">
+<h2 class="legende">M2.2 Consentement recueilli, PEC confirmée (6 séances sur 10)</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu avec-barre">
+<div class="ligne"><a class="btn btn-lien btn-compact" href="#m2-5"><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-retour"/></svg> Patients</a></div>
+<h1 class="titre">Camille Aubrac</h1>
+<div class="ligne"><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Consentement recueilli</span></div>
+<article class="carte n-succes-bord" data-testid="pec-carte">
+<div class="carte-tete"><span class="ligne"><b>Prise en charge (PEC)</b><button class="aide-btn" type="button" aria-label="Aide : PEC" data-testid="aide-pec"><svg class="ico" aria-hidden="true"><use href="#i-aide"/></svg></button></span><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>PEC en cours</span></div>
+<div class="ligne"><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Accord reçu</span><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Confirmée (validée par le cabinet)</span></div>
+<div class="compteurs">
+<div class="compteur n-succes"><b>6 sur 10</b>6 séances faites sur 10</div>
+<div class="compteur n-neutre"><b>4</b>4 séances restantes</div>
+</div>
+<button class="btn btn-principal" data-testid="pec-planifier-serie">Planifier une série</button>
+<details class="autres"><summary><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Autres actions</summary><div class="rangee-actions"><button class="btn btn-contour btn-compact">Modifier la PEC</button><button class="btn btn-contour btn-compact">Voir les séances</button></div></details>
+</article>
+
+<h2 class="section">Variante : 0 séance restante</h2>
+<article class="carte n-attention-bord" data-testid="pec-carte-epuisee">
+<div class="carte-tete"><b>Prise en charge (PEC)</b><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>PEC en cours</span></div>
+<div class="compteurs">
+<div class="compteur n-succes"><b>10 sur 10</b>10 séances faites sur 10</div>
+<div class="compteur n-attention"><b>0</b><span class="ligne"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alerte"/></svg>0 séance restante</span></div>
+</div>
+<p class="secondaire" style="margin:0">Il n'y a plus de séance couverte par cet accord. Cette nuance n'est jamais rouge : ce n'est pas une erreur.</p>
+</article>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> glossaire (« PEC », « Accord reçu », « Confirmée (validée par le cabinet) »), compteurs lisibles, « 0 séance restante » en Attention.</p>
+</section>
+
+<!-- ================= M2.3 ================= -->
+<section class="vue" id="m2-3">
+<h2 class="legende">M2.3 Variante secrétaire (Samir Valdès)</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Samir Valdès</strong></span><span data-testid="utilisateur-courant">Secrétaire</span></div>
+<div class="ecran-contenu avec-barre">
+<div class="ligne"><a class="btn btn-lien btn-compact" href="#m2-5"><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-retour"/></svg> Patients</a></div>
+<h1 class="titre">Camille Aubrac</h1>
+<div class="ligne"><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Consentement recueilli</span></div>
+<p class="secondaire" style="margin:0">Prises en charge : aucune</p>
+<div class="role-texte" data-testid="a-faire-par-le-kine"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cadenas"/></svg><span>À faire par le kiné : créer la prise en charge</span></div>
+<button class="btn btn-principal" data-testid="patient-planifier-serie">Planifier une série</button>
+<div class="rangee-actions"><button class="btn btn-contour btn-compact" data-testid="patient-modifier">Modifier</button></div>
+<details class="rubrique"><summary>Coordonnées <svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary><div><ul class="lignes"><li><span class="secondaire">E-mail</span><span>camille.aubrac@example.test</span></li></ul></div></details>
+<details class="rubrique"><summary>Séances <svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary><div><p class="secondaire" style="margin:0">Aucune séance pour le moment.</p></div></details>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> le texte de renvoi au kiné à la place de « Créer la prise en charge » ; les boutons autorisés restent actifs.</p>
+</section>
+
+<!-- ================= M2.4 ================= -->
+<section class="vue" id="m2-4">
+<h2 class="legende">M2.4 Liste des patients vide (nouveau cabinet, kiné ou secrétaire)</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu avec-barre">
+<h1 class="titre">Patients</h1>
+<div class="champ recherche"><label class="secondaire" for="rech4" style="position:absolute;inline-size:1px;block-size:1px;overflow:hidden">Rechercher un patient</label><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-recherche"/></svg><input id="rech4" type="search" placeholder="Rechercher un patient"></div>
+<div class="etat-vide" data-testid="patients-vide">
+<svg class="forme" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="38" fill="#E7F1FB" stroke="#2B6CB0" stroke-width="3"/><rect x="34" y="34" width="28" height="28" rx="6" fill="none" stroke="#0B4F8A" stroke-width="3"/></svg>
+<h2>Vous n'avez pas encore de patient.</h2>
+<p>Ajoutez votre premier patient pour planifier des séances et suivre son dossier.</p>
+<button class="btn btn-principal" data-testid="patients-ajouter">Ajouter un patient</button>
+</div>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+</div>
+
+<h2 class="legende">M2.4 Variante « Impayés vides »</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Samir Valdès</strong></span><span data-testid="utilisateur-courant">Secrétaire</span></div>
+<div class="ecran-contenu avec-barre">
+<h1 class="titre">Impayés</h1>
+<div class="etat-vide positif" data-testid="impayes-vide">
+<svg class="forme" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="38" fill="#E6F4EA" stroke="#2E7D32" stroke-width="3"/><path d="M32 49l11 11 22-24" fill="none" stroke="#14532D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<h2>Aucun impayé</h2>
+<p>Toutes les séances faites sont réglées.</p>
+</div>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> ton des états vides (invitation, pas reproche), un seul bouton, état positif sans bouton.</p>
+</section>
+
+<!-- ================= M2.5 ================= -->
+<section class="vue" id="m2-5">
+<h2 class="legende">M2.5 Liste de patients en cartes</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu avec-barre">
+<h1 class="titre">Patients</h1>
+<div class="champ recherche"><label for="rech5" style="position:absolute;inline-size:1px;block-size:1px;overflow:hidden">Rechercher un patient</label><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-recherche"/></svg><input id="rech5" type="search" placeholder="Rechercher un patient" data-testid="patients-recherche"></div>
+<a class="carte n-succes-bord" href="#m2-2" style="text-decoration:none;color:inherit;min-block-size:48px" data-testid="patient-carte-1"><div class="carte-tete"><span class="nom">Camille Aubrac</span><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></div><span class="secondaire">Prochaine séance : jeu. 26 nov., 09:00</span><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>PEC en cours</span></a>
+<a class="carte n-cours-bord" href="#" style="text-decoration:none;color:inherit;min-block-size:48px"><div class="carte-tete"><span class="nom">Noé Delorme</span><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></div><span class="secondaire">Prochaine séance : jeu. 26 nov., 09:45</span><span class="badge n-attention"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alerte"/></svg>Accord en attente</span></a>
+<a class="carte n-neutre-bord" href="#" style="text-decoration:none;color:inherit;min-block-size:48px"><div class="carte-tete"><span class="nom">Inès Fontaine</span><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></div><span class="secondaire">Prochaine séance : aucune</span><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>Aucune PEC</span></a>
+<a class="carte n-attention-bord" href="#" style="text-decoration:none;color:inherit;min-block-size:48px"><div class="carte-tete"><span class="nom">Basile Orsini</span><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></div><span class="secondaire">Prochaine séance : ven. 27 nov., 10:30</span><span class="badge n-attention"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alerte"/></svg>0 séance restante</span></a>
+<button class="btn btn-principal">Ajouter un patient</button>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> recherche en tête, cartes entièrement tactiles, un tap ouvre la fiche, badge de PEC en mots.</p>
+</section>
+
+<!-- ================= M2.6 ================= -->
+<section class="vue" id="m2-6">
+<h2 class="legende">M2.6 Aide contextuelle « PEC » ouverte</h2>
+<div class="ecran fixe">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Camille Aubrac</h1>
+<article class="carte n-succes-bord">
+<div class="carte-tete"><span class="ligne"><b>Prise en charge (PEC)</b><button class="aide-btn" type="button" aria-label="Aide : PEC" aria-describedby="aide-pec-texte"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-aide"/></svg></button></span><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>PEC en cours</span></div>
+<div class="ligne"><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Accord reçu</span></div>
+</article>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+<div class="superposition">
+<div class="feuille" role="dialog" aria-modal="true" aria-labelledby="aide-pec-titre" data-testid="aide-feuille">
+<div class="poignee"></div>
+<h2 id="aide-pec-titre">PEC : prise en charge CNAM</h2>
+<p id="aide-pec-texte" style="margin-block:0 var(--kine-espace-4)">Une PEC est l'accord de la CNAM pour un nombre de séances prescrit à un patient. Tant que l'accord n'est pas reçu, vous pouvez soigner mais pas facturer la CNAM.</p>
+<button class="btn btn-principal" data-testid="aide-fermer">Fermer</button>
+<p class="ordre">Ordre de lecture clavier : 1) icône « ? » (Entrée ou Espace ouvre) ; 2) titre de la feuille ; 3) texte ; 4) bouton Fermer. Échap ferme la feuille et rend le focus à l'icône « ? ».</p>
+</div>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> texte de 60 mots maximum, ton de l'aide, icône « ? » visible à côté du terme, bouton « Fermer » évident.</p>
+</section>
+
+<!-- ================= M2.7 ================= -->
+<section class="vue" id="m2-7">
+<h2 class="legende">M2.7 Checklist « Premiers pas », 0 sur 5 (kiné)</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Bonjour Léa</h1>
+<section class="carte n-cours-bord" aria-labelledby="pp1" data-testid="checklist">
+<div class="carte-tete"><h2 class="section" id="pp1">Premiers pas</h2><span class="progression" data-testid="checklist-progression">0 sur 5</span></div>
+<ul class="checklist">
+<li><span class="case" aria-hidden="true"></span><a href="#">Régler le tarif et la durée par défaut</a></li>
+<li><span class="case" aria-hidden="true"></span><a href="#">Ajouter un patient</a></li>
+<li><span class="case" aria-hidden="true"></span><a href="#">Planifier une série de séances</a></li>
+<li><span class="case" aria-hidden="true"></span><a href="#">Créer une PEC</a></li>
+<li><span class="case" aria-hidden="true"></span><a href="#">Encaisser une séance</a></li>
+</ul>
+<button class="btn btn-contour" data-testid="checklist-masquer">Masquer</button>
+</section>
+</div>
+</div>
+
+<h2 class="legende">M2.7 Variante « 1 sur 5 »</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Bonjour Léa</h1>
+<section class="carte n-cours-bord" aria-labelledby="pp2">
+<div class="carte-tete"><h2 class="section" id="pp2">Premiers pas</h2><span class="progression">1 sur 5</span></div>
+<ul class="checklist">
+<li><span class="case pleine"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><a href="#">Régler le tarif et la durée par défaut</a><span class="fait-mot">fait</span></li>
+<li><span class="case" aria-hidden="true"></span><a href="#">Ajouter un patient</a></li>
+<li><span class="case" aria-hidden="true"></span><a href="#">Planifier une série de séances</a></li>
+<li><span class="case" aria-hidden="true"></span><a href="#">Créer une PEC</a></li>
+<li><span class="case" aria-hidden="true"></span><a href="#">Encaisser une séance</a></li>
+</ul>
+<button class="btn btn-contour">Masquer</button>
+</section>
+</div>
+</div>
+
+<h2 class="legende">M2.7 Variante secrétaire (tarif manquant)</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Samir Valdès</strong></span><span data-testid="utilisateur-courant">Secrétaire</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Bonjour Samir</h1>
+<section class="carte n-cours-bord" aria-labelledby="pp3">
+<div class="carte-tete"><h2 class="section" id="pp3">Premiers pas</h2><span class="progression">0 sur 5</span></div>
+<ul class="checklist">
+<li><span class="case" aria-hidden="true"></span><span style="flex:1;padding-block:var(--kine-espace-2)">Demandez au kiné de renseigner le tarif par défaut dans les paramètres</span></li>
+<li><span class="case" aria-hidden="true"></span><a href="#">Ajouter un patient</a></li>
+<li><span class="case" aria-hidden="true"></span><a href="#">Planifier une série de séances</a></li>
+</ul>
+<button class="btn btn-contour">Masquer</button>
+</section>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> la checklist aide-t-elle ou encombre-t-elle (QO-76) ? Les cases pleines portent aussi le mot « fait ».</p>
+</section>
+
+<script>document.getElementById("rtl").addEventListener("click",function(){var d=document.documentElement;d.dir=d.dir==="rtl"?"ltr":"rtl";});</script></body></html>

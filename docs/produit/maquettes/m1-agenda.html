@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1 Agenda mobile (maquette, données fictives)</title>
+<link rel="stylesheet" href="kine.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-coche" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol><symbol id="i-erreur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol><symbol id="i-piece" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"/></symbol><symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol><symbol id="i-patients" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 5a3 3 0 010 6M18 14c2 .7 3.5 2.7 3.5 6"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol><symbol id="i-aide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.8.6-1.5 1-1.5 2M12 17v.5"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-ouvrir" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol><symbol id="i-impayes" viewBox="0 0 24 24"><path d="M4 4h16v16l-3-2-2.5 2L12 18l-2.5 2L7 18l-3 2z"/><path d="M8 9h8M8 13h5"/></symbol><symbol id="i-journal" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></symbol><symbol id="i-parametres" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol><symbol id="i-deconnexion" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol><symbol id="i-cercle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol><symbol id="i-encours" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol><symbol id="i-recherche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></symbol><symbol id="i-imprimer" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></symbol><symbol id="i-cadenas" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol></svg>
+<div class="bandeau-page" role="note">MAQUETTE : données fictives</div><div class="outils-page"><a href="index.html">Index</a><a href="m1-agenda.html" aria-current="page">M1 Agenda</a><a href="m2-fiche-patient.html">M2 Fiche patient</a><a href="m3-facturation.html">M3 Facturation</a><button type="button" id="rtl" data-testid="tester-rtl">Tester RTL</button></div>
+<h1 class="page-titre">M1 Agenda mobile</h1>
+<p class="sommaire">Aller à :
+<a href="#m1-1">M1.1</a><a href="#m1-2">M1.2</a><a href="#m1-3">M1.3</a><a href="#m1-4">M1.4</a><a href="#m1-5">M1.5</a><a href="#m1-6">M1.6</a><a href="#m1-7">M1.7</a><a href="#m1-8">M1.8</a></p>
+
+<!-- ================= M1.1 ================= -->
+<section class="vue" id="m1-1">
+<h2 class="legende">M1.1 Agenda, vue Jour, kiné</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu avec-barre">
+<h1 class="titre" data-testid="titre-agenda">Agenda</h1>
+<div class="jour-sel">
+<a class="btn btn-contour" href="#" aria-label="Jour précédent"><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-retour"/></svg></a>
+<span class="jour" data-testid="jour-courant">jeu. 26 nov.</span>
+<a class="btn btn-contour" href="#" aria-label="Jour suivant"><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a>
+<a class="btn btn-contour btn-compact" href="#" data-testid="aujourdhui">Aujourd'hui</a>
+</div>
+<div class="bascule" role="tablist" aria-label="Affichage"><span class="actif" aria-current="true">Jour</span><a href="#m1-6">Semaine</a></div>
+
+<article class="carte n-neutre-bord" data-testid="rdv-1">
+<div class="carte-tete"><span class="heure">09:00 · 30 min</span><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg>Prévue</span></div>
+<div class="nom">Camille Aubrac</div>
+<div class="ligne"><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>PEC en cours</span></div>
+<button class="btn btn-principal" data-testid="rdv-marquer-faite-1">Marquer comme faite</button>
+<details class="autres"><summary><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Autres actions</summary>
+<div class="rangee-actions"><button class="btn btn-contour btn-compact">Absent</button><button class="btn btn-contour btn-compact">Annulé</button><button class="btn btn-contour btn-compact">Déplacer</button><button class="btn btn-contour btn-compact">Durée</button><button class="btn btn-contour btn-compact">Détacher de la PEC</button></div></details>
+</article>
+
+<article class="carte n-cours-bord" data-testid="rdv-2">
+<div class="carte-tete"><span class="heure">09:45 · 30 min</span><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg>Faite, à encaisser</span></div>
+<div class="nom">Noé Delorme</div>
+<button class="btn btn-principal" data-testid="rdv-encaisser-2">Encaisser</button>
+<details class="autres"><summary><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Autres actions</summary>
+<div class="rangee-actions"><button class="btn btn-contour btn-compact">Absent</button><button class="btn btn-contour btn-compact">Annulé</button><button class="btn btn-contour btn-compact">Déplacer</button><button class="btn btn-contour btn-compact">Durée</button></div></details>
+</article>
+
+<article class="carte terminee n-neutre-bord" data-testid="rdv-3">
+<div class="carte-tete"><span class="heure">11:00 · 45 min</span><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-fermer"/></svg>Annulée</span></div>
+<div class="nom barre">Inès Fontaine</div>
+<button class="btn btn-principal" data-testid="rdv-replanifier-3">Replanifier</button>
+<details class="autres"><summary><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Autres actions</summary>
+<div class="rangee-actions"><button class="btn btn-contour btn-compact">Déplacer</button><button class="btn btn-contour btn-compact">Durée</button></div></details>
+</article>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+<div class="pli"><span>pli de l'écran : 844 px</span></div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> style sobre (couleurs, nuances), barre basse, hauteur des cartes (cible &lt;= 220 px repliées), lisibilité au pouce, libellés de statuts.</p>
+</section>
+
+<!-- ================= M1.2 ================= -->
+<section class="vue" id="m1-2">
+<h2 class="legende">M1.2 Carte dépliée (« Autres actions » ouvert)</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="ecran-contenu">
+<p class="note-cadre">Hauteur cible : &lt;= 220 px repliée, &lt;= 330 px dépliée. Test : touchez du pouce « Marquer comme faite ».</p>
+<article class="carte n-neutre-bord" data-testid="rdv-1-depliee">
+<div class="carte-tete"><span class="heure">09:00 · 30 min</span><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg>Prévue</span></div>
+<div class="nom">Camille Aubrac</div>
+<div class="ligne"><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>PEC en cours</span></div>
+<button class="btn btn-principal">Marquer comme faite</button>
+<details class="autres" open><summary><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Autres actions</summary>
+<div class="rangee-actions"><button class="btn btn-contour btn-compact">Absent</button><button class="btn btn-contour btn-compact">Annulé</button><button class="btn btn-contour btn-compact">Déplacer</button><button class="btn btn-contour btn-compact">Durée</button><button class="btn btn-contour btn-compact">Détacher de la PEC</button></div></details>
+</article>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> espace pris par la carte dépliée, accès au pouce, pas de menu caché (sur 768 px et plus, la rangée est toujours ouverte).</p>
+</section>
+
+<!-- ================= M1.3 ================= -->
+<section class="vue" id="m1-3">
+<h2 class="legende">M1.3 Même carte en secrétaire (Samir Valdès)</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Samir Valdès</strong></span><span data-testid="utilisateur-courant">Secrétaire</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Agenda</h1>
+<div class="jour-sel"><span class="jour">jeu. 26 nov.</span></div>
+<article class="carte n-attention-bord" data-testid="rdv-hors-accord">
+<div class="carte-tete"><span class="heure">10:30 · 30 min</span><span class="badge n-attention"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alerte"/></svg>Faite, hors accord CNAM</span></div>
+<div class="nom">Basile Orsini</div>
+<div class="role-texte" data-testid="a-faire-par-le-kine"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cadenas"/></svg><span>À faire par le kiné : valider la séance au-delà de l'accord</span></div>
+<details class="autres"><summary><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Autres actions</summary>
+<div class="rangee-actions"><button class="btn btn-contour btn-compact">Déplacer</button><button class="btn btn-contour btn-compact">Durée</button></div></details>
+</article>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> le texte « À faire par le kiné » remplace un bouton grisé muet ; la barre basse reste la même (Agenda, Patients, Caisse, Plus).</p>
+</section>
+
+<!-- ================= M1.4 ================= -->
+<section class="vue" id="m1-4">
+<h2 class="legende">M1.4 Feuille « Plus » ouverte, kiné</h2>
+<div class="ecran fixe">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Agenda</h1>
+<article class="carte n-neutre-bord"><div class="carte-tete"><span class="heure">09:00 · 30 min</span><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg>Prévue</span></div><div class="nom">Camille Aubrac</div></article>
+<article class="carte n-cours-bord"><div class="carte-tete"><span class="heure">09:45 · 30 min</span><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg>Faite, à encaisser</span></div><div class="nom">Noé Delorme</div></article>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+<div class="superposition" data-testid="fond-feuille">
+<div class="feuille" role="dialog" aria-modal="true" aria-label="Plus" data-testid="feuille-plus">
+<div class="poignee"></div>
+<ul>
+<li><a href="#" data-testid="menu-impayes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-impayes"/></svg> Impayés</a></li>
+<li><a href="#" data-testid="menu-utilisateurs"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg> Utilisateurs</a></li>
+<li><a href="#" data-testid="menu-journal"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-journal"/></svg> Journal d'accès</a></li>
+<li><a href="#" data-testid="menu-parametres"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-parametres"/></svg> Paramètres</a></li>
+<li><a href="#" data-testid="menu-aide"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-aide"/></svg> Aide</a></li>
+<li><a href="#" data-testid="deconnexion"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-deconnexion"/></svg> Déconnexion</a></li>
+</ul>
+</div>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> six entrées de 48 px, icône + mot, fond assombri ; fermeture par Échap ou toucher du fond.</p>
+</section>
+
+<!-- ================= M1.5 ================= -->
+<section class="vue" id="m1-5">
+<h2 class="legende">M1.5 Feuille « Plus », secrétaire</h2>
+<div class="ecran fixe">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Samir Valdès</strong></span><span data-testid="utilisateur-courant">Secrétaire</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Agenda</h1>
+<article class="carte n-neutre-bord"><div class="carte-tete"><span class="heure">09:00 · 30 min</span><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg>Prévue</span></div><div class="nom">Camille Aubrac</div></article>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus" aria-current="page"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+<div class="superposition">
+<div class="feuille" role="dialog" aria-modal="true" aria-label="Plus">
+<div class="poignee"></div>
+<ul>
+<li><a href="#"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-impayes"/></svg> Impayés</a></li>
+<li><a href="#"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-aide"/></svg> Aide</a></li>
+<li><a href="#"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-deconnexion"/></svg> Déconnexion</a></li>
+</ul>
+</div>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> seules les entrées permises apparaissent (Utilisateurs, Journal et Paramètres absents).</p>
+</section>
+
+<!-- ================= M1.6 ================= -->
+<section class="vue" id="m1-6">
+<h2 class="legende">M1.6 Vue Semaine à 390 px</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Agenda</h1>
+<div class="bascule"><a href="#m1-1">Jour</a><span class="actif" aria-current="true">Semaine</span></div>
+<p class="secondaire">Semaine du 23 au 27 nov. Faites glisser la grille : seul le cadre défile, pas la page. Les en-têtes de jours et la colonne des heures restent collés.</p>
+</div>
+<div class="semaine" tabindex="0" role="region" aria-label="Grille de la semaine, défilement horizontal">
+<div class="grille">
+<div class="entete coin">Heure</div>
+<div class="entete">lun. 23</div><div class="entete">mar. 24</div><div class="entete">mer. 25</div><div class="entete aujourdhui">jeu. 26</div><div class="entete">ven. 27</div>
+
+<div class="h">09:00</div>
+<div class="cel"></div>
+<div class="cel"><a class="mini" href="#"><b>09:00 Basile Orsini</b><span class="badge n-succes court"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Faite</span></a></div>
+<div class="cel"></div>
+<div class="cel">
+<a class="mini" href="#"><b>09:00 Camille Aubrac</b><span class="badge n-neutre court"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg>Prévue</span></a>
+<a class="mini" href="#"><b>09:45 Noé Delorme</b><span class="badge n-cours court"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg>À encaisser</span></a>
+</div>
+<div class="cel"></div>
+
+<div class="h">10:00</div>
+<div class="cel"></div><div class="cel"></div><div class="cel"></div><div class="cel"></div><div class="cel"></div>
+
+<div class="h">11:00</div>
+<div class="cel"></div><div class="cel"></div><div class="cel"></div>
+<div class="cel"><a class="mini" href="#"><b>11:00 Inès Fontaine</b><span class="badge n-neutre court"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-fermer"/></svg>Annulée</span></a></div>
+<div class="cel"></div>
+
+<div class="h">12:00</div>
+<div class="cel"></div><div class="cel"></div><div class="cel"></div><div class="cel"></div><div class="cel"></div>
+</div>
+</div>
+<div class="ecran-contenu"><p class="secondaire">Question posée : cette vue est-elle supportable au pouce, ou la réserve-t-on au bureau ?</p></div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> garder ou non la vue Semaine sur téléphone (décision à noter dans retours.md).</p>
+</section>
+
+<!-- ================= M1.7 ================= -->
+<section class="vue" id="m1-7">
+<h2 class="legende">M1.7 Accueil (route /accueil), kiné</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre" data-testid="accueil-titre">Bonjour Léa</h1>
+<p class="secondaire" style="margin:0">jeudi 26 novembre</p>
+<h2 class="section">Séances du jour</h2>
+<article class="carte n-neutre-bord"><div class="carte-tete"><span class="heure">09:00</span><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg>Prévue</span></div><div class="nom">Camille Aubrac</div><a href="#m1-1">Voir dans l'agenda</a></article>
+<article class="carte n-cours-bord"><div class="carte-tete"><span class="heure">09:45</span><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg>Faite, à encaisser</span></div><div class="nom">Noé Delorme</div><a href="#m1-1">Voir dans l'agenda</a></article>
+<article class="carte terminee n-neutre-bord"><div class="carte-tete"><span class="heure">11:00</span><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-fermer"/></svg>Annulée</span></div><div class="nom barre">Inès Fontaine</div><a href="#m1-1">Voir dans l'agenda</a></article>
+<h2 class="section">Raccourcis</h2>
+<a class="btn btn-principal" href="#" data-testid="raccourci-nouveau-patient">Nouveau patient</a>
+<div class="rangee-actions"><a class="btn btn-contour" href="#">Agenda</a><a class="btn btn-contour" href="#">Caisse</a></div>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+</div>
+
+<h2 class="legende">M1.7 Accueil, secrétaire</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Samir Valdès</strong></span><span data-testid="utilisateur-courant">Secrétaire</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Bonjour Samir</h1>
+<p class="secondaire" style="margin:0">jeudi 26 novembre</p>
+<h2 class="section">Séances du jour</h2>
+<article class="carte n-neutre-bord"><div class="carte-tete"><span class="heure">09:00</span><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg>Prévue</span></div><div class="nom">Camille Aubrac</div><a href="#m1-1">Voir dans l'agenda</a></article>
+<article class="carte n-attention-bord"><div class="carte-tete"><span class="heure">10:30</span><span class="badge n-attention"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alerte"/></svg>Faite, hors accord CNAM</span></div><div class="nom">Basile Orsini</div><a href="#m1-1">Voir dans l'agenda</a></article>
+<h2 class="section">Raccourcis</h2>
+<a class="btn btn-principal" href="#">Nouveau patient</a>
+<div class="rangee-actions"><a class="btn btn-contour" href="#">Caisse</a></div>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+</div>
+
+<h2 class="legende">M1.7 Accueil, aucune séance</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Bonjour Léa</h1>
+<p class="secondaire" style="margin:0">jeudi 26 novembre</p>
+<div class="etat-vide" data-testid="accueil-vide">
+<svg class="forme" viewBox="0 0 96 96" aria-hidden="true"><rect x="12" y="20" width="72" height="64" rx="10" fill="#E7F1FB" stroke="#2B6CB0" stroke-width="3"/><path d="M12 38h72" stroke="#2B6CB0" stroke-width="3"/><circle cx="48" cy="62" r="9" fill="none" stroke="#0B4F8A" stroke-width="3"/></svg>
+<p>Aucune séance aujourd'hui. Planifiez-en une depuis l'agenda.</p>
+<a class="btn btn-principal" href="#">Planifier une séance</a>
+</div>
+</div>
+<nav class="barre-basse" aria-label="Navigation principale"><a class="onglet" href="#" data-testid="menu-agenda"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-agenda"/></svg><span>Agenda</span></a><a class="onglet" href="#" data-testid="menu-patients"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-patients"/></svg><span>Patients</span></a><a class="onglet" href="#" data-testid="menu-caisse"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg><span>Caisse</span></a><a class="onglet" href="#" data-testid="menu-plus"><svg class="ico grand" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span>Plus</span></a></nav>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> l'accueil est-il utile ou faut-il arriver directement sur l'agenda (décision D2) ?</p>
+</section>
+
+<!-- ================= M1.8 ================= -->
+<section class="vue" id="m1-8">
+<h2 class="legende">M1.8 Connexion (erreur affichée)</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="ecran-contenu" style="padding-block-start:var(--kine-espace-6)">
+<h1 class="titre">Connexion</h1>
+<form class="ecran-contenu" style="padding:0" onsubmit="return false">
+<div class="champ"><label for="email">Adresse e-mail</label><input id="email" type="email" value="lea.marchetti@example.test" autocomplete="username" data-testid="connexion-email"></div>
+<div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" type="password" value="motdepasse" autocomplete="current-password" data-testid="connexion-mdp"></div>
+<button class="btn btn-principal" type="submit" data-testid="connexion-valider">Se connecter</button>
+<div class="deblocage n-erreur" role="alert" data-testid="connexion-erreur" data-code="IDENTIFIANTS_INVALIDES">
+<div class="tete"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-erreur"/></svg><p class="quoi">Identifiants incorrects ou compte temporairement bloqué.</p></div>
+<p class="comment">Vérifiez l'e-mail et le mot de passe ; après 5 essais le compte est bloqué 15 minutes.</p>
+<p class="qui">Si le blocage dure, demandez au kiné.</p>
+</div>
+</form>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> une colonne, libellés visibles, bouton 48 px, message d'erreur en trois parties (quoi / comment / qui).</p>
+</section>
+
+<script>document.getElementById("rtl").addEventListener("click",function(){var d=document.documentElement;d.dir=d.dir==="rtl"?"ltr":"rtl";});</script></body></html>
