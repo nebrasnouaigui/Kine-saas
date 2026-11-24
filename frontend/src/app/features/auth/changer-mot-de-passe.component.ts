@@ -57,8 +57,10 @@ export function motDePasseDifferentDeEmail(getEmail: (c: AbstractControl) => str
     </form>
   `,
   styles: `
-    .carte { display: flex; flex-direction: column; gap: 0.75rem; max-inline-size: 28rem; margin-inline: auto; padding: 1rem; }
-    .erreur { color: var(--mat-sys-error); margin: 0; }
+    .carte { display: flex; flex-direction: column; gap: var(--kine-espace-3); max-inline-size: 28rem; margin-inline: auto; padding: var(--kine-espace-4); }
+    h1 { margin: 0; font-size: var(--kine-titre-page); }
+    .erreur { color: var(--kine-erreur-texte); font-weight: 600; margin: 0; }
+    button[type='submit'] { inline-size: 100%; min-block-size: var(--kine-cible); }
   `,
 })
 export class ChangerMotDePasseComponent {

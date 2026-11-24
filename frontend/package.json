@@ -7,7 +7,10 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:ci": "ng test --no-watch"
+    "test:ci": "ng test --no-watch",
+    "testids:generer": "node scripts/generer-testids.mjs",
+    "garde-fous:baselines": "node scripts/generer-baselines.mjs",
+    "build:poids": "node scripts/mesurer-poids.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.4",

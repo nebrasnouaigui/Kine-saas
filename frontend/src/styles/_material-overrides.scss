@@ -1,0 +1,36 @@
+// Surcouche minimale d'Angular Material (ADR-030 décision 2) : thème M3 conservé, quelques jetons reliés aux valeurs de _tokens.scss.
+// CSS logiques uniquement (garde-fou css-logique.spec.ts). Aucune couleur littérale (garde-fou couleurs.spec.ts).
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme-overrides(
+    (
+      primary: var(--kine-primaire),
+      on-primary: var(--kine-sur-primaire),
+    )
+  );
+}
+
+// Cibles tactiles >= 48 px sur tous les types de boutons (tablette, téléphone).
+.mat-mdc-button,
+.mat-mdc-unelevated-button,
+.mat-mdc-raised-button,
+.mat-mdc-outlined-button,
+.mat-mdc-icon-button {
+  min-block-size: var(--kine-cible);
+}
+.mat-mdc-icon-button {
+  min-inline-size: var(--kine-cible);
+}
+
+// Champs de saisie : 16 px de corps, sinon les téléphones zooment au focus.
+.mat-mdc-form-field,
+.mat-mdc-input-element {
+  font-size: var(--kine-texte-corps);
+}
+
+// Focus visible partout, au clavier comme à la tablette avec clavier.
+:focus-visible {
+  outline: 3px solid var(--kine-focus);
+  outline-offset: 2px;
+}

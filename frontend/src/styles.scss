@@ -1,4 +1,6 @@
 @use '@angular/material' as mat;
+@use 'styles/tokens';
+@use 'styles/material-overrides';
 
 html {
   @include mat.theme(
@@ -14,25 +16,19 @@ html {
 body {
   margin: 0;
   font-family: system-ui, 'Segoe UI', Tahoma, 'Noto Sans Arabic', sans-serif;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  background: var(--kine-page);
+  color: var(--kine-texte);
 }
 
-// Tablette : cibles tactiles confortables.
-.mat-mdc-button,
-.mat-mdc-unelevated-button,
-.mat-mdc-raised-button {
-  min-block-size: 48px;
-}
-
-// Impression (ADR-023 : rendu HTML par le navigateur) : la barre de navigation du shell n'est jamais imprimée.
+// Impression (ADR-023 : rendu HTML par le navigateur) : barre haute, barre basse et marques `.no-print` ne sont jamais imprimées.
 @media print {
   mat-toolbar,
+  nav.barre-basse,
   .no-print {
     display: none !important;
   }
   body {
-    background: #fff;
-    color: #000;
+    background: var(--kine-imprime-fond);
+    color: var(--kine-imprime-texte);
   }
 }

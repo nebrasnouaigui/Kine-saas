@@ -23,10 +23,31 @@
     "agenda": "Agenda",
     "parametres": "Paramètres",
     "caisse": "Caisse",
-    "impayes": "Impayés"
+    "impayes": "Impayés",
+    "plus": "Plus",
+    "principal": "Navigation principale"
   },
   "accueil": {
-    "bienvenue": "Bonjour {{nom}}"
+    "bienvenue": "Bonjour {{nom}}",
+    "seancesDuJour": "Séances du jour",
+    "raccourcis": "Raccourcis",
+    "voirAgenda": "Voir dans l'agenda",
+    "voirTout": "Voir toutes les séances du jour",
+    "erreur": "Impossible de charger les séances du jour.",
+    "vide": {
+      "texte": "Aucune séance aujourd'hui.",
+      "planifier": "Planifiez-en une depuis l'agenda.",
+      "action": {
+        "planifier": "Planifier une séance",
+        "ouvrir": "Ouvrir l'agenda"
+      }
+    },
+    "raccourci": {
+      "nouveauPatient": "Nouveau patient",
+      "agenda": "Agenda",
+      "caisse": "Caisse",
+      "patients": "Patients"
+    }
   },
   "role": {
     "KINE": "Kinésithérapeute",
@@ -35,7 +56,29 @@
   "auth": {
     "connexion": {
       "titre": "Connexion",
-      "bouton": "Se connecter"
+      "bouton": "Se connecter",
+      "erreur": {
+        "IDENTIFIANTS_INVALIDES": {
+          "comment": "Vérifiez l'e-mail et le mot de passe. Après 5 essais, le compte est bloqué 15 minutes.",
+          "qui": "Si le blocage dure, demandez au kiné de vérifier votre compte."
+        },
+        "TROP_DE_TENTATIVES": {
+          "comment": "Attendez quelques minutes, puis réessayez.",
+          "qui": "Si cela dure, prévenez le kiné."
+        },
+        "NETWORK": {
+          "comment": "Vérifiez votre connexion internet, puis réessayez.",
+          "qui": "Si le problème continue, prévenez le kiné."
+        },
+        "UNKNOWN": {
+          "comment": "Réessayez dans un instant.",
+          "qui": "Si l'erreur revient, prévenez le kiné."
+        },
+        "SESSION_EXPIREE": {
+          "comment": "Reconnectez-vous avec votre e-mail et votre mot de passe.",
+          "qui": "Vous pouvez le faire vous-même, tout de suite."
+        }
+      }
     },
     "deconnexion": "Déconnexion",
     "email": {
@@ -190,7 +233,8 @@
     "AUCUNE_SEANCE_FACTURABLE": "Aucune séance facturable pour cette PEC.",
     "LISTE_SEANCES_CHANGEE": "La liste des séances a changé depuis l'affichage : l'aperçu est relu, vérifiez-le avant de continuer.",
     "PEC_FACTUREE": "Cette PEC a une facture CNAM : annulez d'abord la facture par un avoir avant de la rouvrir.",
-    "TARIF_PEC_MANQUANT": "Le tarif CNAM de la PEC n'est pas renseigné : renseignez-le pour pouvoir facturer."
+    "TARIF_PEC_MANQUANT": "Le tarif CNAM de la PEC n'est pas renseigné : renseignez-le pour pouvoir facturer.",
+    "SESSION_EXPIREE": "Votre session a expiré."
   },
   "validation": {
     "REQUIRED": "Champ obligatoire",
@@ -949,5 +993,28 @@
     "AU_DELA_ACCORD": "Séance au-delà du nombre de séances accordé",
     "ENCAISSEE_HORS_CNAM": "Déjà encaissée hors CNAM",
     "AUTRE": "Non facturable"
+  },
+  "titre": {
+    "connexion": "Connexion",
+    "accueil": "Accueil",
+    "changerMotDePasse": "Changer mon mot de passe",
+    "agenda": "Agenda",
+    "parametres": "Paramètres",
+    "patients": "Patients",
+    "patientNouveau": "Nouveau patient",
+    "pecNouvelle": "Nouvelle prise en charge",
+    "pecModifier": "Modifier la prise en charge",
+    "memoire": "Mémoire de séances",
+    "pec": "Prise en charge",
+    "patientModifier": "Modifier le patient",
+    "patient": "Fiche patient",
+    "facture": "Facture",
+    "facturePec": "Facture CNAM",
+    "recu": "Reçu",
+    "encaissement": "Encaissement",
+    "caisse": "Caisse",
+    "impayes": "Impayés",
+    "utilisateurs": "Utilisateurs",
+    "audit": "Journal d'accès"
   }
 }

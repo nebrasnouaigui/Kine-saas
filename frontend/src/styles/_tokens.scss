@@ -1,0 +1,54 @@
+// Jetons de design S-UI (ADR-030 décision 1). SEUL fichier où une couleur littérale est autorisée (garde-fou couleurs.spec.ts).
+// Les valeurs sont celles des maquettes validées (docs/produit/maquettes/kine.css) ; le test de contraste (jetons-contraste.spec.ts) fait foi.
+// Changer de palette plus tard = modifier ce fichier seulement.
+
+:root {
+  // Nuances sémantiques (légende de workflows-metier.md section 0) : fond / texte / bord. La couleur ne porte jamais seule l'information.
+  --kine-neutre-fond: #F1F3F5;
+  --kine-neutre-texte: #343A40;
+  --kine-neutre-bord: #6C757D;
+  --kine-cours-fond: #E7F1FB;
+  --kine-cours-texte: #0B4F8A;
+  --kine-cours-bord: #2B6CB0;
+  --kine-succes-fond: #E6F4EA;
+  --kine-succes-texte: #14532D;
+  --kine-succes-bord: #2E7D32;
+  --kine-attention-fond: #FFF4DB;
+  --kine-attention-texte: #6B4A00;
+  --kine-attention-bord: #B26A00;
+  --kine-erreur-fond: #FDE8E8;
+  --kine-erreur-texte: #8A1C1C;
+  --kine-erreur-bord: #C62828;
+
+  // Structure
+  --kine-page: #F8F9FA;
+  --kine-surface: #FFFFFF;
+  --kine-texte: #212529;
+  --kine-texte-secondaire: #495057;
+  --kine-bord: #6C757D; // bord de composant interactif (>= 3:1)
+  --kine-separateur: #DEE2E6; // filet décoratif
+  --kine-primaire: #0B4F8A;
+  --kine-sur-primaire: #FFFFFF;
+  --kine-focus: #0B4F8A;
+  --kine-imprime-fond: #FFFFFF; // impression (ADR-023) : remplace #fff / #000 de styles.scss
+  --kine-imprime-texte: #000000;
+
+  // Espacements (échelle de 4 px en rem), rayons, cible tactile
+  --kine-espace-1: 0.25rem;
+  --kine-espace-2: 0.5rem;
+  --kine-espace-3: 0.75rem;
+  --kine-espace-4: 1rem;
+  --kine-espace-5: 1.5rem;
+  --kine-espace-6: 2rem;
+  --kine-rayon: 0.5rem;
+  --kine-rayon-pastille: 1rem;
+  --kine-cible: 3rem; // 48 px
+  --kine-ombre-feuille: 0 -4px 16px rgba(0, 0, 0, 0.25);
+
+  // Typographie : système, aucune police web (ADR-003, ADR-010)
+  --kine-police: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --kine-texte-corps: 1rem; // 16 px : évite le zoom automatique des champs sur téléphone
+  --kine-texte-petit: 0.875rem;
+  --kine-titre-page: 1.5rem;
+  --kine-titre-section: 1.25rem;
+}

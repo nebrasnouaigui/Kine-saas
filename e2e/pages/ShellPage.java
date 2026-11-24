@@ -107,6 +107,42 @@ public class ShellPage extends BasePage {
         cliquer("menu-utilisateurs");
     }
 
+    /** Mobile (S-UI-1a) : ouvre la feuille « Plus » de la barre basse et attend ses entrées. */
+    public ShellPage ouvrirPlus() {
+        cliquer("menu-plus");
+        visible("feuille-plus");
+        return this;
+    }
+
+    /** Clique une entrée de menu par son data-testid (barre haute, barre basse ou feuille « Plus »). */
+    public void cliquerMenu(String testidMenu) {
+        cliquer(testidMenu);
+    }
+
+    /** Mobile : attend que la feuille « Plus » soit refermée. */
+    public ShellPage attendreFeuillePlusFermee() {
+        attente.until(d -> d.findElements(tid("feuille-plus")).isEmpty());
+        return this;
+    }
+
+    /** Mobile : la barre basse est la navigation affichée (jamais la barre haute). */
+    public boolean barreBassePresente() {
+        return present("menu-plus");
+    }
+
+    /** Mobile : la valeur de aria-current de l'entrée de menu (page pour l'entrée active, sinon null). */
+    public String ariaCurrentDe(String testidMenu) {
+        return visible(testidMenu).getAttribute("aria-current");
+    }
+
+    /** Route /accueil (S-UI-1a, D2) : atteinte par l'URL ou par le lien de marque, jamais par la garde de la route vide. */
+    public ShellPage ouvrirAccueil() {
+        cliquer("menu-accueil");
+        attente.until(d -> chemin().startsWith("/accueil"));
+        visible("accueil-titre");
+        return this;
+    }
+
     public AuditPage ouvrirAudit() {
         cliquer("menu-audit");
         return new AuditPage(driver).attendreCharge();

@@ -10,7 +10,11 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly _moi = signal<Moi | null>(null);
 
+  private readonly _sessionExpiree = signal(false);
+
   readonly moi = this._moi.asReadonly();
+  /** Vrai après un 401 hors connexion : l'écran de connexion explique que la session a expiré (en mémoire seulement). */
+  readonly sessionExpiree = this._sessionExpiree.asReadonly();
   readonly connecte = computed(() => this._moi() !== null);
   readonly permissions = computed(() => new Set<string>(this._moi()?.permissions ?? []));
 
@@ -21,7 +25,12 @@ export class AuthService {
   login(email: string, motDePasse: string): Observable<Moi> {
     return this.http
       .post<Moi>(`${API}/auth/login`, { email, motDePasse })
-      .pipe(tap((moi) => this._moi.set(moi)));
+      .pipe(
+      tap((moi) => {
+        this._moi.set(moi);
+        this._sessionExpiree.set(false);
+      }),
+    );
   }
 
   logout(): Observable<void> {
@@ -51,6 +60,11 @@ export class AuthService {
   /** Le serveur exige le changement du mot de passe temporaire (403 MOT_DE_PASSE_A_CHANGER). */
   marquerMotDePasseAChanger(): void {
     this._moi.update((m) => (m ? { ...m, doitChangerMotDePasse: true } : m));
+  }
+
+  /** Appelé par l'intercepteur sur un 401 d'une API protégée, avant le retour à /connexion. */
+  signalerSessionExpiree(): void {
+    this._sessionExpiree.set(true);
   }
 
   /** Purge locale (utilisé par l'intercepteur 401). */

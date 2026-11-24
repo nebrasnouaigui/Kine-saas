@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -11,12 +11,12 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PatientResume } from '../../core/api/patient.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
+import { PaginatorIntlI18n } from '../../core/i18n/paginator-intl';
 import { cleChampManquant } from './completude';
 import { PatientsStore } from './patients.store';
-
 @Component({
   selector: 'app-patients-liste',
-  providers: [PatientsStore],
+  providers: [PatientsStore, { provide: MatPaginatorIntl, useClass: PaginatorIntlI18n }], // libellés traduits du paginateur : fournis ici, pas au démarrage (poids initial)
   imports: [
     FormatJourPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatPaginatorModule, MatProgressBarModule,
     MatTableModule, MatTooltipModule, RouterLink, TranslatePipe,

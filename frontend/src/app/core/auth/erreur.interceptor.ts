@@ -23,6 +23,7 @@ export const erreurInterceptor: HttpInterceptorFn = (req, next) => {
         if (!(err instanceof HttpErrorResponse)) return;
         if (err.status === 401 && !ignore) {
           auth.purger();
+          auth.signalerSessionExpiree();
           void router.navigate(['/connexion']);
         } else if (err.status === 403) {
           const code = problemeDe(err)?.code;

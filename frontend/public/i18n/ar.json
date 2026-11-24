@@ -23,10 +23,31 @@
     "agenda": "TODO_AR Agenda",
     "parametres": "TODO_AR Paramètres",
     "caisse": "TODO_AR Caisse",
-    "impayes": "TODO_AR Impayés"
+    "impayes": "TODO_AR Impayés",
+    "plus": "TODO_AR Plus",
+    "principal": "TODO_AR Navigation principale"
   },
   "accueil": {
-    "bienvenue": "TODO_AR Bonjour {{nom}}"
+    "bienvenue": "TODO_AR Bonjour {{nom}}",
+    "seancesDuJour": "TODO_AR Séances du jour",
+    "raccourcis": "TODO_AR Raccourcis",
+    "voirAgenda": "TODO_AR Voir dans l'agenda",
+    "voirTout": "TODO_AR Voir toutes les séances du jour",
+    "erreur": "TODO_AR Impossible de charger les séances du jour.",
+    "vide": {
+      "texte": "TODO_AR Aucune séance aujourd'hui.",
+      "planifier": "TODO_AR Planifiez-en une depuis l'agenda.",
+      "action": {
+        "planifier": "TODO_AR Planifier une séance",
+        "ouvrir": "TODO_AR Ouvrir l'agenda"
+      }
+    },
+    "raccourci": {
+      "nouveauPatient": "TODO_AR Nouveau patient",
+      "agenda": "TODO_AR Agenda",
+      "caisse": "TODO_AR Caisse",
+      "patients": "TODO_AR Patients"
+    }
   },
   "role": {
     "KINE": "TODO_AR Kinésithérapeute",
@@ -35,7 +56,29 @@
   "auth": {
     "connexion": {
       "titre": "تسجيل الدخول",
-      "bouton": "دخول"
+      "bouton": "دخول",
+      "erreur": {
+        "IDENTIFIANTS_INVALIDES": {
+          "comment": "TODO_AR Vérifiez l'e-mail et le mot de passe. Après 5 essais, le compte est bloqué 15 minutes.",
+          "qui": "TODO_AR Si le blocage dure, demandez au kiné de vérifier votre compte."
+        },
+        "TROP_DE_TENTATIVES": {
+          "comment": "TODO_AR Attendez quelques minutes, puis réessayez.",
+          "qui": "TODO_AR Si cela dure, prévenez le kiné."
+        },
+        "NETWORK": {
+          "comment": "TODO_AR Vérifiez votre connexion internet, puis réessayez.",
+          "qui": "TODO_AR Si le problème continue, prévenez le kiné."
+        },
+        "UNKNOWN": {
+          "comment": "TODO_AR Réessayez dans un instant.",
+          "qui": "TODO_AR Si l'erreur revient, prévenez le kiné."
+        },
+        "SESSION_EXPIREE": {
+          "comment": "TODO_AR Reconnectez-vous avec votre e-mail et votre mot de passe.",
+          "qui": "TODO_AR Vous pouvez le faire vous-même, tout de suite."
+        }
+      }
     },
     "deconnexion": "خروج",
     "email": {
@@ -190,7 +233,8 @@
     "AUCUNE_SEANCE_FACTURABLE": "TODO_AR Aucune séance facturable pour cette PEC.",
     "LISTE_SEANCES_CHANGEE": "TODO_AR La liste des séances a changé depuis l'affichage : l'aperçu est relu, vérifiez-le avant de continuer.",
     "PEC_FACTUREE": "TODO_AR Cette PEC a une facture CNAM : annulez d'abord la facture par un avoir avant de la rouvrir.",
-    "TARIF_PEC_MANQUANT": "TODO_AR Le tarif CNAM de la PEC n'est pas renseigné : renseignez-le pour pouvoir facturer."
+    "TARIF_PEC_MANQUANT": "TODO_AR Le tarif CNAM de la PEC n'est pas renseigné : renseignez-le pour pouvoir facturer.",
+    "SESSION_EXPIREE": "TODO_AR Votre session a expiré."
   },
   "validation": {
     "REQUIRED": "TODO_AR Champ obligatoire",
@@ -949,5 +993,28 @@
     "AU_DELA_ACCORD": "TODO_AR Séance au-delà du nombre de séances accordé",
     "ENCAISSEE_HORS_CNAM": "TODO_AR Déjà encaissée hors CNAM",
     "AUTRE": "TODO_AR Non facturable"
+  },
+  "titre": {
+    "connexion": "TODO_AR Connexion",
+    "accueil": "TODO_AR Accueil",
+    "changerMotDePasse": "TODO_AR Changer mon mot de passe",
+    "agenda": "TODO_AR Agenda",
+    "parametres": "TODO_AR Paramètres",
+    "patients": "TODO_AR Patients",
+    "patientNouveau": "TODO_AR Nouveau patient",
+    "pecNouvelle": "TODO_AR Nouvelle prise en charge",
+    "pecModifier": "TODO_AR Modifier la prise en charge",
+    "memoire": "TODO_AR Mémoire de séances",
+    "pec": "TODO_AR Prise en charge",
+    "patientModifier": "TODO_AR Modifier le patient",
+    "patient": "TODO_AR Fiche patient",
+    "facture": "TODO_AR Facture",
+    "facturePec": "TODO_AR Facture CNAM",
+    "recu": "TODO_AR Reçu",
+    "encaissement": "TODO_AR Encaissement",
+    "caisse": "TODO_AR Caisse",
+    "impayes": "TODO_AR Impayés",
+    "utilisateurs": "TODO_AR Utilisateurs",
+    "audit": "TODO_AR Journal d'accès"
   }
 }

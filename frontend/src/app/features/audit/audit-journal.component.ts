@@ -3,11 +3,12 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { FormatDatePipe } from '../../core/i18n/format-date.pipe';
+import { PaginatorIntlI18n } from '../../core/i18n/paginator-intl';
 import { TranslatePipe } from '@ngx-translate/core';
 import { cleErreur } from '../../core/api/erreur.util';
 import { AUDIT_ACTIONS, AuditAction, AuditLog, TYPES_RESSOURCE } from '../../core/api/models';
@@ -15,6 +16,7 @@ import { AuditService } from './audit.service';
 
 @Component({
   selector: 'app-audit-journal',
+  providers: [{ provide: MatPaginatorIntl, useClass: PaginatorIntlI18n }], // libellés traduits du paginateur : fournis ici, pas au démarrage (poids initial)
   imports: [
     ReactiveFormsModule, FormatDatePipe, MatButtonModule, MatFormFieldModule, MatInputModule,
     MatPaginatorModule, MatSelectModule, MatTableModule, TranslatePipe,

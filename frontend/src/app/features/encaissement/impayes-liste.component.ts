@@ -1,12 +1,13 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Encaissement } from '../../core/api/encaissement.models';
 import { cleErreur } from '../../core/api/erreur.util';
 import { FormatDatePipe } from '../../core/i18n/format-date.pipe';
+import { PaginatorIntlI18n } from '../../core/i18n/paginator-intl';
 import { DtPipe } from '../../shared/montant/dt.pipe';
 import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.service';
 
@@ -17,6 +18,7 @@ import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.s
  */
 @Component({
   selector: 'app-impayes-liste',
+  providers: [{ provide: MatPaginatorIntl, useClass: PaginatorIntlI18n }], // libellés traduits du paginateur : fournis ici, pas au démarrage (poids initial)
   imports: [DtPipe, FormatDatePipe, MatButtonModule, MatPaginatorModule, MatProgressBarModule, RouterLink, TranslatePipe],
   template: `
     <h1 data-testid="impayes-titre">{{ 'impayes.titre' | translate }}</h1>

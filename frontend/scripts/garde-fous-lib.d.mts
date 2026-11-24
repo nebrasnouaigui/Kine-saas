@@ -1,0 +1,13 @@
+export const RACINE: string;
+export const SRC: string;
+export function fichiers(dossier: string, filtre: (nom: string) => boolean): string[];
+export function lire(cheminRelatifASrc: string): string;
+export function sourcesApp(): string[];
+export function sourcesStyle(): string[];
+export function extraireTestids(texte: string): { exacts: Set<string>; prefixes: Set<string> };
+export function referenceActuelle(): string[];
+export function partiesStyle(fichier: string, texte: string): string[];
+export function compterCouleurs(fichier: string, texte: string): number;
+export function compterPhysiques(fichier: string, texte: string): number;
+export function mesurerTout(compteur: (fichier: string, texte: string) => number, exclure?: (fichier: string) => boolean): Record<string, number>;
+export function poidsInitial(dossierNavigateur: string): { total: number; fichiers: { ref: string; taille: number }[] };

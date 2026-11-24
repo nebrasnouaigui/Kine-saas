@@ -96,7 +96,7 @@ Corrigés avant commit : M-1 (index unique `ux_consentement_actif`), M-2 (test d
 | D-18 | Test d'audit fragile | CORRIGÉ le 2026-11-20 : `JournalPatientTest.s1_9` cherchait « 777 » dans des lignes aléatoires ; il cherche maintenant le téléphone complet (« 00 000 777 ») | Fait | P2 |
 | D-19 | Test de la date de retrait affichée | Le spec ne vérifie pas la date de retrait (pas de traduction du libellé dans le spec) | AU FIL DE L'EAU | P3 |
 | D-20 | Contrat : version non relevée | Amendements S2 (page bornée, maxLength, versionTexte, ConsentementDto requis) restent en 0.5.0 ; relever en 0.5.1 | AU COMMIT S2 | P3 |
-| D-21 | Budget du bundle initial dépassé | `ng build` : 646 ko pour un budget de 500 ko (avertissement) ; chargement différé des écrans (patients, audit) et revue des imports Material | AVANT EXPOSITION PUBLIQUE | P2 |
+| D-21 | Budget du bundle initial (SOLDÉ en 1a, à surveiller) | Mesure du 2026-11-24 : 654,24 kB brut / 157,85 kB transfert avant S-UI-1a (646 kB à l'origine). Cause trouvée : `app.config.ts` importait `MatPaginatorIntl`, ce qui faisait entrer le paginateur, son sélecteur, son champ et l'infobulle dans l'initial. Après S-UI-1a (fournisseur déplacé dans les trois écrans à paginateur, voir `recette-S-UI-1a.md`) : 340,68 kB brut / 93,74 kB transfert, budget de 500 kB tenu, aucun avertissement. Garde : `npm run build:poids -- <dossier de ng build>` compare à `frontend/poids-initial.json` (ne peut que baisser). Reste à surveiller : chaque tranche rejoue la mesure | FAIT en 1a ; GARDE PERMANENTE | P2 |
 
 ## 7. Dette issue de la revue S3 (`revue-S3.md`, 2026-11-20)
 
@@ -223,3 +223,20 @@ D-69 (indication « facturée » dans l'agenda) est soldée par le lot 2 pour le
 | D-96 | Javadoc de `FacturePecService` | Aligner sur l'ADR-024 : sous-ordre PEC puis compteur, pas de verrou praticien ni rendez-vous (une phrase de justification) | AU FIL DE L'EAU | P3 |
 | D-97 | 400 au lieu de 409 sur corps vide | `POST /pec/{id}/facture` avec `nbSeances=0` ou `totalTtcMillimes=0` répond 400 (contrat : minimum 1) ; `AUCUNE_SEANCE_FACTURABLE` sort avec `nbSeances=1` | AU FIL DE L'EAU | P3 |
 
+
+## 14. Dette issue de S-UI-1a et de ses revues (`revue-S-UI-1a.md`, `recette-S-UI-1a-e2e.md`, 2026-11-24)
+
+D-21 (budget du bundle) est soldée en 1a : 654,24 kB à 340,68 kB brut (fournisseur de paginateur déplacé dans les trois écrans paginés).
+
+| # | Élément | Détail | Seuil | Priorité |
+|---|---|---|---|---|
+| D-98 | Suite e2e complète non rejouée d'un trait après la correction finale | 267 verts / 7 rouges / 22 ignorés à 17:26 UTC (avant correction du test M1) ; les 7 classes rouges rejouées sur pile neuve : 42 verts, 0 rouge ; reste à rejouer la suite entière sur pile neuve | AVANT MERGE | P2 |
+| D-99 | Titre d'onglet : pas de suivi du changement de langue | `TitreTraduitStrategy` ne se met à jour qu'à la navigation | AVANT OUVERTURE DE L'ARABE | P2 |
+| D-100 | Test du titre sans traduction réelle | L'assertion ne charge pas les vraies traductions | AU FIL DE L'EAU | P3 |
+| D-101 | Garde-fou du paginateur par regex | Texte source lu, pas de test de rendu d'un libellé traduit | AU FIL DE L'EAU | P3 |
+| D-102 | Icône dédiée « Utilisateurs » | L'icône `patients` est réutilisée | AU FIL DE L'EAU | P3 |
+| D-103 | Message 401 de la maquette M1.8 | La première phrase de l'ancien message est conservée (3 e2e la lisent) ; à remplacer en 3a avec lecture d'un `data-code` stable | TRANCHE 3a | P3 |
+| D-104 | Fenêtre e2e 1400 x 1000 | `E2EBase` n'est pas à 1366 px comme annoncé dans la story | AU FIL DE L'EAU | P3 |
+| D-105 | Timeout intermittent sur `utilisateurs-table` | Vu une fois en suite complète (e2e M1 avant correction du test), non élucidé | À SURVEILLER | P3 |
+| D-106 | e2e contre un `ng serve` https | Chrome des e2e refuse le certificat auto-signé : les e2e visent un `ng serve` http sur un autre port (`-De2e.front`) | OUTILLAGE | P3 |
+| D-107 | Amorçage de l'application sans test avant S-UI-1a | `amorcage.spec.ts` ajouté après BUG-1 (NG0200 livré sans être vu par 1219 tests) ; étendre à d'autres providers au fil des tranches | MÉTHODE | P3 |
