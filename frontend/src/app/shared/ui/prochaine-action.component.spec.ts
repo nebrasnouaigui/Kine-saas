@@ -10,9 +10,10 @@ const action = (id: string, extra: Partial<ActionUi> = {}): ActionUi => ({ id, l
 
 @Component({
   imports: [ProchaineActionComponent],
-  template: `<app-prochaine-action [principale]="principale()" [secondaires]="secondaires()" />`,
+  template: `<app-prochaine-action [principale]="principale()" [secondaires]="secondaires()" [compact]="compact()" />`,
 })
 class Hote {
+  compact = signal(false);
   principale = signal<ActionUi | null>(null);
   secondaires = signal<ActionUi[]>([]);
 }
@@ -34,6 +35,20 @@ describe('ProchaineActionComponent (U1b.2, T2)', () => {
     expect(el.querySelectorAll('button.mat-mdc-unelevated-button').length).toBe(1);
     expect(el.querySelector('button.mat-mdc-unelevated-button')?.getAttribute('data-testid')).toBe('act-a');
     expect(el.querySelectorAll('button.mat-mdc-outlined-button').length).toBe(2);
+  });
+
+  it('S-UI-2 compact : l’action principale et les secondaires restent TOUTES dans le DOM, marquées compactes pour tenir dans une carte de la vue Semaine', () => {
+    const { f, hote, el, q } = monter(false);
+    hote.principale.set(action('a'));
+    hote.secondaires.set([action('b'), action('c')]);
+    hote.compact.set(true);
+    f.detectChanges();
+    expect(q('prochaine-action')?.getAttribute('data-compact')).toBe('true');
+    expect(q('act-a') && q('act-b') && q('act-c')).toBeTruthy();
+    expect(el.querySelectorAll('button').length).toBe(3);
+    hote.compact.set(false);
+    f.detectChanges();
+    expect(q('prochaine-action')?.getAttribute('data-compact')).toBeNull();
   });
 
   it('>= 768 px : les secondaires sont dans le DOM, dans un groupe « Autres actions » toujours déplié (aucun details à ouvrir)', () => {

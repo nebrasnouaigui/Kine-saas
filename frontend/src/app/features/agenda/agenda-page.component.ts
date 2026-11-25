@@ -8,7 +8,12 @@ import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RendezVous, SerieCreee, StatutRendezVous } from '../../core/api/agenda.models';
 import { Encaissement } from '../../core/api/encaissement.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ContexteDeblocage } from '../../core/erreurs/catalogue-deblocage';
+import { erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ActionUi } from '../../shared/ui/action-ui';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
+import { EtatVideComponent } from '../../shared/ui/etat-vide.component';
+import { ErreurAgenda } from './erreurs-agenda';
 import { PraticiensService, nomPraticien } from '../../core/api/praticiens.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
@@ -19,7 +24,7 @@ import { EncaissementDialogComponent, EncaissementDialogData } from '../encaisse
 import { PatientsService } from '../patients/patients.service';
 import { AgendaJourComponent } from './agenda-jour.component';
 import { AgendaSemaineComponent } from './agenda-semaine.component';
-import { AgendaService, CODES_ERREUR_AGENDA } from './agenda.service';
+import { AgendaService } from './agenda.service';
 import { AgendaStore } from './agenda.store';
 import { DeplacerDialogComponent, DeplacerDialogData } from './deplacer-dialog.component';
 import { DureeDialogComponent, DureeDialogData } from './duree-dialog.component';
@@ -39,7 +44,7 @@ const OPTIONS_DIALOGUE = { width: '42rem', maxWidth: '96vw' } as const;
 @Component({
   selector: 'app-agenda-page',
   providers: [AgendaStore],
-  imports: [AgendaJourComponent, AgendaSemaineComponent, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, TranslatePipe],
+  imports: [AgendaJourComponent, AgendaSemaineComponent, ErreurMetierComponent, EtatVideComponent, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, TranslatePipe],
   template: `
     <div class="entete">
       <h1 data-testid="agenda-titre">{{ 'agenda.titre' | translate }}</h1>
@@ -81,8 +86,10 @@ const OPTIONS_DIALOGUE = { width: '42rem', maxWidth: '96vw' } as const;
       @if (message(); as m) {
         <p class="bandeau info" role="status" data-testid="agenda-message">{{ m.cle | translate: m.params }}</p>
       }
-      @if (erreurAction(); as cle) {
-        <p class="erreur" role="alert" data-testid="agenda-erreur-action">{{ cle | translate }}</p>
+      @if (erreurAction(); as e) {
+        @if (!e.rdvId) {
+          <app-erreur-metier [erreur]="e.erreur" testid="agenda-erreur-action" />
+        }
       }
       @if (store.erreur(); as cle) {
         <p class="erreur" role="alert" data-testid="agenda-erreur">
@@ -91,15 +98,17 @@ const OPTIONS_DIALOGUE = { width: '42rem', maxWidth: '96vw' } as const;
         </p>
       }
       @if (store.charge() && !store.chargement() && !store.erreur() && total() === 0) {
-        <p data-testid="agenda-vide">{{ 'agenda.vide' | translate }}</p>
+        <div data-testid="agenda-vide">
+          <app-etat-vide titreCle="agenda.videTitre" texteCle="agenda.vide" [action]="actionVide" />
+        </div>
       }
     </div>
 
     @if (store.mode() === 'semaine') {
-      <app-agenda-semaine [jours]="store.parJour()" [aujourdhui]="aujourdhui()" (action)="agir($event)" />
+      <app-agenda-semaine [jours]="store.parJour()" [aujourdhui]="aujourdhui()" [erreur]="erreurAction()" (action)="agir($event)" />
     } @else {
       @for (j of store.parJour(); track j.jour) {
-        <app-agenda-jour [jour]="j" [aujourdhui]="j.jour === aujourdhui()" (action)="agir($event)" />
+        <app-agenda-jour [jour]="j" [aujourdhui]="j.jour === aujourdhui()" [erreur]="erreurAction()" (action)="agir($event)" />
       }
     }
   `,
@@ -131,8 +140,13 @@ export class AgendaPageComponent {
   /** Query param `patient` : ouvre directement « Nouvelle série » pour ce patient (depuis sa fiche). */
   readonly patient = input<string | undefined>();
 
+  /** État vide (U2, onboarding 4a) : explique la situation et propose l'action principale ; sans le droit, « À faire par le kiné : planifier une série ». */
+  protected readonly actionVide: ActionUi = {
+    id: 'vide-planifier', libelleCle: 'agenda.videAction', roleLibelleCle: 'agenda.videAction', testid: 'agenda-vide-planifier', permission: 'AGENDA_ECRIRE',
+    declencher: () => this.nouvelleSerie(),
+  };
   protected readonly message = signal<{ cle: string; params: Record<string, number> } | null>(null);
-  protected readonly erreurAction = signal<string | null>(null);
+  protected readonly erreurAction = signal<ErreurAgenda | null>(null);
   protected readonly aujourdhui = computed(() => aujourdhuiCabinet(this.cabinet.fuseau()));
   protected readonly total = computed(() => this.store.rendezVous().length);
   protected readonly periodeLibelle = computed(() => {
@@ -166,7 +180,7 @@ export class AgendaPageComponent {
         this.serieDemandee = true;
         this.patientsService.lire(id).subscribe({
           next: (p) => this.nouvelleSerie({ patient: p }),
-          error: (e: unknown) => this.erreurAction.set(cleErreur(e, CODES_ERREUR_AGENDA)),
+          error: (e: unknown) => this.erreurAction.set({ erreur: erreurMetierDe(e), rdvId: null }),
         });
         void this.router.navigate([], { queryParams: { patient: null }, queryParamsHandling: 'merge', replaceUrl: true });
       });
@@ -205,8 +219,13 @@ export class AgendaPageComponent {
           this.store.remplacer(r);
           this.message.set({ cle: 'rattachement.messageDetache', params: {} });
         },
-        error: (e: unknown) => this.surErreurAction(e),
+        error: (e: unknown) => this.surErreurAction(e, a.rdv),
       });
+      return;
+    }
+    if (a.type === 'accord') {
+      // « Faite, accord en attente » : l'accord de la CNAM se saisit dans la fiche de la PEC (le droit est contrôlé par le bouton et par le serveur).
+      if (a.rdv.pec) void this.router.navigate(['/pec', a.rdv.pec.id]);
       return;
     }
     if (a.type === 'encaisser') {
@@ -248,18 +267,31 @@ export class AgendaPageComponent {
             .open<HorsAccordDialogComponent, HorsAccordDialogData, boolean>(HorsAccordDialogComponent, { data: { nbHorsAccord: h.nbHorsAccord } })
             .afterClosed()
             .subscribe((oui) => {
-              if (oui) this.changerStatut(rdv, statut, true);
+              // U3a.3 : seul le kiné peut confirmer ; une secrétaire n'envoie JAMAIS confirmerHorsAccord (le dialogue ne propose pas « Confirmer »).
+              if (oui && this.auth.a('PRISE_EN_CHARGE_ECRIRE')) this.changerStatut(rdv, statut, true);
             });
           return;
         }
-        this.surErreurAction(e);
+        this.surErreurAction(e, rdv);
       },
     });
   }
 
-  private surErreurAction(e: unknown): void {
-    this.erreurAction.set(cleErreur(e, CODES_ERREUR_AGENDA));
+  private surErreurAction(e: unknown, rdv: RendezVous): void {
+    this.erreurAction.set({ erreur: erreurMetierDe(e, { raisons: { VERSION_CONFLICT: 'RENDEZ_VOUS' }, contexte: this.contexteDeblocage(rdv) }), rdvId: rdv.id });
     this.store.recharger(); // version périmée, créneau repris ou PEC verrouillée : l'écran est resynchronisé
+  }
+
+  /**
+   * Moyens de se débloquer pour le kiné : recharger l'agenda ; pour une séance facturée ou encaissée, la fiche de la PEC (facture CNAM) ou la boîte
+   * d'encaissement de la séance (facture ou paiement du patient). Le rdv ne porte pas l'identifiant de la facture : on ouvre l'objet qui la montre.
+   */
+  private contexteDeblocage(rdv: RendezVous): ContexteDeblocage {
+    const parLaPec = !!rdv.pec && !rdv.horsAccord;
+    return {
+      recharger: () => this.store.recharger(),
+      ...(parLaPec ? { cheminLien: `/pec/${rdv.pec!.id}` } : { actionLien: () => this.agir({ type: 'encaisser', rdv }) }),
+    };
   }
 
   private apresModification(r: RendezVous): void {

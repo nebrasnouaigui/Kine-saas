@@ -6,8 +6,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DUREE_MAX, DUREE_MIN, RendezVous } from '../../core/api/agenda.models';
-import { cleErreur, problemeDe } from '../../core/api/erreur.util';
-import { AgendaService, CODES_ERREUR_AGENDA } from './agenda.service';
+import { problemeDe } from '../../core/api/erreur.util';
+import { erreurMetierDe, ErreurMetier } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
+import { AgendaService } from './agenda.service';
 import { cleChamp, entier } from './erreurs-agenda';
 
 export interface DureeDialogData {
@@ -23,7 +25,7 @@ export const DUREES_RAPIDES: readonly number[] = [20, 30, 45, 60];
  */
 @Component({
   selector: 'app-duree-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
+  imports: [ErreurMetierComponent, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="duree-titre">{{ 'duree.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -42,8 +44,8 @@ export const DUREES_RAPIDES: readonly number[] = [20, 30, 45, 60];
           <p class="erreur" role="alert" data-testid="duree-valeur-erreur">{{ cle | translate }}</p>
         }
       }
-      @if (erreur(); as cle) {
-        <p class="erreur" role="alert" data-testid="duree-erreur">{{ cle | translate }}</p>
+      @if (erreur(); as e) {
+        <app-erreur-metier [erreur]="e" testid="duree-erreur" />
       }
     </mat-dialog-content>
     <mat-dialog-actions>
@@ -68,7 +70,7 @@ export class DureeDialogComponent {
   protected readonly cleChamp = cleChamp;
   protected readonly valeur = new FormControl<number | null>(this.data.rdv.dureeMinutes, [Validators.required, Validators.min(DUREE_MIN), Validators.max(DUREE_MAX), entier]);
   protected readonly enCours = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
 
   protected valider(): void {
     if (this.enCours()) return;
@@ -82,7 +84,7 @@ export class DureeDialogComponent {
         this.enCours.set(false);
         const champ = problemeDe(e)?.errors?.find((x) => x.field === 'dureeMinutes');
         if (champ) this.valeur.setErrors({ serveur: champ.code });
-        else this.erreur.set(cleErreur(e, CODES_ERREUR_AGENDA));
+        else this.erreur.set(erreurMetierDe(e, { raisons: { VERSION_CONFLICT: 'RENDEZ_VOUS' } }));
       },
     });
   }

@@ -1,3 +1,8 @@
+acces-refuse
+acces-refuse-lien-accueil
+acces-refuse-lien-agenda
+acces-refuse-texte
+acces-refuse-titre
 accord-annuler
 accord-decision-*
 accord-nb
@@ -34,6 +39,7 @@ agenda-semaine
 agenda-suivant
 agenda-titre
 agenda-vide
+agenda-vide-planifier
 aide-*
 annulation-abandonner
 annulation-aide
@@ -98,6 +104,9 @@ carte-objet-titre
 catalogue
 catalogue-aide
 catalogue-deblocage
+catalogue-deblocage-kine
+catalogue-deblocage-sans-issue
+catalogue-deblocage-secretaire
 catalogue-derniere-action
 catalogue-etapes
 catalogue-etat-vide
@@ -159,9 +168,12 @@ creation-submit
 deblocage-action
 deblocage-comment
 deblocage-details
+deblocage-lien-encaissement
 deblocage-lien-facture
+deblocage-lien-facture-pec
 deblocage-qui
 deblocage-quoi
+deblocage-recharger
 deconnexion
 deplacer-*
 deplacer-annuler
@@ -179,6 +191,8 @@ detail-affiliation
 detail-chargement
 detail-cnam
 detail-consentement
+detail-consentement-statut
+detail-creer-pec
 detail-dateNaissance
 detail-enc-alerte
 detail-enc-aucun-paiement
@@ -212,6 +226,7 @@ detail-message
 detail-modifier
 detail-nom
 detail-nouvelle-serie
+detail-ouvrir-agenda
 detail-pathologie
 detail-piece
 detail-reessayer
@@ -399,6 +414,7 @@ generer-ttc
 generer-tva
 hors-accord-annuler
 hors-accord-confirmer
+hors-accord-deblocage
 hors-accord-message
 hors-accord-titre
 impayes-chargement
@@ -515,6 +531,7 @@ parametres-tva
 parametres-tva-aide
 parametres-tva-erreur
 patient-adresse
+patient-carte
 patient-dateNaissance
 patient-form
 patient-incomplete
@@ -531,6 +548,7 @@ patient-sans-consentement
 patient-telephone
 patient-typeAssure
 patient-typePiece
+patients-cartes
 patients-chargement
 patients-erreur
 patients-nouveau
@@ -540,6 +558,7 @@ patients-recherche-form
 patients-reessayer
 patients-table
 patients-vide
+patients-vide-ajouter
 pec-*
 pec-accord-ouvrir
 pec-affiliation
@@ -555,6 +574,7 @@ pec-bureau
 pec-bureau-*
 pec-bureauCnam-erreur
 pec-champ-*
+pec-champs
 pec-chargement
 pec-chargement-erreur
 pec-code
@@ -567,6 +587,7 @@ pec-enregistrer
 pec-erreur
 pec-figee
 pec-form-champ-*
+pec-form-champs
 pec-form-chargement
 pec-form-erreur
 pec-form-erreur-chargement
@@ -599,11 +620,13 @@ pec-recharger
 pec-reessayer
 pec-reference
 pec-refusee-info
+pec-reserve-kine
 pec-responsable
 pec-responsableId
 pec-responsableId-erreur
 pec-retour
 pec-rouvrir
+pec-rouvrir-raison
 pec-sans-accord
 pec-tarif
 prochaine-action
@@ -640,6 +663,7 @@ rdv-modifier-duree-*
 rdv-patient-*
 rdv-praticien-*
 rdv-rattacher-*
+rdv-saisir-accord-*
 rdv-sans-accord-*
 rdv-statut-*
 recu-actions

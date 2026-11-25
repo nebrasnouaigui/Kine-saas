@@ -4,7 +4,8 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dial
 import { of } from 'rxjs';
 import { afterEach, vi } from 'vitest';
 import { rdv } from '../../testing/agenda.fixtures';
-import { chargerTraductionsFr, providersTest } from '../../testing/fixtures';
+import { Moi } from '../../core/api/models';
+import { KINE, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
 import { ID_P1 } from '../../testing/patients.fixtures';
 import { ID_PEC, ID_PEC_2, page, resumePec } from '../../testing/pec.fixtures';
 import { RattacherRdvDialogComponent } from './rattacher-rdv-dialog.component';
@@ -23,7 +24,8 @@ describe('RattacherRdvDialogComponent (S4-19 : un rendez-vous, après coup)', ()
     fixture.detectChanges();
   };
 
-  async function monter(liste: unknown[]) {
+  /** La confirmation « hors accord » est faite par le kiné (D-31, U3a.3) : session kiné par défaut. */
+  async function monter(liste: unknown[], moi: Moi = KINE) {
     close.mockClear();
     ouvrir.mockReset();
     await TestBed.configureTestingModule({
@@ -34,6 +36,7 @@ describe('RattacherRdvDialogComponent (S4-19 : un rendez-vous, après coup)', ()
       .compileComponents();
     http = TestBed.inject(HttpTestingController);
     chargerTraductionsFr();
+    connecterEn(moi);
     fixture = TestBed.createComponent(RattacherRdvDialogComponent);
     el = fixture.nativeElement;
     await maj();
@@ -84,6 +87,16 @@ describe('RattacherRdvDialogComponent (S4-19 : un rendez-vous, après coup)', ()
     expect(r.request.body).toEqual({ pecId: ID_PEC, confirmerHorsAccord: true, version: 7 });
     r.flush(rdv('r1', '09:00', 30, { horsAccord: true }));
     expect(close).toHaveBeenCalled();
+  });
+
+  it('U3a.3 : une secrétaire ne renvoie jamais confirmerHorsAccord, même si le dialogue renvoyait vrai', async () => {
+    await monter([resumePec()], SECRETAIRE);
+    await choisir(ID_PEC);
+    ouvrir.mockReturnValueOnce({ afterClosed: () => of(true) });
+    q('rattacher-rdv-valider')!.click();
+    http.expectOne(URL_PUT).flush({ status: 409, code: 'HORS_ACCORD_CONFIRMATION_REQUISE', nbHorsAccord: 1 }, { status: 409, statusText: 'KO' });
+    await maj();
+    http.expectNone(URL_PUT);
   });
 
   it('RDV_DEJA_RATTACHE : message traduit ; aucune PEC : message explicite', async () => {

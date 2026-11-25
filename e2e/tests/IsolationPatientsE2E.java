@@ -52,11 +52,11 @@ class IsolationPatientsE2E extends E2EBase {
     void recherche_ne_traverse_pas_les_cabinets() {
         connecterKineB();
         PatientsListePage liste = new PatientsListePage(driver).ouvrir();
-        assertThat(liste.noms()).contains("Ben Salah Exemple", "Factice Wafa", "Simulé Yassine")
-                .doesNotContain("Fictif Amel", "Imaginaire Sami", "Témoin Salma");
+        assertThat(liste.noms()).contains("Exemple Ben Salah", "Wafa Factice", "Yassine Simulé")
+                .doesNotContain("Amel Fictif", "Sami Imaginaire", "Salma Témoin");
         // « Ben Salah » existe dans les deux cabinets (P08 et B01) : B ne voit que B01
         liste.rechercher("ben sal").attendreNombreLignes(1);
-        assertThat(liste.contient("Ben Salah Exemple")).isTrue();
+        assertThat(liste.contient("Exemple Ben Salah")).isTrue();
         liste.ouvrirFiche(Fixtures.idDemo("B01"));
         // un nom propre à A n'a aucun résultat
         liste = new PatientsListePage(driver).ouvrir().rechercher("Imaginaire").attendreNombreLignes(0);

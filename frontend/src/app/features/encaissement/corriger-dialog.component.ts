@@ -6,11 +6,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Encaissement } from '../../core/api/encaissement.models';
-import { cleErreur, problemeDe } from '../../core/api/erreur.util';
+import { problemeDe } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { TARIF_MAX_MILLIMES, parserDt } from '../../shared/montant/montant';
 import { tarifSaisi } from '../../shared/montant/nombre-saisi';
 import { appliquerErreursServeur, cleChamp } from '../agenda/erreurs-agenda';
-import { CODES_ECRAN_PERIME, CODES_ERREUR_ENCAISSEMENT, EncaissementService, RechargementDemande } from './encaissement.service';
+import { CODES_ECRAN_PERIME, EncaissementService, RechargementDemande } from './encaissement.service';
 
 export interface CorrigerDialogData {
   encaissement: Encaissement;
@@ -23,7 +25,7 @@ export interface CorrigerDialogData {
  */
 @Component({
   selector: 'app-corriger-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
+  imports: [ErreurMetierComponent, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="correction-titre">{{ 'correction.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -36,8 +38,8 @@ export interface CorrigerDialogData {
         <p class="erreur" role="alert" data-testid="correction-tarif-erreur">{{ k | translate }}</p>
       }
       <div aria-live="polite" data-testid="correction-erreur-region">
-        @if (erreur(); as k) {
-          <p class="erreur" role="alert" data-testid="correction-erreur">{{ k | translate }}</p>
+        @if (erreur(); as e) {
+          <app-erreur-metier [erreur]="e" testid="correction-erreur" />
         }
       </div>
     </mat-dialog-content>
@@ -62,7 +64,7 @@ export class CorrigerDialogComponent {
   protected readonly tarif = new FormControl('', { nonNullable: true, validators: [tarifSaisi(parserDt, TARIF_MAX_MILLIMES, false)] });
   private readonly form = new FormGroup({ tarif: this.tarif });
   protected readonly enCours = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
 
   protected confirmer(): void {
     if (this.enCours()) return;
@@ -75,12 +77,12 @@ export class CorrigerDialogComponent {
       next: (e) => this.ref.close(e),
       error: (err: unknown) => {
         if (CODES_ECRAN_PERIME.includes(problemeDe(err)?.code ?? '')) {
-          this.ref.close({ recharger: true, erreurCle: cleErreur(err, CODES_ERREUR_ENCAISSEMENT) });
+          this.ref.close({ recharger: true, erreur: erreurMetierDe(err, { raisons: { VERSION_CONFLICT: 'ENCAISSEMENT' } }) });
           return;
         }
         this.enCours.set(false);
         if (appliquerErreursServeur(err, this.form, { tarifTotalMillimes: 'tarif' })) return;
-        this.erreur.set(cleErreur(err, CODES_ERREUR_ENCAISSEMENT));
+        this.erreur.set(erreurMetierDe(err, { raisons: { VERSION_CONFLICT: 'ENCAISSEMENT' } }));
       },
     });
   }

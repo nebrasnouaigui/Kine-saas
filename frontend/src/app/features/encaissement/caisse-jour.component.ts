@@ -3,12 +3,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Caisse, MODES_PAIEMENT } from '../../core/api/encaissement.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { ajouterJours, aujourdhuiCabinet } from '../../core/i18n/dates-cabinet';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
-import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.service';
+import { EncaissementService } from './encaissement.service';
 
 /** Bornes acceptées par le contrat (`date` hors 2000..2100 : 400) : on les vérifie avant d'appeler le serveur. */
 const JOUR_MIN = '2000-01-01';
@@ -22,7 +23,7 @@ const FORMAT_JOUR = /^\d{4}-\d{2}-\d{2}$/;
  */
 @Component({
   selector: 'app-caisse-jour',
-  imports: [DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, TranslatePipe],
+  imports: [ErreurMetierComponent, DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, TranslatePipe],
   template: `
     <h1 data-testid="caisse-titre">{{ 'caisse.titre' | translate }}</h1>
 
@@ -42,11 +43,9 @@ const FORMAT_JOUR = /^\d{4}-\d{2}-\d{2}$/;
     @if (chargement()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="caisse-chargement" />
     }
-    @if (erreur(); as k) {
-      <p class="erreur" role="alert" data-testid="caisse-erreur">
-        {{ k | translate }}
-        <button mat-button type="button" (click)="charger()" data-testid="caisse-reessayer">{{ 'common.reessayer' | translate }}</button>
-      </p>
+    @if (erreur(); as e) {
+      <app-erreur-metier [erreur]="e" testid="caisse-erreur" />
+      <button mat-button type="button" (click)="charger()" data-testid="caisse-reessayer">{{ 'common.reessayer' | translate }}</button>
     }
 
     <div aria-live="polite" data-testid="caisse-resultat">
@@ -117,7 +116,7 @@ export class CaisseJourComponent {
   protected readonly jour = signal(aujourdhuiCabinet(this.cabinet.fuseau()));
   protected readonly caisse = signal<Caisse | null>(null);
   protected readonly chargement = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   protected readonly dateInvalide = signal(false);
   /** Numéro de la dernière requête : une réponse plus ancienne est ignorée. */
   private sequence = 0;
@@ -158,7 +157,7 @@ export class CaisseJourComponent {
         if (numero !== this.sequence) return;
         this.chargement.set(false);
         this.caisse.set(null);
-        this.erreur.set(cleErreur(e, CODES_ERREUR_ENCAISSEMENT));
+        this.erreur.set(erreurMetierDe(e));
       },
     });
   }

@@ -108,7 +108,7 @@ class ParametresCabinetE2E extends AgendaE2EBase {
         assertThat(secretaire.menuAgendaPresent()).isTrue();
         assertThat(secretaire.menuParametresPresent()).isFalse();
         secretaire.ouvrirUrl("/parametres");
-        attente().until(d -> secretaire.chemin().equals("/") || secretaire.chemin().startsWith("/agenda"));
+        new pages.AccesRefusePage(driver).attendreAffichee(); // S-UI-3a U3a.7 : page « Accès réservé », plus de renvoi silencieux à l'agenda
         assertThat(driver.findElements(org.openqa.selenium.By.cssSelector("[data-testid='parametres-duree']"))).isEmpty();
 
         assertThat(secretaireApi.get("/api/v1/cabinet/parametres").statut()).isEqualTo(200);

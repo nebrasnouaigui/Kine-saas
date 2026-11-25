@@ -172,17 +172,14 @@ class GardeStatutE2E extends Lot2E2EBase {
         secretaireConnectee();
         PecAgendaPage agenda = agendaAuJour(1);
         espionner();
-        HorsAccordDialogPage dialogue = agenda.changerStatutAvecConfirmation("EFFECTUE", rdvId);
-        assertThat(dialogue.ouvert()).as("la confirmation est demandée APRÈS un premier 409").isTrue();
-        dialogue.confirmer();
-        attente().until(dr -> agenda.erreurActionAffichee());
-        assertThat(agenda.erreurAction()).contains("pas le droit");
+        // S-UI-3a U3a.3 / S-UI-2 U2.5 : la secrétaire n'a plus de bouton « Marquer comme faite » sur une séance au-delà de l'accord, mais la mention
+        // « À faire par le kiné : valider la séance au-delà de l'accord » ; aucun dialogue de confirmation, aucune requête envoyée.
+        agenda.attendreCarte(rdvId);
+        assertThat(agenda.boutonStatutPresent("EFFECTUE", rdvId)).as("aucun bouton menant à un refus").isFalse();
+        assertThat(agenda.actionReservee(rdvId)).isEqualTo("À faire par le kiné : valider la séance au-delà de l'accord");
         assertThat(agenda.statut(rdvId)).isEqualTo("PLANIFIE");
         assertThat(rdv(p, rdvId, 1).path("statut").asText()).isEqualTo("PLANIFIE");
-        java.util.List<String> envoyees = requetesStatut();
-        assertThat(envoyees).as("deux PUT /statut : sans puis avec confirmation").hasSize(2);
-        assertThat(envoyees.get(0)).as("D-60 : la première requête ne porte pas confirmerHorsAccord").doesNotContain("confirmerHorsAccord");
-        assertThat(envoyees.get(1)).contains("\"confirmerHorsAccord\":true");
+        assertThat(requetesStatut()).as("D-31 : le front n'envoie aucun PUT /statut (ni sans ni avec confirmerHorsAccord)").isEmpty();
 
         // le kiné, lui, confirme et la séance passe EFFECTUE
         org.openqa.selenium.WebDriver second = nouveauNavigateur();

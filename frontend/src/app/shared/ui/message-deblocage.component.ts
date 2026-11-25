@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
-import { ContexteDeblocage, EntreeDeblocage, cleDeblocage, resoudreEntree } from '../../core/erreurs/catalogue-deblocage';
+import { ContexteDeblocage, cleDeblocage, resoudreAvecRepli } from '../../core/erreurs/catalogue-deblocage';
 import { IconeComponent } from './icone.component';
 import { MinusculePremierePipe } from './minuscule-premiere.pipe';
 
@@ -21,7 +21,7 @@ type Variante = 'peut' | 'autre' | 'sans-issue';
   imports: [RouterLink, MatButtonModule, TranslatePipe, IconeComponent, MinusculePremierePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="deblocage" role="alert" tabindex="-1" [attr.data-testid]="testid() ?? 'message-deblocage'" [attr.data-code]="code()" [attr.data-variante]="vue().variante">
+    <div class="deblocage" role="alert" tabindex="-1" [attr.data-testid]="testid() ?? 'message-deblocage'" [attr.data-code]="code()" [attr.data-raison]="raison() ?? null" [attr.data-variante]="vue().variante">
       <app-icone [nom]="vue().variante === 'sans-issue' ? 'cadenas' : 'erreur'" grand />
       <div class="corps">
         <p class="quoi" data-testid="deblocage-quoi">{{ vue().cle.quoi | translate }}</p>
@@ -32,7 +32,7 @@ type Variante = 'peut' | 'autre' | 'sans-issue';
               @if (l.chemin) {
                 <a mat-flat-button class="action" [routerLink]="l.chemin" data-testid="deblocage-action" [attr.data-action]="l.testid">{{ l.libelleCle | translate }}</a>
               } @else {
-                <button mat-flat-button type="button" class="action" (click)="l.declencher?.()" data-testid="deblocage-action" [attr.data-action]="l.testid">{{ l.libelleCle | translate }}</button>
+                <button mat-flat-button type="button" class="action" (click)="l.declencher?.()" [attr.data-testid]="l.testidBouton ?? 'deblocage-action'" [attr.data-action]="l.testid">{{ l.libelleCle | translate }}</button>
               }
             }
             <p class="qui" data-testid="deblocage-qui">{{ 'ui.deblocage.vousPouvez' | translate }}</p>
@@ -47,7 +47,7 @@ type Variante = 'peut' | 'autre' | 'sans-issue';
         }
         <details class="support" data-testid="deblocage-details">
           <summary>{{ 'ui.deblocage.details' | translate }}</summary>
-          <p>{{ 'ui.deblocage.code' | translate: { code: vue().codeComplet } }}</p>
+          <p>{{ 'ui.deblocage.code' | translate: { code: codeSupport() ?? vue().codeComplet } }}</p>
         </details>
       </div>
     </div>
@@ -79,6 +79,8 @@ export class MessageDeblocageComponent {
   /** Raison fournie par le serveur quand elle change le message (ex. `PAIEMENT_ACTIF`). */
   readonly raison = input<string | undefined>(undefined);
   readonly contexte = input<ContexteDeblocage>({});
+  /** Code brut du serveur quand il n'est pas au catalogue : montré SEULEMENT dans « Détails pour le support » (jamais dans le texte principal). */
+  readonly codeSupport = input<string | undefined>(undefined);
   /** Rôle courant ; par défaut celui de la session. Sert aussi à montrer les deux points de vue dans le catalogue. */
   readonly role = input<'KINE' | 'SECRETAIRE' | null>(null);
   /** `data-testid` du conteneur d'erreur de l'écran (conservé tel quel) ; par défaut `message-deblocage`. */
@@ -87,10 +89,8 @@ export class MessageDeblocageComponent {
   readonly focus = input(true);
 
   protected readonly vue = computed(() => {
-    const code = this.code();
-    const trouve = resoudreEntree(code, this.raison());
-    if (!trouve && isDevMode()) throw new Error(`MessageDeblocage : code « ${code} » absent du catalogue (core/erreurs/catalogue-deblocage.ts).`);
-    const { cle, entree } = trouve ?? { cle: code, entree: { roleQuiPeut: 'TOUS' } as EntreeDeblocage };
+    // Hors développement, un code inconnu se résout sur le message générique (D-116) ; en développement il lève une erreur.
+    const { cle, entree } = resoudreAvecRepli(this.code(), this.raison(), isDevMode());
     const roleCourant = this.role() ?? this.auth.moi()?.role ?? null;
     const variante: Variante =
       entree.roleQuiPeut === 'PERSONNE' ? 'sans-issue' : entree.roleQuiPeut === 'TOUS' || entree.roleQuiPeut === roleCourant ? 'peut' : 'autre';

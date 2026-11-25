@@ -7,7 +7,8 @@ import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RendezVous } from '../../core/api/agenda.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { Encaissement, PaiementEmis } from '../../core/api/encaissement.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
@@ -17,7 +18,9 @@ import { NumeroDocumentComponent } from '../../shared/numero-document/numero-doc
 import { TARIF_MAX_MILLIMES, formaterMillimes, parserDt } from '../../shared/montant/montant';
 import { tarifSaisi } from '../../shared/montant/nombre-saisi';
 import { appliquerErreursServeur, cleChamp } from '../agenda/erreurs-agenda';
-import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.service';
+import { EncaissementService } from './encaissement.service';
+import { nomPatient } from '../../shared/nom-patient';
+import { raisonDocumentNonFacturable } from './raison-document';
 import { PaiementFormComponent } from './paiement-form.component';
 
 export interface EncaissementDialogData {
@@ -33,7 +36,7 @@ export interface EncaissementDialogData {
  */
 @Component({
   selector: 'app-encaissement-dialog',
-  imports: [DtPipe, FormatDatePipe, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, NumeroDocumentComponent, PaiementFormComponent, ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [DtPipe, ErreurMetierComponent, FormatDatePipe, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, NumeroDocumentComponent, PaiementFormComponent, ReactiveFormsModule, RouterLink, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="encaissement-titre">{{ 'encaissement.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -116,8 +119,8 @@ export interface EncaissementDialogData {
         }
       }
       <div aria-live="polite">
-        @if (erreur(); as k) {
-          <p class="erreur" role="alert" data-testid="encaissement-erreur">{{ k | translate }}</p>
+        @if (erreur(); as e) {
+          <app-erreur-metier [erreur]="e" testid="encaissement-erreur" />
         }
       </div>
     </mat-dialog-content>
@@ -167,7 +170,7 @@ export class EncaissementDialogComponent {
   private readonly hote = inject(ElementRef<HTMLElement>);
   protected readonly cle = cleChamp;
 
-  protected readonly nomPatient = `${this.data.rdv.patient.nom ?? ''} ${this.data.rdv.patient.prenom ?? ''}`.trim();
+  protected readonly nomPatient = nomPatient(this.data.rdv.patient);
   /** Tarif prérempli avec le défaut du cabinet ; vide et obligatoire sans défaut (S6a-10). Saisie en DT, convertie en millimes entiers. */
   protected readonly tarif = new FormControl(this.tarifInitial(), {
     nonNullable: true, validators: [tarifSaisi(parserDt, TARIF_MAX_MILLIMES, true)],
@@ -176,7 +179,7 @@ export class EncaissementDialogComponent {
   private readonly form = new FormGroup({ tarif: this.tarif });
   protected readonly enc = signal<Encaissement | null>(null);
   protected readonly enCours = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   protected readonly message = signal<string | null>(null);
   /** Document remis par le dernier paiement (reçu, ou facture émise au solde nul) : proposé à l'impression. */
   protected readonly dernierDocument = signal<{ type: 'recu' | 'facture'; id: string } | null>(null);
@@ -212,7 +215,7 @@ export class EncaissementDialogComponent {
       error: (err: unknown) => {
         this.enCours.set(false);
         if (appliquerErreursServeur(err, this.form, { tarifTotalMillimes: 'tarif' })) return;
-        this.erreur.set(cleErreur(err, CODES_ERREUR_ENCAISSEMENT));
+        this.erreur.set(erreurMetierDe(err));
       },
     });
   }
@@ -239,7 +242,9 @@ export class EncaissementDialogComponent {
       },
       error: (err: unknown) => {
         this.enCours.set(false);
-        this.erreur.set(cleErreur(err, CODES_ERREUR_ENCAISSEMENT));
+        // U3a.4 / U3a.5 : le serveur ne dit pas pourquoi la facture est impossible ; l'encaissement chargé le dit (reste à charge nul ou reçu).
+        const raison = raisonDocumentNonFacturable(e);
+        this.erreur.set(erreurMetierDe(err, raison ? { raisons: { DOCUMENT_NON_FACTURABLE: raison } } : {}));
       },
     });
   }

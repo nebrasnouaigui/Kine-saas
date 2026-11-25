@@ -114,19 +114,17 @@ class CapturesBlocagesE2E extends Lot2E2EBase {
     void c02_acces_refuse_secretaire() {
         secretaireConnectee();
         new pages.ShellPage(driver).ouvrirUrl("/audit");
-        attente().until(d -> !chemin().startsWith("/audit"));
-        new PecAgendaPage(driver).attendreCharge();
-        capturer(driver, "02a-secretaire-sur-audit-renvoyee-a-l-agenda");
+        new pages.AccesRefusePage(driver).attendreAffichee();
+        capturer(driver, "02a-secretaire-sur-audit-page-acces-reserve");
         new pages.ShellPage(driver).ouvrirUrl("/parametres");
-        attente().until(d -> !chemin().startsWith("/parametres"));
-        new PecAgendaPage(driver).attendreCharge();
-        capturer(driver, "02b-secretaire-sur-parametres-renvoyee-a-l-agenda");
+        new pages.AccesRefusePage(driver).attendreAffichee();
+        capturer(driver, "02b-secretaire-sur-parametres-page-acces-reserve");
     }
 
     // ---------------------------------------------------------------- 3
 
     @Test
-    @DisplayName("03 Séance hors accord : confirmation requise puis refus pour la secrétaire")
+    @DisplayName("03 Séance hors accord : confirmation requise pour le kiné, « À faire par le kiné » pour la secrétaire")
     void c03_hors_accord() {
         Patient p = patient();
         String pec = pecAccordee(p, 1, false);
@@ -144,12 +142,9 @@ class CapturesBlocagesE2E extends Lot2E2EBase {
         second.manage().window().setSize(new Dimension(1366, 900));
         new ConnexionPage(second).ouvrir().seConnecter(Config.SECRETAIRE_A, Config.MDP_DEMO);
         PecAgendaPage agendaSec = agendaAuJour(second, 1);
-        HorsAccordDialogPage d2 = agendaSec.changerStatutAvecConfirmation("EFFECTUE", rdvId);
-        capturer(second, "03b-hors-accord-confirmation-demandee-a-la-secretaire");
-        d2.confirmer();
-        attente(second).until(d -> agendaSec.erreurActionAffichee());
-        centrer(second, "agenda-erreur-action");
-        capturer(second, "03c-hors-accord-refus-pour-la-secretaire");
+        // S-UI-3a U3a.3 : la secrétaire n'a plus de bouton ni de dialogue de confirmation, seulement « À faire par le kiné : valider la séance au-delà de l'accord »
+        assertThat(agendaSec.actionReservee(rdvId)).contains("À faire par le kiné");
+        capturer(second, "03b-hors-accord-a-faire-par-le-kine-pour-la-secretaire");
     }
 
     // ---------------------------------------------------------------- 4

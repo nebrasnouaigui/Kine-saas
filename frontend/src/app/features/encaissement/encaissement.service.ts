@@ -5,6 +5,7 @@ import {
   Caisse, CorrigerRequest, Encaissement, ModePaiement, OuvrirEncaissement, PageEncaissement, PaiementEmis, PaiementRequest, Recu, SoldePatient,
 } from '../../core/api/encaissement.models';
 import { Facture } from '../../core/api/facture.models';
+import { ErreurMetier } from '../../core/erreurs/erreur-metier';
 import { API } from '../../core/auth/auth.service';
 
 /** Codes d'erreur de premier niveau que les écrans d'encaissement et de facture savent traduire (error.<code>). */
@@ -17,7 +18,8 @@ export const CODES_ERREUR_ENCAISSEMENT: readonly string[] = [
 /** Résultat de fermeture d'un dialogue dont l'écran parent est périmé (409 de concurrence) : le parent relit le détail et affiche l'erreur. */
 export interface RechargementDemande {
   recharger: true;
-  erreurCle: string;
+  /** L'erreur à afficher dans le parent APRÈS relecture (S-UI-3a : message de déblocage, avec sa raison). */
+  erreur: ErreurMetier;
 }
 export const estRechargement = (r: unknown): r is RechargementDemande => !!r && typeof r === 'object' && (r as RechargementDemande).recharger === true;
 /** Codes qui prouvent que l'écran est périmé (l'état serveur a changé depuis sa lecture). */

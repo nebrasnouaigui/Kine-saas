@@ -83,9 +83,10 @@ describe('AccueilComponent (U1a.7)', () => {
     const premiere = q(f, 'accueil-seance-r1')!;
     expect(premiere.textContent).toContain('09:00');
     expect(premiere.textContent).toContain('Camille Aubrac');
-    expect(premiere.textContent).toContain('Planifié');
+    expect(premiere.textContent).toContain('Prévue');
+    expect(q(f, 'accueil-statut-r1')?.getAttribute('data-code')).toBe('PLANIFIE');
     expect(q(f, 'accueil-seance-r2')!.textContent).toContain('Noé Delorme');
-    expect(q(f, 'accueil-seance-r2')!.textContent).toContain('Effectué');
+    expect(q(f, 'accueil-seance-r2')!.textContent).toContain('Faite');
     expect(q(f, 'accueil-seance-lien-r1')?.getAttribute('href')).toBe('/agenda');
     expect(q(f, 'accueil-vide')).toBeNull();
   });
@@ -95,7 +96,7 @@ describe('AccueilComponent (U1a.7)', () => {
     agendaDuJour().flush([rdv('r1', '2026-11-26T08:00:00Z', 'ABSENT')]);
     f.detectChanges();
     const s = q(f, 'accueil-statut-r1')!;
-    expect(s.textContent?.trim()).toBe('Absent');
+    expect(s.textContent?.trim()).toBe('Patient absent');
     expect(s.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
   });
 

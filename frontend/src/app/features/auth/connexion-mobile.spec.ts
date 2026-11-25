@@ -118,9 +118,10 @@ describe('ConnexionComponent mobile (U1a.6)', () => {
       expect(j.error['SESSION_EXPIREE'], `${l} error.SESSION_EXPIREE`).toBeTruthy();
     }
     const fr = lire('fr');
-    // L'e2e existant lit « Identifiants invalides » : la phrase « quoi » reste inchangée (inventaire e2e, plan S-UI).
-    expect(fr.error['IDENTIFIANTS_INVALIDES']).toContain('Identifiants invalides');
+    // D-103 (maquette M1.8) : la phrase « quoi » dit « incorrects OU temporairement bloqué ». Les e2e lisent désormais `data-code`, plus ce texte.
+    expect(fr.error['IDENTIFIANTS_INVALIDES']).toBe('Identifiants incorrects ou compte temporairement bloqué.');
+    expect(fr.auth.connexion.erreur['IDENTIFIANTS_INVALIDES']['qui']).toBe('Si le blocage dure, demandez au kiné.');
     // Le message dit « incorrects OU temporairement bloqués » : il ne confirme jamais qu'un compte existe ou est bloqué (ADR-004).
-    expect(fr.auth.connexion.erreur['IDENTIFIANTS_INVALIDES']['comment']).toMatch(/5 .*15 minutes/);
+    expect(fr.auth.connexion.erreur['IDENTIFIANTS_INVALIDES']['comment']).toBe("Vérifiez l'e-mail et le mot de passe ; après 5 essais le compte est bloqué 15 minutes.");
   });
 });

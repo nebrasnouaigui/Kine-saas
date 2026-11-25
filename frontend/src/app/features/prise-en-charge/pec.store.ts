@@ -2,13 +2,14 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { EMPTY, Observable, catchError, defer, finalize, tap } from 'rxjs';
 import { Subscription } from 'rxjs';
 import { cleErreur, problemeDe } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
 import { DecisionAccord, Pec, PecResume } from '../../core/api/pec.models';
 import { CODES_ERREUR_PEC, champsDe } from './erreurs-pec';
 import { PecService } from './pec.service';
 
-/** Erreur d'une action (accord, confirmation, réouverture) : clé i18n et, le cas échéant, champs concernés (PEC_INCOMPLETE, PEC_FIGEE). */
+/** Erreur d'une action (accord, confirmation, réouverture) : message de déblocage et, le cas échéant, champs concernés (PEC_INCOMPLETE, PEC_FIGEE). */
 export interface ErreurAction {
-  cle: string;
+  erreur: ErreurMetier;
   champs: string[];
 }
 
@@ -103,7 +104,7 @@ export class PecStore {
     }).pipe(
       tap((p) => this.pec.set(p)),
       catchError((e: unknown) => {
-        this.erreurAction.set({ cle: cleErreur(e, CODES_ERREUR_PEC), champs: champsDe(e) });
+        this.erreurAction.set({ erreur: erreurMetierDe(e, { raisons: { VERSION_CONFLICT: 'PEC' } }), champs: champsDe(e) });
         return EMPTY;
       }),
       finalize(() => this.occupe.set(false)),

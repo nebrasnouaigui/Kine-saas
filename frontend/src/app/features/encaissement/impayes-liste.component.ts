@@ -5,11 +5,12 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Encaissement } from '../../core/api/encaissement.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { FormatDatePipe } from '../../core/i18n/format-date.pipe';
 import { PaginatorIntlI18n } from '../../core/i18n/paginator-intl';
 import { DtPipe } from '../../shared/montant/dt.pipe';
-import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.service';
+import { EncaissementService } from './encaissement.service';
 
 /**
  * Impayés des patients (route /impayes, permission ENCAISSER) : encaissements OUVERTS dont le solde est supérieur à 0, paginés par le serveur
@@ -19,7 +20,7 @@ import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.s
 @Component({
   selector: 'app-impayes-liste',
   providers: [{ provide: MatPaginatorIntl, useClass: PaginatorIntlI18n }], // libellés traduits du paginateur : fournis ici, pas au démarrage (poids initial)
-  imports: [DtPipe, FormatDatePipe, MatButtonModule, MatPaginatorModule, MatProgressBarModule, RouterLink, TranslatePipe],
+  imports: [ErreurMetierComponent, DtPipe, FormatDatePipe, MatButtonModule, MatPaginatorModule, MatProgressBarModule, RouterLink, TranslatePipe],
   template: `
     <h1 data-testid="impayes-titre">{{ 'impayes.titre' | translate }}</h1>
     @if (patientId()) {
@@ -32,12 +33,10 @@ import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.s
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="impayes-chargement" />
     }
     <div aria-live="polite">
-      @if (erreur(); as k) {
-        <p class="erreur" role="alert" data-testid="impayes-erreur">
-          {{ k | translate }}
-          <button mat-button type="button" (click)="charger()" data-testid="impayes-reessayer">{{ 'common.reessayer' | translate }}</button>
-        </p>
-      }
+      @if (erreur(); as e) {
+      <app-erreur-metier [erreur]="e" testid="impayes-erreur" />
+      <button mat-button type="button" (click)="charger()" data-testid="impayes-reessayer">{{ 'common.reessayer' | translate }}</button>
+    }
     </div>
 
     @if (!chargement() && !erreur() && lignes().length === 0) {
@@ -96,7 +95,7 @@ export class ImpayesListeComponent {
   protected readonly total = signal(0);
   protected readonly lignes = signal<Encaissement[]>([]);
   protected readonly chargement = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   private sequence = 0;
 
   constructor() {
@@ -130,7 +129,7 @@ export class ImpayesListeComponent {
         if (numero !== this.sequence) return;
         this.chargement.set(false);
         this.lignes.set([]);
-        this.erreur.set(cleErreur(e, CODES_ERREUR_ENCAISSEMENT));
+        this.erreur.set(erreurMetierDe(e));
       },
     });
   }

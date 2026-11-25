@@ -9,7 +9,10 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
   DUREE_MAX, DUREE_MIN, JOURS_SEMAINE, JourSemaine, NOMBRE_MAX, NOMBRE_MIN, Occurrence, SerieCreee, SerieRequest, SimulationSerie, SurConflit,
 } from '../../core/api/agenda.models';
-import { cleErreur, problemeDe } from '../../core/api/erreur.util';
+import { problemeDe } from '../../core/api/erreur.util';
+import { nomPatient } from '../../shared/nom-patient';
+import { erreurMetierDe, ErreurMetier } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { PatientResume } from '../../core/api/patient.models';
 import { PraticiensService, nomPraticien } from '../../core/api/praticiens.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -19,7 +22,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { PatientsStore } from '../patients/patients.store';
 import { PecService } from '../prise-en-charge/pec.service';
 import { PecResume, pecVerrouillee } from '../../core/api/pec.models';
-import { AgendaService, CODES_ERREUR_AGENDA, conflitsDe } from './agenda.service';
+import { AgendaService, conflitsDe } from './agenda.service';
 import { appliquerErreursServeur, cleChamp, entier } from './erreurs-agenda';
 
 export interface SerieDialogData {
@@ -39,7 +42,7 @@ export const NOMBRE_DEFAUT = 10;
 @Component({
   selector: 'app-serie-dialog',
   providers: [PatientsStore],
-  imports: [MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, ReactiveFormsModule, TranslatePipe],
+  imports: [ErreurMetierComponent, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, ReactiveFormsModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="serie-titre">{{ 'serie.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -51,7 +54,7 @@ export const NOMBRE_DEFAUT = 10;
           <!-- Patient -->
           @if (patient(); as p) {
             <p class="patient" data-testid="serie-patient-choisi">
-              <strong>{{ p.nom }} {{ p.prenom }}</strong>
+              <strong>{{ nomAffiche(p) }}</strong>
               <button mat-button type="button" (click)="changerPatient()" data-testid="serie-patient-changer">{{ 'serie.patient.changer' | translate }}</button>
             </p>
           } @else {
@@ -65,7 +68,7 @@ export const NOMBRE_DEFAUT = 10;
                 @for (r of patients.resultats(); track r.id) {
                   <li>
                     <button type="button" class="option" role="option" (click)="choisirPatient(r)" [attr.data-testid]="'serie-patient-option-' + r.id">
-                      {{ r.nom }} {{ r.prenom }}
+                      {{ nomAffiche(r) }}
                     </button>
                   </li>
                 }
@@ -158,7 +161,7 @@ export const NOMBRE_DEFAUT = 10;
           <section data-testid="serie-simulation">
             <p data-testid="serie-resume">{{ 'serie.resume' | translate: { nombre: s.occurrences.length, duree: s.dureeMinutes } }}</p>
             @if (patient(); as p) {
-              <p>{{ p.nom }} {{ p.prenom }}@if (s.praticien && praticiens.plusieurs()) { : {{ nom(s.praticien) }} }</p>
+              <p>{{ nomAffiche(p) }}@if (s.praticien && praticiens.plusieurs()) { : {{ nom(s.praticien) }} }</p>
             }
             @if (nombreConflits() > 0) {
               <p class="alerte" role="alert" data-testid="serie-nombre-conflits">{{ 'serie.nombreConflits' | translate: { n: nombreConflits() } }}</p>
@@ -206,6 +209,9 @@ export const NOMBRE_DEFAUT = 10;
       }
       @if (erreur(); as cle) {
         <p class="erreur" role="alert" data-testid="serie-erreur">{{ cle | translate }}</p>
+      }
+      @if (erreurMetier(); as e) {
+        <app-erreur-metier [erreur]="e" testid="serie-erreur" />
       }
     </mat-dialog-content>
     <mat-dialog-actions>
@@ -282,7 +288,9 @@ export class SerieDialogComponent {
   protected readonly simulation = signal<SimulationSerie | null>(null);
   protected readonly soumis = signal(false);
   protected readonly enCours = signal(false);
+  /** Message de texte simple (TROP_DE_JOURS_FERIES : conseil sur la saisie, pas un déblocage). Les erreurs du catalogue passent par `erreurMetier`. */
   protected readonly erreur = signal<string | null>(null);
+  protected readonly erreurMetier = signal<ErreurMetier | null>(null);
   protected readonly nombreConflits = computed(() => this.simulation()?.occurrences.filter((o) => o.conflit).length ?? 0);
   protected readonly toutEnConflit = computed(() => {
     const o = this.simulation()?.occurrences ?? [];
@@ -364,6 +372,7 @@ export class SerieDialogComponent {
     if (!corps) return;
     this.enCours.set(true);
     this.erreur.set(null);
+    this.erreurMetier.set(null);
     this.service.simuler(corps).subscribe({
       next: (s) => {
         this.enCours.set(false);
@@ -376,6 +385,7 @@ export class SerieDialogComponent {
 
   protected ajuster(): void {
     this.erreur.set(null);
+    this.erreurMetier.set(null);
     this.phase.set('saisie');
   }
 
@@ -386,6 +396,7 @@ export class SerieDialogComponent {
     if (!corps) return;
     this.enCours.set(true);
     this.erreur.set(null);
+    this.erreurMetier.set(null);
     this.service.creerSerie({ ...corps, surConflit }).subscribe({
       next: (r) => this.ref.close(r),
       error: (e: unknown) => this.surErreur(e, true),
@@ -410,6 +421,10 @@ export class SerieDialogComponent {
     return corps;
   }
 
+  protected nomAffiche(p: { prenom?: string | null; nom?: string | null }): string {
+    return nomPatient(p);
+  }
+
   private surErreur(e: unknown, creation: boolean): void {
     this.enCours.set(false);
     if (problemeDe(e)?.errors?.some((x) => x.code === 'TROP_DE_JOURS_FERIES')) {
@@ -422,7 +437,7 @@ export class SerieDialogComponent {
       const pris = new Set((conflits.conflits ?? []).map((c) => c.debut));
       this.simulation.update((s) => (s ? { ...s, occurrences: s.occurrences.map((o) => ({ ...o, conflit: o.conflit || pris.has(o.debut) })) } : s));
       this.phase.set('simulation');
-      this.erreur.set('error.CRENEAU_OCCUPE');
+      this.erreurMetier.set({ code: 'CRENEAU_OCCUPE' });
       return;
     }
     if (appliquerErreursServeur(e, this.form)) {
@@ -430,7 +445,7 @@ export class SerieDialogComponent {
       this.soumis.set(true);
       return;
     }
-    this.erreur.set(cleErreur(e, CODES_ERREUR_AGENDA));
+    this.erreurMetier.set(erreurMetierDe(e, { raisons: { VERSION_CONFLICT: 'RENDEZ_VOUS' } }));
   }
 
   /**

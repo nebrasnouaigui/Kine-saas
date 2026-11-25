@@ -12,7 +12,7 @@ import { alerteDe } from './erreurs-pec';
   imports: [TranslatePipe],
   template: `
     @if (pec(); as p) {
-      <span class="pastille" [class.alerte]="alerte()" [attr.aria-label]="'pec.pastilleLabel' | translate: contexte()" role="status" data-testid="pec-pastille">
+      <span class="pastille" [class.alerte]="alerte()" [attr.data-nuance]="alerte() ? 'attention' : null" [attr.aria-label]="'pec.pastilleLabel' | translate: contexte()" role="status" data-testid="pec-pastille">
         <span class="code" dir="ltr" data-testid="pec-pastille-code">{{ p.code }}</span>
         @if (p.restantes === null || p.restantes === undefined) {
           <span data-testid="pec-pastille-restantes">{{ 'pec.sansAccordCourt' | translate }}</span>
@@ -25,7 +25,8 @@ import { alerteDe } from './erreurs-pec';
   styles: `
     :host { display: inline-block; }
     .pastille { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.1rem 0.6rem; border-radius: 1rem; font-size: 0.8rem; background: var(--mat-sys-surface-variant); color: var(--mat-sys-on-surface-variant); }
-    .pastille.alerte { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-weight: 700; }
+    /* D-C7 : l'alerte « N séances restantes » est une information (Attention), jamais une erreur. */
+    .pastille.alerte { background: var(--kine-attention-fond); color: var(--kine-attention-texte); border: 1px solid var(--kine-attention-bord); font-weight: 700; }
     .code { font-weight: 600; }
   `,
 })

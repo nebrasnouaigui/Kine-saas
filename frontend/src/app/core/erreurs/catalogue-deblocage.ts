@@ -1,8 +1,7 @@
 /**
  * Catalogue des messages de déblocage « ce qui se passe / comment se débloquer / qui peut le faire » (ADR-030 décision 6).
  *
- * SQUELETTE livré par S-UI-1b : deux entrées de démonstration (une avec issue, une sans issue). La tranche S-UI-3a le remplit avec les 24 codes de
- * `workflows-metier.md` section 3. Les textes sont dans `fr.json` sous `deblocage.<CODE>[.<RAISON>].{quoi,comment,qui}` (le « comment » est écrit à
+ * Rempli par S-UI-3a avec les 24 codes de `workflows-metier.md` section 3 (squelette de 1b : deux entrées). Les textes sont dans `fr.json` sous `deblocage.<CODE>[.<RAISON>].{quoi,comment,qui}` (le « comment » est écrit à
  * l'infinitif : « Annuler la facture par un avoir... », repris par « Demandez au kiné : annuler la facture... » pour l'autre rôle).
  */
 export type RoleQuiPeutDeblocage = 'KINE' | 'SECRETAIRE' | 'TOUS' | 'PERSONNE';
@@ -14,6 +13,8 @@ export type ContexteDeblocage = Readonly<Record<string, unknown>>;
 export interface LienDeblocage {
   libelleCle: string;
   testid: string;
+  /** `data-testid` du bouton lui-même quand l'écran en conserve un ancien ; par défaut `deblocage-action`. */
+  testidBouton?: string;
   chemin?: string;
   declencher?: () => void;
 }
@@ -24,14 +25,83 @@ export interface EntreeDeblocage {
   lien?: (contexte: ContexteDeblocage) => LienDeblocage | null;
 }
 
-export const CATALOGUE_DEBLOCAGE: Record<string, EntreeDeblocage> = {
-  SEANCE_FACTUREE: {
-    roleQuiPeut: 'KINE',
-    lien: (ctx) => ({ libelleCle: 'deblocage.SEANCE_FACTUREE.lien', testid: 'deblocage-lien-facture', chemin: typeof ctx['cheminLien'] === 'string' ? ctx['cheminLien'] : undefined }),
-  },
-  // Trou 7 : aucune correction possible pour l'instant. Variante « sans issue » : aucun chemin inventé.
-  PEC_VERROUILLEE: { roleQuiPeut: 'PERSONNE' },
+const texte = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+
+/** Lien vers un écran : `contexte.cheminLien` (route) ou `contexte.actionLien` (fonction), selon ce que l'écran sait. Rien de connu = pas de moyen affiché. */
+const lienVers =
+  ({ libelleCle, testid }: { libelleCle: string; testid: string }) =>
+  (ctx: ContexteDeblocage): LienDeblocage | null => {
+    const chemin = texte(ctx['cheminLien']);
+    const declencher = typeof ctx['actionLien'] === 'function' ? (ctx['actionLien'] as () => void) : undefined;
+    return chemin || declencher ? { libelleCle, testid, chemin, declencher: chemin ? undefined : declencher } : null;
+  };
+
+/** « Recharger » : recharge CET objet (l'écran fournit `contexte.recharger`), sans quitter la page (U3a.9). */
+const lienRecharger = (ctx: ContexteDeblocage): LienDeblocage | null => {
+  if (typeof ctx['recharger'] !== 'function') return null;
+  // L'écran peut conserver son ancien data-testid de bouton (`lienRecharger: { testid: 'pec-recharger' }`) : aucun identifiant e2e ne disparaît.
+  const perso = (ctx['lienRecharger'] as { testid?: string } | undefined)?.testid;
+  return { libelleCle: 'deblocage.recharger', testid: 'deblocage-recharger', testidBouton: perso, declencher: ctx['recharger'] as () => void };
 };
+
+const KINE: EntreeDeblocage = { roleQuiPeut: 'KINE' };
+const TOUS: EntreeDeblocage = { roleQuiPeut: 'TOUS' };
+const RECHARGER: EntreeDeblocage = { roleQuiPeut: 'TOUS', lien: lienRecharger };
+
+/**
+ * Les 24 codes de l'index de `workflows-metier.md` section 3 (colonne « Qui peut débloquer »), plus les codes d'accès et le message générique (D-116).
+ * Une clé `CODE.RAISON` choisit un autre message selon la `raison` du serveur (ou une raison déduite par l'écran, U3a.4 / U3a.5).
+ */
+export const CATALOGUE_DEBLOCAGE: Record<string, EntreeDeblocage> = {
+  // Séance (2.3)
+  SEANCE_FACTUREE: { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.SEANCE_FACTUREE.lien', testid: 'deblocage-lien-facture' }) },
+  SEANCE_ENCAISSEE: { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.SEANCE_ENCAISSEE.lien', testid: 'deblocage-lien-encaissement' }) },
+  HORS_ACCORD_CONFIRMATION_REQUISE: KINE,
+  // Trou 7 : aucune correction possible pour l'instant. Variante « sans issue » : aucun chemin inventé (U3a.6).
+  PEC_VERROUILLEE: { roleQuiPeut: 'PERSONNE' },
+  RDV_DEJA_RATTACHE: TOUS,
+  CRENEAU_OCCUPE: TOUS,
+  VERSION_CONFLICT: RECHARGER,
+  'VERSION_CONFLICT.PEC': RECHARGER,
+  'VERSION_CONFLICT.RENDEZ_VOUS': RECHARGER,
+  'VERSION_CONFLICT.ENCAISSEMENT': RECHARGER,
+  TRANSITION_INTERDITE: RECHARGER,
+  // Encaissement (2.4)
+  SEANCE_NON_EFFECTUEE: TOUS,
+  ENCAISSEMENT_ABANDONNE: TOUS,
+  PAIEMENT_DEJA_ANNULE: TOUS,
+  'PAIEMENT_DEJA_ANNULE.LIGNE_ANNULATION': TOUS,
+  DOCUMENT_NON_FACTURABLE: TOUS,
+  'DOCUMENT_NON_FACTURABLE.RECU': TOUS,
+  'DOCUMENT_NON_FACTURABLE.RESTE_A_CHARGE_NUL': TOUS,
+  ENCAISSEMENT_NON_CORRIGEABLE: KINE,
+  'ENCAISSEMENT_NON_CORRIGEABLE.PAIEMENT_ACTIF': KINE,
+  'ENCAISSEMENT_NON_CORRIGEABLE.FACTURE_ACTIVE': KINE,
+  'ENCAISSEMENT_NON_CORRIGEABLE.ENCAISSEMENT_ABANDONNE': TOUS,
+  FACTURE_DEJA_ANNULEE: TOUS,
+  // PEC (2.1, 2.2)
+  PEC_INCOMPLETE: KINE,
+  PEC_REFUSEE: KINE,
+  PEC_FIGEE: KINE,
+  CODE_PEC_DEJA_UTILISE: KINE,
+  PEC_FACTUREE: { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.PEC_FACTUREE.lien', testid: 'deblocage-lien-facture-pec' }) },
+  // Facture CNAM (2.7)
+  PEC_NON_CONFIRMEE: KINE,
+  ACCORD_REQUIS: KINE,
+  'ACCORD_REQUIS.EN_ATTENTE': KINE,
+  'ACCORD_REQUIS.REFUSEE': KINE,
+  TARIF_PEC_MANQUANT: KINE,
+  AUCUNE_SEANCE_FACTURABLE: TOUS,
+  LISTE_SEANCES_CHANGEE: { roleQuiPeut: 'KINE', lien: (ctx) => (lienRecharger(ctx) ? { ...lienRecharger(ctx)!, libelleCle: 'deblocage.LISTE_SEANCES_CHANGEE.lien' } : null) },
+  // Accès, réseau, inconnu (U3a.7, trou 24, D-116)
+  ACCES_REFUSE: KINE,
+  RESSOURCE_INTROUVABLE: TOUS,
+  NETWORK: TOUS,
+  ERREUR_GENERIQUE: TOUS,
+};
+
+/** Codes de base (sans raison) connus du catalogue : sert à décider si une erreur d'API a un message de déblocage ou tombe sur le message générique. */
+export const CODES_CATALOGUE: readonly string[] = Object.keys(CATALOGUE_DEBLOCAGE).filter((c) => !c.includes('.'));
 
 /** Entrée du catalogue pour `code` et `raison` : `CODE.RAISON` si elle existe, sinon `CODE`. `null` si le code est inconnu. */
 export function resoudreEntree(
@@ -46,3 +116,14 @@ export function resoudreEntree(
 
 /** Clé i18n d'une des trois parties d'un message. */
 export const cleDeblocage = (cle: string, partie: 'quoi' | 'comment' | 'qui'): string => `deblocage.${cle}.${partie}`;
+
+/**
+ * Comme `resoudreEntree`, mais ne renvoie jamais « rien » hors développement (D-116) : un code inconnu (futur serveur) se résout sur le message générique
+ * au lieu de clés de traduction absentes. En développement (`strict`), il lève une erreur pour que le catalogue soit complété.
+ */
+export function resoudreAvecRepli(code: string, raison: string | undefined, strict: boolean): { cle: string; entree: EntreeDeblocage } {
+  const trouve = resoudreEntree(code, raison);
+  if (trouve) return trouve;
+  if (strict) throw new Error(`MessageDeblocage : code « ${code} » absent du catalogue (core/erreurs/catalogue-deblocage.ts).`);
+  return { cle: 'ERREUR_GENERIQUE', entree: CATALOGUE_DEBLOCAGE['ERREUR_GENERIQUE'] };
+}

@@ -287,7 +287,7 @@ class JoursFeriesE2E extends JoursFeriesE2EBase {
         ShellPage shell = secretaireConnectee();
         assertThat(shell.menuParametresPresent()).isFalse();
         shell.ouvrirUrl("/parametres");
-        attente().until(d -> shell.chemin().equals("/") || shell.chemin().startsWith("/agenda"));
+        new pages.AccesRefusePage(driver).attendreAffichee(); // S-UI-3a U3a.7 : page « Accès réservé », plus de redirection vers l'agenda
         JoursFeriesPage page = new JoursFeriesPage(driver);
         assertThat(page.sectionPresente()).isFalse();
         assertThat(page.formulairePresent()).isFalse();

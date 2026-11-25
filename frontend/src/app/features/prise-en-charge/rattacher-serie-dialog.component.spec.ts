@@ -6,7 +6,8 @@ import { afterEach, vi } from 'vitest';
 import { SerieResume } from '../../core/api/agenda.models';
 import { PraticiensService } from '../../core/api/praticiens.service';
 import { PRATICIEN_1 } from '../../testing/agenda.fixtures';
-import { chargerTraductionsFr, providersTest } from '../../testing/fixtures';
+import { Moi } from '../../core/api/models';
+import { KINE, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
 import { ID_P1 } from '../../testing/patients.fixtures';
 import { ID_PEC, compteurs, pec } from '../../testing/pec.fixtures';
 import { RattacherSerieDialogComponent } from './rattacher-serie-dialog.component';
@@ -29,7 +30,8 @@ describe('RattacherSerieDialogComponent (S4-19 : séances faites avant la PEC)',
     fixture.detectChanges();
   };
 
-  async function monter(series: SerieResume[]) {
+  /** Le rattachement d'une série est du ressort du kiné (PRISE_EN_CHARGE_ECRIRE) : session kiné par défaut. */
+  async function monter(series: SerieResume[], moi: Moi = KINE) {
     close.mockClear();
     ouvrir.mockReset();
     await TestBed.configureTestingModule({
@@ -45,6 +47,7 @@ describe('RattacherSerieDialogComponent (S4-19 : séances faites avant la PEC)',
       .compileComponents();
     http = TestBed.inject(HttpTestingController);
     chargerTraductionsFr();
+    connecterEn(moi);
     fixture = TestBed.createComponent(RattacherSerieDialogComponent);
     el = fixture.nativeElement;
     await maj();
@@ -106,6 +109,17 @@ describe('RattacherSerieDialogComponent (S4-19 : séances faites avant la PEC)',
     http.expectNone(URL_RATT);
     expect(close).not.toHaveBeenCalled();
     expect(q('rattacher-serie-erreur')).toBeNull();
+  });
+
+  it('U3a.3 : sans PRISE_EN_CHARGE_ECRIRE, jamais de confirmerHorsAccord envoyé, même si le dialogue renvoyait vrai', async () => {
+    await monter([serie('s1')], SECRETAIRE);
+    ouvrir.mockReturnValue({ afterClosed: () => of(true) });
+    q<HTMLInputElement>('rattacher-serie-radio-s1')!.click();
+    await maj();
+    q('rattacher-serie-valider')!.click();
+    http.expectOne(URL_RATT).flush({ status: 409, code: 'HORS_ACCORD_CONFIRMATION_REQUISE', nbHorsAccord: 2 }, { status: 409, statusText: 'KO' });
+    await maj();
+    http.expectNone(URL_RATT);
   });
 
   it('PEC_VERROUILLEE : message traduit dans la fenêtre', async () => {

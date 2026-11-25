@@ -13,6 +13,7 @@ class Vide {}
 // (les guards d'une même route s'exécutent en parallèle, pas ceux d'un parent et de son enfant).
 const routes = [
   { path: 'connexion', component: Vide },
+  { path: 'acces-refuse', component: Vide },
   {
     path: '',
     canActivate: [authGuard],
@@ -63,12 +64,13 @@ describe('guards', () => {
     expect(await aller('/audit', KINE)).toBe('/audit');
   });
 
-  it("permissionGuard : secrétaire refusée, redirigée vers l'accueil (qui mène à l'agenda depuis S3)", async () => {
-    expect(await aller('/audit', SECRETAIRE)).toBe('/agenda');
+  // U3a.7 (D-83, D-C12) : plus de redirection silencieuse vers l'agenda ; la page « réservée au kiné » explique le refus.
+  it("permissionGuard : secrétaire refusée, la page « réservée au kiné » s'affiche (plus de redirection silencieuse)", async () => {
+    expect(await aller('/audit', SECRETAIRE)).toBe('/acces-refuse');
   });
 
-  it("permissionGuard : sans AGENDA_LIRE, le refus reste sur l'accueil", async () => {
-    expect(await aller('/audit', { ...SECRETAIRE, permissions: ['PATIENT_LIRE'] })).toBe('/');
+  it("permissionGuard : sans AGENDA_LIRE, le refus mène aussi à la page « réservée au kiné »", async () => {
+    expect(await aller('/audit', { ...SECRETAIRE, permissions: ['PATIENT_LIRE'] })).toBe('/acces-refuse');
   });
 
   it("S3 : après connexion, la page d’arrivée est /agenda pour qui a AGENDA_LIRE", async () => {
@@ -81,14 +83,14 @@ describe('guards', () => {
 
   it("S3 : sans AGENDA_LIRE, l’accueil reste la page d’arrivée et /agenda est refusé", async () => {
     const sansAgenda = { ...SECRETAIRE, permissions: ['PATIENT_LIRE'] };
-    expect(await aller('/agenda', sansAgenda)).toBe('/');
+    expect(await aller('/agenda', sansAgenda)).toBe('/acces-refuse');
   });
 
   it('S3 : /parametres exige CABINET_PARAMETRER : le kiné y accède', async () => {
     expect(await aller('/parametres', KINE)).toBe('/parametres');
   });
 
-  it('S3 : /parametres est refusé à la secrétaire', async () => {
-    expect(await aller('/parametres', SECRETAIRE)).toBe('/agenda');
+  it('S3 : /parametres est refusé à la secrétaire (page « réservée au kiné », U3a.7)', async () => {
+    expect(await aller('/parametres', SECRETAIRE)).toBe('/acces-refuse');
   });
 });

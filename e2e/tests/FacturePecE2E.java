@@ -323,7 +323,7 @@ class FacturePecE2E extends FacturePecE2EBase {
         dialogue.confirmerSansAttendre();
         dialogue.attendreFerme();
         panneau.attendreExplication();
-        assertThat(panneau.explication()).contains("Un accord de la CNAM");
+        assertThat(panneau.codeExplication()).isEqualTo("ACCORD_REQUIS");
         assertThat(panneau.explicationRaisonPresente()).isTrue();
         assertThat(panneau.explicationRaison()).contains("refusé");
         assertThat(FacturationDb.compterFacturesPec(pec.id())).isZero();

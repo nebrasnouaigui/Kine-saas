@@ -70,7 +70,7 @@ describe('PecStore', () => {
     http.expectOne(`${URL_D}/confirmation`).flush(
       { status: 409, code: 'PEC_INCOMPLETE', champsManquants: ['affiliationCle', 'tarifCnamMillimes'] }, { status: 409, statusText: 'KO' },
     );
-    expect(store.erreurAction()).toEqual({ cle: 'error.PEC_INCOMPLETE', champs: ['affiliationCle', 'tarifCnamMillimes'] });
+    expect(store.erreurAction()).toEqual({ erreur: { code: 'PEC_INCOMPLETE', raison: undefined, contexte: undefined }, champs: ['affiliationCle', 'tarifCnamMillimes'] });
     expect(store.pec()?.statutCycle).toBe('BROUILLON');
     expect(store.occupe()).toBe(false);
   });
@@ -84,17 +84,17 @@ describe('PecStore', () => {
     const r = http.expectOne(`${URL_D}/reouverture`);
     expect(r.request.body).toEqual({ version: 6 });
     r.flush({ status: 409, code: 'PEC_VERROUILLEE' }, { status: 409, statusText: 'KO' });
-    expect(store.erreurAction()?.cle).toBe('error.PEC_VERROUILLEE');
+    expect(store.erreurAction()?.erreur.code).toBe('PEC_VERROUILLEE');
     store.confirmer().subscribe();
     http.expectOne(`${URL_D}/confirmation`).flush({ status: 409, code: 'PEC_REFUSEE' }, { status: 409, statusText: 'KO' });
-    expect(store.erreurAction()).toEqual({ cle: 'error.PEC_REFUSEE', champs: [] });
+    expect(store.erreurAction()).toEqual({ erreur: { code: 'PEC_REFUSEE', raison: undefined, contexte: undefined }, champs: [] });
   });
 
   it('VERSION_CONFLICT : message et rechargement demandé', () => {
     store.pec.set(pec({ version: 5 }));
     store.rouvrir().subscribe();
     http.expectOne(`${URL_D}/reouverture`).flush({ status: 409, code: 'VERSION_CONFLICT' }, { status: 409, statusText: 'KO' });
-    expect(store.erreurAction()?.cle).toBe('error.VERSION_CONFLICT');
+    expect(store.erreurAction()?.erreur).toMatchObject({ code: 'VERSION_CONFLICT', raison: 'PEC' });
   });
 
   it('remplacer : la PEC est mise à jour sans appel (après un rattachement)', () => {

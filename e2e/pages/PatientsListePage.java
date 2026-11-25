@@ -20,12 +20,18 @@ public class PatientsListePage extends BasePage {
     /** Attend la fin du chargement : le champ de recherche est là et la barre de progression a disparu. */
     public PatientsListePage attendreCharge() {
         visible("patients-recherche");
-        attente.until(d -> !present("patients-chargement") && (present("patients-table") || present("patients-vide") || present("patients-erreur")));
+        attente.until(d -> !present("patients-chargement") && (present("patients-table") || present("patients-cartes") || present("patients-vide") || present("patients-erreur")));
         return this;
     }
 
     public PatientsListePage rechercher(String q) {
         saisir("patients-recherche", q);
+        return this;
+    }
+
+    /** Saisie sans clic préalable : à 390 px le libellé flottant du champ vide intercepte le clic (piège documenté dans le README). */
+    public PatientsListePage rechercherSansClic(String q) {
+        visible("patients-recherche").sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), q);
         return this;
     }
 
@@ -43,8 +49,9 @@ public class PatientsListePage extends BasePage {
         return this;
     }
 
+    /** Lignes du tableau (>= 768 px) ou cartes (mobile, S-UI-2 U2.1) : une seule des deux structures est dans le DOM. */
     public int nombreLignes() {
-        return driver.findElements(tid("patient-ligne")).size();
+        return driver.findElements(tid("patient-ligne")).size() + driver.findElements(tid("patient-carte")).size();
     }
 
     public boolean messageVideAffiche() {
@@ -55,7 +62,7 @@ public class PatientsListePage extends BasePage {
         return texte("patients-vide");
     }
 
-    /** Textes « Nom Prénom » des liens affichés. */
+    /** Textes « Prénom Nom » des liens affichés (S-UI-2 U2.9 : l'ordre était « Nom Prénom »). */
     public List<String> noms() {
         return trouver("patient-lien-").stream().map(WebElement::getText).toList();
     }

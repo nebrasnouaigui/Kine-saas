@@ -168,7 +168,7 @@ describe('EncaissementDetailComponent (T4 à T8 : paiements, annulation, signal 
 
     it('annulation refusée car écran périmé : le détail est RELU et l erreur affichée', async () => {
       await monter(encaissementPaye());
-      dialogOpen.mockReturnValue({ afterClosed: () => of({ recharger: true, erreurCle: 'error.PAIEMENT_DEJA_ANNULE' }) });
+      dialogOpen.mockReturnValue({ afterClosed: () => of({ recharger: true, erreur: { code: 'PAIEMENT_DEJA_ANNULE' } }) });
       q<HTMLButtonElement>(`paiement-annuler-${ID_PAIEMENT}`)!.click();
       http.expectOne(URL_ENC).flush(encaissementPec({ version: 2, paiements: [paiement(), annulation()] }));
       await maj();

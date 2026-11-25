@@ -63,7 +63,7 @@ describe('PecFormulaireComponent', () => {
     expect(q<HTMLInputElement>('pec-affiliationRacine')!.value).toBe('99000001');
     expect(q<HTMLInputElement>('pec-affiliationCle')!.value).toBe('12');
     expect(q<HTMLSelectElement>('pec-qualite')!.value).toBe('ASSURE');
-    expect(q('pec-form-patient')?.textContent).toContain('Fictif Amel');
+    expect(q('pec-form-patient')?.textContent).toContain('Amel Fictif');
     await saisir('pec-affiliationRacine', '99000002');
     expect(q<HTMLInputElement>('pec-affiliationRacine')!.value).toBe('99000002');
     expect(/^\d{4}$/.test(q<HTMLInputElement>('pec-annee')!.value)).toBe(true);
@@ -255,7 +255,8 @@ describe('PecFormulaireComponent', () => {
     q('pec-enregistrer')!.click();
     http.expectOne(`/api/v1/pec/${ID_PEC}`).flush({ status: 409, code: 'PEC_FIGEE', champsManquants: ['tarifCnamMillimes'] }, { status: 409, statusText: 'KO' });
     await maj();
-    expect(q('pec-form-erreur')?.textContent).toContain('ne sont plus modifiables');
+    expect(q('pec-form-erreur')?.getAttribute('data-code')).toBe('PEC_FIGEE');
+    expect(q('pec-form-erreur')?.textContent).toContain('ne peuvent plus être modifiés');
     expect(q('pec-form-champ-tarifCnamMillimes')?.textContent).toContain('Tarif CNAM');
   });
 });

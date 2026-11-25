@@ -33,6 +33,17 @@ describe('garde-fou data-testid (U1a.0 a)', () => {
     expect([...prefixes]).toEqual(['ligne-']);
   });
 
+  it("S-UI-3a : l'extraction reconnaît l'entrée testid=\"x\" d'un composant commun, sans confondre avec data-testid", () => {
+    const { exacts } = extraireTestids(`<app-erreur-metier [erreur]="e" testid="agenda-erreur-action" /><b data-testid="b-c"></b>`);
+    expect([...exacts].sort()).toEqual(['agenda-erreur-action', 'b-c']);
+  });
+
+  it("S-UI-2 : un testid construit en TypeScript (`testid: 'rdv-action-' + id`) est un préfixe, un testid littéral reste exact", () => {
+    const { exacts, prefixes } = extraireTestids(`{ id: 'a', testid: 'rdv-action-' + s + '-' + r.id } { testid: 'menu-z' }`);
+    expect([...prefixes]).toEqual(['rdv-action-']);
+    expect([...exacts]).toEqual(['menu-z']);
+  });
+
   it('les identifiants que les e2e utilisent sur le shell sont dans la référence', () => {
     for (const id of ['menu-agenda', 'menu-patients', 'menu-caisse', 'menu-impayes', 'menu-utilisateurs', 'menu-audit', 'menu-parametres', 'menu-accueil', 'menu', 'deconnexion', 'utilisateur-courant', 'langue-bascule', 'bandeau-fictif', 'accueil-titre', 'connexion-erreur']) {
       expect(reference, id).toContain(id);

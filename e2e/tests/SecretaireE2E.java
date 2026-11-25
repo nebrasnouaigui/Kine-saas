@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.Cookie;
 import org.openqa.selenium.WebDriver;
+import pages.AccesRefusePage;
 import pages.ChangerMotDePassePage;
 import pages.ConnexionPage;
 import pages.ShellPage;
@@ -44,12 +45,13 @@ class SecretaireE2E extends E2EBase {
         assertThat(secretaire.menuUtilisateursPresent()).as("menu Utilisateurs").isFalse();
         assertThat(secretaire.menuAuditPresent()).as("menu Journal d'accès").isFalse();
 
-        // accès direct par URL : refusé par la garde, retour à l'accueil
-        // (la page d'arrivée est l'agenda depuis S3 : "/" redirige vers /agenda)
+        // accès direct par URL : refusé par la garde ; depuis S-UI-3a (U3a.7) la page « Accès réservé » est affichée (plus de retour silencieux à l'agenda)
         secretaire.ouvrirUrl("/utilisateurs");
-        attente().until(d -> secretaire.chemin().equals("/") || secretaire.chemin().startsWith("/agenda"));
+        AccesRefusePage refuse = new AccesRefusePage(driver).attendreAffichee();
+        assertThat(refuse.titre()).isEqualTo("Cette partie est réservée au kiné");
+        assertThat(refuse.lienAgendaPresent()).isTrue();
         secretaire.ouvrirUrl("/audit");
-        attente().until(d -> secretaire.chemin().equals("/") || secretaire.chemin().startsWith("/agenda"));
+        new AccesRefusePage(driver).attendreAffichee();
         assertThat(new ShellPage(driver).attendreCharge().menuAuditPresent()).isFalse();
     }
 

@@ -1,13 +1,20 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { cleErreur, problemeDe } from '../../core/api/erreur.util';
 import { Patient } from '../../core/api/patient.models';
+import { PecResume } from '../../core/api/pec.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FormatDatePipe, FormatJourPipe } from '../../core/i18n/format-date.pipe';
+import { Nuance } from '../../core/statuts/nuances';
+import { prochaineActionPatient } from '../../core/statuts/prochaine-action-patient';
+import { nomPatient } from '../../shared/nom-patient';
+import { ActionUi } from '../../shared/ui/action-ui';
+import { ProchaineActionComponent } from '../../shared/ui/prochaine-action.component';
+import { StatutBadgeComponent } from '../../shared/ui/statut-badge.component';
 import { cleChampManquant } from './completude';
 import {
   ConsentementDialogComponent, ConsentementDialogData, ConsentementDialogResultat,
@@ -23,7 +30,10 @@ import { CODES_ERREUR_PATIENT, PatientsService } from './patients.service';
  */
 @Component({
   selector: 'app-patient-detail',
-  imports: [FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, PecListeComponent, RouterLink, SoldePatientPanneauComponent, TranslatePipe],
+  imports: [
+    FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, PecListeComponent, ProchaineActionComponent, RouterLink, SoldePatientPanneauComponent,
+    StatutBadgeComponent, TranslatePipe,
+  ],
   template: `
     @if (chargement()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="detail-chargement" />
@@ -39,19 +49,25 @@ import { CODES_ERREUR_PATIENT, PatientsService } from './patients.service';
       <a mat-button routerLink="/patients">{{ 'patient.retourListe' | translate }}</a>
     } @else if (patient(); as p) {
       <div class="entete">
-        <h1 data-testid="detail-nom">{{ p.nom }} {{ p.prenom }}</h1>
-        <div class="actions">
-          <a mat-button routerLink="/patients" data-testid="detail-retour">{{ 'patient.retourListe' | translate }}</a>
-          @if (auth.a('PATIENT_ECRIRE')) {
-            <a mat-flat-button [routerLink]="['/patients', p.id, 'modifier']" data-testid="detail-modifier">{{ 'patient.modifier' | translate }}</a>
-          }
-          @if (auth.a('AGENDA_ECRIRE')) {
-            <a mat-stroked-button routerLink="/agenda" [queryParams]="{ patient: p.id }" data-testid="detail-nouvelle-serie">{{ 'patient.nouvelleSerie' | translate }}</a>
-          }
-          @if (auth.a('AUDIT_LIRE')) {
-            <a mat-stroked-button routerLink="/audit" [queryParams]="{ patientId: p.id }" data-testid="detail-journal">{{ 'patient.quiAConsulte' | translate }}</a>
-          }
-        </div>
+        <h1 data-testid="detail-nom">{{ nom(p) }}</h1>
+        <app-statut-badge data-testid="detail-consentement-statut" [libelleCle]="consentement(p).libelleCle" [nuance]="consentement(p).nuance" [code]="consentement(p).code" />
+        <a mat-button routerLink="/patients" data-testid="detail-retour">{{ 'patient.retourListe' | translate }}</a>
+      </div>
+
+      <!-- U2.8 : UNE prochaine action, choisie par la table de décision (core/statuts) ; les autres actions sont rangées à côté, sans menu. -->
+      <div class="prochaine">
+        <app-prochaine-action [principale]="principale()" />
+      </div>
+      <div class="actions autres" role="group" [attr.aria-label]="'ui.autresActions' | translate">
+        @if (auth.a('PATIENT_ECRIRE')) {
+          <a mat-stroked-button [routerLink]="['/patients', p.id, 'modifier']" data-testid="detail-modifier">{{ 'patient.modifier' | translate }}</a>
+        }
+        @if (auth.a('AGENDA_ECRIRE') && typeAction() !== 'PLANIFIER_SERIE') {
+          <a mat-stroked-button routerLink="/agenda" [queryParams]="{ patient: p.id }" data-testid="detail-nouvelle-serie">{{ 'patient.nouvelleSerie' | translate }}</a>
+        }
+        @if (auth.a('AUDIT_LIRE')) {
+          <a mat-stroked-button routerLink="/audit" [queryParams]="{ patientId: p.id }" data-testid="detail-journal">{{ 'patient.quiAConsulte' | translate }}</a>
+        }
       </div>
 
       <div aria-live="polite">
@@ -61,9 +77,6 @@ import { CODES_ERREUR_PATIENT, PatientsService } from './patients.service';
         @if (!p.consentementRecueilli) {
           <section class="bandeau alerte" data-testid="bandeau-consentement" [attr.aria-label]="'consentement.titre' | translate">
             <span data-testid="bandeau-consentement-texte">{{ (p.consentement?.retireLe ? 'consentement.retireBandeau' : 'consentement.nonRecueilli') | translate }}</span>
-            @if (auth.a('CONSENTEMENT_ECRIRE')) {
-              <button mat-flat-button type="button" (click)="ouvrirConsentement('donner')" data-testid="consentement-donner">{{ (p.consentement?.retireLe ? 'consentement.donnerNouveau' : 'consentement.donner.bouton') | translate }}</button>
-            }
           </section>
         }
         @if (p.champsManquants.length > 0) {
@@ -111,7 +124,7 @@ import { CODES_ERREUR_PATIENT, PatientsService } from './patients.service';
       }
 
       @if (auth.a('PRISE_EN_CHARGE_LIRE')) {
-        <app-pec-liste [patientId]="p.id" [patientNom]="p.nom + ' ' + p.prenom" />
+        <app-pec-liste [patientId]="p.id" [patientNom]="nom(p)" (liste)="pecs.set($event)" />
       }
 
       @if (auth.a('ENCAISSER')) {
@@ -144,7 +157,9 @@ import { CODES_ERREUR_PATIENT, PatientsService } from './patients.service';
   styles: `
     :host { display: block; padding: 1rem; max-inline-size: 60rem; }
     .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-end: var(--kine-espace-3); }
+    .prochaine { max-inline-size: 24rem; margin-block: var(--kine-espace-3) var(--kine-espace-2); }
+    .entete app-statut-badge { margin-inline-end: auto; }
     .bandeau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; margin-block-end: 0.75rem; border-radius: 0.5rem; border-inline-start: 6px solid; }
     .alerte { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
     .attention { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); justify-content: flex-start; }
@@ -166,12 +181,61 @@ export class PatientDetailComponent {
   protected readonly auth = inject(AuthService);
   private readonly service = inject(PatientsService);
   private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   protected readonly patient = signal<Patient | null>(null);
   protected readonly chargement = signal(false);
   protected readonly introuvable = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
+
+  /** PEC du patient, remontées par la liste de PEC (nulle tant qu'elle n'est pas chargée : on ne suppose rien). */
+  protected readonly pecs = signal<PecResume[] | null>(null);
+  protected readonly nom = (p: Patient): string => nomPatient(p);
+
+  protected consentement(p: Patient): { libelleCle: string; nuance: Nuance; code: string } {
+    if (p.consentementRecueilli) return { libelleCle: 'consentement.statut.RECUEILLI', nuance: 'succes', code: 'CONSENTEMENT_RECUEILLI' };
+    if (p.consentement?.retireLe) return { libelleCle: 'consentement.statut.RETIRE', nuance: 'attention', code: 'CONSENTEMENT_RETIRE' };
+    return { libelleCle: 'consentement.statut.NON_RECUEILLI', nuance: 'attention', code: 'CONSENTEMENT_NON_RECUEILLI' };
+  }
+
+  /** Table de décision U2.8 (core/statuts) : la décision ne dépend pas du droit ; le droit remplace seulement le bouton par « À faire par le kiné : ... ». */
+  protected readonly typeAction = computed(() => {
+    const p = this.patient();
+    if (!p) return null;
+    const pecs = this.pecs();
+    return prochaineActionPatient({
+      consentementRecueilli: p.consentementRecueilli,
+      patientCnam: !!(p.numeroAffiliation || p.typeAssure),
+      nbPec: this.auth.a('PRISE_EN_CHARGE_LIRE') && pecs ? pecs.length : null,
+      aSeriePlanifiee: pecs && pecs.length > 0 ? pecs.some((x) => x.compteurs.planifiees > 0) : null,
+    });
+  });
+
+  protected readonly principale = computed<ActionUi | null>(() => {
+    const p = this.patient();
+    switch (this.typeAction()) {
+      case 'RECUEILLIR_CONSENTEMENT':
+        return {
+          id: 'consentement', libelleCle: p?.consentement?.retireLe ? 'consentement.donnerNouveau' : 'consentement.donner.recueillir', roleLibelleCle: 'consentement.donner.recueillir',
+          testid: 'consentement-donner', permission: 'CONSENTEMENT_ECRIRE', declencher: () => this.ouvrirConsentement('donner'),
+        };
+      case 'CREER_PEC':
+        return {
+          id: 'creer-pec', libelleCle: 'patient.action.creerPec', testid: 'detail-creer-pec', permission: 'PRISE_EN_CHARGE_ECRIRE',
+          declencher: () => void this.router.navigate(['/patients', this.id(), 'pec', 'nouveau']),
+        };
+      case 'PLANIFIER_SERIE':
+        return {
+          id: 'planifier-serie', libelleCle: 'patient.planifierSerie', testid: 'detail-nouvelle-serie', permission: 'AGENDA_ECRIRE',
+          declencher: () => void this.router.navigate(['/agenda'], { queryParams: { patient: this.id() } }),
+        };
+      case 'OUVRIR_AGENDA':
+        return { id: 'ouvrir-agenda', libelleCle: 'patient.ouvrirAgenda', testid: 'detail-ouvrir-agenda', permission: 'AGENDA_LIRE', declencher: () => void this.router.navigate(['/agenda']) };
+      default:
+        return null;
+    }
+  });
 
   constructor() {
     effect(() => {

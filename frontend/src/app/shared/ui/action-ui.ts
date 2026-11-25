@@ -10,6 +10,8 @@ export interface ActionUi {
   /** Clé i18n du libellé du bouton. */
   libelleCle: string;
   ariaLabelCle?: string;
+  /** Paramètres d'interpolation de `ariaLabelCle` (par exemple le patient et l'heure d'une séance : le bouton se lit en contexte). */
+  ariaLabelParametres?: Record<string, unknown>;
   testid: string;
   /** Droit requis (`auth.a(permission)`) ; absent = toujours permis. Le serveur reste l'autorité (un 403 doit rester géré). */
   permission?: string;

@@ -32,7 +32,7 @@ export function verifierActions(principale: ActionUi | null, secondaires: readon
   imports: [NgTemplateOutlet, MatButtonModule, TranslatePipe, MinusculePremierePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="pa" data-testid="prochaine-action">
+    <div class="pa" data-testid="prochaine-action" [attr.data-compact]="compact() ? 'true' : null" [class.compact]="compact()">
       @if (vue().principale; as p) {
         <ng-container [ngTemplateOutlet]="ligne" [ngTemplateOutletContext]="{ a: p, principal: true }" />
       }
@@ -61,10 +61,10 @@ export function verifierActions(principale: ActionUi | null, secondaires: readon
         <span class="item">
           @if (principal) {
             <button mat-flat-button type="button" class="principal" [attr.data-testid]="a.testid" [disabled]="a.desactivee"
-              [attr.aria-label]="a.ariaLabelCle ? (a.ariaLabelCle | translate) : null" [attr.aria-describedby]="a.desactivee ? 'raison-' + a.id : null" (click)="a.declencher()">{{ a.libelleCle | translate }}</button>
+              [attr.aria-label]="a.ariaLabelCle ? (a.ariaLabelCle | translate: a.ariaLabelParametres) : null" [attr.aria-describedby]="a.desactivee ? 'raison-' + a.id : null" (click)="a.declencher()">{{ a.libelleCle | translate }}</button>
           } @else {
             <button mat-stroked-button type="button" class="secondaire" [attr.data-testid]="a.testid" [disabled]="a.desactivee"
-              [attr.aria-label]="a.ariaLabelCle ? (a.ariaLabelCle | translate) : null" [attr.aria-describedby]="a.desactivee ? 'raison-' + a.id : null" (click)="a.declencher()">{{ a.libelleCle | translate }}</button>
+              [attr.aria-label]="a.ariaLabelCle ? (a.ariaLabelCle | translate: a.ariaLabelParametres) : null" [attr.aria-describedby]="a.desactivee ? 'raison-' + a.id : null" (click)="a.declencher()">{{ a.libelleCle | translate }}</button>
           }
           @if (a.desactivee) {
             <span class="raison" [id]="'raison-' + a.id">{{ a.raisonCle | translate }}</span>
@@ -82,6 +82,11 @@ export function verifierActions(principale: ActionUi | null, secondaires: readon
     .item { display: flex; flex-direction: column; gap: var(--kine-espace-1); }
     .rangee { display: flex; flex-wrap: wrap; gap: var(--kine-espace-2); }
     .secondaire { font-size: var(--kine-texte-petit); }
+    /* Vue Semaine sur grand écran : la carte garde une hauteur raisonnable (U2.4). Jamais appliqué sur mobile (cibles tactiles de 48 px). */
+    .compact .principal { --mat-button-filled-container-height: 2.25rem; min-block-size: 2.25rem; }
+    .compact .secondaire { --mat-button-outlined-container-height: 1.75rem; min-block-size: 1.75rem; padding-inline: var(--kine-espace-2); font-size: 0.75rem; }
+    .compact .rangee { gap: var(--kine-espace-1); }
+    .compact.pa { gap: var(--kine-espace-1); }
     .raison { font-size: var(--kine-texte-petit); color: var(--kine-neutre-texte); }
     .reserve {
       display: block; margin: 0; padding: var(--kine-espace-3); border: 1px dashed var(--kine-neutre-bord); border-radius: var(--kine-rayon);
@@ -97,6 +102,8 @@ export class ProchaineActionComponent {
 
   readonly principale = input<ActionUi | null>(null);
   readonly secondaires = input<readonly ActionUi[]>([]);
+  /** Boutons plus bas pour la vue Semaine d'un grand écran (la carte tient en 200 px) ; le contenu est identique. */
+  readonly compact = input(false);
 
   protected readonly vue = computed(() => {
     const principale = this.principale();

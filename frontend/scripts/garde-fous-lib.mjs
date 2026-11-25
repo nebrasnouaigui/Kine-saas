@@ -30,14 +30,18 @@ export const sourcesApp = () =>
 export const sourcesStyle = () => [...fichiers(SRC, (n) => n.endsWith('.scss')), ...sourcesApp()];
 
 /**
- * Identifiants de test produits par un fichier. `exacts` : `data-testid="x"` et propriétés `testid: 'x'`.
+ * Identifiants de test produits par un fichier. `exacts` : `data-testid="x"`, entrées `testid="x"` d'un composant commun et propriétés `testid: 'x'`.
  * `prefixes` : `[attr.data-testid]="'prefixe-' + ..."` (texte avant la première interpolation).
  */
 export function extraireTestids(texte) {
   const exacts = new Set();
   const prefixes = new Set();
   for (const m of texte.matchAll(/data-testid="([^"{]+)"/g)) exacts.add(m[1]);
-  for (const m of texte.matchAll(/\btestid:\s*'([^']+)'/g)) exacts.add(m[1]);
+  // `testid: 'x'` est exact ; `testid: 'prefixe-' + id` (action construite en TypeScript, S-UI-2) est un PRÉFIXE, comme `[attr.data-testid]="'prefixe-' + id"`.
+  for (const m of texte.matchAll(/\btestid:\s*'([^']+)'(?!\s*\+)/g)) exacts.add(m[1]);
+  for (const m of texte.matchAll(/\btestid:\s*'([^']*)'\s*\+/g)) prefixes.add(m[1]);
+  // S-UI-3a : entrée `testid="x"` d'un composant commun (ErreurMetier, MessageDeblocage), qui la recopie en data-testid sur son conteneur.
+  for (const m of texte.matchAll(/(?<![-\w])testid="([^"{]+)"/g)) exacts.add(m[1]);
   for (const m of texte.matchAll(/\[attr\.data-testid\]="\s*'([^']*)'\s*\+/g)) prefixes.add(m[1]);
   for (const m of texte.matchAll(/\[attr\.data-testid\]="\s*'([^']+)'\s*"/g)) exacts.add(m[1]);
   return { exacts, prefixes };
@@ -46,7 +50,8 @@ export function extraireTestids(texte) {
 /** Référence complète : exacts en clair, préfixes suffixés d'une étoile. */
 export function referenceActuelle() {
   const toutes = new Set();
-  for (const f of sourcesApp()) {
+  // Les extraits de code du catalogue /ui sont de la documentation (chaînes TypeScript), pas des gabarits : leurs `testid="..."` ne sont pas des identifiants.
+  for (const f of sourcesApp().filter((x) => !x.endsWith('catalogue-exemples.ts'))) {
     const { exacts, prefixes } = extraireTestids(lire(f));
     exacts.forEach((e) => toutes.add(e));
     prefixes.forEach((p) => toutes.add(`${p}*`));

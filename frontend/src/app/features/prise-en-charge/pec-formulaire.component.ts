@@ -10,6 +10,9 @@ import { merge } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PatientRef } from '../../core/api/agenda.models';
 import { cleErreur, problemeDe } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { nomPatient } from '../../shared/nom-patient';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { Pec, PecCreation, PecEcriture, PecModification, QUALITES_PEC, QualitePec, dtVersMillimes, millimesVersDt } from '../../core/api/pec.models';
 import { PraticiensService, nomPraticien } from '../../core/api/praticiens.service';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
@@ -38,7 +41,7 @@ type ValeursFormulaire = {
  */
 @Component({
   selector: 'app-pec-formulaire',
-  imports: [BureauCnamSelectComponent, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [BureauCnamSelectComponent, ErreurMetierComponent, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, ReactiveFormsModule, RouterLink, TranslatePipe],
   template: `
     <h1 data-testid="pec-form-titre">{{ (modification() ? 'pec.formulaire.titreModification' : 'pec.formulaire.titreCreation') | translate }}</h1>
     @if (chargement()) {
@@ -50,7 +53,7 @@ type ValeursFormulaire = {
       <p class="erreur" role="alert" data-testid="pec-form-erreur-chargement">{{ cle | translate }}</p>
     } @else if (pret()) {
       @if (patient(); as p) {
-        <p data-testid="pec-form-patient"><strong>{{ p.nom }} {{ p.prenom }}</strong></p>
+        <p data-testid="pec-form-patient"><strong>{{ nom(p) }}</strong></p>
         @if (!p.consentementRecueilli) {
           <section class="bandeau alerte" data-testid="pec-bandeau-consentement">
             <span>{{ 'pec.consentementNonRecueilli' | translate }}</span>
@@ -153,17 +156,17 @@ type ValeursFormulaire = {
         }
 
         @if (erreurForm(); as e) {
-          <section class="bandeau erreur-bandeau" role="alert" data-testid="pec-form-erreur">
-            <span>{{ e.cle | translate }}</span>
-            @if (e.champs.length) {
+          <app-erreur-metier [erreur]="e.erreur" testid="pec-form-erreur" />
+          @if (e.champs.length) {
+            <section class="bandeau erreur-bandeau" data-testid="pec-form-champs">
               <span>{{ 'pec.figee' | translate }}</span>
               <ul>
                 @for (c of e.champs; track c) {
                   <li [attr.data-testid]="'pec-form-champ-' + c">{{ 'pec.champ.' + c | translate }}</li>
                 }
               </ul>
-            }
-          </section>
+            </section>
+          }
         }
         <div class="actions">
           <a mat-button [routerLink]="retour()" data-testid="pec-annuler">{{ 'common.annuler' | translate }}</a>
@@ -208,7 +211,7 @@ export class PecFormulaireComponent {
   protected readonly enCours = signal(false);
   /** Le serveur a refusé le code (bureau/année/n° d'ordre) : UN seul message au niveau du code, jusqu'à la prochaine modification de l'un des trois. */
   protected readonly codeEnDouble = signal(false);
-  protected readonly erreurForm = signal<{ cle: string; champs: string[] } | null>(null);
+  protected readonly erreurForm = signal<{ erreur: ErreurMetier; champs: string[] } | null>(null);
   protected readonly figee = computed(() => this.pecCourante()?.statutCycle === 'CONFIRMEE');
   protected readonly retour = computed(() => (this.modification() ? ['/pec', this.id()] : ['/patients', this.id()]));
 
@@ -339,6 +342,6 @@ export class PecFormulaireComponent {
       return;
     }
     if (appliquerErreursServeur(e, this.form, CONTROLE_DE)) return;
-    this.erreurForm.set({ cle: cleErreur(e, CODES_ERREUR_PEC), champs: champsDe(e) });
+    this.erreurForm.set({ erreur: erreurMetierDe(e, { raisons: { VERSION_CONFLICT: 'PEC' } }), champs: champsDe(e) });
   }
 }

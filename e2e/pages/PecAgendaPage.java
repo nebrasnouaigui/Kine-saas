@@ -52,6 +52,17 @@ public class PecAgendaPage extends AgendaPage {
                 + "'] [data-testid^='rdv-sans-accord'], [data-testid='rdv-" + rdvId + "'] [data-testid^='rdv-hors-accord']")).size();
     }
 
+    /** « À faire par le kiné : ... » affiché À LA PLACE de l'action principale quand le droit manque (S-UI-2 U2.5) ; texte vide si la carte n'en porte pas. */
+    public String actionReservee(String rdvId) {
+        attente.until(org.openqa.selenium.support.ui.ExpectedConditions.visibilityOfElementLocated(dans(rdvId, "action-reservee")));
+        return driver.findElement(dans(rdvId, "action-reservee")).getText();
+    }
+
+    public boolean actionReserveePresente(String rdvId) { return !driver.findElements(dans(rdvId, "action-reservee")).isEmpty(); }
+
+    /** Présence du bouton « statut » (rdv-action-<STATUT>-<id>) dans la carte, replié ou non. */
+    public boolean boutonStatutPresent(String statut, String rdvId) { return present("rdv-action-" + statut + "-" + rdvId); }
+
     public HorsAccordDialogPage changerStatutAvecConfirmation(String statut, String rdvId) {
         changerStatut(statut, rdvId);
         return new HorsAccordDialogPage(driver).attendreOuvert();

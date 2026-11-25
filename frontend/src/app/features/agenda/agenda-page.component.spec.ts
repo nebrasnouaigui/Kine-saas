@@ -119,6 +119,24 @@ describe('AgendaPageComponent', () => {
     expect(q('agenda-periode')?.textContent).toContain('07/12/2026 - 13/12/2026');
   });
 
+  it('S-UI-2 état vide : explique la situation et propose l’action principale « Planifier une série » (kiné ou secrétaire)', async () => {
+    await monter({ traductions: true, moi: KINE });
+    const vide = q('agenda-vide')!;
+    expect(vide.textContent).toContain('Aucun rendez-vous sur cette période.');
+    expect(q('etat-vide-titre')?.textContent).toContain('Rien de prévu');
+    const action = q('agenda-vide-planifier')!;
+    expect(action.textContent?.trim()).toBe('Planifier une série');
+    dialogOpen.mockReturnValue({ afterClosed: () => of(undefined) });
+    action.click();
+    expect(dialogOpen.mock.calls[0][0]).toBe(SerieDialogComponent);
+  });
+
+  it('S-UI-2 état vide sans le droit d’écrire dans l’agenda : « À faire par le kiné : planifier une série », aucun bouton', async () => {
+    await monter({ traductions: true, moi: { ...SECRETAIRE, permissions: ['AGENDA_LIRE'] } });
+    expect(q('agenda-vide-planifier')).toBeNull();
+    expect(q('agenda-vide')?.textContent).toContain('À faire par le kiné');
+  });
+
   it('chaque rendez-vous montre heure de début, durée, lien vers la fiche patient et pastille de statut, dans l\'ordre des heures', async () => {
     await monter({ rdvs: [rdv('b', '10:00', 45), rdv('a', '09:00', 30, { patient: resume({ id: ID_P2, nom: 'Imaginaire', prenom: 'Sami' }) })], traductions: true });
     const ids = [...el.querySelectorAll('[data-testid^="rdv-heure-"]')].map((n) => n.textContent!.trim());
@@ -126,8 +144,8 @@ describe('AgendaPageComponent', () => {
     expect(q('rdv-duree-a')?.textContent).toContain('30 min');
     expect(q('rdv-duree-b')?.textContent).toContain('45 min');
     expect(q<HTMLAnchorElement>('rdv-patient-a')?.getAttribute('href')).toBe(`/patients/${ID_P2}`);
-    expect(q('rdv-patient-a')?.textContent).toContain('Imaginaire Sami');
-    expect(q('rdv-statut-a')?.textContent).toContain('Planifié');
+    expect(q('rdv-patient-a')?.textContent).toContain('Sami Imaginaire');
+    expect(q('rdv-statut-a')?.textContent).toContain('Prévue');
     expect(q('agenda-vide')).toBeNull();
   });
 
@@ -223,7 +241,7 @@ describe('AgendaPageComponent', () => {
     expect(r.request.body).toEqual({ statut: 'ABSENT', version: 4 });
     r.flush({ ...rdv('a', '09:00', 30), statut: 'ABSENT', version: 5 });
     await maj();
-    expect(q('rdv-statut-a')?.textContent).toContain('Absent');
+    expect(q('rdv-statut-a')?.textContent).toContain('Patient absent');
     expect(q('agenda-message')?.textContent).toContain('Rendez-vous mis à jour');
     expect(q('rdv-action-ABSENT-a')).toBeNull();
     expect(q('rdv-deplacer-a')).toBeNull(); // un rendez-vous absent ne se déplace pas
@@ -337,7 +355,7 @@ describe('AgendaPageComponent', () => {
     await monter({ rdvs: [rdv('a', '09:00', 30)], traductions: true });
     for (const id of ['rdv-action-EFFECTUE-a', 'rdv-action-ABSENT-a', 'rdv-action-ANNULE-a', 'rdv-deplacer-a', 'rdv-modifier-duree-a']) {
       const label = q(id)!.getAttribute('aria-label') ?? '';
-      expect(label, id).toContain('Fictif Amel');
+      expect(label, id).toContain('Amel Fictif');
       expect(label, id).toContain('09:00');
     }
     expect(q('rdv-action-ABSENT-a')!.getAttribute('aria-label')).toContain('absent');
@@ -385,8 +403,8 @@ describe('AgendaPageComponent', () => {
       expect(q('rdv-sans-accord-c')).toBeNull();
     });
 
-    it('S4-6 : 409 HORS_ACCORD_CONFIRMATION_REQUISE : dialogue avec le nombre, confirmé => même PUT avec confirmerHorsAccord', async () => {
-      await monter({ rdvs: [rdv('a', '09:00', 30, { version: 4, pec: pecResume({ restantes: 0 }) })], traductions: true });
+    it('S4-6 : 409 HORS_ACCORD_CONFIRMATION_REQUISE : dialogue avec le nombre, confirmé => même PUT avec confirmerHorsAccord (kiné)', async () => {
+      await monter({ moi: KINE, rdvs: [rdv('a', '09:00', 30, { version: 4, pec: pecResume({ restantes: 0 }) })], traductions: true });
       dialogOpen.mockReturnValue({ afterClosed: () => of(true) });
       q('rdv-action-EFFECTUE-a')!.click();
       http.expectOne('/api/v1/rendez-vous/a/statut').flush({ status: 409, code: 'HORS_ACCORD_CONFIRMATION_REQUISE', nbHorsAccord: 1 }, { status: 409, statusText: 'KO' });
@@ -400,15 +418,27 @@ describe('AgendaPageComponent', () => {
       expect(q('rdv-hors-accord-a')).toBeTruthy();
     });
 
+    it('U3a.3 : une secrétaire ne peut jamais rejouer avec confirmerHorsAccord, même si le dialogue renvoyait vrai (aucun appel confirmer = true)', async () => {
+      await monter({ moi: SECRETAIRE, rdvs: [rdv('a', '09:00', 30, { version: 4, pec: pecResume({ restantes: 3 }) })], traductions: true });
+      // le client croit qu'il reste des séances (le bouton existe) mais le serveur dit « hors accord » : il fait foi, la secrétaire ne confirme jamais
+      dialogOpen.mockReturnValue({ afterClosed: () => of(true) });
+      q('rdv-action-EFFECTUE-a')!.click();
+      http.expectOne('/api/v1/rendez-vous/a/statut').flush({ status: 409, code: 'HORS_ACCORD_CONFIRMATION_REQUISE', nbHorsAccord: 1 }, { status: 409, statusText: 'KO' });
+      await maj();
+      expect(dialogOpen.mock.calls[0][0]).toBe(HorsAccordDialogComponent);
+      http.expectNone('/api/v1/rendez-vous/a/statut');
+      expect(q('agenda-erreur-action')).toBeNull();
+    });
+
     it('S4-6 : refus dans le dialogue : aucune seconde requête, statut inchangé, pas d’erreur affichée', async () => {
-      await monter({ rdvs: [rdv('a', '09:00', 30, { pec: pecResume({ restantes: 0 }) })], traductions: true });
+      await monter({ moi: KINE, rdvs: [rdv('a', '09:00', 30, { pec: pecResume({ restantes: 0 }) })], traductions: true });
       dialogOpen.mockReturnValue({ afterClosed: () => of(false) });
       q('rdv-action-EFFECTUE-a')!.click();
       http.expectOne('/api/v1/rendez-vous/a/statut').flush({ status: 409, code: 'HORS_ACCORD_CONFIRMATION_REQUISE', nbHorsAccord: 1 }, { status: 409, statusText: 'KO' });
       await maj();
       http.expectNone('/api/v1/rendez-vous/a/statut');
       expect(q('agenda-erreur-action')).toBeNull();
-      expect(q('rdv-statut-a')?.textContent).toContain('Planifié');
+      expect(q('rdv-statut-a')?.textContent).toContain('Prévue');
     });
 
     it('PEC_VERROUILLEE au changement de statut : message traduit', async () => {
@@ -431,7 +461,7 @@ describe('AgendaPageComponent', () => {
       http.expectOne(URL_RDV).flush([effectue]);
       await maj();
       expect(q('agenda-erreur-action')?.textContent).toContain(texte);
-      expect(q('rdv-statut-a')?.textContent).toContain('Effectué');
+      expect(q('rdv-statut-a')?.textContent).toContain('Faite');
     });
 
     it('S4-19 : « Rattacher à une PEC » (rendez-vous sans PEC) ouvre le dialogue ; le résultat met la carte à jour', async () => {
@@ -475,10 +505,70 @@ describe('AgendaPageComponent', () => {
       expect(q('rdv-a')!.querySelector('[data-testid="pec-pastille"]')).toBeTruthy();
     });
 
+    describe('S-UI-3a et U2.7 : l’erreur d’une action est un message de déblocage, DANS la carte concernée', () => {
+      const effectue = () => rdv('a', '09:00', 30, { statut: 'EFFECTUE', version: 3, pec: pecResume() });
+      async function refuser(code: string, moi: Moi, extra: object = {}) {
+        const r = effectue();
+        await monter({ moi, rdvs: [r, rdv('b', '10:00', 30)], traductions: true });
+        q('rdv-action-ABSENT-a')!.click();
+        http.expectOne('/api/v1/rendez-vous/a/statut').flush({ status: 409, code, ...extra }, { status: 409, statusText: 'KO' });
+        http.expectOne(URL_RDV).flush([r, rdv('b', '10:00', 30)]);
+        await maj();
+      }
+
+      it('U2.7 : le message est dans la carte de la séance en cause (pas dans l’autre), avec le même data-testid, role alert et focus', async () => {
+        await refuser('SEANCE_FACTUREE', KINE);
+        const m = q('rdv-a')!.querySelector('[data-testid="agenda-erreur-action"]') as HTMLElement;
+        expect(m).not.toBeNull();
+        expect(q('rdv-b')!.querySelector('[data-testid="agenda-erreur-action"]')).toBeNull();
+        expect(el.querySelectorAll('[data-testid="agenda-erreur-action"]')).toHaveLength(1);
+        expect(m.getAttribute('role')).toBe('alert');
+        expect(m.getAttribute('data-code')).toBe('SEANCE_FACTUREE');
+        expect(document.activeElement === m || m.contains(document.activeElement) || !document.body.contains(el)).toBe(true);
+      });
+
+      it('U3a.2 secrétaire : « Demandez au kiné », aucun bouton d’avoir ni lien dans le message', async () => {
+        await refuser('SEANCE_FACTUREE', SECRETAIRE);
+        const m = q('agenda-erreur-action')!;
+        expect(m.textContent).toContain('Demandez au kiné');
+        expect(m.querySelector('a, button')).toBeNull();
+      });
+
+      it('U3a.2 kiné : le même message propose le lien qui ouvre la PEC (facture CNAM) de la séance', async () => {
+        await refuser('SEANCE_FACTUREE', KINE);
+        expect(q('agenda-erreur-action')!.querySelector('a[data-testid="deblocage-action"]')?.getAttribute('href')).toBe('/pec/pec-1');
+      });
+
+      it('U3a.2 kiné, séance encaissée : le lien ouvre l’encaissement de la séance', async () => {
+        await refuser('SEANCE_ENCAISSEE', KINE);
+        expect(q('agenda-erreur-action')!.getAttribute('data-code')).toBe('SEANCE_ENCAISSEE');
+        expect(q('agenda-erreur-action')!.textContent).toContain('déjà un paiement');
+      });
+
+      it('U3a.9 VERSION_CONFLICT : nomme le rendez-vous et « Recharger » recharge l’agenda sans quitter la page', async () => {
+        await refuser('VERSION_CONFLICT', SECRETAIRE);
+        const m = q('agenda-erreur-action')!;
+        expect(m.getAttribute('data-raison')).toBe('RENDEZ_VOUS');
+        expect(m.textContent).toContain("Ce rendez-vous vient d'être modifié par une autre personne.");
+        (m.querySelector('[data-testid="deblocage-action"]') as HTMLButtonElement).click();
+        http.expectOne(URL_RDV).flush([effectue(), rdv('b', '10:00', 30)]);
+        await maj();
+        expect(q('rdv-a')).not.toBeNull();
+      });
+
+      it('D-116 : un code inconnu donne le message générique, le code brut seulement dans « Détails pour le support »', async () => {
+        await refuser('CODE_DU_FUTUR', KINE);
+        const m = q('agenda-erreur-action')!;
+        expect(m.getAttribute('data-code')).toBe('ERREUR_GENERIQUE');
+        expect(m.textContent).toContain('Une erreur est survenue.');
+        expect((m.querySelector('details') as HTMLElement).textContent).toContain('CODE_DU_FUTUR');
+      });
+    });
+
     it('aria-labels contextuels (patient et heure) sur Rattacher et Détacher', async () => {
       await monter({ rdvs: [rdv('a', '09:00', 30), rdv('b', '10:00', 30, { pec: pecResume() })], traductions: true });
-      expect(q('rdv-rattacher-a')!.getAttribute('aria-label')).toBe('Rattacher à une PEC : Fictif Amel, 09:00');
-      expect(q('rdv-detacher-b')!.getAttribute('aria-label')).toBe('Détacher de la PEC : Fictif Amel, 10:00');
+      expect(q('rdv-rattacher-a')!.getAttribute('aria-label')).toBe('Rattacher à une PEC : Amel Fictif, 09:00');
+      expect(q('rdv-detacher-b')!.getAttribute('aria-label')).toBe('Détacher de la PEC : Amel Fictif, 10:00');
     });
 
     it('sans PRISE_EN_CHARGE_LIRE : ni Rattacher ni Détacher ; la secrétaire (qui l’a) rattache', async () => {
@@ -500,7 +590,7 @@ describe('AgendaPageComponent', () => {
       });
       expect(q('rdv-encaisser-a')).toBeTruthy();
       expect(q('rdv-encaisser-a')!.textContent).toContain('Encaisser');
-      expect(q('rdv-encaisser-a')!.getAttribute('aria-label')).toBe('Encaisser la séance : Fictif Amel, 09:00');
+      expect(q('rdv-encaisser-a')!.getAttribute('aria-label')).toBe('Encaisser la séance : Amel Fictif, 09:00');
       for (const id of ['b', 'c', 'd']) expect(q(`rdv-encaisser-${id}`), id).toBeNull();
     });
 

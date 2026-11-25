@@ -3,10 +3,12 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
-import { cleErreur, problemeDe } from '../../core/api/erreur.util';
+import { problemeDe } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { FacturationPec, FacturePec } from '../../core/api/facture-pec.models';
 import { DtPipe } from '../../shared/montant/dt.pipe';
-import { CODES_ERREUR_FACTURE_PEC, FacturePecService } from './facture-pec.service';
+import { FacturePecService } from './facture-pec.service';
 
 export interface GenererFacturePecDialogData {
   pecId: string;
@@ -27,7 +29,7 @@ export type GenererFacturePecDialogResultat = { facture: FacturePec; dejaGeneree
  */
 @Component({
   selector: 'app-generer-facture-pec-dialog',
-  imports: [DtPipe, MatButtonModule, MatDialogModule, TranslatePipe],
+  imports: [DtPipe, ErreurMetierComponent, MatButtonModule, MatDialogModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="generer-titre">{{ 'facturePec.generation.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -50,8 +52,8 @@ export type GenererFacturePecDialogResultat = { facture: FacturePec; dejaGeneree
       }
       <p class="aide" data-testid="generer-aide">{{ 'facturePec.generation.aide' | translate }}</p>
       <div aria-live="polite">
-        @if (erreur(); as k) {
-          <p class="erreur" role="alert" data-testid="generer-erreur">{{ k | translate }}</p>
+        @if (erreur(); as e) {
+          <app-erreur-metier [erreur]="e" testid="generer-erreur" />
         }
       </div>
     </mat-dialog-content>
@@ -77,7 +79,7 @@ export class GenererFacturePecDialogComponent {
   protected readonly ref = inject<MatDialogRef<GenererFacturePecDialogComponent, GenererFacturePecDialogResultat>>(MatDialogRef);
   private readonly service = inject(FacturePecService);
   protected readonly enCours = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
 
   protected confirmer(): void {
     if (this.enCours()) return;
@@ -94,7 +96,7 @@ export class GenererFacturePecDialogComponent {
           this.ref.close(typeof raison === 'string' ? { relire: problemeDe(e)?.code ?? 'UNKNOWN', raison } : { relire: problemeDe(e)?.code ?? 'UNKNOWN' });
           return;
         }
-        this.erreur.set(cleErreur(e, CODES_ERREUR_FACTURE_PEC));
+        this.erreur.set(erreurMetierDe(e));
       },
     });
   }

@@ -4,10 +4,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { cleErreur } from '../../core/api/erreur.util';
+import { nomPatient } from '../../shared/nom-patient';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { MemoireSeances } from '../../core/api/memoire.models';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
-import { CODES_ERREUR_FACTURE_PEC } from '../facture-pec/facture-pec.service';
 import { MemoireSeancesService } from './memoire-seances.service';
 
 /**
@@ -18,7 +19,7 @@ import { MemoireSeancesService } from './memoire-seances.service';
  */
 @Component({
   selector: 'app-memoire-seances-imprimable',
-  imports: [FormatJourPipe, MatButtonModule, MatProgressBarModule, RouterLink, TranslatePipe],
+  imports: [ErreurMetierComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, RouterLink, TranslatePipe],
   template: `
     <div class="actions no-print" data-testid="memoire-actions" role="group" [attr.aria-label]="'memoire.actions' | translate">
       <a mat-stroked-button [routerLink]="['/pec', id()]" data-testid="memoire-retour">{{ 'memoire.retour' | translate }}</a>
@@ -38,11 +39,9 @@ import { MemoireSeancesService } from './memoire-seances.service';
         }
       }
     </div>
-    @if (erreur(); as k) {
-      <p class="erreur no-print" role="alert" data-testid="memoire-erreur">
-        {{ k | translate }}
-        <button mat-button type="button" (click)="charger()" data-testid="memoire-reessayer">{{ 'common.reessayer' | translate }}</button>
-      </p>
+    @if (erreur(); as e) {
+      <app-erreur-metier [erreur]="e" testid="memoire-erreur" class="no-print" />
+      <button mat-button type="button" (click)="charger()" data-testid="memoire-reessayer">{{ 'common.reessayer' | translate }}</button>
     }
 
     @if (memoire(); as m) {
@@ -54,7 +53,7 @@ import { MemoireSeancesService } from './memoire-seances.service';
         </header>
 
         <dl class="infos">
-          <div><dt>{{ 'memoire.patient' | translate }}</dt><dd data-testid="memoire-patient">{{ m.patient.nom }} {{ m.patient.prenom }}</dd></div>
+          <div><dt>{{ 'memoire.patient' | translate }}</dt><dd data-testid="memoire-patient">{{ nom(m.patient) }}</dd></div>
           <div><dt>{{ 'memoire.pec' | translate }}</dt><dd data-testid="memoire-pec-code"><bdi dir="ltr">{{ m.pecCode }}</bdi></dd></div>
           <div><dt>{{ 'memoire.praticien' | translate }}</dt><dd data-testid="memoire-praticien">{{ m.praticienNom }}</dd></div>
           <div>
@@ -131,13 +130,14 @@ export class MemoireSeancesImprimableComponent {
   /** Paramètre de route (`/pec/:id/memoire`) : identifiant de la PEC, lié par withComponentInputBinding. */
   readonly id = input.required<string>();
 
+  protected readonly nom = nomPatient;
   private readonly service = inject(MemoireSeancesService);
   private readonly document = inject(DOCUMENT);
   private readonly titre = viewChild<ElementRef<HTMLElement>>('titre');
 
   protected readonly memoire = signal<MemoireSeances | null>(null);
   protected readonly chargement = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
 
   constructor() {
     effect(() => {
@@ -159,7 +159,7 @@ export class MemoireSeancesImprimableComponent {
       error: (e: unknown) => {
         this.chargement.set(false);
         this.memoire.set(null);
-        this.erreur.set(cleErreur(e, CODES_ERREUR_FACTURE_PEC));
+        this.erreur.set(erreurMetierDe(e));
       },
     });
   }

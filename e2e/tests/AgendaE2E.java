@@ -224,13 +224,13 @@ class AgendaE2E extends AgendaE2EBase {
         agenda.changerStatut("ABSENT", id1);
         agenda.attendreStatut(id1, "ABSENT");
         assertThat(agenda.carteAffichee(id1)).as("reste dans l'historique").isTrue();
-        assertThat(agenda.statutTexte(id1)).isEqualTo("Absent");
+        assertThat(agenda.codeStatut(id1)).isEqualTo("ABSENT");
         agenda.allerAuJour(mardi.plusDays(7));
         agenda.attendreCarte(id2);
         agenda.changerStatut("ANNULE", id2);
         agenda.attendreStatut(id2, "ANNULE");
         assertThat(agenda.carteAffichee(id2)).isTrue();
-        assertThat(agenda.statutTexte(id2)).isEqualTo("Annulé");
+        assertThat(agenda.codeStatut(id2)).isEqualTo("ANNULE");
         assertThat(rendezVous(a.id())).extracting(n -> n.path("statut").asText()).containsExactly("ABSENT", "ANNULE");
 
         // les deux créneaux (mardi d0 et d7, 13h00) sont libres : une série de 2 séances pour B passe sans conflit
@@ -318,7 +318,7 @@ class AgendaE2E extends AgendaE2EBase {
             String id = n.path("id").asText();
             agenda.attendreCarte(id);
             assertThat(agenda.idsDuJour(jourLocal(n))).as("groupé sous son jour (d'autres rendez-vous, même annulés, peuvent y figurer)").contains(id);
-            assertThat(agenda.patient(id)).isEqualTo(p.nom() + " " + p.prenom());
+            assertThat(agenda.patient(id)).isEqualTo(p.prenom() + " " + p.nom());
             assertThat(agenda.heure(id)).isEqualTo("19:00");
         }
         assertThat(agenda.idsDuJour(lundi.plusDays(1))).as("aucune séance de ce patient le mardi").doesNotContainAnyElementsOf(

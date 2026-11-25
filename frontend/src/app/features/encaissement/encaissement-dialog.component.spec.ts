@@ -144,7 +144,8 @@ describe('EncaissementDialogComponent (S6a-1, S6a-6, S6a-10 : ouvrir l\'encaisse
       ouvrir();
       http.expectOne(URL_ENCAISSEMENTS).flush({ status: 409, code: 'SEANCE_NON_EFFECTUEE' }, { status: 409, statusText: 'Conflict' });
       await maj();
-      expect(q('encaissement-erreur')?.textContent).toContain('pas marquée « effectuée »');
+      expect(q('encaissement-erreur')?.getAttribute('data-code')).toBe('SEANCE_NON_EFFECTUEE');
+      expect(q('encaissement-erreur')?.textContent).toContain('marquée comme faite');
       expect(q('encaissement-ouvrir')).toBeTruthy();
     });
 
@@ -294,7 +295,10 @@ describe('EncaissementDialogComponent (S6a-1, S6a-6, S6a-10 : ouvrir l\'encaisse
       q<HTMLButtonElement>('encaissement-emettre-facture')!.click();
       http.expectOne(`${URL_ENCAISSEMENTS}/${ID_ENC}/facture`).flush({ status: 409, code: 'DOCUMENT_NON_FACTURABLE' }, { status: 409, statusText: 'Conflict' });
       await maj();
-      expect(q('encaissement-erreur')?.textContent).toContain('reçu, pas à une facture');
+      // U3a.4 : les données chargées (FACTURE, reste > 0) n'expliquent pas le refus : message NEUTRE, jamais « reçu » à tort (trou 4)
+      expect(q('encaissement-erreur')?.getAttribute('data-code')).toBe('DOCUMENT_NON_FACTURABLE');
+      expect(q('encaissement-erreur')?.getAttribute('data-raison')).toBeNull();
+      expect(q('encaissement-erreur')?.textContent).toContain('ne donne pas lieu à une facture');
       expect(close).not.toHaveBeenCalled();
     });
 

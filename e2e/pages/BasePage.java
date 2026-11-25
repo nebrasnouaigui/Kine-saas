@@ -48,6 +48,12 @@ public abstract class BasePage {
         return attente.ignoring(org.openqa.selenium.StaleElementReferenceException.class).until(d -> d.findElement(tid(id)).getText());
     }
 
+    /** Code stable d'un bloc d'erreur ou de statut (attribut `data-code`, S-UI-3a U3a.10) : ne dépend pas du texte affiché, donc de sa reformulation. */
+    public String codeDe(String id) {
+        visible(id);
+        return attente.ignoring(org.openqa.selenium.StaleElementReferenceException.class).until(d -> d.findElement(tid(id)).getAttribute("data-code"));
+    }
+
     public void ouvrirUrl(String chemin) {
         driver.get(Config.FRONT + chemin);
     }

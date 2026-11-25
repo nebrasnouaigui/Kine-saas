@@ -1,6 +1,8 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
+import { ECRAN_MOBILE } from '../../core/layout/utilisation-mobile';
 import { ID_P2 } from '../../testing/patients.fixtures';
 import { ID_PRATICIEN_1, ID_PRATICIEN_2, LUNDI, PARAMETRES, PRATICIEN_1, PRATICIEN_2, URL_FERIES, URL_RDV, jourFerie, rdv } from '../../testing/agenda.fixtures';
 import { providersTest } from '../../testing/fixtures';
@@ -197,5 +199,31 @@ describe('AgendaStore', () => {
     expect(premiere.cancelled).toBe(true);
     seconde.flush([rdv('a', '09:00')]);
     expect(store.rendezVous().length).toBe(1);
+  });
+});
+
+/** U2.1 (T7) : sur téléphone la vue Jour est la vue par défaut ; la vue Semaine reste accessible ; à partir de 768 px la vue par défaut est inchangée. */
+describe('AgendaStore : vue par défaut selon la largeur (U2.1)', () => {
+  const creer = (mobile: boolean): AgendaStore => {
+    TestBed.configureTestingModule({ providers: [...providersTest(), AgendaStore, { provide: ECRAN_MOBILE, useValue: signal(mobile) }] });
+    TestBed.inject(CabinetStore).appliquer(PARAMETRES);
+    return TestBed.inject(AgendaStore);
+  };
+
+  it('mobile (< 768 px) : vue Jour par défaut, période d’un seul jour', () => {
+    const store = creer(true);
+    expect(store.mode()).toBe('jour');
+    expect(store.jours()).toHaveLength(1);
+  });
+
+  it('mobile : la vue Semaine reste accessible', () => {
+    const store = creer(true);
+    store.basculer('semaine');
+    expect(store.mode()).toBe('semaine');
+    expect(store.jours()).toHaveLength(7);
+  });
+
+  it('bureau (≥ 768 px) : vue Semaine par défaut, inchangée', () => {
+    expect(creer(false).mode()).toBe('semaine');
   });
 });

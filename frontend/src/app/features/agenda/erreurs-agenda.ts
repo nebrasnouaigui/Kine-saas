@@ -1,6 +1,13 @@
 import { AbstractControl, FormGroup, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { problemeDe } from '../../core/api/erreur.util';
 import { CODES_ERREUR_CHAMP } from '../../core/api/models';
+import { ErreurMetier } from '../../core/erreurs/erreur-metier';
+
+/** Erreur d'une action de l'agenda, avec la séance qui en est la cause : le message s'affiche DANS sa carte (U2.7, D-C11). `rdvId` nul = pas de carte (message de page). */
+export interface ErreurAgenda {
+  erreur: ErreurMetier;
+  rdvId: string | null;
+}
 
 /** Validateur : entier seulement (les bornes sont portées par Validators.min / max). */
 export const entier: ValidatorFn = (c: AbstractControl): ValidationErrors | null =>

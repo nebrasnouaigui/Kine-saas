@@ -109,7 +109,9 @@ describe('PaiementFormComponent (S6a-2, S6a-3, S6a-11 : montant proposé = solde
     valider();
     http.expectOne(URL_PAIEMENTS(ID_ENC)).flush({ status: 409, code: 'VERSION_CONFLICT' }, { status: 409, statusText: 'Conflict' });
     await maj();
-    expect(q('paiement-erreur')?.textContent).toContain('modifiée par quelqu\'un d\'autre');
+    expect(q('paiement-erreur')?.getAttribute('data-code')).toBe('VERSION_CONFLICT');
+    expect(q('paiement-erreur')?.getAttribute('data-raison')).toBe('ENCAISSEMENT');
+    expect(q('paiement-erreur')?.textContent).toContain('Cet encaissement vient d');
     expect(recharges).toBe(1);
   });
 

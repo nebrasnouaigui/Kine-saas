@@ -52,7 +52,7 @@ class RevueS1E2E extends E2EBase {
         // le bon mot de passe est refusé (compte verrouillé), même message qu'un échec ordinaire
         ConnexionPage page = new ConnexionPage(driver).ouvrir();
         page.soumettre(s.email(), s.mdp());
-        assertThat(page.messageErreur()).contains("Identifiants invalides");
+        assertThat(page.codeErreur()).isEqualTo("IDENTIFIANTS_INVALIDES");
         assertThat(page.chemin()).startsWith("/connexion");
         assertThat(new ApiClient().login(s.email(), s.mdp()).statut()).isEqualTo(401);
     }

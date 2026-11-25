@@ -13,6 +13,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', canActivate: [accueilParDefautGuard], loadComponent: () => import('./core/layout/accueil.component').then((m) => m.AccueilComponent) },
       // D2 : route explicite, atteinte par le lien de marque ; la garde par défaut ci-dessus reste inchangée (l'agenda reste la page d'arrivée).
       { path: 'accueil', title: 'titre.accueil', loadComponent: () => import('./core/layout/accueil.component').then((m) => m.AccueilComponent) },
+      // U3a.7 : page « réservée au kiné » (le garde de permission y renvoie, à la place de la redirection silencieuse vers l'agenda).
+      { path: 'acces-refuse', title: 'titre.accesRefuse', loadComponent: () => import('./features/acces/acces-refuse.component').then((m) => m.AccesRefuseComponent) },
       {
         path: 'changer-mot-de-passe',
         title: 'titre.changerMotDePasse',

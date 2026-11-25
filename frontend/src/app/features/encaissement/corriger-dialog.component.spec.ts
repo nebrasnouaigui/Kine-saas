@@ -86,7 +86,7 @@ describe('CorrigerDialogComponent (S6a-12, D-36 : re-figer l\'instantané, ENCAI
       await monter();
       q<HTMLButtonElement>('correction-confirmer')!.click();
       http.expectOne(URL).flush({ status: 409, code, raison: 'PAIEMENT_ACTIF' }, { status: 409, statusText: 'Conflict' });
-      expect(close).toHaveBeenCalledWith({ recharger: true, erreurCle: `error.${code}` });
+      expect(close).toHaveBeenCalledWith({ recharger: true, erreur: expect.objectContaining({ code, raison: 'PAIEMENT_ACTIF' }) });
     }
   });
 

@@ -1,7 +1,9 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { ECRAN_MOBILE } from '../../core/layout/utilisation-mobile';
 import { LECTEUR, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
 import { ID_P2, resume } from '../../testing/patients.fixtures';
 import { PagePatientResume } from '../../core/api/patient.models';
@@ -20,8 +22,8 @@ describe('PatientsListeComponent', () => {
     fixture.detectChanges();
   };
 
-  async function monter(moi = SECRETAIRE, avecTraductions = false) {
-    await TestBed.configureTestingModule({ imports: [PatientsListeComponent], providers: providersTest() }).compileComponents();
+  async function monter(moi = SECRETAIRE, avecTraductions = false, mobile = false) {
+    await TestBed.configureTestingModule({ imports: [PatientsListeComponent], providers: [...providersTest(), { provide: ECRAN_MOBILE, useValue: signal(mobile) }] }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     connecterEn(moi);
     if (avecTraductions) chargerTraductionsFr();
@@ -58,7 +60,7 @@ describe('PatientsListeComponent', () => {
     await monter();
     http.expectOne(url).flush(page([], 0));
     await maj();
-    expect(q('patients-vide')?.textContent).toContain('patients.aucunPatient');
+    expect(q('patients-vide')?.textContent).toContain('patients.videTexte');
     const champ = q<HTMLInputElement>('patients-recherche')!;
     champ.value = 'zzz';
     champ.dispatchEvent(new Event('input'));
@@ -69,6 +71,71 @@ describe('PatientsListeComponent', () => {
     r.flush(page([], 0));
     await maj();
     expect(q('patients-vide')?.textContent).toContain('patients.aucunResultat');
+  });
+
+  describe('S-UI-2 : liste de cartes sur téléphone, recherche en tête, « Prénom Nom »', () => {
+    it('mobile : la recherche est AVANT la liste, une carte par patient (aucun tableau), lien et testid conservés', async () => {
+      await monter(SECRETAIRE, true, true);
+      http.expectOne(url).flush(page([resume(), resume({ id: ID_P2, nom: 'Imaginaire', prenom: 'Sami' })]));
+      await maj();
+      expect(q('patients-table')).toBeNull();
+      expect(el.querySelectorAll('[data-testid="patient-carte"]')).toHaveLength(2);
+      const ordre = Array.from(el.querySelectorAll('[data-testid="patients-recherche-form"], [data-testid="patient-carte"]'));
+      expect(ordre[0].getAttribute('data-testid')).toBe('patients-recherche-form');
+      expect(q(`patient-lien-${ID_P2}`)?.textContent?.trim()).toBe('Sami Imaginaire');
+      expect(q<HTMLAnchorElement>(`patient-lien-${ID_P2}`)?.getAttribute('href')).toBe(`/patients/${ID_P2}`);
+    });
+
+    it('mobile : le téléphone et les pastilles (fiche incomplète, sans consentement) sont dans la carte', async () => {
+      await monter(SECRETAIRE, true, true);
+      http.expectOne(url).flush(page([resume({ champsManquants: ['PIECE_IDENTITE'], consentementRecueilli: false })]));
+      await maj();
+      const carte = q('patient-carte')!;
+      expect(carte.textContent).toContain('00 000 101');
+      expect(carte.querySelector('[data-testid="patient-incomplete"]')).not.toBeNull();
+      expect(carte.querySelector('[data-testid="patient-sans-consentement"]')?.textContent).toContain('Sans consentement');
+    });
+
+    it('bureau : le tableau est conservé, nom affiché « Prénom Nom »', async () => {
+      await monter(SECRETAIRE, true, false);
+      http.expectOne(url).flush(page([resume({ id: ID_P2, nom: 'Imaginaire', prenom: 'Sami' })]));
+      await maj();
+      expect(q('patients-table')).not.toBeNull();
+      expect(q('patient-carte')).toBeNull();
+      expect(q(`patient-lien-${ID_P2}`)?.textContent?.trim()).toBe('Sami Imaginaire');
+    });
+
+    it('état vide d’un nouveau cabinet : titre, phrase et action principale « Ajouter un patient » (M2.4)', async () => {
+      await monter(SECRETAIRE, true);
+      http.expectOne(url).flush(page([], 0));
+      await maj();
+      expect(q('etat-vide-titre')?.textContent).toContain("Vous n'avez pas encore de patient.");
+      expect(q('patients-vide')?.textContent).toContain('Ajoutez votre premier patient');
+      expect(q('patients-vide-ajouter')?.textContent?.trim()).toBe('Ajouter un patient');
+    });
+
+    it('état vide d’une recherche sans résultat : simple phrase, pas d’action d’ajout', async () => {
+      await monter(SECRETAIRE, true);
+      http.expectOne(url).flush(page([], 0));
+      await maj();
+      const champ = q<HTMLInputElement>('patients-recherche')!;
+      champ.value = 'zzz';
+      champ.dispatchEvent(new Event('input'));
+      q<HTMLFormElement>('patients-recherche-form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      http.expectOne(url).flush(page([], 0));
+      await maj();
+      expect(q('patients-vide')?.textContent).toContain('Aucun patient ne correspond');
+      expect(q('patients-vide-ajouter')).toBeNull();
+    });
+
+    it('sans le droit d’écrire un patient : « À faire par le kiné : ajouter un patient », aucun bouton', async () => {
+      await monter(LECTEUR, true);
+      http.expectOne(url).flush(page([], 0));
+      await maj();
+      expect(q('patients-vide-ajouter')).toBeNull();
+      expect(q('patients-vide')?.textContent).toContain('À faire par le kiné');
+    });
   });
 
   it('erreur : message i18n et bouton réessayer qui relance', async () => {

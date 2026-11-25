@@ -4,9 +4,11 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angu
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RendezVous } from '../../core/api/agenda.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { erreurMetierDe, ErreurMetier } from '../../core/erreurs/erreur-metier';
+import { AuthService } from '../../core/auth/auth.service';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { PecResume, pecVerrouillee } from '../../core/api/pec.models';
-import { CODES_ERREUR_PEC, horsAccordDe } from '../prise-en-charge/erreurs-pec';
+import { horsAccordDe } from '../prise-en-charge/erreurs-pec';
 import { HorsAccordDialogComponent, HorsAccordDialogData } from '../prise-en-charge/hors-accord-dialog.component';
 import { PecService } from '../prise-en-charge/pec.service';
 import { AgendaService } from './agenda.service';
@@ -22,7 +24,7 @@ export interface RattacherRdvDialogData {
  */
 @Component({
   selector: 'app-rattacher-rdv-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatProgressBarModule, TranslatePipe],
+  imports: [ErreurMetierComponent, MatButtonModule, MatDialogModule, MatProgressBarModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="rattacher-rdv-titre">{{ 'rattachement.rdv.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -46,8 +48,8 @@ export interface RattacherRdvDialogData {
           </ul>
         }
       }
-      @if (erreur(); as cle) {
-        <p class="erreur" role="alert" data-testid="rattacher-rdv-erreur">{{ cle | translate }}</p>
+      @if (erreur(); as e) {
+        <app-erreur-metier [erreur]="e" testid="rattacher-rdv-erreur" />
       }
     </mat-dialog-content>
     <mat-dialog-actions>
@@ -68,12 +70,13 @@ export class RattacherRdvDialogComponent {
   private readonly agenda = inject(AgendaService);
   private readonly pecs = inject(PecService);
   private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
 
   protected readonly liste = signal<PecResume[]>([]);
   protected readonly chargee = signal(false);
   protected readonly enCours = signal(true);
   protected readonly choix = signal<string | null>(null);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   /** PEC déposées ou remboursées exclues : elles sont verrouillées (409 PEC_VERROUILLEE). */
   protected readonly candidates = computed(() => this.liste().filter((p) => !pecVerrouillee(p.statutCycle)));
 
@@ -85,7 +88,7 @@ export class RattacherRdvDialogComponent {
         this.enCours.set(false);
       },
       error: (e: unknown) => {
-        this.erreur.set(cleErreur(e, CODES_ERREUR_PEC));
+        this.erreur.set(erreurMetierDe(e));
         this.chargee.set(true);
         this.enCours.set(false);
       },
@@ -110,11 +113,12 @@ export class RattacherRdvDialogComponent {
             .open<HorsAccordDialogComponent, HorsAccordDialogData, boolean>(HorsAccordDialogComponent, { data: { nbHorsAccord: h.nbHorsAccord } })
             .afterClosed()
             .subscribe((oui) => {
-              if (oui) this.envoyer(pecId, true);
+              // U3a.3 : seul le kiné peut confirmer ; jamais de confirmerHorsAccord envoyé par une secrétaire.
+              if (oui && this.auth.a('PRISE_EN_CHARGE_ECRIRE')) this.envoyer(pecId, true);
             });
           return;
         }
-        this.erreur.set(cleErreur(e, CODES_ERREUR_PEC));
+        this.erreur.set(erreurMetierDe(e, { raisons: { VERSION_CONFLICT: 'RENDEZ_VOUS' } }));
       },
     });
   }

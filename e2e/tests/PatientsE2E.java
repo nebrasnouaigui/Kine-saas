@@ -46,7 +46,7 @@ class PatientsE2E extends E2EBase {
         String nom = Fixtures.nomUnique();
         PatientDetailPage fiche = creerPatientParEcran(nom, "Creation");
 
-        assertThat(fiche.nomComplet()).isEqualTo(nom + " Creation");
+        assertThat(fiche.nomComplet()).isEqualTo("Creation " + nom);
         assertThat(fiche.telephone()).isEqualTo("00 000 998");
         UUID id = fiche.id();
         assertThat(Db.patientDe(Config.SECRETAIRE_A, nom, "Creation")).as("fiche dans le cabinet A").isEqualTo(id);
@@ -59,7 +59,7 @@ class PatientsE2E extends E2EBase {
         assertThat(fiche.champsManquants()).containsExactlyInAnyOrder("Pièce d'identité", "Médecin prescripteur ou pathologie");
         // la fiche apparaît dans la liste, avec sa pastille
         PatientsListePage liste = new PatientsListePage(driver).ouvrir().rechercher(nom).attendreNombreLignes(1);
-        assertThat(liste.noms()).containsExactly(nom + " Creation");
+        assertThat(liste.noms()).containsExactly("Creation " + nom);
     }
 
     // ---------------------------------------------------------------- critère 2 (erreur)
@@ -104,20 +104,20 @@ class PatientsE2E extends E2EBase {
         connecterSecretaire();
         PatientsListePage liste = new PatientsListePage(driver).ouvrir();
 
-        liste.rechercher("ben sal").attendreNoms("Ben Salah Exemple");
-        assertThat(liste.noms()).containsExactly("Ben Salah Exemple");
-        liste.rechercher("BEN SAL").attendreNoms("Ben Salah Exemple");
-        assertThat(liste.noms()).containsExactly("Ben Salah Exemple");
+        liste.rechercher("ben sal").attendreNoms("Exemple Ben Salah");
+        assertThat(liste.noms()).containsExactly("Exemple Ben Salah");
+        liste.rechercher("BEN SAL").attendreNoms("Exemple Ben Salah");
+        assertThat(liste.noms()).containsExactly("Exemple Ben Salah");
         // accents : « simule » trouve « Simulé » (P09, P10) ; « temoin » trouve « Témoin » (P11, P12)
-        liste.rechercher("simule").attendreNoms("Simulé Mariem", "Simulé Tarek");
-        assertThat(liste.noms()).containsExactlyInAnyOrder("Simulé Mariem", "Simulé Tarek");
-        liste.rechercher("TEMOIN").attendreNoms("Témoin Salma", "Témoin Bilel");
-        assertThat(liste.noms()).containsExactlyInAnyOrder("Témoin Salma", "Témoin Bilel");
+        liste.rechercher("simule").attendreNoms("Mariem Simulé", "Tarek Simulé");
+        assertThat(liste.noms()).containsExactlyInAnyOrder("Mariem Simulé", "Tarek Simulé");
+        liste.rechercher("TEMOIN").attendreNoms("Salma Témoin", "Bilel Témoin");
+        assertThat(liste.noms()).containsExactlyInAnyOrder("Salma Témoin", "Bilel Témoin");
         // accent saisi alors que la donnée est sans accent : « Faradj » n'existe pas, « Bouazza » trouvé avec « Bouàzza »
-        liste.rechercher("Bouàzza").attendreNoms("Bouazza Hédi");
+        liste.rechercher("Bouàzza").attendreNoms("Hédi Bouazza");
         // nom arabe
-        liste.rechercher("تجريبي").attendreNoms("تجريبي سلمى");
-        assertThat(liste.noms()).containsExactly("تجريبي سلمى");
+        liste.rechercher("تجريبي").attendreNoms("سلمى تجريبي");
+        assertThat(liste.noms()).containsExactly("سلمى تجريبي");
         // cas sans résultat : message dédié
         liste.rechercher("zzzinexistantzzz").attendreNombreLignes(0);
         assertThat(liste.messageVideAffiche()).isTrue();
@@ -209,7 +209,7 @@ class PatientsE2E extends E2EBase {
         assertThat(form.doublonChampAffiche("AFFILIATION")).isFalse();
         assertThat(form.nombreFichesExistantes()).isEqualTo(1);
         PatientDetailPage existante = form.ouvrirFicheExistante(Fixtures.idDemo("P01"));
-        assertThat(existante.nomComplet()).isEqualTo("Fictif Amel");
+        assertThat(existante.nomComplet()).isEqualTo("Amel Fictif");
 
         // créer quand même avec une pièce neuve : d'abord un premier patient, puis un doublon confirmé
         String piece = Fixtures.pieceUnique();
@@ -222,7 +222,7 @@ class PatientsE2E extends E2EBase {
         second.attendreDoublon();
         assertThat(second.doublonChampAffiche("PIECE")).isTrue();
         PatientDetailPage cree = second.confirmerDoublon();
-        assertThat(cree.nomComplet()).endsWith(" Deux");
+        assertThat(cree.nomComplet()).startsWith("Deux ");
     }
 
     @Test
@@ -411,9 +411,9 @@ class PatientsE2E extends E2EBase {
         PatientDetailPage fiche = new PatientDetailPage(driver).ouvrir(Fixtures.idDemo("P01"));
         assertThat(fiche.boutonModifierPresent()).isTrue();
         assertThat(fiche.lienJournalPresent()).as("lien journal pour la secrétaire").isFalse();
-        // accès direct à /audit : retour à la page d'arrivée (l'agenda depuis S3)
+        // accès direct à /audit : page « Accès réservé » (S-UI-3a U3a.7 ; c'était un retour silencieux à l'agenda)
         fiche.ouvrirUrl("/audit");
-        attente().until(d -> fiche.chemin().equals("/") || fiche.chemin().startsWith("/agenda"));
+        new pages.AccesRefusePage(driver).attendreAffichee();
         // API : 403 sur le journal, nom du patient jamais divulgué
         ApiClient sec = new ApiClient().connecte(Config.SECRETAIRE_A, Config.MDP_DEMO);
         ApiClient.Reponse r = sec.get("/api/v1/audit-logs");

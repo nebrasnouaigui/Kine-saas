@@ -33,6 +33,11 @@ public class ConnexionPage extends BasePage {
         return texte("connexion-erreur");
     }
 
+    /** Code stable du message d'échec (`data-code`) : IDENTIFIANTS_INVALIDES, TROP_DE_TENTATIVES, NETWORK, UNKNOWN. */
+    public String codeErreur() {
+        return codeDe("connexion-erreur");
+    }
+
     public boolean erreurAffichee() {
         return present("connexion-erreur");
     }

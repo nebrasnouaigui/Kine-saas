@@ -106,6 +106,8 @@ public class AgendaPage extends BasePage {
     public String heure(String id) { return texte("rdv-heure-" + id); }
     public String dureeTexte(String id) { return texte("rdv-duree-" + id); }
     public String statutTexte(String id) { return texte("rdv-statut-" + id); }
+    /** Code stable du statut affiché (`data-code`, S-UI-2) : PLANIFIE, EFFECTUE, ABSENT, ANNULE, EFFECTUE_HORS_ACCORD... Ne dépend pas du mot affiché (« Patient absent », « Annulée »). */
+    public String codeStatut(String id) { return codeDe("rdv-statut-" + id); }
     public String patient(String id) { return texte("rdv-patient-" + id); }
     public String statut(String id) { return visible("rdv-" + id).getAttribute("data-statut"); }
     public String dureeMinutes(String id) { return visible("rdv-" + id).getAttribute("data-duree"); }

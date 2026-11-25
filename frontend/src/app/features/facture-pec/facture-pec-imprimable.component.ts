@@ -5,7 +5,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { FacturePec } from '../../core/api/facture-pec.models';
 import { MOTIFS_AVOIR } from '../../core/api/facture.models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -15,7 +16,7 @@ import { formaterBp } from '../../shared/montant/montant';
 import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
 import { AvoirDialogComponent, AvoirDialogData, AvoirDialogResultat } from '../facture/avoir-dialog.component';
 import { CLE_MENTIONS_PROVISOIRES, MENTIONS_FACTURE_PEC_PROVISOIRES } from '../facture/facture-mentions';
-import { CODES_ERREUR_FACTURE_PEC, FacturePecService } from './facture-pec.service';
+import { FacturePecService } from './facture-pec.service';
 
 /**
  * Facture CNAM ou avoir à imprimer (route /factures-pec/:id, permission FACTURE_PEC_GERER). HTML imprimé par le navigateur (ADR-023 : aucun PDF serveur) ;
@@ -27,7 +28,7 @@ import { CODES_ERREUR_FACTURE_PEC, FacturePecService } from './facture-pec.servi
  */
 @Component({
   selector: 'app-facture-pec-imprimable',
-  imports: [DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
+  imports: [ErreurMetierComponent, DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
   template: `
     <div class="actions no-print" data-testid="facture-pec-actions" role="group" [attr.aria-label]="'facturePec.facture.actions' | translate">
       <a mat-stroked-button [routerLink]="retour()" data-testid="facture-pec-retour">{{ 'facturePec.facture.retour' | translate }}</a>
@@ -45,11 +46,9 @@ import { CODES_ERREUR_FACTURE_PEC, FacturePecService } from './facture-pec.servi
     @if (chargement()) {
       <mat-progress-bar class="no-print" mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="facture-pec-chargement" />
     }
-    @if (erreur(); as k) {
-      <p class="erreur no-print" role="alert" data-testid="facture-pec-erreur">
-        {{ k | translate }}
-        <button mat-button type="button" (click)="charger()" data-testid="facture-pec-reessayer">{{ 'common.reessayer' | translate }}</button>
-      </p>
+    @if (erreur(); as e) {
+      <app-erreur-metier [erreur]="e" testid="facture-pec-erreur" class="no-print" />
+      <button mat-button type="button" (click)="charger()" data-testid="facture-pec-reessayer">{{ 'common.reessayer' | translate }}</button>
     }
 
     @if (facture(); as f) {
@@ -202,7 +201,7 @@ export class FacturePecImprimableComponent {
 
   protected readonly facture = signal<FacturePec | null>(null);
   protected readonly chargement = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   protected readonly cleProvisoires = CLE_MENTIONS_PROVISOIRES;
 
   protected readonly taux = computed(() => formaterBp(this.facture()?.tauxTvaBp ?? 0));
@@ -238,7 +237,7 @@ export class FacturePecImprimableComponent {
       error: (e: unknown) => {
         this.chargement.set(false);
         this.facture.set(null);
-        this.erreur.set(cleErreur(e, CODES_ERREUR_FACTURE_PEC));
+        this.erreur.set(erreurMetierDe(e));
       },
     });
   }

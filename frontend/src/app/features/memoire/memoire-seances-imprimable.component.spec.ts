@@ -43,7 +43,7 @@ describe('MemoireSeancesImprimableComponent (S6b-6, S6b-7 : mémoire de séances
 
   it('critère s6b6 : liste datée (jj/mm/aaaa, numérotée 1..n), nombre, première et dernière séance, fréquence prescrite, patient, PEC, praticien, cabinet', async () => {
     await monter();
-    expect(q('memoire-patient')?.textContent).toContain('Fictif Amel');
+    expect(q('memoire-patient')?.textContent).toContain('Amel Fictif');
     expect(q('memoire-pec-code')?.textContent).toContain('13/2026/0001');
     expect(q('memoire-praticien')?.textContent).toContain('Kiné Démo');
     expect(q('memoire-cabinet')?.textContent).toContain('Cabinet fictif');

@@ -17,11 +17,11 @@ describe('AnnulerPaiementDialogComponent (S6a-5 : annuler un paiement avec confi
     fixture.detectChanges();
   };
 
-  async function monter() {
+  async function monter(ligne = paiement()) {
     close.mockReset();
     await TestBed.configureTestingModule({
       imports: [AnnulerPaiementDialogComponent],
-      providers: [...providersTest(), { provide: MAT_DIALOG_DATA, useValue: { paiement: paiement() } }, { provide: MatDialogRef, useValue: { close } }],
+      providers: [...providersTest(), { provide: MAT_DIALOG_DATA, useValue: { paiement: ligne } }, { provide: MatDialogRef, useValue: { close } }],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     chargerTraductionsFr();
@@ -71,7 +71,7 @@ describe('AnnulerPaiementDialogComponent (S6a-5 : annuler un paiement avec confi
     q<HTMLButtonElement>('annulation-confirmer')!.click();
     http.expectOne(URL_ANNULATION(ID_PAIEMENT)).flush({ status: 409, code: 'PAIEMENT_DEJA_ANNULE' }, { status: 409, statusText: 'Conflict' });
     await maj();
-    expect(close).toHaveBeenCalledWith({ recharger: true, erreurCle: 'error.PAIEMENT_DEJA_ANNULE' });
+    expect(close).toHaveBeenCalledWith({ recharger: true, erreur: { code: 'PAIEMENT_DEJA_ANNULE' } });
   });
 
   it('VERSION_CONFLICT, 404 et SEANCE_NON_EFFECTUEE prouvent aussi un écran périmé : même signal', async () => {
@@ -80,8 +80,16 @@ describe('AnnulerPaiementDialogComponent (S6a-5 : annuler un paiement avec confi
       await monter();
       q<HTMLButtonElement>('annulation-confirmer')!.click();
       http.expectOne(URL_ANNULATION(ID_PAIEMENT)).flush({ status, code }, { status, statusText: 'KO' });
-      expect(close).toHaveBeenCalledWith({ recharger: true, erreurCle: `error.${code}` });
+      expect(close).toHaveBeenCalledWith({ recharger: true, erreur: expect.objectContaining({ code }) });
     }
+  });
+
+  it('U3a.4 (trou 5) : viser une LIGNE D’ANNULATION n’affirme pas qu’un paiement est annulé (raison LIGNE_ANNULATION)', async () => {
+    await monter(annulation());
+    q<HTMLButtonElement>('annulation-confirmer')!.click();
+    http.expectOne(URL_ANNULATION(annulation().id)).flush({ status: 409, code: 'PAIEMENT_DEJA_ANNULE' }, { status: 409, statusText: 'Conflict' });
+    await maj();
+    expect(close).toHaveBeenCalledWith({ recharger: true, erreur: expect.objectContaining({ code: 'PAIEMENT_DEJA_ANNULE', raison: 'LIGNE_ANNULATION' }) });
   });
 
   it('403 : message « pas le droit » (le serveur reste l\'autorité)', async () => {

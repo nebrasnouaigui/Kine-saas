@@ -59,8 +59,8 @@
       "bouton": "دخول",
       "erreur": {
         "IDENTIFIANTS_INVALIDES": {
-          "comment": "TODO_AR Vérifiez l'e-mail et le mot de passe. Après 5 essais, le compte est bloqué 15 minutes.",
-          "qui": "TODO_AR Si le blocage dure, demandez au kiné de vérifier votre compte."
+          "comment": "TODO_AR Vérifiez l'e-mail et le mot de passe ; après 5 essais le compte est bloqué 15 minutes.",
+          "qui": "TODO_AR Si le blocage dure, demandez au kiné."
         },
         "TROP_DE_TENTATIVES": {
           "comment": "TODO_AR Attendez quelques minutes, puis réessayez.",
@@ -196,7 +196,7 @@
     "TROP_DE_JOURS_FERIES": "TODO_AR Trop de jours fériés sur la période : impossible de placer toutes les séances. Réduisez le nombre de séances ou décochez « Sauter les jours fériés ».",
     "UNKNOWN": "TODO_AR Une erreur est survenue. Réessayez.",
     "NETWORK": "TODO_AR Impossible de joindre le serveur.",
-    "IDENTIFIANTS_INVALIDES": "TODO_AR Identifiants invalides ou compte temporairement verrouillé.",
+    "IDENTIFIANTS_INVALIDES": "TODO_AR Identifiants incorrects ou compte temporairement bloqué.",
     "MDP_REFUSE": "TODO_AR Mot de passe refusé : vérifiez le mot de passe actuel et la longueur du nouveau.",
     "EMAIL_DEJA_UTILISE": "TODO_AR Cet e-mail est déjà utilisé.",
     "VALIDATION_ERROR": "TODO_AR Certaines données sont invalides.",
@@ -278,7 +278,10 @@
     "aucunPatient": "TODO_AR Aucun patient pour le moment.",
     "col": {
       "etat": "TODO_AR État"
-    }
+    },
+    "videTitre": "TODO_AR Vous n'avez pas encore de patient.",
+    "videTexte": "TODO_AR Ajoutez votre premier patient pour planifier des séances et suivre son dossier.",
+    "videAjouter": "TODO_AR Ajouter un patient"
   },
   "patient": {
     "nom": "TODO_AR Nom",
@@ -319,7 +322,12 @@
     "detail": {
       "titre": "TODO_AR Fiche patient"
     },
-    "nouvelleSerie": "TODO_AR Nouvelle série de séances"
+    "nouvelleSerie": "TODO_AR Nouvelle série de séances",
+    "action": {
+      "creerPec": "TODO_AR Créer la prise en charge"
+    },
+    "planifierSerie": "TODO_AR Planifier une série",
+    "ouvrirAgenda": "TODO_AR Ouvrir l'agenda"
   },
   "completude": {
     "pastille": "TODO_AR Fiche incomplète",
@@ -349,12 +357,18 @@
     "messageRetire": "TODO_AR Consentement retiré.",
     "donner": {
       "titre": "TODO_AR Enregistrer le consentement",
-      "bouton": "TODO_AR Enregistrer le consentement"
+      "bouton": "TODO_AR Enregistrer le consentement",
+      "recueillir": "TODO_AR Recueillir le consentement"
     },
     "retirer": {
       "titre": "TODO_AR Retirer le consentement",
       "message": "TODO_AR Le consentement du patient sera marqué comme retiré. L'historique est conservé.",
       "bouton": "TODO_AR Retirer le consentement"
+    },
+    "statut": {
+      "RECUEILLI": "TODO_AR Consentement recueilli",
+      "NON_RECUEILLI": "TODO_AR Consentement non recueilli",
+      "RETIRE": "TODO_AR Consentement retiré"
     }
   },
   "doublon": {
@@ -384,22 +398,28 @@
     "dureeMin": "TODO_AR {{n}} min",
     "actions": "TODO_AR Actions sur le rendez-vous",
     "action": {
-      "EFFECTUE": "TODO_AR Effectué",
+      "EFFECTUE": "TODO_AR Marquer comme faite",
       "ABSENT": "TODO_AR Absent",
       "ANNULE": "TODO_AR Annulé",
       "PLANIFIE": "TODO_AR Remettre à planifié",
       "deplacer": "TODO_AR Déplacer",
       "duree": "TODO_AR Durée",
-      "encaisser": "TODO_AR Encaisser"
+      "encaisser": "TODO_AR Encaisser",
+      "REPLANIFIER": "TODO_AR Replanifier",
+      "SAISIR_ACCORD": "TODO_AR Saisir la réponse de la CNAM",
+      "encaisserReste": "TODO_AR Encaisser le reste",
+      "remettreFacture": "TODO_AR Remettre la facture"
     },
     "actionLabel": {
-      "EFFECTUE": "TODO_AR Marquer effectué : {{patient}}, {{heure}}",
+      "EFFECTUE": "TODO_AR Marquer comme faite : {{patient}}, {{heure}}",
       "ABSENT": "TODO_AR Marquer absent : {{patient}}, {{heure}}",
       "ANNULE": "TODO_AR Marquer annulé : {{patient}}, {{heure}}",
       "PLANIFIE": "TODO_AR Remettre à planifié : {{patient}}, {{heure}}",
       "deplacer": "TODO_AR Déplacer le rendez-vous : {{patient}}, {{heure}}",
       "duree": "TODO_AR Modifier la durée : {{patient}}, {{heure}}",
-      "encaisser": "TODO_AR Encaisser la séance : {{patient}}, {{heure}}"
+      "encaisser": "TODO_AR Encaisser la séance : {{patient}}, {{heure}}",
+      "REPLANIFIER": "TODO_AR Replanifier : {{patient}}, {{heure}}",
+      "SAISIR_ACCORD": "TODO_AR Saisir la réponse de la CNAM : {{patient}}, {{heure}}"
     },
     "message": {
       "serieCreee": "TODO_AR Série créée : {{n}} séance(s).",
@@ -415,14 +435,45 @@
     "badge": {
       "sansAccord": "TODO_AR sans accord",
       "horsAccord": "TODO_AR hors accord"
-    }
+    },
+    "roleAction": {
+      "validerHorsAccord": "TODO_AR valider la séance au-delà de l'accord",
+      "saisirAccord": "TODO_AR saisir la réponse de la CNAM",
+      "creerPec": "TODO_AR créer la prise en charge",
+      "rattacherSerie": "TODO_AR modifier la PEC, enregistrer l'accord ou rattacher une série"
+    },
+    "videTitre": "TODO_AR Rien de prévu",
+    "videAction": "TODO_AR Planifier une série",
+    "jourVideTitre": "TODO_AR Aucune séance ce jour"
   },
   "statut": {
     "PLANIFIE": "TODO_AR Planifié",
     "EFFECTUE": "TODO_AR Effectué",
     "ABSENT": "TODO_AR Absent",
     "ANNULE": "TODO_AR Annulé",
-    "INCONNU": "TODO_AR Statut inconnu"
+    "INCONNU": "TODO_AR Statut inconnu",
+    "seance": {
+      "PLANIFIE": "TODO_AR Prévue",
+      "EFFECTUE": "TODO_AR Faite",
+      "EFFECTUE_A_ENCAISSER": "TODO_AR Faite, à encaisser",
+      "EFFECTUE_PARTIEL": "TODO_AR Faite, paiement partiel",
+      "EFFECTUE_PAYEE": "TODO_AR Faite et payée",
+      "EFFECTUE_HORS_ACCORD": "TODO_AR Faite, hors accord CNAM",
+      "EFFECTUE_SANS_ACCORD": "TODO_AR Faite, accord en attente",
+      "ABSENT": "TODO_AR Patient absent",
+      "ANNULE": "TODO_AR Annulée",
+      "INCONNU": "TODO_AR Statut inconnu"
+    },
+    "encaissement": {
+      "A_ENCAISSER": "TODO_AR À encaisser",
+      "RIEN_PAYE": "TODO_AR Rien payé : {{montant}}",
+      "PARTIEL": "TODO_AR Payé en partie : reste {{montant}}",
+      "PAYE": "TODO_AR Payé",
+      "ABANDONNE": "TODO_AR Encaissement abandonné",
+      "PAIEMENT_ANNULE": "TODO_AR Paiement annulé",
+      "RIEN_A_PAYER": "TODO_AR Rien à payer par le patient",
+      "A_REGULARISER": "TODO_AR Part CNAM à régulariser"
+    }
   },
   "praticien": {
     "choisir": "TODO_AR Choisir…",
@@ -625,7 +676,8 @@
       "serieRattachee": "TODO_AR Série rattachée à la PEC."
     },
     "incomplete": "TODO_AR Pour confirmer, il manque :",
-    "figee": "TODO_AR Ces champs ne sont plus modifiables après la confirmation :"
+    "figee": "TODO_AR Ces champs ne sont plus modifiables après la confirmation :",
+    "rouvrirBloquee": "TODO_AR Impossible tant qu'une facture CNAM est active : annulez d'abord la facture par un avoir (kiné)."
   },
   "cycle": {
     "BROUILLON": "TODO_AR Brouillon",
@@ -815,7 +867,8 @@
       "ERREUR_PATIENT": "TODO_AR Erreur de patient",
       "SEANCE_NON_REALISEE": "TODO_AR Séance non réalisée",
       "REGULARISATION_CNAM": "TODO_AR Régularisation CNAM",
-      "AUTRE": "TODO_AR Autre motif"
+      "AUTRE": "TODO_AR Autre motif",
+      "requis": "TODO_AR Choisissez un motif d'annulation"
     },
     "abandonner": "TODO_AR Ne pas annuler",
     "confirmer": "TODO_AR Émettre l'avoir",
@@ -1018,7 +1071,8 @@
     "impayes": "TODO_AR Impayés",
     "utilisateurs": "TODO_AR Utilisateurs",
     "audit": "TODO_AR Journal d'accès",
-    "ui": "TODO_AR Catalogue des composants"
+    "ui": "TODO_AR Catalogue des composants",
+    "accesRefuse": "TODO_AR Accès réservé"
   },
   "ui": {
     "autresActions": "TODO_AR Autres actions",
@@ -1240,10 +1294,205 @@
       "qui": "TODO_AR À faire par le kiné.",
       "lien": "TODO_AR Ouvrir la facture"
     },
+    "SEANCE_ENCAISSEE": {
+      "quoi": "TODO_AR Cette séance a déjà un paiement.",
+      "comment": "TODO_AR Annuler le paiement, puis modifier la séance.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Ouvrir l'encaissement"
+    },
+    "PEC_FACTUREE": {
+      "quoi": "TODO_AR Cette PEC a une facture CNAM.",
+      "comment": "TODO_AR Annuler la facture CNAM par un avoir, puis rouvrir la PEC.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Ouvrir la facture CNAM"
+    },
+    "HORS_ACCORD_CONFIRMATION_REQUISE": {
+      "quoi": "TODO_AR Cette séance dépasse les séances accordées par la CNAM.",
+      "comment": "TODO_AR Valider la séance au-delà de l'accord : elle ne sera pas remboursée et restera à la charge du patient.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
     "PEC_VERROUILLEE": {
       "quoi": "TODO_AR Cette PEC est déposée ou remboursée : elle ne peut plus être modifiée.",
       "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
       "qui": "TODO_AR Personne ne peut la corriger pour l'instant."
-    }
+    },
+    "VERSION_CONFLICT": {
+      "quoi": "TODO_AR Cet élément vient d'être modifié par une autre personne.",
+      "comment": "TODO_AR Recharger, puis recommencer.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire.",
+      "PEC": {
+        "quoi": "TODO_AR Cette PEC vient d'être modifiée par une autre personne.",
+        "comment": "TODO_AR Recharger la PEC, puis recommencer.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      },
+      "RENDEZ_VOUS": {
+        "quoi": "TODO_AR Ce rendez-vous vient d'être modifié par une autre personne.",
+        "comment": "TODO_AR Recharger l'agenda, puis recommencer.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      },
+      "ENCAISSEMENT": {
+        "quoi": "TODO_AR Cet encaissement vient d'être modifié par une autre personne.",
+        "comment": "TODO_AR Recharger l'encaissement avant de continuer.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "TRANSITION_INTERDITE": {
+      "quoi": "TODO_AR L'état de la PEC a changé : cette action n'est plus possible.",
+      "comment": "TODO_AR Recharger la page pour voir l'état actuel de la PEC.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "CRENEAU_OCCUPE": {
+      "quoi": "TODO_AR Ce créneau est déjà occupé chez ce praticien.",
+      "comment": "TODO_AR Choisir une autre heure.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "RDV_DEJA_RATTACHE": {
+      "quoi": "TODO_AR Cette séance est déjà rattachée à une autre PEC.",
+      "comment": "TODO_AR La détacher d'abord, puis la rattacher ici.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "SEANCE_NON_EFFECTUEE": {
+      "quoi": "TODO_AR Cette séance n'est pas marquée comme faite.",
+      "comment": "TODO_AR La marquer d'abord comme faite dans l'agenda.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "ENCAISSEMENT_ABANDONNE": {
+      "quoi": "TODO_AR Cet encaissement a été abandonné parce que la séance a été corrigée.",
+      "comment": "TODO_AR Rouvrir l'encaissement depuis la séance, dans l'agenda.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "PAIEMENT_DEJA_ANNULE": {
+      "quoi": "TODO_AR Ce paiement est déjà annulé.",
+      "comment": "TODO_AR Aucune action n'est nécessaire.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire.",
+      "LIGNE_ANNULATION": {
+        "quoi": "TODO_AR Cette ligne est une annulation de paiement : elle ne peut pas être annulée à son tour.",
+        "comment": "TODO_AR Enregistrer un nouveau paiement si nécessaire.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "DOCUMENT_NON_FACTURABLE": {
+      "quoi": "TODO_AR Cette séance ne donne pas lieu à une facture au patient.",
+      "comment": "TODO_AR Aucune action n'est nécessaire.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire.",
+      "RECU": {
+        "quoi": "TODO_AR Cette séance donne droit à un reçu, pas à une facture.",
+        "comment": "TODO_AR Imprimer le reçu depuis l'encaissement.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      },
+      "RESTE_A_CHARGE_NUL": {
+        "quoi": "TODO_AR Il n'y a rien à facturer au patient : la CNAM prend toute la séance en charge.",
+        "comment": "TODO_AR Aucune action n'est nécessaire.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "ENCAISSEMENT_NON_CORRIGEABLE": {
+      "quoi": "TODO_AR Cet encaissement ne peut pas être corrigé pour l'instant.",
+      "comment": "TODO_AR Annuler d'abord les paiements ou la facture de cette séance.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "PAIEMENT_ACTIF": {
+        "quoi": "TODO_AR Cet encaissement a un paiement actif.",
+        "comment": "TODO_AR Annuler d'abord les paiements de cette séance, puis corriger le montant.",
+        "qui": "TODO_AR À faire par le kiné."
+      },
+      "FACTURE_ACTIVE": {
+        "quoi": "TODO_AR Cet encaissement a une facture active.",
+        "comment": "TODO_AR Annuler d'abord la facture par un avoir, puis corriger le montant.",
+        "qui": "TODO_AR À faire par le kiné."
+      },
+      "ENCAISSEMENT_ABANDONNE": {
+        "quoi": "TODO_AR Cet encaissement est abandonné.",
+        "comment": "TODO_AR Rouvrir l'encaissement depuis la séance : les montants seront alors recalculés.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "FACTURE_DEJA_ANNULEE": {
+      "quoi": "TODO_AR Cette facture est déjà annulée. Un avoir ne peut pas être annulé.",
+      "comment": "TODO_AR Émettre une nouvelle facture si besoin.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "PEC_INCOMPLETE": {
+      "quoi": "TODO_AR Cette PEC est incomplète : elle ne peut pas encore être confirmée.",
+      "comment": "TODO_AR Compléter les champs manquants, puis confirmer.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "PEC_REFUSEE": {
+      "quoi": "TODO_AR L'accord de la CNAM est refusé : cette PEC ne peut pas être confirmée.",
+      "comment": "TODO_AR Corriger l'accord si le refus est une erreur.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "PEC_FIGEE": {
+      "quoi": "TODO_AR Cette PEC est confirmée : certains champs ne peuvent plus être modifiés.",
+      "comment": "TODO_AR Rouvrir la PEC pour les changer (possible tant qu'aucune facture CNAM n'est active).",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "CODE_PEC_DEJA_UTILISE": {
+      "quoi": "TODO_AR Une PEC avec ce bureau, cette année et ce numéro existe déjà.",
+      "comment": "TODO_AR Vérifier le code ou ouvrir le dossier existant.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "PEC_NON_CONFIRMEE": {
+      "quoi": "TODO_AR Cette PEC n'est pas confirmée.",
+      "comment": "TODO_AR Confirmer la PEC pour pouvoir la facturer.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "ACCORD_REQUIS": {
+      "quoi": "TODO_AR Un accord de la CNAM est nécessaire pour facturer cette PEC.",
+      "comment": "TODO_AR Enregistrer l'accord de la CNAM dans la PEC.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "EN_ATTENTE": {
+        "quoi": "TODO_AR La CNAM n'a pas encore répondu.",
+        "comment": "TODO_AR Saisir l'accord de la CNAM dans la PEC pour pouvoir facturer.",
+        "qui": "TODO_AR À faire par le kiné."
+      },
+      "REFUSEE": {
+        "quoi": "TODO_AR La CNAM a refusé la prise en charge : cette PEC ne peut pas être facturée.",
+        "comment": "TODO_AR Corriger l'accord si le refus est une erreur.",
+        "qui": "TODO_AR À faire par le kiné."
+      }
+    },
+    "TARIF_PEC_MANQUANT": {
+      "quoi": "TODO_AR Le tarif CNAM de la PEC n'est pas renseigné.",
+      "comment": "TODO_AR Renseigner le tarif dans la PEC (la rouvrir si elle est confirmée : le tarif est figé).",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "AUCUNE_SEANCE_FACTURABLE": {
+      "quoi": "TODO_AR Aucune séance à facturer pour cette PEC.",
+      "comment": "TODO_AR Marquer des séances comme faites, puis les rattacher à la PEC.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "LISTE_SEANCES_CHANGEE": {
+      "quoi": "TODO_AR La liste des séances a changé depuis l'ouverture de l'aperçu.",
+      "comment": "TODO_AR Relire l'aperçu mis à jour, puis générer de nouveau.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Relire l'aperçu"
+    },
+    "ACCES_REFUSE": {
+      "quoi": "TODO_AR Vous n'avez pas le droit d'effectuer cette action.",
+      "comment": "TODO_AR Faire la demande au kiné.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "RESSOURCE_INTROUVABLE": {
+      "quoi": "TODO_AR Cet élément est introuvable.",
+      "comment": "TODO_AR Revenir à la liste et le chercher de nouveau (un patient archivé n'est plus accessible).",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "NETWORK": {
+      "quoi": "TODO_AR Impossible de joindre le serveur.",
+      "comment": "TODO_AR Vérifier la connexion internet, puis réessayer.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "ERREUR_GENERIQUE": {
+      "quoi": "TODO_AR Une erreur est survenue.",
+      "comment": "TODO_AR Réessayer. Si le problème continue, prévenir le support en notant l'heure.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "recharger": "TODO_AR Recharger"
+  },
+  "acces": {
+    "titre": "TODO_AR Cette partie est réservée au kiné",
+    "texte": "TODO_AR Votre rôle ne permet pas d'ouvrir cet écran. Demandez au kiné de faire l'action à votre place.",
+    "agenda": "TODO_AR Retourner à l'agenda",
+    "accueil": "TODO_AR Retourner à l'accueil"
   }
 }

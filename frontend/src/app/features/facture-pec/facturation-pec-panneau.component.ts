@@ -1,16 +1,18 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe, erreurMetierDeCode } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
+import { FactureRef } from '../../core/api/encaissement.models';
 import { FacturationPec, RAISONS_NON_FACTURABLES, REFUS_FACTURATION, SIGNAUX_FACTURATION } from '../../core/api/facture-pec.models';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
 import { formaterBp } from '../../shared/montant/montant';
 import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
-import { CODES_ERREUR_FACTURE_PEC, FacturePecService } from './facture-pec.service';
+import { FacturePecService } from './facture-pec.service';
 import { GenererFacturePecDialogComponent, GenererFacturePecDialogData, GenererFacturePecDialogResultat } from './generer-facture-pec-dialog.component';
 
 /**
@@ -29,7 +31,7 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = true;
  */
 @Component({
   selector: 'app-facturation-pec-panneau',
-  imports: [DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
+  imports: [DtPipe, ErreurMetierComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
   host: { class: 'no-print' },
   template: `
     <section class="carte" [attr.aria-label]="'facturePec.titre' | translate">
@@ -40,20 +42,17 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = true;
       @if (chargement()) {
         <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="facturation-chargement" />
       }
-      @if (erreur(); as k) {
-        <p class="erreur" role="alert" data-testid="facturation-erreur">
-          {{ k | translate }}
-          <button mat-button type="button" (click)="charger()" data-testid="facturation-reessayer">{{ 'common.reessayer' | translate }}</button>
-        </p>
+      @if (erreur(); as e) {
+        <app-erreur-metier [erreur]="e" testid="facturation-erreur" />
+        <button mat-button type="button" (click)="charger()" data-testid="facturation-reessayer">{{ 'common.reessayer' | translate }}</button>
       }
 
-      @if (explication(); as k) {
-        <div class="bandeau attention" role="alert" tabindex="-1" data-testid="facturation-explication">
-          <span>{{ k | translate }}</span>
-          @if (raison(); as r) {
-            <span data-testid="facturation-explication-raison">{{ r | translate }}</span>
-          }
-        </div>
+      @if (explication(); as e) {
+        <!-- Refus 409 du serveur : message de déblocage (le « data-code » dit lequel). La raison de l'accord reste affichée à côté (S6b-5). -->
+        <app-erreur-metier [erreur]="e" testid="facturation-explication" />
+        @if (raison(); as r) {
+          <p class="raison" data-testid="facturation-explication-raison">{{ r | translate }}</p>
+        }
       }
 
       @if (apercu(); as a) {
@@ -182,6 +181,8 @@ export class FacturationPecPanneauComponent {
   readonly pecId = input.required<string>();
   /** Version de la PEC : un changement (confirmation, accord, réouverture) relit l'aperçu. */
   readonly version = input<number | undefined>(undefined);
+  /** Facture CNAM active (ou nulle) de la dernière lecture : la fiche PEC s'en sert pour désactiver « Rouvrir » AVANT le clic (U3a.2, D-C2). */
+  readonly factureActive = output<FactureRef | null>();
 
   private readonly service = inject(FacturePecService);
   private readonly dialog = inject(MatDialog);
@@ -190,13 +191,13 @@ export class FacturationPecPanneauComponent {
   private readonly injector = inject(Injector);
 
   /** Explication (clé i18n) affichée après un refus du serveur qui a rendu l'aperçu périmé (LISTE_SEANCES_CHANGEE, accord, tarif...). */
-  protected readonly explication = signal<string | null>(null);
+  protected readonly explication = signal<ErreurMetier | null>(null);
   /** Raison de ACCORD_REQUIS (EN_ATTENTE ou REFUSEE) : clé i18n, nulle sinon. */
   protected readonly raison = signal<string | null>(null);
   protected readonly generationDisponible = GENERATION_FACTURE_PEC_DISPONIBLE;
   protected readonly apercu = signal<FacturationPec | null>(null);
   protected readonly chargement = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   protected readonly taux = computed(() => formaterBp(this.apercu()?.tauxTvaBp ?? 0));
   /** Seuls les signaux connus sont affichés (catalogue extensible côté serveur : un signal inconnu est toléré, ignoré). */
   protected readonly signaux = computed(() => (this.apercu()?.signaux ?? []).filter((s) => (SIGNAUX_FACTURATION as readonly string[]).includes(s)));
@@ -210,7 +211,7 @@ export class FacturationPecPanneauComponent {
   }
 
   /** Relit l'aperçu ; `cible` = data-testid de l'élément à focaliser une fois l'aperçu rendu (annonce pour les lecteurs d'écran). */
-  protected charger(cible: string | null = null, explication: string | null = null, raison: string | null = null): void {
+  protected charger(cible: string | null = null, explication: ErreurMetier | null = null, raison: string | null = null): void {
     this.raison.set(raison === 'EN_ATTENTE' || raison === 'REFUSEE' ? `facturePec.raisonAccord.${raison}` : null);
     this.chargement.set(true);
     this.erreur.set(null);
@@ -219,12 +220,14 @@ export class FacturationPecPanneauComponent {
       next: (a) => {
         this.chargement.set(false);
         this.apercu.set(a);
+        this.factureActive.emit(a.factureActive ?? null);
         if (cible) afterNextRender(() => this.hote.nativeElement.querySelector<HTMLElement>(`[data-testid="${cible}"]`)?.focus(), { injector: this.injector });
       },
       error: (e: unknown) => {
         this.chargement.set(false);
         this.apercu.set(null);
-        this.erreur.set(cleErreur(e, CODES_ERREUR_FACTURE_PEC));
+        this.factureActive.emit(null);
+        this.erreur.set(erreurMetierDe(e));
       },
     });
   }
@@ -239,8 +242,9 @@ export class FacturationPecPanneauComponent {
         if (!r) return;
         if ('relire' in r) {
           // Refus du serveur (liste de séances changée, accord, tarif...) : rien n'a été écrit ; on relit l'aperçu et on explique.
-          const cle = CODES_ERREUR_FACTURE_PEC.includes(r.relire) ? `error.${r.relire}` : 'error.UNKNOWN';
-          this.charger('facturation-explication', cle, r.relire === 'ACCORD_REQUIS' ? (r.raison ?? null) : null);
+          // U3a.4 / U3a.9 : le refus devient un message de déblocage ; « Relire l'aperçu » relit CET aperçu sans quitter la page.
+          const erreur = erreurMetierDeCode(r.relire, r.raison, { recharger: () => this.charger('facturation-resume') });
+          this.charger('facturation-explication', erreur, r.relire === 'ACCORD_REQUIS' ? (r.raison ?? null) : null);
           return;
         }
         void this.router.navigate(['/factures-pec', r.facture.id]); // générée (201) ou déjà existante (200) : la même facture s'ouvre

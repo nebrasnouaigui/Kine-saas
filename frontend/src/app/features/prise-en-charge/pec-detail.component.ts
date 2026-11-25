@@ -4,9 +4,13 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { FactureRef } from '../../core/api/encaissement.models';
 import { Pec, formaterDt, pecVerrouillee } from '../../core/api/pec.models';
 import { nomPraticien } from '../../core/api/praticiens.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ErreurMetier } from '../../core/erreurs/erreur-metier';
+import { nomPatient } from '../../shared/nom-patient';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { FacturationPecPanneauComponent } from '../facture-pec/facturation-pec-panneau.component';
 import { BureauCnamPipe } from '../../shared/bureau-cnam/bureau-cnam.pipe';
@@ -24,7 +28,7 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
 @Component({
   selector: 'app-pec-detail',
   providers: [PecStore],
-  imports: [BureauCnamPipe, FacturationPecPanneauComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, PecCompteursComponent, PecStatutsComponent, RouterLink, TranslatePipe],
+  imports: [BureauCnamPipe, ErreurMetierComponent, FacturationPecPanneauComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, PecCompteursComponent, PecStatutsComponent, RouterLink, TranslatePipe],
   template: `
     @if (store.chargement()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="pec-chargement" />
@@ -44,7 +48,7 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
       </div>
       <p>
         <a [routerLink]="['/patients', p.patient.id]" data-testid="pec-retour">{{ 'pec.retourPatient' | translate }}</a>
-        : <span data-testid="pec-patient">{{ p.patient.nom }} {{ p.patient.prenom }}</span>
+        : <span data-testid="pec-patient">{{ nom(p.patient) }}</span>
       </p>
 
       <div aria-live="polite">
@@ -64,20 +68,17 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
           <p class="bandeau attention" role="status" data-testid="pec-sans-accord">{{ 'pec.sansAccord' | translate: { n: sansAccord(p) } }}</p>
         }
         @if (store.erreurAction(); as e) {
-          <section class="bandeau erreur-bandeau" role="alert" data-testid="pec-erreur">
-            <span>{{ e.cle | translate }}</span>
-            @if (e.champs.length) {
-              <span>{{ (e.cle === 'error.PEC_FIGEE' ? 'pec.figee' : 'pec.incomplete') | translate }}</span>
+          <app-erreur-metier [erreur]="avecContexte(e.erreur)" testid="pec-erreur" />
+          @if (e.champs.length) {
+            <section class="bandeau erreur-bandeau" data-testid="pec-champs">
+              <span>{{ (e.erreur.code === 'PEC_FIGEE' ? 'pec.figee' : 'pec.incomplete') | translate }}</span>
               <ul>
                 @for (c of e.champs; track c) {
                   <li [attr.data-testid]="'pec-champ-' + c">{{ 'pec.champ.' + c | translate }}</li>
                 }
               </ul>
-            }
-            @if (e.cle === 'error.VERSION_CONFLICT') {
-              <button mat-button type="button" (click)="charger()" data-testid="pec-recharger">{{ 'pec.action.recharger' | translate }}</button>
-            }
-          </section>
+            </section>
+          }
         }
       </div>
 
@@ -114,7 +115,7 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
         </div>
       }
       @if (auth.a('FACTURE_PEC_GERER')) {
-        <app-facturation-pec-panneau [pecId]="p.id" [version]="p.version" />
+        <app-facturation-pec-panneau [pecId]="p.id" [version]="p.version" (factureActive)="factureCnam.set($event)" />
       }
 
       @if (auth.a('PRISE_EN_CHARGE_ECRIRE') && !verrouillee()) {
@@ -130,18 +131,28 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
             }
           }
           @if (p.statutCycle === 'CONFIRMEE') {
-            <button mat-stroked-button type="button" [disabled]="store.occupe()" (click)="rouvrir()"
+            <!-- U3a.2 (D-C2) : avec une facture CNAM active, « Rouvrir » est désactivé AVANT le clic et la raison est écrite à côté.
+                 Il reste focalisable (aria-disabled, pas disabled) : le clic affiche l'explication au lieu d'un aller-retour vers le serveur. -->
+            <button mat-stroked-button type="button" [disabled]="store.occupe()" (click)="rouvrir()" [class.bloque]="rouvertureBloquee()"
+              [attr.aria-disabled]="rouvertureBloquee() ? 'true' : null" [attr.aria-describedby]="rouvertureBloquee() ? 'pec-rouvrir-raison' : null"
               [attr.aria-label]="'pec.actionLabel.rouvrir' | translate: { code: p.code }" data-testid="pec-rouvrir">{{ 'pec.action.rouvrir' | translate }}</button>
+            @if (rouvertureBloquee()) {
+              <span id="pec-rouvrir-raison" class="raison" data-testid="pec-rouvrir-raison">{{ 'pec.rouvrirBloquee' | translate }}</span>
+            }
           }
           <a mat-stroked-button [routerLink]="['/pec', p.id, 'modifier']" [attr.aria-label]="'pec.actionLabel.modifier' | translate: { code: p.code }" data-testid="pec-modifier">{{ 'pec.action.modifier' | translate }}</a>
           <button mat-stroked-button type="button" [disabled]="store.occupe()" (click)="rattacherSerie()"
             [attr.aria-label]="'pec.actionLabel.rattacherSerie' | translate: { code: p.code }" data-testid="pec-rattacher-serie">{{ 'pec.action.rattacherSerie' | translate }}</button>
         </div>
+      } @else if (auth.a('PRISE_EN_CHARGE_LIRE') && !verrouillee()) {
+        <!-- U2.5 : jamais de bouton qui mène à un refus ; la secrétaire lit qui doit agir. -->
+        <p class="reserve" data-testid="pec-reserve-kine">{{ 'ui.aFaire.KINE' | translate: { action: 'agenda.roleAction.rattacherSerie' | translate } }}</p>
       }
     }
   `,
   styles: `
     :host { display: block; padding: 1rem; max-inline-size: 60rem; }
+    .reserve { margin: 0 0 1rem; padding: var(--kine-espace-3); border: 1px dashed var(--kine-neutre-bord); border-radius: var(--kine-rayon); background: var(--kine-neutre-fond); color: var(--kine-neutre-texte); font-weight: 600; }
     .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
     h1 { margin: 0; }
     .carte { border: 1px solid var(--mat-sys-outline-variant); border-radius: 0.5rem; padding: 1rem; margin-block-end: 1rem; }
@@ -155,6 +166,8 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
     .attention { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
     .info { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     .erreur { color: var(--mat-sys-error); }
+    .bloque { opacity: 0.7; border-style: dashed; }
+    .raison { font-size: var(--kine-texte-petit); max-inline-size: 28rem; }
   `,
 })
 export class PecDetailComponent {
@@ -164,7 +177,14 @@ export class PecDetailComponent {
   protected readonly store = inject(PecStore);
   protected readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  protected readonly nom = nomPatient;
   protected readonly message = signal<string | null>(null);
+  /** Facture CNAM active de la dernière lecture du panneau de facturation (kiné seul ; nulle pour la secrétaire, qui ne rouvre pas). */
+  protected readonly factureCnam = signal<FactureRef | null>(null);
+  protected readonly rouvertureBloquee = computed(() => {
+    const f = this.factureCnam();
+    return !!f && f.type === 'FACTURE' && f.statut === 'EMISE';
+  });
   protected readonly verrouillee = computed(() => pecVerrouillee(this.store.pec()?.statutCycle ?? ''));
 
   constructor() {
@@ -209,8 +229,18 @@ export class PecDetailComponent {
     this.store.confirmer().subscribe(() => this.message.set('pec.message.confirmee'));
   }
 
+  /** Moyens de se débloquer proposés dans le message : recharger CETTE PEC (le bouton garde son data-testid `pec-recharger`). */
+  protected avecContexte(e: ErreurMetier): ErreurMetier {
+    return { ...e, contexte: { ...e.contexte, recharger: () => this.charger(), lienRecharger: { testid: 'pec-recharger' } } };
+  }
+
   protected rouvrir(): void {
     this.message.set(null);
+    if (this.rouvertureBloquee()) {
+      // La facture CNAM active est déjà connue : on affiche l'explication (PEC_FACTUREE) sans appeler le serveur.
+      this.store.erreurAction.set({ erreur: { code: 'PEC_FACTUREE' }, champs: [] });
+      return;
+    }
     this.store.rouvrir().subscribe(() => this.message.set('pec.message.rouverte'));
   }
 

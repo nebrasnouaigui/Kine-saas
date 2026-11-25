@@ -60,6 +60,8 @@ public class FacturationPecPage extends BasePage {
     public String modeEssai() { return texte("facturation-mode-essai"); }
     public boolean explicationPresente() { return present("facturation-explication"); }
     public String explication() { return texte("facturation-explication"); }
+    /** Code stable du message d'explication (`data-code`) : ACCORD_REQUIS, LISTE_SEANCES_CHANGEE, etc. */
+    public String codeExplication() { return codeDe("facturation-explication"); }
     public boolean explicationRaisonPresente() { return present("facturation-explication-raison"); }
     public String explicationRaison() { return texte("facturation-explication-raison"); }
     public boolean ouvrirFacturePresent() { return present("facturation-ouvrir-facture"); }

@@ -3,12 +3,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
-import { cleErreur, cleErreurChamp, problemeDe } from '../../core/api/erreur.util';
+import { cleErreurChamp, problemeDe } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { FacturePec } from '../../core/api/facture-pec.models';
 import { Facture, MOTIFS_AVOIR, MotifAvoir } from '../../core/api/facture.models';
 import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
-import { CODES_ERREUR_ENCAISSEMENT } from '../encaissement/encaissement.service';
-import { CODES_ERREUR_FACTURE_PEC, FacturePecService } from '../facture-pec/facture-pec.service';
+import { FacturePecService } from '../facture-pec/facture-pec.service';
 import { FactureService } from './facture.service';
 
 export interface AvoirDialogData {
@@ -28,7 +29,7 @@ export type AvoirDialogResultat = Facture | FacturePec;
  */
 @Component({
   selector: 'app-avoir-dialog',
-  imports: [MatButtonModule, MatDialogModule, NumeroDocumentComponent, TranslatePipe],
+  imports: [ErreurMetierComponent, MatButtonModule, MatDialogModule, NumeroDocumentComponent, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="avoir-titre">{{ 'avoir.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -50,8 +51,8 @@ export type AvoirDialogResultat = Facture | FacturePec;
         <p class="erreur" role="alert" data-testid="avoir-motif-erreur">{{ k | translate }}</p>
       }
       <div aria-live="polite">
-        @if (erreur(); as k) {
-          <p class="erreur" role="alert" data-testid="avoir-erreur">{{ k | translate }}</p>
+        @if (erreur(); as e) {
+          <app-erreur-metier [erreur]="e" testid="avoir-erreur" />
         }
       </div>
     </mat-dialog-content>
@@ -79,7 +80,7 @@ export class AvoirDialogComponent {
   protected readonly motif = signal<MotifAvoir | null>(null);
   protected readonly erreurMotif = signal<string | null>(null);
   protected readonly enCours = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
 
   protected choisir(m: MotifAvoir): void {
     this.motif.set(m);
@@ -90,7 +91,7 @@ export class AvoirDialogComponent {
     if (this.enCours()) return;
     const motif = this.motif();
     if (!motif) {
-      this.erreurMotif.set('validation.REQUIRED');
+      this.erreurMotif.set('avoir.motif.requis'); // U3a.8 (D-C3) : dit quoi faire, à côté du champ
       return;
     }
     this.enCours.set(true);
@@ -103,7 +104,7 @@ export class AvoirDialogComponent {
         this.enCours.set(false);
         const surMotif = problemeDe(e)?.errors?.some((x) => x.field === 'motif');
         if (surMotif) this.erreurMotif.set(cleErreurChamp(e) ?? 'validation.INVALID');
-        else this.erreur.set(cleErreur(e, [...CODES_ERREUR_ENCAISSEMENT, ...CODES_ERREUR_FACTURE_PEC]));
+        else this.erreur.set(erreurMetierDe(e));
       },
     });
   }

@@ -4,12 +4,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
-import { cleErreur, problemeDe } from '../../core/api/erreur.util';
+import { problemeDe } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { Encaissement, MODES_PAIEMENT, ModePaiement, PaiementEmis } from '../../core/api/encaissement.models';
 import { TARIF_MAX_MILLIMES, formaterMillimes, parserDt } from '../../shared/montant/montant';
 import { tarifSaisi } from '../../shared/montant/nombre-saisi';
 import { appliquerErreursServeur, cleChamp } from '../agenda/erreurs-agenda';
-import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.service';
+import { EncaissementService } from './encaissement.service';
 
 /**
  * Enregistrer un paiement (S6a-2, S6a-3, S6a-11). Montant PROPOSÉ = solde restant, MAXIMUM = solde, mode fixe (espèces, chèque, virement).
@@ -18,7 +20,7 @@ import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.s
  */
 @Component({
   selector: 'app-paiement-form',
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
+  imports: [ErreurMetierComponent, MatButtonModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
   template: `
     <section class="paiement" [attr.aria-label]="'encaissement.paiement.titre' | translate">
       <mat-form-field subscriptSizing="dynamic" appearance="outline" class="champ">
@@ -39,8 +41,8 @@ import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.s
         }
       </fieldset>
       <div aria-live="polite" data-testid="paiement-erreur-region">
-        @if (erreur(); as k) {
-          <p class="erreur" role="alert" data-testid="paiement-erreur">{{ k | translate }}</p>
+        @if (erreur(); as e) {
+          <app-erreur-metier [erreur]="e" testid="paiement-erreur" />
         }
       </div>
       <button mat-flat-button type="button" [disabled]="enCours()" (click)="enregistrer()" data-testid="paiement-enregistrer">{{ 'encaissement.paiement.enregistrer' | translate }}</button>
@@ -67,7 +69,7 @@ export class PaiementFormComponent {
   protected readonly modes = MODES_PAIEMENT;
   protected readonly mode = signal<ModePaiement>('ESPECES');
   protected readonly enCours = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
 
   /** De 1 millime au solde : maximum = solde (le plafond global reste TARIF_MAX_MILLIMES). */
   private readonly maxSolde = (c: AbstractControl): ValidationErrors | null => {
@@ -111,7 +113,7 @@ export class PaiementFormComponent {
       error: (err: unknown) => {
         this.enCours.set(false);
         if (appliquerErreursServeur(err, this.form, { montantMillimes: 'montant' })) return;
-        this.erreur.set(cleErreur(err, CODES_ERREUR_ENCAISSEMENT));
+        this.erreur.set(erreurMetierDe(err, { raisons: { VERSION_CONFLICT: 'ENCAISSEMENT' }, contexte: { recharger: () => this.recharger.emit() } }));
         if (problemeDe(err)?.code === 'VERSION_CONFLICT') this.recharger.emit();
       },
     });

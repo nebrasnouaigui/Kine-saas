@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { afterEach, vi } from 'vitest';
-import { chargerTraductionsFr, providersTest } from '../../testing/fixtures';
+import { KINE, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
+import { Moi } from '../../core/api/models';
 import { compteurs, pec } from '../../testing/pec.fixtures';
 import { AccordDialogComponent } from './accord-dialog.component';
 import { HorsAccordDialogComponent } from './hors-accord-dialog.component';
@@ -111,15 +112,17 @@ describe('PecPastilleComponent (agenda)', () => {
   });
 });
 
-describe('HorsAccordDialogComponent (S4-6)', () => {
+describe('HorsAccordDialogComponent (S4-6, U3a.3)', () => {
   const close = vi.fn();
-  async function monter(data: object) {
+  /** Le dialogue de confirmation est celui du kiné (seul à pouvoir confirmer, D-31) ; la secrétaire a son propre cas plus bas. */
+  async function monter(data: object, moi: Moi = KINE) {
     close.mockClear();
     await TestBed.configureTestingModule({
       imports: [HorsAccordDialogComponent],
       providers: [...providersTest(), { provide: MAT_DIALOG_DATA, useValue: data }, { provide: MatDialogRef, useValue: { close } }],
     }).compileComponents();
     chargerTraductionsFr();
+    connecterEn(moi);
     const f: ComponentFixture<HorsAccordDialogComponent> = TestBed.createComponent(HorsAccordDialogComponent);
     f.detectChanges();
     return f.nativeElement as HTMLElement;
@@ -138,6 +141,24 @@ describe('HorsAccordDialogComponent (S4-6)', () => {
   it('sans nombre communiqué : message générique', async () => {
     const el = await monter({});
     expect(texte(el, 'hors-accord-message')).toContain('Cette séance dépasserait');
+  });
+
+  it('U3a.3 kiné : le dialogue actuel est conservé, sans message de déblocage', async () => {
+    const el = await monter({ nbHorsAccord: 1 });
+    expect(el.querySelector('[data-testid="hors-accord-confirmer"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="hors-accord-deblocage"]')).toBeNull();
+  });
+
+  it('U3a.3 secrétaire : explique que seul le kiné peut valider, SANS bouton « Confirmer » ; fermer renvoie faux', async () => {
+    const el = await monter({ nbHorsAccord: 1 }, SECRETAIRE);
+    expect(el.querySelector('[data-testid="hors-accord-confirmer"]')).toBeNull();
+    const bloc = el.querySelector('[data-testid="hors-accord-deblocage"]') as HTMLElement;
+    expect(bloc.getAttribute('data-code')).toBe('HORS_ACCORD_CONFIRMATION_REQUISE');
+    expect(bloc.textContent).toContain("Demandez au kiné : valider la séance au-delà de l'accord");
+    expect(bloc.querySelector('button, a')).toBeNull();
+    (el.querySelector('[data-testid="hors-accord-annuler"]') as HTMLElement).click();
+    expect(close).toHaveBeenLastCalledWith(false);
+    expect(close).not.toHaveBeenCalledWith(true);
   });
 });
 
@@ -197,5 +218,37 @@ describe('AccordDialogComponent (S4-2)', () => {
   it('un accord déjà enregistré (8) est repris pour correction', async () => {
     await monter(pec({ nbAutorisees: 8 }));
     expect(q<HTMLInputElement>('accord-nb')!.value).toBe('8');
+  });
+});
+
+/** U2.6 et D-C7 : « 0 séance restante » est l'état NORMAL d'une PEC entièrement consommée : information de nuance Attention, jamais Erreur. */
+describe('alertes de PEC : nuance Attention, jamais Erreur (D-C7)', () => {
+  async function monter<C>(type: new () => C, entrees: Record<string, unknown>): Promise<HTMLElement> {
+    await TestBed.configureTestingModule({ imports: [type as never], providers: providersTest() }).compileComponents();
+    chargerTraductionsFr();
+    const f = TestBed.createComponent(type as never) as ComponentFixture<unknown>;
+    for (const [k, v] of Object.entries(entrees)) f.componentRef.setInput(k, v);
+    f.detectChanges();
+    return f.nativeElement as HTMLElement;
+  }
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('compteurs : « 0 séance restante » et le dépassement portent data-nuance="attention"', async () => {
+    const el = await monter(PecCompteursComponent, { compteurs: compteurs({ restantes: 0, alerte: true, depassement: 1 }) });
+    expect(el.querySelector('[data-testid="pec-alerte"]')?.getAttribute('data-nuance')).toBe('attention');
+    expect(el.querySelector('[data-testid="pec-depassement"]')?.getAttribute('data-nuance')).toBe('attention');
+  });
+
+  it('pastille de l’agenda : une alerte (0 ou 2 séances restantes) est de nuance Attention', async () => {
+    const el = await monter(PecPastilleComponent, { pec: { id: 'x', code: '13/2026/0001', statutAccord: 'REDUITE', restantes: 0, alerte: true } });
+    expect(el.querySelector('.pastille.alerte')?.getAttribute('data-nuance')).toBe('attention');
+  });
+
+  it('la mise en forme des alertes n’utilise aucun jeton d’erreur (ni --mat-sys-error ni --kine-erreur)', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['pec-compteurs.component.ts', 'pec-pastille.component.ts']) {
+      const source = readFileSync(`src/app/features/prise-en-charge/${f}`, 'utf8');
+      expect(source, f).not.toMatch(/mat-sys-error|kine-erreur/);
+    }
   });
 });

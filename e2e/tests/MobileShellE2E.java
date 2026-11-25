@@ -29,7 +29,7 @@ class MobileShellE2E extends MobileE2EBase {
     @DisplayName("U1a.6 : identifiants faux, message en trois parties annoncé sous le formulaire, sans défilement horizontal")
     void connexion_erreur_trois_parties() {
         ConnexionPage page = new ConnexionPage(driver).ouvrir().soumettre(Config.KINE_A, "Mauvais-Mot-De-Passe-1");
-        assertThat(page.messageErreur()).contains("Identifiants invalides");
+        assertThat(page.codeErreur()).isEqualTo("IDENTIFIANTS_INVALIDES");
         assertThat(driver.findElement(org.openqa.selenium.By.cssSelector("[data-testid='connexion-erreur'] [data-partie='comment']")).getText()).isNotBlank();
         assertThat(driver.findElement(org.openqa.selenium.By.cssSelector("[data-testid='connexion-erreur'] [data-partie='qui']")).getText()).isNotBlank();
         assertThat(aucunDefilementHorizontal()).isTrue();

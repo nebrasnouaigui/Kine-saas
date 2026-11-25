@@ -27,7 +27,7 @@ class VerrouillageE2E extends E2EBase {
             page.soumettre(s.email(), "Mauvais-Mot-De-Passe-" + i);
             final long attendu = i;
             attente().until(d -> Db.compterAudit(s.email(), "LOGIN_ECHEC") == attendu);
-            assertThat(page.messageErreur()).contains("Identifiants invalides");
+            assertThat(page.codeErreur()).isEqualTo("IDENTIFIANTS_INVALIDES");
         }
 
         assertThat(Db.compterAudit(s.email(), "LOGIN_ECHEC")).isEqualTo(5);

@@ -143,5 +143,7 @@ export interface Probleme {
   title?: string;
   status: number;
   code: string;
+  /** Extension de certains 409 (ENCAISSEMENT_NON_CORRIGEABLE, ACCORD_REQUIS) : choisit la variante du message de déblocage. */
+  raison?: string;
   errors?: ProblemeErreurChamp[];
 }

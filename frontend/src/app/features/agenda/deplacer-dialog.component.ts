@@ -6,11 +6,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DUREE_MAX, DUREE_MIN, ModifierRendezVous, RendezVous } from '../../core/api/agenda.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { nomPatient } from '../../shared/nom-patient';
+import { erreurMetierDe, ErreurMetier } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { PraticiensService, nomPraticien } from '../../core/api/praticiens.service';
 import { formaterHeure, jourDe, versInstant } from '../../core/i18n/dates-cabinet';
-import { AgendaService, CODES_ERREUR_AGENDA } from './agenda.service';
+import { AgendaService } from './agenda.service';
 import { appliquerErreursServeur, cleChamp, entier } from './erreurs-agenda';
 
 export interface DeplacerDialogData {
@@ -24,11 +26,11 @@ export interface DeplacerDialogData {
  */
 @Component({
   selector: 'app-deplacer-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
+  imports: [ErreurMetierComponent, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="deplacer-titre">{{ 'deplacer.titre' | translate }}</h2>
     <mat-dialog-content [formGroup]="form">
-      <p data-testid="deplacer-patient">{{ data.rdv.patient.nom }} {{ data.rdv.patient.prenom }}</p>
+      <p data-testid="deplacer-patient">{{ nomAffiche }}</p>
       <div class="ligne">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'deplacer.date' | translate }}</mat-label>
@@ -58,8 +60,8 @@ export interface DeplacerDialogData {
           </select>
         </mat-form-field>
       }
-      @if (erreur(); as cle) {
-        <p class="erreur" role="alert" data-testid="deplacer-erreur">{{ cle | translate }}</p>
+      @if (erreur(); as e) {
+        <app-erreur-metier [erreur]="e" testid="deplacer-erreur" />
         @for (c of conflits(); track c) {
           <p class="conflit" data-testid="deplacer-conflit">{{ c }}</p>
         }
@@ -101,8 +103,9 @@ export class DeplacerDialogComponent {
     duree: new FormControl<number | null>(this.depart.duree, [Validators.required, Validators.min(DUREE_MIN), Validators.max(DUREE_MAX), entier]),
     praticienId: new FormControl(this.depart.praticienId, { nonNullable: true }),
   });
+  protected readonly nomAffiche = nomPatient(this.data.rdv.patient);
   protected readonly enCours = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   protected readonly conflits = signal<string[]>([]);
 
   protected valider(): void {
@@ -126,7 +129,7 @@ export class DeplacerDialogComponent {
       error: (e: unknown) => {
         this.enCours.set(false);
         if (appliquerErreursServeur(e, this.form, { debut: 'heure' })) return;
-        this.erreur.set(cleErreur(e, CODES_ERREUR_AGENDA));
+        this.erreur.set(erreurMetierDe(e, { raisons: { VERSION_CONFLICT: 'RENDEZ_VOUS' } }));
         const c = (e as { error?: { conflits?: { debut: string; fin: string }[] } }).error?.conflits ?? [];
         this.conflits.set(c.map((x) => `${formaterHeure(x.debut, this.fuseau)} - ${formaterHeure(x.fin, this.fuseau)}`));
       },

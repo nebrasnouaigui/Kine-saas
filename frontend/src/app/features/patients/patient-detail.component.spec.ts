@@ -5,6 +5,8 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { KINE, LECTEUR, SECRETAIRE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
 import { CONSENTEMENT, ID_P1, patient } from '../../testing/patients.fixtures';
+import { resumePec } from '../../testing/pec.fixtures';
+import { compteurs } from '../../testing/pec.fixtures';
 import { Moi } from '../../core/api/models';
 import { Patient } from '../../core/api/patient.models';
 import { PatientDetailComponent } from './patient-detail.component';
@@ -24,9 +26,9 @@ describe('PatientDetailComponent', () => {
     fixture.detectChanges();
   };
 
-  async function monter(p: Patient | null, moi: Moi = SECRETAIRE, avecTraductions = false) {
+  async function monter(p: Patient | null, moi: Moi = SECRETAIRE, avecTraductions = false, listePec: unknown[] = []) {
     dialogOpen.mockReset();
-    pecs = [];
+    pecs = listePec;
     await TestBed.configureTestingModule({
       imports: [PatientDetailComponent],
       providers: [...providersTest(), { provide: MatDialog, useValue: { open: dialogOpen } }],
@@ -64,7 +66,7 @@ describe('PatientDetailComponent', () => {
 
   it('affiche l’identité, la pièce, la clinique et le consentement recueilli (version brouillon signalée)', async () => {
     await monter(patient({ adresse: 'Rue Imaginaire' }));
-    expect(q('detail-nom')?.textContent).toContain('Fictif Amel');
+    expect(q('detail-nom')?.textContent).toContain('Amel Fictif');
     expect(q('detail-dateNaissance')?.textContent).toContain('03/02/1990');
     expect(q('detail-piece')?.textContent).toContain('00000001');
     expect(q('detail-pathologie')?.textContent).toContain('lombalgie');
@@ -160,7 +162,7 @@ describe('PatientDetailComponent', () => {
   it('jamais recueilli : état « non recueilli », bouton « donner » standard', async () => {
     await monter(patient({ consentementRecueilli: false, consentement: null }));
     expect(q('consentement-etat')?.textContent).toContain('consentement.nonRecueilli');
-    expect(q('consentement-donner')?.textContent).toContain('consentement.donner.bouton');
+    expect(q('consentement-donner')?.textContent).toContain('consentement.donner.recueillir');
   });
 
   it('S2-14 : bandeau « fiche incomplète » listant les champs manquants du serveur (valeur inconnue tolérée)', async () => {
@@ -199,6 +201,75 @@ describe('PatientDetailComponent', () => {
     expect(q('detail-modifier')).toBeNull();
     expect(q('consentement-donner')).toBeNull();
     expect(q('bandeau-consentement')).toBeTruthy(); // le bandeau reste visible
+  });
+
+  describe('S-UI-2 (U2.8) : en-tête, statuts en mots et UNE prochaine action', () => {
+    const principal = () => Array.from(el.querySelectorAll('[data-testid="prochaine-action"] button.mat-mdc-unelevated-button')).map((b) => b.getAttribute('data-testid'));
+    const CNAM = { numeroAffiliation: '99000001', typeAssure: 'ASSURE_PRINCIPAL' } as const;
+
+    it('l’en-tête montre « Prénom Nom » et le consentement en mots (badge avec icône)', async () => {
+      await monter(patient(), KINE, true);
+      expect(q('detail-nom')?.textContent?.trim()).toBe('Amel Fictif');
+      const badge = q('detail-consentement-statut')!;
+      expect(badge.textContent).toContain('Consentement recueilli');
+      expect(badge.querySelector('app-icone svg')).not.toBeNull();
+    });
+
+    it('consentement non recueilli : badge Attention + principal « Recueillir le consentement » (même testid consentement-donner)', async () => {
+      await monter(patient({ consentementRecueilli: false, consentement: null, ...CNAM }), KINE, true);
+      expect(q('detail-consentement-statut')?.textContent).toContain('Consentement non recueilli');
+      expect(principal()).toEqual(['consentement-donner']);
+      expect(q('consentement-donner')?.textContent?.trim()).toBe('Recueillir le consentement');
+    });
+
+    it('consentement recueilli, patient CNAM sans PEC : « Créer la prise en charge »', async () => {
+      await monter(patient({ ...CNAM }), KINE, true);
+      expect(principal()).toEqual(['detail-creer-pec']);
+      expect(q('detail-creer-pec')?.textContent?.trim()).toBe('Créer la prise en charge');
+    });
+
+    it('même situation en secrétaire : « À faire par le kiné : créer la prise en charge », aucun bouton principal', async () => {
+      await monter(patient({ ...CNAM }), SECRETAIRE, true);
+      expect(principal()).toEqual([]);
+      expect(q('prochaine-action')?.textContent).toContain('À faire par le kiné : créer la prise en charge');
+      expect(q('detail-creer-pec')).toBeNull();
+    });
+
+    it('patient hors CNAM (aucune assurance déclarée), sans série connue : « Planifier une série » (même testid detail-nouvelle-serie)', async () => {
+      await monter(patient(), SECRETAIRE, true);
+      expect(principal()).toEqual(['detail-nouvelle-serie']);
+      expect(el.querySelectorAll('[data-testid="detail-nouvelle-serie"]')).toHaveLength(1);
+    });
+
+    it('PEC avec des séances déjà planifiées : « Ouvrir l’agenda »', async () => {
+      await monter(patient({ ...CNAM }), KINE, true, [resumePec({ compteurs: compteurs({ planifiees: 3 }) })]);
+      expect(principal()).toEqual(['detail-ouvrir-agenda']);
+      expect(q('detail-ouvrir-agenda')?.textContent?.trim()).toBe("Ouvrir l'agenda");
+    });
+
+    it('PEC sans séance planifiée : « Planifier une série »', async () => {
+      await monter(patient({ ...CNAM }), KINE, true, [resumePec({ compteurs: compteurs({ planifiees: 0 }) })]);
+      expect(principal()).toEqual(['detail-nouvelle-serie']);
+    });
+
+    it('les autres actions restent là avec leurs data-testid (modifier, journal) ; jamais deux boutons principaux', async () => {
+      await monter(patient({ ...CNAM }), KINE, true, [resumePec({ compteurs: compteurs({ planifiees: 3 }) })]);
+      expect(q('detail-modifier')).not.toBeNull();
+      expect(q('detail-nouvelle-serie')).not.toBeNull();
+      expect(q('detail-journal')).not.toBeNull();
+      expect(el.querySelectorAll('button.mat-mdc-unelevated-button[data-testid="consentement-donner"], [data-testid="prochaine-action"] button.mat-mdc-unelevated-button')).toHaveLength(1);
+    });
+
+    it('la liste des PEC montre l’aide « PEC » (prise en charge CNAM) à côté du terme', async () => {
+      await monter(patient(), KINE, true);
+      expect(q('aide-PEC')).not.toBeNull();
+      expect(q('aide-PEC')?.getAttribute('aria-label')).toContain('Aide');
+    });
+
+    it('patient sans PEC : état vide qui explique la situation (jamais un message CNAM pour un patient hors CNAM)', async () => {
+      await monter(patient(), KINE, true);
+      expect(q('pec-aucune')?.textContent).toContain('Aucune prise en charge');
+    });
   });
 
   it('404 : écran « introuvable » identique à un identifiant inexistant', async () => {

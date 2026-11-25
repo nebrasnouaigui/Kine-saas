@@ -63,7 +63,7 @@ describe('PecDetailComponent', () => {
     expect(q('pec-affiliation')?.textContent).toContain('12');
     expect(q('pec-qualite')?.textContent).toContain('Assuré lui-même');
     expect(q('pec-tarif')?.textContent).toContain('11,500 DT');
-    expect(q('pec-patient')?.textContent).toContain('Fictif Amel');
+    expect(q('pec-patient')?.textContent).toContain('Amel Fictif');
     expect(q('pec-retour')?.getAttribute('href')).toBe(`/patients/${ID_P1}`);
   });
 
@@ -219,6 +219,105 @@ describe('PecDetailComponent', () => {
     expect(m.textContent).toContain('avoir');
     expect(m.textContent).not.toContain('Une erreur');
     expect(q('pec-cycle')?.textContent).toContain('Confirmée');
+  });
+
+  describe('S-UI-3a : messages de déblocage de la fiche PEC', () => {
+    const FACTURE = { id: '60000000-0000-4000-8000-000000000001', type: 'FACTURE', statut: 'EMISE', numeroAffiche: 'E-0001/2026' } as const;
+    const servirAvecFacture = async () => {
+      http.match(URL_FACTURATION()).forEach((r) => r.flush(facturation({ factureActive: FACTURE as never, generable: false, refus: null })));
+      await maj();
+    };
+
+    it('U3a.2 : avec une facture CNAM active, « Rouvrir » est désactivé AVANT le clic, la raison est affichée à côté, aucun appel n’est envoyé', async () => {
+      await monter(pec({ statutCycle: 'CONFIRMEE', version: 7 }));
+      await servirAvecFacture();
+      const b = q<HTMLButtonElement>('pec-rouvrir')!;
+      expect(b.getAttribute('aria-disabled')).toBe('true');
+      expect(q('pec-rouvrir-raison')?.textContent).toContain('facture CNAM');
+      expect(b.getAttribute('aria-describedby')).toBe(q('pec-rouvrir-raison')!.id);
+      b.click();
+      await maj();
+      http.expectNone(`${URL_D}/reouverture`);
+      // le clic explique au lieu d’appeler le serveur : même bloc que le refus 409, même data-testid
+      expect(q('pec-erreur')?.getAttribute('data-code')).toBe('PEC_FACTUREE');
+      expect(q('pec-cycle')?.textContent).toContain('Confirmée');
+    });
+
+    it('sans facture active : « Rouvrir » reste actif, sans raison', async () => {
+      await monter(pec({ statutCycle: 'CONFIRMEE', version: 7 }));
+      servirFacturation();
+      await maj();
+      expect(q('pec-rouvrir')?.getAttribute('aria-disabled')).toBeNull();
+      expect(q('pec-rouvrir-raison')).toBeNull();
+    });
+
+    it('une facture CNAM ANNULÉE (avoir émis) ne bloque plus « Rouvrir »', async () => {
+      await monter(pec({ statutCycle: 'CONFIRMEE', version: 7 }));
+      http.match(URL_FACTURATION()).forEach((r) => r.flush(facturation({ factureActive: { ...FACTURE, statut: 'ANNULEE' } as never })));
+      await maj();
+      expect(q('pec-rouvrir')?.getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('P6 : seul le type FACTURE compte : un AVOIR émis ne bloque pas « Rouvrir »', async () => {
+      await monter(pec({ statutCycle: 'CONFIRMEE', version: 7 }));
+      http.match(URL_FACTURATION()).forEach((r) => r.flush(facturation({ factureActive: { ...FACTURE, type: 'AVOIR', statut: 'EMISE' } as never })));
+      await maj();
+      expect(q('pec-rouvrir')?.getAttribute('aria-disabled')).toBeNull();
+      expect(q('pec-rouvrir-raison')).toBeNull();
+    });
+
+    it('U3a.9 VERSION_CONFLICT : le message nomme la PEC et « Recharger » (même testid pec-recharger) recharge CETTE PEC sans quitter la page', async () => {
+      await monter(pec());
+      q('pec-confirmer')!.click();
+      http.expectOne(`${URL_D}/confirmation`).flush({ status: 409, code: 'VERSION_CONFLICT' }, { status: 409, statusText: 'KO' });
+      await maj();
+      expect(q('pec-erreur')?.getAttribute('data-raison')).toBe('PEC');
+      expect(q('pec-erreur')?.textContent).toContain('Cette PEC vient d');
+      expect(q('pec-recharger')?.closest('[data-testid="pec-erreur"]')).not.toBeNull();
+      q('pec-recharger')!.click();
+      http.expectOne(URL_D).flush(pec({ version: 9 }));
+      await maj();
+      expect(q('pec-code')).not.toBeNull();
+    });
+
+    it('U3a.9 TRANSITION_INTERDITE : dit que l’état a changé et propose de recharger', async () => {
+      await monter(pec());
+      q('pec-confirmer')!.click();
+      http.expectOne(`${URL_D}/confirmation`).flush({ status: 409, code: 'TRANSITION_INTERDITE' }, { status: 409, statusText: 'KO' });
+      await maj();
+      expect(q('pec-erreur')?.getAttribute('data-code')).toBe('TRANSITION_INTERDITE');
+      expect(q('pec-erreur')?.textContent).toContain('a changé');
+      expect(q('pec-recharger')).not.toBeNull();
+    });
+
+    it('U3a.6 PEC_VERROUILLEE : variante sans issue, texte exact, aucun bouton ni lien', async () => {
+      await monter(pec());
+      q('pec-confirmer')!.click();
+      http.expectOne(`${URL_D}/confirmation`).flush({ status: 409, code: 'PEC_VERROUILLEE' }, { status: 409, statusText: 'KO' });
+      await maj();
+      const m = q('pec-erreur')!;
+      expect(m.getAttribute('data-variante')).toBe('sans-issue');
+      expect(m.textContent).toContain("Aucune correction n'est possible pour l'instant.");
+      expect(m.querySelector('a, button')).toBeNull();
+    });
+
+    it('PEC_INCOMPLETE : les champs manquants restent listés avec leurs data-testid', async () => {
+      await monter(pec({ affiliationCle: null }));
+      q('pec-confirmer')!.click();
+      http.expectOne(`${URL_D}/confirmation`).flush({ status: 409, code: 'PEC_INCOMPLETE', champsManquants: ['affiliationCle'] }, { status: 409, statusText: 'KO' });
+      await maj();
+      expect(q('pec-erreur')?.getAttribute('data-code')).toBe('PEC_INCOMPLETE');
+      expect(q('pec-champ-affiliationCle')).not.toBeNull();
+    });
+  });
+
+  it('U2.5 : la secrétaire (lecture seule) lit « À faire par le kiné : ... » au lieu de boutons qui mèneraient à un refus ; le kiné ne le voit pas', async () => {
+    await monter(pec(), SECRETAIRE);
+    expect(q('pec-reserve-kine')?.textContent).toContain("À faire par le kiné : modifier la PEC, enregistrer l'accord ou rattacher une série");
+    expect(q('pec-accord-ouvrir')).toBeNull();
+    TestBed.resetTestingModule();
+    await monter(pec(), KINE);
+    expect(q('pec-reserve-kine')).toBeNull();
   });
 
   it('S4-19 : « Rattacher une série » ouvre le dialogue ; la PEC retournée remplace les compteurs affichés', async () => {

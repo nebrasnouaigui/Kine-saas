@@ -1,10 +1,12 @@
-import { Component, effect, inject, input, untracked } from '@angular/core';
+import { Component, effect, inject, input, output, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
+import { PecResume } from '../../core/api/pec.models';
 import { BureauCnamPipe } from '../../shared/bureau-cnam/bureau-cnam.pipe';
+import { AideContextuelleComponent } from '../../shared/ui/aide-contextuelle.component';
 import { PecCompteursComponent } from './pec-compteurs.component';
 import { PecStatutsComponent } from './pec-statuts.component';
 import { PecStore } from './pec.store';
@@ -17,11 +19,13 @@ import { PecStore } from './pec.store';
 @Component({
   selector: 'app-pec-liste',
   providers: [PecStore],
-  imports: [BureauCnamPipe, MatButtonModule, MatProgressBarModule, PecCompteursComponent, PecStatutsComponent, RouterLink, TranslatePipe],
+  imports: [AideContextuelleComponent, BureauCnamPipe, MatButtonModule, MatProgressBarModule, PecCompteursComponent, PecStatutsComponent, RouterLink, TranslatePipe],
   template: `
     <section class="carte" data-testid="pec-liste" [attr.aria-label]="'pec.titre' | translate">
       <div class="entete">
         <h2>{{ 'pec.titre' | translate }}</h2>
+        <!-- Aide contextuelle au premier usage : « PEC » = prise en charge CNAM (glossaire). -->
+        <app-aide-contextuelle terme="PEC" />
         @if (auth.a('PRISE_EN_CHARGE_ECRIRE')) {
           <a mat-stroked-button [routerLink]="['/patients', patientId(), 'pec', 'nouveau']" [attr.aria-label]="'pec.creerLabel' | translate: { patient: patientNom() }" data-testid="pec-creer">
             {{ 'pec.creer' | translate }}
@@ -73,8 +77,13 @@ export class PecListeComponent {
 
   protected readonly store = inject(PecStore);
   protected readonly auth = inject(AuthService);
+  /** La liste chargée, remontée à la fiche patient (qui en tire sa prochaine action). */
+  readonly liste = output<PecResume[]>();
 
   constructor() {
+    effect(() => {
+      if (this.store.listeChargee()) this.liste.emit(this.store.liste());
+    });
     effect(() => {
       const id = this.patientId();
       untracked(() => this.store.chargerListe(id));

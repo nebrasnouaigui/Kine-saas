@@ -4,6 +4,7 @@ import { JourFerie, PraticienResume, RendezVous } from '../../core/api/agenda.mo
 import { cleErreur } from '../../core/api/erreur.util';
 import { JoursFeriesService } from '../../core/api/jours-feries.service';
 import { CabinetStore } from '../../core/cabinet/cabinet.store';
+import { ECRAN_MOBILE } from '../../core/layout/utilisation-mobile';
 import { ajouterJours, aujourdhuiCabinet, jourDe, lundiDe } from '../../core/i18n/dates-cabinet';
 import { AgendaService, CODES_ERREUR_AGENDA } from './agenda.service';
 
@@ -30,7 +31,8 @@ export class AgendaStore {
   private appel: Subscription | null = null;
   private appelFeries: Subscription | null = null;
 
-  readonly mode = signal<ModeAgenda>('semaine');
+  /** U2.1 : sur téléphone (< 768 px) la vue Jour est la vue par défaut, la vue Semaine reste accessible ; au-delà, la semaine comme avant. */
+  readonly mode = signal<ModeAgenda>(inject(ECRAN_MOBILE)() ? 'jour' : 'semaine');
   readonly jourRef = signal(aujourdhuiCabinet(this.cabinet.fuseau()));
   readonly praticienFiltre = signal<string | null>(null);
   readonly rendezVous = signal<RendezVous[]>([]);

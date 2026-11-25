@@ -43,7 +43,7 @@ class ConnexionE2E extends E2EBase {
         long avant = Db.compterAudit(Config.KINE_A, "LOGIN_ECHEC");
         ConnexionPage page = new ConnexionPage(driver).ouvrir().soumettre(Config.KINE_A, "Mauvais-Mot-De-Passe-1");
 
-        assertThat(page.messageErreur()).contains("Identifiants invalides");
+        assertThat(page.codeErreur()).isEqualTo("IDENTIFIANTS_INVALIDES");
         assertThat(page.chemin()).startsWith("/connexion");
         assertThat(driver.manage().getCookieNamed("SESSION")).isNull();
         attente().until(d -> Db.compterAudit(Config.KINE_A, "LOGIN_ECHEC") == avant + 1);

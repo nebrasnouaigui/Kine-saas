@@ -59,8 +59,8 @@
       "bouton": "Se connecter",
       "erreur": {
         "IDENTIFIANTS_INVALIDES": {
-          "comment": "Vérifiez l'e-mail et le mot de passe. Après 5 essais, le compte est bloqué 15 minutes.",
-          "qui": "Si le blocage dure, demandez au kiné de vérifier votre compte."
+          "comment": "Vérifiez l'e-mail et le mot de passe ; après 5 essais le compte est bloqué 15 minutes.",
+          "qui": "Si le blocage dure, demandez au kiné."
         },
         "TROP_DE_TENTATIVES": {
           "comment": "Attendez quelques minutes, puis réessayez.",
@@ -196,7 +196,7 @@
     "TROP_DE_JOURS_FERIES": "Trop de jours fériés sur la période : impossible de placer toutes les séances. Réduisez le nombre de séances ou décochez « Sauter les jours fériés ».",
     "UNKNOWN": "Une erreur est survenue. Réessayez.",
     "NETWORK": "Impossible de joindre le serveur.",
-    "IDENTIFIANTS_INVALIDES": "Identifiants invalides ou compte temporairement verrouillé.",
+    "IDENTIFIANTS_INVALIDES": "Identifiants incorrects ou compte temporairement bloqué.",
     "MDP_REFUSE": "Mot de passe refusé : vérifiez le mot de passe actuel et la longueur du nouveau.",
     "EMAIL_DEJA_UTILISE": "Cet e-mail est déjà utilisé.",
     "VALIDATION_ERROR": "Certaines données sont invalides.",
@@ -278,7 +278,10 @@
     "aucunPatient": "Aucun patient pour le moment.",
     "col": {
       "etat": "État"
-    }
+    },
+    "videTitre": "Vous n'avez pas encore de patient.",
+    "videTexte": "Ajoutez votre premier patient pour planifier des séances et suivre son dossier.",
+    "videAjouter": "Ajouter un patient"
   },
   "patient": {
     "nom": "Nom",
@@ -319,7 +322,12 @@
     "detail": {
       "titre": "Fiche patient"
     },
-    "nouvelleSerie": "Nouvelle série de séances"
+    "nouvelleSerie": "Nouvelle série de séances",
+    "action": {
+      "creerPec": "Créer la prise en charge"
+    },
+    "planifierSerie": "Planifier une série",
+    "ouvrirAgenda": "Ouvrir l'agenda"
   },
   "completude": {
     "pastille": "Fiche incomplète",
@@ -349,12 +357,18 @@
     "messageRetire": "Consentement retiré.",
     "donner": {
       "titre": "Enregistrer le consentement",
-      "bouton": "Enregistrer le consentement"
+      "bouton": "Enregistrer le consentement",
+      "recueillir": "Recueillir le consentement"
     },
     "retirer": {
       "titre": "Retirer le consentement",
       "message": "Le consentement du patient sera marqué comme retiré. L'historique est conservé.",
       "bouton": "Retirer le consentement"
+    },
+    "statut": {
+      "RECUEILLI": "Consentement recueilli",
+      "NON_RECUEILLI": "Consentement non recueilli",
+      "RETIRE": "Consentement retiré"
     }
   },
   "doublon": {
@@ -384,22 +398,28 @@
     "dureeMin": "{{n}} min",
     "actions": "Actions sur le rendez-vous",
     "action": {
-      "EFFECTUE": "Effectué",
+      "EFFECTUE": "Marquer comme faite",
       "ABSENT": "Absent",
       "ANNULE": "Annulé",
       "PLANIFIE": "Remettre à planifié",
       "deplacer": "Déplacer",
       "duree": "Durée",
-      "encaisser": "Encaisser"
+      "encaisser": "Encaisser",
+      "REPLANIFIER": "Replanifier",
+      "SAISIR_ACCORD": "Saisir la réponse de la CNAM",
+      "encaisserReste": "Encaisser le reste",
+      "remettreFacture": "Remettre la facture"
     },
     "actionLabel": {
-      "EFFECTUE": "Marquer effectué : {{patient}}, {{heure}}",
+      "EFFECTUE": "Marquer comme faite : {{patient}}, {{heure}}",
       "ABSENT": "Marquer absent : {{patient}}, {{heure}}",
       "ANNULE": "Marquer annulé : {{patient}}, {{heure}}",
       "PLANIFIE": "Remettre à planifié : {{patient}}, {{heure}}",
       "deplacer": "Déplacer le rendez-vous : {{patient}}, {{heure}}",
       "duree": "Modifier la durée : {{patient}}, {{heure}}",
-      "encaisser": "Encaisser la séance : {{patient}}, {{heure}}"
+      "encaisser": "Encaisser la séance : {{patient}}, {{heure}}",
+      "REPLANIFIER": "Replanifier : {{patient}}, {{heure}}",
+      "SAISIR_ACCORD": "Saisir la réponse de la CNAM : {{patient}}, {{heure}}"
     },
     "message": {
       "serieCreee": "Série créée : {{n}} séance(s).",
@@ -415,14 +435,45 @@
     "badge": {
       "sansAccord": "sans accord",
       "horsAccord": "hors accord"
-    }
+    },
+    "roleAction": {
+      "validerHorsAccord": "valider la séance au-delà de l'accord",
+      "saisirAccord": "saisir la réponse de la CNAM",
+      "creerPec": "créer la prise en charge",
+      "rattacherSerie": "modifier la PEC, enregistrer l'accord ou rattacher une série"
+    },
+    "videTitre": "Rien de prévu",
+    "videAction": "Planifier une série",
+    "jourVideTitre": "Aucune séance ce jour"
   },
   "statut": {
     "PLANIFIE": "Planifié",
     "EFFECTUE": "Effectué",
     "ABSENT": "Absent",
     "ANNULE": "Annulé",
-    "INCONNU": "Statut inconnu"
+    "INCONNU": "Statut inconnu",
+    "seance": {
+      "PLANIFIE": "Prévue",
+      "EFFECTUE": "Faite",
+      "EFFECTUE_A_ENCAISSER": "Faite, à encaisser",
+      "EFFECTUE_PARTIEL": "Faite, paiement partiel",
+      "EFFECTUE_PAYEE": "Faite et payée",
+      "EFFECTUE_HORS_ACCORD": "Faite, hors accord CNAM",
+      "EFFECTUE_SANS_ACCORD": "Faite, accord en attente",
+      "ABSENT": "Patient absent",
+      "ANNULE": "Annulée",
+      "INCONNU": "Statut inconnu"
+    },
+    "encaissement": {
+      "A_ENCAISSER": "À encaisser",
+      "RIEN_PAYE": "Rien payé : {{montant}}",
+      "PARTIEL": "Payé en partie : reste {{montant}}",
+      "PAYE": "Payé",
+      "ABANDONNE": "Encaissement abandonné",
+      "PAIEMENT_ANNULE": "Paiement annulé",
+      "RIEN_A_PAYER": "Rien à payer par le patient",
+      "A_REGULARISER": "Part CNAM à régulariser"
+    }
   },
   "praticien": {
     "choisir": "Choisir…",
@@ -625,7 +676,8 @@
       "serieRattachee": "Série rattachée à la PEC."
     },
     "incomplete": "Pour confirmer, il manque :",
-    "figee": "Ces champs ne sont plus modifiables après la confirmation :"
+    "figee": "Ces champs ne sont plus modifiables après la confirmation :",
+    "rouvrirBloquee": "Impossible tant qu'une facture CNAM est active : annulez d'abord la facture par un avoir (kiné)."
   },
   "cycle": {
     "BROUILLON": "Brouillon",
@@ -815,7 +867,8 @@
       "ERREUR_PATIENT": "Erreur de patient",
       "SEANCE_NON_REALISEE": "Séance non réalisée",
       "REGULARISATION_CNAM": "Régularisation CNAM",
-      "AUTRE": "Autre motif"
+      "AUTRE": "Autre motif",
+      "requis": "Choisissez un motif d'annulation"
     },
     "abandonner": "Ne pas annuler",
     "confirmer": "Émettre l'avoir",
@@ -1018,7 +1071,8 @@
     "impayes": "Impayés",
     "utilisateurs": "Utilisateurs",
     "audit": "Journal d'accès",
-    "ui": "Catalogue des composants"
+    "ui": "Catalogue des composants",
+    "accesRefuse": "Accès réservé"
   },
   "ui": {
     "autresActions": "Autres actions",
@@ -1240,10 +1294,205 @@
       "qui": "À faire par le kiné.",
       "lien": "Ouvrir la facture"
     },
+    "SEANCE_ENCAISSEE": {
+      "quoi": "Cette séance a déjà un paiement.",
+      "comment": "Annuler le paiement, puis modifier la séance.",
+      "qui": "À faire par le kiné.",
+      "lien": "Ouvrir l'encaissement"
+    },
+    "PEC_FACTUREE": {
+      "quoi": "Cette PEC a une facture CNAM.",
+      "comment": "Annuler la facture CNAM par un avoir, puis rouvrir la PEC.",
+      "qui": "À faire par le kiné.",
+      "lien": "Ouvrir la facture CNAM"
+    },
+    "HORS_ACCORD_CONFIRMATION_REQUISE": {
+      "quoi": "Cette séance dépasse les séances accordées par la CNAM.",
+      "comment": "Valider la séance au-delà de l'accord : elle ne sera pas remboursée et restera à la charge du patient.",
+      "qui": "À faire par le kiné."
+    },
     "PEC_VERROUILLEE": {
       "quoi": "Cette PEC est déposée ou remboursée : elle ne peut plus être modifiée.",
       "comment": "Aucune correction n'est possible pour l'instant.",
       "qui": "Personne ne peut la corriger pour l'instant."
-    }
+    },
+    "VERSION_CONFLICT": {
+      "quoi": "Cet élément vient d'être modifié par une autre personne.",
+      "comment": "Recharger, puis recommencer.",
+      "qui": "Le kiné ou la secrétaire peut le faire.",
+      "PEC": {
+        "quoi": "Cette PEC vient d'être modifiée par une autre personne.",
+        "comment": "Recharger la PEC, puis recommencer.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      },
+      "RENDEZ_VOUS": {
+        "quoi": "Ce rendez-vous vient d'être modifié par une autre personne.",
+        "comment": "Recharger l'agenda, puis recommencer.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      },
+      "ENCAISSEMENT": {
+        "quoi": "Cet encaissement vient d'être modifié par une autre personne.",
+        "comment": "Recharger l'encaissement avant de continuer.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "TRANSITION_INTERDITE": {
+      "quoi": "L'état de la PEC a changé : cette action n'est plus possible.",
+      "comment": "Recharger la page pour voir l'état actuel de la PEC.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "CRENEAU_OCCUPE": {
+      "quoi": "Ce créneau est déjà occupé chez ce praticien.",
+      "comment": "Choisir une autre heure.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "RDV_DEJA_RATTACHE": {
+      "quoi": "Cette séance est déjà rattachée à une autre PEC.",
+      "comment": "La détacher d'abord, puis la rattacher ici.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "SEANCE_NON_EFFECTUEE": {
+      "quoi": "Cette séance n'est pas marquée comme faite.",
+      "comment": "La marquer d'abord comme faite dans l'agenda.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "ENCAISSEMENT_ABANDONNE": {
+      "quoi": "Cet encaissement a été abandonné parce que la séance a été corrigée.",
+      "comment": "Rouvrir l'encaissement depuis la séance, dans l'agenda.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "PAIEMENT_DEJA_ANNULE": {
+      "quoi": "Ce paiement est déjà annulé.",
+      "comment": "Aucune action n'est nécessaire.",
+      "qui": "Le kiné ou la secrétaire peut le faire.",
+      "LIGNE_ANNULATION": {
+        "quoi": "Cette ligne est une annulation de paiement : elle ne peut pas être annulée à son tour.",
+        "comment": "Enregistrer un nouveau paiement si nécessaire.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "DOCUMENT_NON_FACTURABLE": {
+      "quoi": "Cette séance ne donne pas lieu à une facture au patient.",
+      "comment": "Aucune action n'est nécessaire.",
+      "qui": "Le kiné ou la secrétaire peut le faire.",
+      "RECU": {
+        "quoi": "Cette séance donne droit à un reçu, pas à une facture.",
+        "comment": "Imprimer le reçu depuis l'encaissement.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      },
+      "RESTE_A_CHARGE_NUL": {
+        "quoi": "Il n'y a rien à facturer au patient : la CNAM prend toute la séance en charge.",
+        "comment": "Aucune action n'est nécessaire.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "ENCAISSEMENT_NON_CORRIGEABLE": {
+      "quoi": "Cet encaissement ne peut pas être corrigé pour l'instant.",
+      "comment": "Annuler d'abord les paiements ou la facture de cette séance.",
+      "qui": "À faire par le kiné.",
+      "PAIEMENT_ACTIF": {
+        "quoi": "Cet encaissement a un paiement actif.",
+        "comment": "Annuler d'abord les paiements de cette séance, puis corriger le montant.",
+        "qui": "À faire par le kiné."
+      },
+      "FACTURE_ACTIVE": {
+        "quoi": "Cet encaissement a une facture active.",
+        "comment": "Annuler d'abord la facture par un avoir, puis corriger le montant.",
+        "qui": "À faire par le kiné."
+      },
+      "ENCAISSEMENT_ABANDONNE": {
+        "quoi": "Cet encaissement est abandonné.",
+        "comment": "Rouvrir l'encaissement depuis la séance : les montants seront alors recalculés.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "FACTURE_DEJA_ANNULEE": {
+      "quoi": "Cette facture est déjà annulée. Un avoir ne peut pas être annulé.",
+      "comment": "Émettre une nouvelle facture si besoin.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "PEC_INCOMPLETE": {
+      "quoi": "Cette PEC est incomplète : elle ne peut pas encore être confirmée.",
+      "comment": "Compléter les champs manquants, puis confirmer.",
+      "qui": "À faire par le kiné."
+    },
+    "PEC_REFUSEE": {
+      "quoi": "L'accord de la CNAM est refusé : cette PEC ne peut pas être confirmée.",
+      "comment": "Corriger l'accord si le refus est une erreur.",
+      "qui": "À faire par le kiné."
+    },
+    "PEC_FIGEE": {
+      "quoi": "Cette PEC est confirmée : certains champs ne peuvent plus être modifiés.",
+      "comment": "Rouvrir la PEC pour les changer (possible tant qu'aucune facture CNAM n'est active).",
+      "qui": "À faire par le kiné."
+    },
+    "CODE_PEC_DEJA_UTILISE": {
+      "quoi": "Une PEC avec ce bureau, cette année et ce numéro existe déjà.",
+      "comment": "Vérifier le code ou ouvrir le dossier existant.",
+      "qui": "À faire par le kiné."
+    },
+    "PEC_NON_CONFIRMEE": {
+      "quoi": "Cette PEC n'est pas confirmée.",
+      "comment": "Confirmer la PEC pour pouvoir la facturer.",
+      "qui": "À faire par le kiné."
+    },
+    "ACCORD_REQUIS": {
+      "quoi": "Un accord de la CNAM est nécessaire pour facturer cette PEC.",
+      "comment": "Enregistrer l'accord de la CNAM dans la PEC.",
+      "qui": "À faire par le kiné.",
+      "EN_ATTENTE": {
+        "quoi": "La CNAM n'a pas encore répondu.",
+        "comment": "Saisir l'accord de la CNAM dans la PEC pour pouvoir facturer.",
+        "qui": "À faire par le kiné."
+      },
+      "REFUSEE": {
+        "quoi": "La CNAM a refusé la prise en charge : cette PEC ne peut pas être facturée.",
+        "comment": "Corriger l'accord si le refus est une erreur.",
+        "qui": "À faire par le kiné."
+      }
+    },
+    "TARIF_PEC_MANQUANT": {
+      "quoi": "Le tarif CNAM de la PEC n'est pas renseigné.",
+      "comment": "Renseigner le tarif dans la PEC (la rouvrir si elle est confirmée : le tarif est figé).",
+      "qui": "À faire par le kiné."
+    },
+    "AUCUNE_SEANCE_FACTURABLE": {
+      "quoi": "Aucune séance à facturer pour cette PEC.",
+      "comment": "Marquer des séances comme faites, puis les rattacher à la PEC.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "LISTE_SEANCES_CHANGEE": {
+      "quoi": "La liste des séances a changé depuis l'ouverture de l'aperçu.",
+      "comment": "Relire l'aperçu mis à jour, puis générer de nouveau.",
+      "qui": "À faire par le kiné.",
+      "lien": "Relire l'aperçu"
+    },
+    "ACCES_REFUSE": {
+      "quoi": "Vous n'avez pas le droit d'effectuer cette action.",
+      "comment": "Faire la demande au kiné.",
+      "qui": "À faire par le kiné."
+    },
+    "RESSOURCE_INTROUVABLE": {
+      "quoi": "Cet élément est introuvable.",
+      "comment": "Revenir à la liste et le chercher de nouveau (un patient archivé n'est plus accessible).",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "NETWORK": {
+      "quoi": "Impossible de joindre le serveur.",
+      "comment": "Vérifier la connexion internet, puis réessayer.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "ERREUR_GENERIQUE": {
+      "quoi": "Une erreur est survenue.",
+      "comment": "Réessayer. Si le problème continue, prévenir le support en notant l'heure.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "recharger": "Recharger"
+  },
+  "acces": {
+    "titre": "Cette partie est réservée au kiné",
+    "texte": "Votre rôle ne permet pas d'ouvrir cet écran. Demandez au kiné de faire l'action à votre place.",
+    "agenda": "Retourner à l'agenda",
+    "accueil": "Retourner à l'accueil"
   }
 }

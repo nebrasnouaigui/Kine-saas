@@ -5,11 +5,12 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Recu } from '../../core/api/encaissement.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { FormatDatePipe, FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
 import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
-import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.service';
+import { EncaissementService } from './encaissement.service';
 
 /** Seule mention connue (PROVISOIRE, QO-49) : toute autre clé envoyée par le serveur est ignorée plutôt qu'affichée brute. */
 const MENTIONS_RECU: readonly string[] = ['recu.mention'];
@@ -21,7 +22,7 @@ const MENTIONS_RECU: readonly string[] = ['recu.mention'];
  */
 @Component({
   selector: 'app-recu-imprimable',
-  imports: [DtPipe, FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
+  imports: [ErreurMetierComponent, DtPipe, FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
   template: `
     <div class="actions no-print" data-testid="recu-actions" role="group" [attr.aria-label]="'recu.actions' | translate">
       <a mat-stroked-button routerLink="/agenda" data-testid="recu-retour">{{ 'recu.retour' | translate }}</a>
@@ -34,12 +35,10 @@ const MENTIONS_RECU: readonly string[] = ['recu.mention'];
       <mat-progress-bar class="no-print" mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="recu-chargement" />
     }
     <div aria-live="polite">
-      @if (erreur(); as k) {
-        <p class="erreur no-print" role="alert" data-testid="recu-erreur">
-          {{ k | translate }}
-          <button mat-button type="button" (click)="charger()" data-testid="recu-reessayer">{{ 'common.reessayer' | translate }}</button>
-        </p>
-      }
+      @if (erreur(); as e) {
+      <app-erreur-metier [erreur]="e" testid="recu-erreur" class="no-print" />
+      <button mat-button type="button" (click)="charger()" data-testid="recu-reessayer">{{ 'common.reessayer' | translate }}</button>
+    }
     </div>
 
     @if (recu(); as r) {
@@ -107,7 +106,7 @@ export class RecuImprimableComponent {
 
   protected readonly recu = signal<Recu | null>(null);
   protected readonly chargement = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   protected readonly mentionCle = computed(() => {
     const k = this.recu()?.mentionCle ?? '';
     return MENTIONS_RECU.includes(k) ? k : 'recu.mention';
@@ -131,7 +130,7 @@ export class RecuImprimableComponent {
       error: (e: unknown) => {
         this.chargement.set(false);
         this.recu.set(null);
-        this.erreur.set(cleErreur(e, CODES_ERREUR_ENCAISSEMENT));
+        this.erreur.set(erreurMetierDe(e));
       },
     });
   }

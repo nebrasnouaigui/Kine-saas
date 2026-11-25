@@ -160,7 +160,7 @@ describe('SerieDialogComponent (S3-1, S3-2, S3-11, S3-12, S3-16)', () => {
     await monter();
     expect(q<HTMLInputElement>('serie-nombre')!.value).toBe('10');
     expect(q<HTMLInputElement>('serie-heure')!.value).toBe('09:00');
-    expect(q('serie-patient-choisi')?.textContent).toContain('Fictif Amel');
+    expect(q('serie-patient-choisi')?.textContent).toContain('Amel Fictif');
     expect(q('serie-patient-recherche')).toBeNull();
   });
 
@@ -281,7 +281,8 @@ describe('SerieDialogComponent (S3-1, S3-2, S3-11, S3-12, S3-16)', () => {
     await maj();
     expect(close).not.toHaveBeenCalled();
     expect(q('serie-conflit-2')).toBeTruthy();
-    expect(q('serie-erreur')?.textContent).toContain('error.CRENEAU_OCCUPE');
+    // U3a.10 : le bloc d'erreur porte un data-code stable (le texte vient du catalogue de déblocage)
+    expect(q('serie-erreur')?.getAttribute('data-code')).toBe('CRENEAU_OCCUPE');
     expect(q('serie-creer-sauter')).toBeTruthy();
   });
 
@@ -351,7 +352,7 @@ describe('SerieDialogComponent (S3-1, S3-2, S3-11, S3-12, S3-16)', () => {
     await maj();
     await cliquer(`serie-patient-option-${ID_P2}`);
     http.expectOne((x) => x.url === '/api/v1/pec').flush(page([]));
-    expect(q('serie-patient-choisi')?.textContent).toContain('Imaginaire Sami');
+    expect(q('serie-patient-choisi')?.textContent).toContain('Sami Imaginaire');
     await cliquer('serie-patient-changer');
     expect(q('serie-patient-recherche')).toBeTruthy();
   });

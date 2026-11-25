@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { formaterJourLong } from '../../core/i18n/dates-cabinet';
 import { JourAgenda } from './agenda.store';
+import { ErreurAgenda } from './erreurs-agenda';
 import { ActionRdv, RdvCarteComponent } from './rdv-carte.component';
 
 /**
@@ -26,7 +27,7 @@ import { ActionRdv, RdvCarteComponent } from './rdv-carte.component';
         </p>
       }
       @for (r of jour().rdvs; track r.id) {
-        <app-rdv-carte [rdv]="r" (action)="action.emit($event)" />
+        <app-rdv-carte [rdv]="r" [erreur]="erreur()?.rdvId === r.id ? erreur()!.erreur : null" [compact]="compact()" (action)="action.emit($event)" />
       } @empty {
         <p class="vide" [attr.data-testid]="'jour-vide-' + jour().jour">{{ 'agenda.jourVide' | translate }}</p>
       }
@@ -44,6 +45,10 @@ import { ActionRdv, RdvCarteComponent } from './rdv-carte.component';
 export class AgendaJourComponent {
   readonly jour = input.required<JourAgenda>();
   readonly aujourdhui = input(false);
+  /** Erreur de la dernière action : affichée dans la carte de la séance concernée. */
+  readonly erreur = input<ErreurAgenda | null>(null);
+  /** Vue Semaine d'un grand écran : cartes compactes (U2.4). */
+  readonly compact = input(false);
   readonly action = output<ActionRdv>();
   private readonly i18n = inject(I18nService);
   protected readonly titre = computed(() => formaterJourLong(this.jour().jour, this.i18n.langue()));

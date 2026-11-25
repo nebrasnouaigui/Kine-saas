@@ -5,14 +5,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { Facture, MOTIFS_AVOIR } from '../../core/api/facture.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
 import { formaterBp } from '../../shared/montant/montant';
 import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
-import { CODES_ERREUR_ENCAISSEMENT } from '../encaissement/encaissement.service';
 import { AvoirDialogComponent, AvoirDialogData } from './avoir-dialog.component';
 import { CLE_MENTIONS_PROVISOIRES, MENTIONS_FACTURE_PROVISOIRES } from './facture-mentions';
 import { FactureService } from './facture.service';
@@ -25,7 +25,7 @@ import { FactureService } from './facture.service';
  */
 @Component({
   selector: 'app-facture-imprimable',
-  imports: [DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
+  imports: [ErreurMetierComponent, DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
   template: `
     <div class="actions no-print" data-testid="facture-actions" role="group" [attr.aria-label]="'facture.actions' | translate">
       <a mat-stroked-button routerLink="/agenda" data-testid="facture-retour">{{ 'facture.retour' | translate }}</a>
@@ -40,11 +40,9 @@ import { FactureService } from './facture.service';
     @if (chargement()) {
       <mat-progress-bar class="no-print" mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="facture-chargement" />
     }
-    @if (erreur(); as k) {
-      <p class="erreur no-print" role="alert" data-testid="facture-erreur">
-        {{ k | translate }}
-        <button mat-button type="button" (click)="charger()" data-testid="facture-reessayer">{{ 'common.reessayer' | translate }}</button>
-      </p>
+    @if (erreur(); as e) {
+      <app-erreur-metier [erreur]="e" testid="facture-erreur" class="no-print" />
+      <button mat-button type="button" (click)="charger()" data-testid="facture-reessayer">{{ 'common.reessayer' | translate }}</button>
     }
 
     @if (facture(); as f) {
@@ -180,7 +178,7 @@ export class FactureImprimableComponent {
 
   protected readonly facture = signal<Facture | null>(null);
   protected readonly chargement = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   protected readonly cleProvisoires = CLE_MENTIONS_PROVISOIRES;
 
   protected readonly taux = computed(() => formaterBp(this.facture()?.tauxTvaBp ?? 0));
@@ -214,7 +212,7 @@ export class FactureImprimableComponent {
       error: (e: unknown) => {
         this.chargement.set(false);
         this.facture.set(null);
-        this.erreur.set(cleErreur(e, CODES_ERREUR_ENCAISSEMENT));
+        this.erreur.set(erreurMetierDe(e));
       },
     });
   }

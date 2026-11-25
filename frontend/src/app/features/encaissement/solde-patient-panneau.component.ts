@@ -3,9 +3,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SoldePatient } from '../../core/api/encaissement.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { DtPipe } from '../../shared/montant/dt.pipe';
-import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.service';
+import { EncaissementService } from './encaissement.service';
 
 /**
  * Panneau « montant non payé » de la fiche patient (permission ENCAISSER, vérifiée par la fiche : le serveur reste l'autorité). Total non payé,
@@ -14,17 +15,15 @@ import { CODES_ERREUR_ENCAISSEMENT, EncaissementService } from './encaissement.s
  */
 @Component({
   selector: 'app-solde-patient-panneau',
-  imports: [DtPipe, MatButtonModule, RouterLink, TranslatePipe],
+  imports: [ErreurMetierComponent, DtPipe, MatButtonModule, RouterLink, TranslatePipe],
   template: `
     <section class="carte" data-testid="solde-panneau" [attr.aria-label]="'solde.titre' | translate">
       <h2>{{ 'solde.titre' | translate }}</h2>
       <div aria-live="polite">
-        @if (erreur(); as k) {
-          <p class="erreur" role="alert" data-testid="solde-erreur">
-            {{ k | translate }}
-            <button mat-button type="button" (click)="charger()" data-testid="solde-reessayer">{{ 'common.reessayer' | translate }}</button>
-          </p>
-        }
+        @if (erreur(); as e) {
+      <app-erreur-metier [erreur]="e" testid="solde-erreur" />
+      <button mat-button type="button" (click)="charger()" data-testid="solde-reessayer">{{ 'common.reessayer' | translate }}</button>
+    }
         @if (solde(); as s) {
           <dl>
             <dt>{{ 'solde.total' | translate }}</dt>
@@ -65,7 +64,7 @@ export class SoldePatientPanneauComponent {
 
   private readonly service = inject(EncaissementService);
   protected readonly solde = signal<SoldePatient | null>(null);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
 
   constructor() {
     effect(() => {
@@ -80,7 +79,7 @@ export class SoldePatientPanneauComponent {
       next: (s) => this.solde.set(s),
       error: (e: unknown) => {
         this.solde.set(null);
-        this.erreur.set(cleErreur(e, CODES_ERREUR_ENCAISSEMENT));
+        this.erreur.set(erreurMetierDe(e));
       },
     });
   }

@@ -59,7 +59,7 @@ describe('AvoirDialogComponent (S6b-4 : annuler une facture par un avoir, motif 
     await monter();
     confirmer();
     await maj();
-    expect(q('avoir-motif-erreur')?.textContent).toContain('Champ obligatoire');
+    expect(q('avoir-motif-erreur')?.textContent).toContain("Choisissez un motif d'annulation");
     http.expectNone(URL_AVOIR);
   });
 

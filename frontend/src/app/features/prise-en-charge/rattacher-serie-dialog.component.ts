@@ -4,12 +4,14 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angu
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SerieResume } from '../../core/api/agenda.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
+import { AuthService } from '../../core/auth/auth.service';
 import { Pec } from '../../core/api/pec.models';
 import { PraticiensService, nomPraticien } from '../../core/api/praticiens.service';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { AgendaService } from '../agenda/agenda.service';
-import { CODES_ERREUR_PEC, horsAccordDe } from './erreurs-pec';
+import { horsAccordDe } from './erreurs-pec';
 import { HorsAccordDialogComponent, HorsAccordDialogData } from './hors-accord-dialog.component';
 import { PecService } from './pec.service';
 
@@ -25,7 +27,7 @@ export interface RattacherSerieDialogData {
  */
 @Component({
   selector: 'app-rattacher-serie-dialog',
-  imports: [FormatJourPipe, MatButtonModule, MatDialogModule, MatProgressBarModule, TranslatePipe],
+  imports: [ErreurMetierComponent, FormatJourPipe, MatButtonModule, MatDialogModule, MatProgressBarModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="rattacher-serie-titre">{{ 'rattachement.serie.titre' | translate: { code: data.pec.code } }}</h2>
     <mat-dialog-content>
@@ -52,8 +54,8 @@ export interface RattacherSerieDialogData {
           </ul>
         }
       }
-      @if (erreur(); as cle) {
-        <p class="erreur" role="alert" data-testid="rattacher-serie-erreur">{{ cle | translate }}</p>
+      @if (erreur(); as e) {
+        <app-erreur-metier [erreur]="e" testid="rattacher-serie-erreur" />
       }
     </mat-dialog-content>
     <mat-dialog-actions>
@@ -77,6 +79,7 @@ export class RattacherSerieDialogComponent {
   private readonly agenda = inject(AgendaService);
   private readonly pecs = inject(PecService);
   private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
   protected readonly praticiens = inject(PraticiensService);
   protected readonly nom = (s: SerieResume): string => nomPraticien(s.praticien);
 
@@ -84,7 +87,7 @@ export class RattacherSerieDialogComponent {
   protected readonly chargee = signal(false);
   protected readonly enCours = signal(true);
   protected readonly choix = signal<string | null>(null);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   /** Séries qui ont encore des rendez-vous sans PEC (les autres n'ont rien à rattacher). */
   protected readonly candidates = computed(() => this.series().filter((s) => s.nbSansPec > 0));
 
@@ -97,7 +100,7 @@ export class RattacherSerieDialogComponent {
         this.enCours.set(false);
       },
       error: (e: unknown) => {
-        this.erreur.set(cleErreur(e, CODES_ERREUR_PEC));
+        this.erreur.set(erreurMetierDe(e));
         this.chargee.set(true);
         this.enCours.set(false);
       },
@@ -123,11 +126,12 @@ export class RattacherSerieDialogComponent {
             .open<HorsAccordDialogComponent, HorsAccordDialogData, boolean>(HorsAccordDialogComponent, { data: { nbHorsAccord: h.nbHorsAccord } })
             .afterClosed()
             .subscribe((oui) => {
-              if (oui) this.envoyer(serieId, true);
+              // U3a.3 : confirmer exige PRISE_EN_CHARGE_ECRIRE ; jamais de confirmerHorsAccord pour qui ne l'a pas.
+              if (oui && this.auth.a('PRISE_EN_CHARGE_ECRIRE')) this.envoyer(serieId, true);
             });
           return;
         }
-        this.erreur.set(cleErreur(e, CODES_ERREUR_PEC));
+        this.erreur.set(erreurMetierDe(e, { raisons: { VERSION_CONFLICT: 'RENDEZ_VOUS' } }));
       },
     });
   }

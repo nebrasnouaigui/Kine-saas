@@ -5,14 +5,15 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Encaissement, Paiement, PaiementEmis } from '../../core/api/encaissement.models';
-import { cleErreur } from '../../core/api/erreur.util';
+import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { FormatDatePipe, FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
 import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
 import { AnnulerPaiementDialogComponent, AnnulerPaiementDialogData } from './annuler-paiement-dialog.component';
 import { CorrigerDialogComponent, CorrigerDialogData } from './corriger-dialog.component';
-import { CODES_ERREUR_ENCAISSEMENT, EncaissementService, RechargementDemande, estRechargement } from './encaissement.service';
+import { EncaissementService, RechargementDemande, estRechargement } from './encaissement.service';
 import { PaiementFormComponent } from './paiement-form.component';
 
 const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 'PEC_CHANGEE', 'HORS_ACCORD_MODIFIE'];
@@ -24,7 +25,7 @@ const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 
  */
 @Component({
   selector: 'app-encaissement-detail',
-  imports: [DtPipe, FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, PaiementFormComponent, RouterLink, TranslatePipe],
+  imports: [DtPipe, ErreurMetierComponent, FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, PaiementFormComponent, RouterLink, TranslatePipe],
   template: `
     <div class="entete">
       <h1 data-testid="detail-enc-titre">{{ 'encaissement.detail.titre' | translate }}</h1>
@@ -35,11 +36,9 @@ const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="detail-enc-chargement" />
     }
     <div aria-live="polite">
-      @if (erreur(); as k) {
-        <p class="erreur" role="alert" data-testid="detail-enc-erreur">
-          {{ k | translate }}
-          <button mat-button type="button" (click)="charger()" data-testid="detail-enc-reessayer">{{ 'common.reessayer' | translate }}</button>
-        </p>
+      @if (erreur(); as e) {
+        <app-erreur-metier [erreur]="e" testid="detail-enc-erreur" />
+        <button mat-button type="button" (click)="charger()" data-testid="detail-enc-reessayer">{{ 'common.reessayer' | translate }}</button>
       }
     </div>
 
@@ -74,8 +73,8 @@ const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 
             <dd class="montant" data-testid="detail-enc-solde">{{ e.soldeMillimes | dt }}</dd>
           </div>
         </dl>
-        @if (alerte(); as k) {
-          <p class="erreur" role="alert" data-testid="detail-enc-alerte">{{ k | translate }}</p>
+        @if (alerte(); as a) {
+          <app-erreur-metier [erreur]="a" testid="detail-enc-alerte" [focus]="false" />
         }
         @if (message(); as k) {
           <p class="info" role="status" data-testid="detail-enc-message">{{ k | translate }}</p>
@@ -191,10 +190,10 @@ export class EncaissementDetailComponent {
 
   protected readonly enc = signal<Encaissement | null>(null);
   protected readonly chargement = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreur = signal<ErreurMetier | null>(null);
   protected readonly message = signal<string | null>(null);
   /** Erreur d'une action refusée car l'écran était périmé : affichée APRÈS relecture du détail. */
-  protected readonly alerte = signal<string | null>(null);
+  protected readonly alerte = signal<ErreurMetier | null>(null);
   protected readonly dernierDocument = signal<{ type: 'recu' | 'facture'; id: string } | null>(null);
 
   protected readonly peutPayer = computed(() => {
@@ -217,7 +216,7 @@ export class EncaissementDetailComponent {
     inject(DestroyRef).onDestroy(() => this.dialog.closeAll());
   }
 
-  protected charger(alerte: string | null = null): void {
+  protected charger(alerte: ErreurMetier | null = null): void {
     this.alerte.set(null);
     this.chargement.set(true);
     this.erreur.set(null);
@@ -230,7 +229,7 @@ export class EncaissementDetailComponent {
       error: (err: unknown) => {
         this.chargement.set(false);
         this.enc.set(null);
-        this.erreur.set(cleErreur(err, CODES_ERREUR_ENCAISSEMENT));
+        this.erreur.set(erreurMetierDe(err));
       },
     });
   }
@@ -258,7 +257,7 @@ export class EncaissementDetailComponent {
       .subscribe((r) => {
         if (!r) return;
         if (estRechargement(r)) {
-          this.charger(r.erreurCle);
+          this.charger({ ...r.erreur, contexte: { ...r.erreur.contexte, recharger: () => this.charger() } });
           return;
         }
         this.enc.set(r.encaissement);
@@ -274,7 +273,7 @@ export class EncaissementDetailComponent {
       .subscribe((corrige) => {
         if (!corrige) return;
         if (estRechargement(corrige)) {
-          this.charger(corrige.erreurCle);
+          this.charger({ ...corrige.erreur, contexte: { ...corrige.erreur.contexte, recharger: () => this.charger() } });
           return;
         }
         this.enc.set(corrige);
@@ -290,8 +289,8 @@ export class EncaissementDetailComponent {
     void this.router.navigate(commande);
   }
 
-  private annoncerAlerte(cle: string): void {
-    this.alerte.set(cle);
+  private annoncerAlerte(erreur: ErreurMetier): void {
+    this.alerte.set(erreur);
     afterNextRender(() => {
       (this.hote.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-testid="detail-enc-resume"]')?.focus();
     }, { injector: this.injector });

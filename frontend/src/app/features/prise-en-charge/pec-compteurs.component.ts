@@ -29,10 +29,10 @@ import { alerteDe } from './erreurs-pec';
       }
     </dl>
     @if (c.depassement > 0) {
-      <p class="alerte" role="status" [attr.data-testid]="prefixe() + '-depassement'">{{ 'pec.depassement' | translate: { n: c.depassement } }}</p>
+      <p class="alerte" role="status" data-nuance="attention" [attr.data-testid]="prefixe() + '-depassement'">{{ 'pec.depassement' | translate: { n: c.depassement } }}</p>
     }
     @if (alerte(); as a) {
-      <p class="alerte" role="status" [attr.data-testid]="prefixe() + '-alerte'">{{ a.cle | translate: { n: a.n } }}</p>
+      <p class="alerte" role="status" data-nuance="attention" [attr.data-testid]="prefixe() + '-alerte'">{{ a.cle | translate: { n: a.n } }}</p>
     }
   `,
   styles: `
@@ -41,7 +41,8 @@ import { alerteDe } from './erreurs-pec';
     .compteurs div { display: flex; flex-direction: column; min-inline-size: 5rem; }
     dt { font-size: 0.85rem; opacity: 0.8; }
     dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
-    .alerte { margin: 0.5rem 0 0; padding: 0.4rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-error); background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-weight: 600; }
+    /* D-C7 : « 0 séance restante » est l'état normal d'une PEC consommée : nuance Attention, jamais Erreur. */
+    .alerte { margin: 0.5rem 0 0; padding: 0.4rem 0.75rem; border-inline-start: 4px solid var(--kine-attention-bord); background: var(--kine-attention-fond); color: var(--kine-attention-texte); font-weight: 600; }
   `,
 })
 export class PecCompteursComponent {

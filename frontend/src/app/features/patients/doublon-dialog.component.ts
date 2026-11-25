@@ -1,3 +1,4 @@
+import { nomPatient } from '../../shared/nom-patient';
 import { Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -34,7 +35,7 @@ export type DoublonDialogResultat = { action: 'ouvrir'; id: string } | { action:
         <ul class="existants">
           @for (p of existants(); track p.id) {
             <li data-testid="doublon-existant">
-              <span>{{ p.nom }} {{ p.prenom }} ({{ p.telephone }})</span>
+              <span>{{ nom(p) }} ({{ p.telephone }})</span>
               <button mat-stroked-button type="button" (click)="ouvrir(p.id)" [attr.data-testid]="'doublon-ouvrir-' + p.id">
                 {{ 'doublon.ouvrir' | translate }}
               </button>
@@ -58,6 +59,7 @@ export type DoublonDialogResultat = { action: 'ouvrir'; id: string } | { action:
 })
 export class DoublonDialogComponent {
   protected readonly data = inject<DoublonDialogData>(MAT_DIALOG_DATA);
+  protected readonly nom = nomPatient;
   private readonly ref = inject<MatDialogRef<DoublonDialogComponent, DoublonDialogResultat>>(MatDialogRef);
   /** Champs connus seulement ; une valeur inconnue n'a pas de message dédié (repli sur le message générique). */
   protected readonly champs = computed(() => (this.data.probleme.champsEnDoublon ?? []).filter((c) => c === 'PIECE' || c === 'AFFILIATION'));
