@@ -9,7 +9,7 @@ export const PERMISSIONS = [
 /** Une permission inconnue (futur serveur) doit être ignorée par le client (contrat v0.2). */
 export type Permission = (typeof PERMISSIONS)[number];
 
-export type EnvironnementApi = 'DEV' | 'DEMO' | 'PROD';
+export type EnvironnementApi = 'DEV' | 'DEMO' | 'PROD' | 'N/A';
 
 /** GET /config (public) : pilote le bandeau DONNÉES FICTIVES. */
 export interface ConfigPublique {

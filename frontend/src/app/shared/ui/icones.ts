@@ -27,6 +27,8 @@ export const ICONES = {
   cadenas: [{ r: [5, 11, 14, 10, 2] }, { p: 'M8 11V8a4 4 0 018 0v3' }],
   recherche: [{ c: [11, 11, 7] }, { p: 'M16 16l5 5' }],
   cercle: [{ c: [12, 12, 8] }],
+  oeil: [{ p: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z' }, { c: [12, 12, 3] }],
+  oeilBarre: [{ p: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z' }, { c: [12, 12, 3] }, { p: 'M4 4l16 16' }],
   encours: [{ c: [12, 12, 8] }, { c: [12, 12, 3, true] }],
 } as const satisfies Record<string, readonly Forme[]>;
 

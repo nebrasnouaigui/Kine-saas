@@ -32,14 +32,20 @@ type CasConnexion = 'IDENTIFIANTS_INVALIDES' | 'TROP_DE_TENTATIVES' | 'NETWORK' 
         }
         <mat-form-field appearance="outline">
           <mat-label>{{ 'auth.email.label' | translate }}</mat-label>
-          <input matInput type="email" inputmode="email" autocapitalize="none" spellcheck="false" formControlName="email" autocomplete="username" data-testid="connexion-email" />
+          <input matInput type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" formControlName="email" autocomplete="username" data-testid="connexion-email" />
           @if (form.controls.email.touched && form.controls.email.errors; as e) {
             <mat-error>{{ (e['required'] ? 'validation.REQUIRED' : 'validation.EMAIL') | translate }}</mat-error>
           }
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'auth.motDePasse.label' | translate }}</mat-label>
-          <input matInput type="password" formControlName="motDePasse" autocomplete="current-password" data-testid="connexion-mot-de-passe" />
+          <input matInput [type]="motDePasseVisible() ? 'text' : 'password'" formControlName="motDePasse" autocomplete="current-password"
+            autocapitalize="none" autocorrect="off" spellcheck="false" data-testid="connexion-mot-de-passe" />
+          <button mat-icon-button matSuffix type="button" class="afficher" (click)="basculerMotDePasse()"
+            [attr.aria-label]="(motDePasseVisible() ? 'auth.motDePasse.masquer' : 'auth.motDePasse.afficher') | translate"
+            [attr.aria-pressed]="motDePasseVisible()" data-testid="connexion-mot-de-passe-afficher">
+            <app-icone [nom]="motDePasseVisible() ? 'oeilBarre' : 'oeil'" />
+          </button>
           @if (form.controls.motDePasse.touched && form.controls.motDePasse.errors) {
             <mat-error>{{ 'validation.REQUIRED' | translate }}</mat-error>
           }
@@ -72,6 +78,7 @@ type CasConnexion = 'IDENTIFIANTS_INVALIDES' | 'TROP_DE_TENTATIVES' | 'NETWORK' 
     .page { display: grid; justify-items: center; align-content: start; min-block-size: 100dvh; padding: var(--kine-espace-4); padding-block-start: var(--kine-espace-6); }
     .carte { display: flex; flex-direction: column; gap: var(--kine-espace-3); inline-size: min(26rem, 100%); }
     h1 { margin: 0; font-size: var(--kine-titre-page); }
+    .afficher { margin-inline-end: var(--kine-espace-1); }
     .valider { inline-size: 100%; min-block-size: var(--kine-cible); }
     .message { display: flex; gap: var(--kine-espace-2); align-items: flex-start; padding: var(--kine-espace-3); border: 1px solid; border-inline-start-width: 4px; border-radius: var(--kine-rayon); }
     .message.erreur { background: var(--kine-erreur-fond); color: var(--kine-erreur-texte); border-color: var(--kine-erreur-bord); }
@@ -92,12 +99,18 @@ export class ConnexionComponent {
   /** `?motif=session` (route avec liaison des paramètres) : retour à la connexion après une session expirée. */
   readonly motif = input<string>();
   protected readonly sessionExpiree = computed(() => this.motif() === 'session' || this.auth.sessionExpiree());
+  /** Masqué à chaque création de l'écran ; état purement visuel, jamais persisté ni journalisé. */
+  protected readonly motDePasseVisible = signal(false);
   protected readonly enCours = signal(false);
   protected readonly erreur = signal<CasConnexion | null>(null);
   protected readonly form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     motDePasse: ['', Validators.required],
   });
+
+  protected basculerMotDePasse(): void {
+    this.motDePasseVisible.update((v) => !v);
+  }
 
   protected valider(): void {
     if (this.enCours()) return;

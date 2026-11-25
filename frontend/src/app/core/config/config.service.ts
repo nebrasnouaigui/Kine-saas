@@ -22,7 +22,7 @@ export class ConfigService {
     return this.http.get<ConfigPublique>(API_CONFIG).pipe(
       tap((c) => this._config.set(c)),
       catchError(() => {
-        const repli: ConfigPublique = { environnement: 'DEV', donneesFictives: true };
+        const repli: ConfigPublique = { environnement: 'N/A', donneesFictives: true };
         this._config.set(repli);
         return of(repli);
       }),

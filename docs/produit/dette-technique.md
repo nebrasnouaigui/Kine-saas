@@ -240,3 +240,18 @@ D-21 (budget du bundle) est soldée en 1a : 654,24 kB à 340,68 kB brut (fournis
 | D-105 | Timeout intermittent sur `utilisateurs-table` | Vu une fois en suite complète (e2e M1 avant correction du test), non élucidé | À SURVEILLER | P3 |
 | D-106 | e2e contre un `ng serve` https | Chrome des e2e refuse le certificat auto-signé : les e2e visent un `ng serve` http sur un autre port (`-De2e.front`) | OUTILLAGE | P3 |
 | D-107 | Amorçage de l'application sans test avant S-UI-1a | `amorcage.spec.ts` ajouté après BUG-1 (NG0200 livré sans être vu par 1219 tests) ; étendre à d'autres providers au fil des tranches | MÉTHODE | P3 |
+
+## 15. Dette issue de S-UI-1b (`recette-S-UI-1b.md`, 2026-11-25)
+
+| # | Élément | Détail | Seuil | Priorité |
+|---|---|---|---|---|
+| D-108 | Bundle initial : +290 octets (340 974 contre 340 684) | Entrée de route `/ui`, indicateur de non-préchargement, ConfigService en chunk partagé. SOLDÉE : le CEO a relevé `poids-initial.json` à 340 974 (décision consignée) | - | SOLDÉE |
+| D-109 | Clés « (s) » existantes (14) | Liste d'exceptions dans `garde-fous/pluriels.spec.ts` ; à corriger avec les écrans en 3b via `cleComptage` | TRANCHE 3b | P3 |
+| D-110 | `MessageDeblocage` : 2 entrées seulement | Catalogue à remplir par 3a (24 codes) ; convention « comment » à l'infinitif | TRANCHE 3a | P2 |
+| D-111 | Garde `/ui` : repli `/config` en échec = `DEV` | SOLDÉE par D-114 | - | SOLDÉE |
+| D-112 | Cible 48 px du bouton œil non testée en jsdom | Mesurée dans Chrome (48 x 48) ; le spec ne vérifie que la classe | AU FIL DE L'EAU | P3 |
+| D-113 | Barre « dernière action » collante du catalogue | Recouvre le haut des titres au défilement (mobile) | AU FIL DE L'EAU | P3 |
+| D-114 | Garde du catalogue indépendante du repli de `/config` | Le repli vaut `environnement: 'N/A'` (aucun autre usage de `'DEV'` dans le code ni les tests) ; la garde exige DEV ou DEMO réellement reçu ; tests : service, garde, navigation réelle. SOLDÉE par cette correction (poids inchangé, 340 974) | - | SOLDÉE |
+| D-115 | Icône de `MessageDeblocage` non testée (mutant M6) | Test ajouté (cadenas / croix, décorative) ; mutant tué | - | SOLDÉE |
+| D-116 | Code de déblocage inconnu hors dev | Aujourd'hui textes par clés absentes ; prévoir un message générique sûr | AVEC 3a | P2 |
+| D-117 | Réserves m4 à m6 de la revue 1b | Indice d'aide en `position: absolute` sans ancêtre positionné ; `:not(:has(*))` de `carte-objet` ; trois `role="alert"` statiques dans le catalogue | AU FIL DE L'EAU | P3 |

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { vi } from 'vitest';
+import { KINE } from './testing/fixtures';
 import { App } from './app';
 import { appConfig } from './app.config';
 
@@ -38,5 +39,42 @@ describe('amorçage de l’application (app.config.ts réel)', () => {
     espion.mockRestore();
     expect(JSON.stringify(erreurs)).not.toContain('NG0200');
     await vi.waitFor(() => expect(f.nativeElement.querySelector('[data-testid="connexion-form"]')).toBeTruthy());
+  });
+  // S-UI-1b : le catalogue /ui (chargé à la demande, garde, composants communs, feuille d'aide) traverse lui aussi les providers RÉELS.
+  it('session ouverte, environnement DEMO : /ui s’affiche avec les providers réels, sans NG0200 ni erreur console', async () => {
+    TestBed.configureTestingModule({ providers: [...appConfig.providers, provideHttpClientTesting()] });
+    const ctrl = TestBed.inject(HttpTestingController);
+    const erreurs: unknown[] = [];
+    const espion = vi.spyOn(console, 'error').mockImplementation((...a) => void erreurs.push(a));
+    const router = TestBed.inject(Router);
+    TestBed.inject(TranslateService);
+    const f = TestBed.createComponent(App);
+
+    const fr = { ui: { catalogue: { titre: 'Catalogue des composants' } }, titre: { ui: 'Catalogue' } };
+    const repondre = () => {
+      for (const r of ctrl.match(() => true)) {
+        if (r.request.url.includes('/i18n/')) r.flush(fr);
+        else if (r.request.url.endsWith('/config')) r.flush({ environnement: 'DEMO', donneesFictives: true });
+        else if (r.request.url.endsWith('/auth/me')) r.flush(KINE);
+        else r.flush([]);
+      }
+    };
+    const navigation = router.navigateByUrl('/ui');
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 0));
+      repondre();
+      f.detectChanges();
+      if (f.nativeElement.querySelector('[data-testid="catalogue"]')) break;
+    }
+    await navigation;
+    espion.mockRestore();
+    expect(erreurs).toEqual([]);
+    expect(JSON.stringify(erreurs)).not.toContain('NG0200');
+    await vi.waitFor(() => {
+      repondre();
+      f.detectChanges();
+      expect(f.nativeElement.querySelector('[data-testid="catalogue"]')).toBeTruthy();
+    });
+    expect(router.url).toBe('/ui');
   });
 });

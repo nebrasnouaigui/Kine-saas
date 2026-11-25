@@ -61,4 +61,25 @@ public class ConnexionPage extends BasePage {
     public void attendreFormulaire() {
         visible("connexion-form");
     }
+
+    /** Bouton afficher/masquer du mot de passe (S-UI-1b). */
+    public void basculerMotDePasse() {
+        cliquer("connexion-mot-de-passe-afficher");
+    }
+
+    public String typeChampMotDePasse() {
+        return visible("connexion-mot-de-passe").getDomProperty("type");
+    }
+
+    public String ariaPressedBascule() {
+        return visible("connexion-mot-de-passe-afficher").getDomAttribute("aria-pressed");
+    }
+
+    public void saisirMotDePasse(String motDePasse) {
+        saisir("connexion-mot-de-passe", motDePasse);
+    }
+
+    public String valeurMotDePasse() {
+        return visible("connexion-mot-de-passe").getDomProperty("value");
+    }
 }

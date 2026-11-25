@@ -28,4 +28,10 @@ describe('ConfigService', () => {
     ctrl.expectOne('/api/v1/config').flush('', { status: 500, statusText: 'E' });
     expect(service.donneesFictives()).toBe(true);
   });
+
+  it("en cas d'échec : l'environnement vaut N/A (inconnu), jamais DEV (une garde ne doit pas s'ouvrir sur un repli)", () => {
+    service.charger().subscribe();
+    ctrl.expectOne('/api/v1/config').flush('', { status: 500, statusText: 'E' });
+    expect(service.config()?.environnement).toBe('N/A');
+  });
 });

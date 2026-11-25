@@ -144,6 +144,8 @@ export const routes: Routes = [
         data: { permission: 'AUDIT_LIRE' },
         loadComponent: () => import('./features/audit/audit-journal.component').then((m) => m.AuditJournalComponent),
       },
+      // S-UI-1b : catalogue des composants communs (routes, garde et composants dans un chunk paresseux). Absent en production, jamais préchargé.
+      { path: 'ui', title: 'titre.ui', data: { preload: false }, loadChildren: () => import('./features/ui/ui.routes').then((m) => m.UI_ROUTES) },
     ],
   },
   { path: '**', redirectTo: '' },

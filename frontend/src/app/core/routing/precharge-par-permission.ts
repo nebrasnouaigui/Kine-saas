@@ -33,6 +33,7 @@ export class PrechargementParPermission implements PreloadingStrategy {
     const moi = this.auth.moi();
     if (!moi || moi.doitChangerMotDePasse) return false;
     if ((route.path ?? '').includes(':')) return false;
+    if (route.data?.['preload'] === false) return false; // ex. catalogue /ui : jamais téléchargé d'avance
     const requise = route.data?.['permission'] as string | undefined;
     return !requise || this.auth.a(requise);
   }

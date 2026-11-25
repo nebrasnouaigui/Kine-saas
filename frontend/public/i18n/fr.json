@@ -85,7 +85,9 @@
       "label": "E-mail"
     },
     "motDePasse": {
-      "label": "Mot de passe"
+      "label": "Mot de passe",
+      "afficher": "Afficher le mot de passe",
+      "masquer": "Masquer le mot de passe"
     },
     "mdp": {
       "titre": "Changer mon mot de passe",
@@ -1015,6 +1017,233 @@
     "caisse": "Caisse",
     "impayes": "Impayés",
     "utilisateurs": "Utilisateurs",
-    "audit": "Journal d'accès"
+    "audit": "Journal d'accès",
+    "ui": "Catalogue des composants"
+  },
+  "ui": {
+    "autresActions": "Autres actions",
+    "aFaire": {
+      "KINE": "À faire par le kiné : {{action}}",
+      "SECRETAIRE": "À faire par la secrétaire : {{action}}"
+    },
+    "etapes": {
+      "groupe": "Étapes",
+      "lecteur": "Étape {{n}} sur {{total}} : {{libelle}}, {{etat}}",
+      "etat": {
+        "fait": "fait",
+        "en_cours": "en cours",
+        "attente": "en attente",
+        "bloque": "bloqué",
+        "a_venir": "à venir"
+      }
+    },
+    "deblocage": {
+      "demandez": {
+        "KINE": "Demandez au kiné : {{action}}",
+        "SECRETAIRE": "Demandez à la secrétaire : {{action}}"
+      },
+      "vousPouvez": "Vous pouvez le faire.",
+      "details": "Détails pour le support",
+      "code": "Code : {{code}}"
+    },
+    "aide": {
+      "ouvrir": "Aide : {{terme}}",
+      "indice": "Ouvre une courte explication",
+      "fermer": "Fermer"
+    },
+    "comptage": {
+      "seance": {
+        "une": "{{n}} séance",
+        "plusieurs": "{{n}} séances"
+      },
+      "seanceFaite": {
+        "une": "{{n}} séance faite",
+        "plusieurs": "{{n}} séances faites"
+      },
+      "seanceRestante": {
+        "une": "{{n}} séance restante",
+        "plusieurs": "{{n}} séances restantes"
+      },
+      "dateEnConflit": {
+        "une": "{{n}} date en conflit",
+        "plusieurs": "{{n}} dates en conflit"
+      }
+    },
+    "catalogue": {
+      "titre": "Catalogue des composants",
+      "sousTitre": "Page de démonstration : visible en développement et en démonstration, absente en production.",
+      "intro": "Chaque composant commun est montré ici dans ses nuances et ses états, avec un exemple d'usage. Les écrans ne réinventent ni leurs statuts, ni leurs erreurs, ni leur bouton principal.",
+      "exemple": "Exemple d'usage",
+      "declenche": "Dernière action déclenchée : {{id}}",
+      "aucuneAction": "Aucune action déclenchée pour l'instant.",
+      "vue": {
+        "kine": "Vue du kiné",
+        "secretaire": "Vue de la secrétaire"
+      },
+      "demo": {
+        "patient": "Camille Aubrac",
+        "seance": "09:00, 30 min",
+        "cabinet": "Cabinet Horizon"
+      },
+      "nuances": {
+        "titre": "Statut : mot, icône et nuance",
+        "texte": "Un statut est toujours un mot ET une icône ; la nuance ne fait que l'accentuer. Les cinq nuances : neutre, en cours, succès, attention, erreur.",
+        "neutre": "Prévue",
+        "cours": "Faite, à encaisser",
+        "succes": "Faite et payée",
+        "attention": "Faite, hors accord CNAM",
+        "erreur": "Accord refusé"
+      },
+      "prochaineAction": {
+        "titre": "Prochaine action : un seul bouton principal",
+        "texte": "Une action principale, les autres en secondaire sous « Autres actions ». Sans le droit, le bouton est remplacé par « À faire par le kiné : ... ». Une action désactivée dit pourquoi.",
+        "principale": "Marquer comme faite",
+        "absent": "Patient absent",
+        "annule": "Annulée",
+        "deplacer": "Déplacer",
+        "avecDroit": "Avec le droit",
+        "sansDroit": "Sans le droit",
+        "valider": "Valider la séance",
+        "validerRole": "valider la séance au-delà de l'accord",
+        "desactivee": "Rouvrir la PEC",
+        "raison": "Une facture est active : annulez-la d'abord par un avoir."
+      },
+      "etapes": {
+        "titre": "Étapes (stepper)",
+        "texte": "Horizontal à partir de 768 px, vertical compact en dessous. L'étape courante est annoncée aux lecteurs d'écran ; l'état est écrit en toutes lettres.",
+        "quatre": "Quatre étapes",
+        "cinq": "Cinq étapes (la « Déclaration » s'ajoute par les données)",
+        "bloque": "Un accord refusé bloque le parcours",
+        "dossier": "Dossier",
+        "accord": "Accord CNAM",
+        "seances": "Séances faites",
+        "facture": "Facture CNAM",
+        "declaration": "Déclaration",
+        "attendu": "Réponse de la CNAM attendue",
+        "refus": "Accord refusé : à corriger si c'est une erreur"
+      },
+      "deblocage": {
+        "titre": "Message de déblocage : quoi, comment, qui",
+        "texte": "Ce qui se passe, comment se débloquer, qui peut le faire. Le rôle qui peut a un lien ; l'autre rôle lit « Demandez au kiné : ... » sans bouton ; sans issue connue, le message le dit.",
+        "kine": "Le kiné peut le faire",
+        "secretaire": "La secrétaire doit demander au kiné",
+        "sansIssue": "Sans issue connue"
+      },
+      "etatVide": {
+        "titre": "État vide",
+        "texte": "Un titre, une ou deux phrases, une action (ou le texte « À faire par le kiné » selon le droit). Variante positive sans bouton.",
+        "avecAction": "Avec une action",
+        "sansDroit": "Sans le droit de l'action",
+        "positif": "Variante positive",
+        "videTitre": "Vous n'avez pas encore de patient.",
+        "videTexte": "Ajoutez votre premier patient pour planifier des séances et suivre son dossier.",
+        "videAction": "Ajouter un patient",
+        "positifTitre": "Aucun impayé",
+        "positifTexte": "Toutes les séances faites sont payées."
+      },
+      "aide": {
+        "titre": "Aide contextuelle",
+        "texte": "Un bouton d'aide à côté d'un terme du glossaire ouvre une courte explication (60 mots au plus), fermée par Échap ou « Fermer ».",
+        "terme": "Terme du glossaire"
+      },
+      "mise": {
+        "titre": "Titre de page et carte d'objet",
+        "texte": "Le titre de page est le seul h1 de l'écran. La carte d'objet réunit un titre, un statut, un corps, une zone de message et une seule prochaine action.",
+        "carte": "Séance de ce matin",
+        "corps": "Série de 10 séances, accord de la CNAM reçu.",
+        "action": "Nouvelle séance",
+        "attenuee": "Carte atténuée : séance annulée"
+      },
+      "glossaire": {
+        "titre": "Glossaire",
+        "texte": "Une seule forme par notion, partout dans l'interface."
+      }
+    }
+  },
+  "glossaire": {
+    "pec": {
+      "libelle": "PEC",
+      "premierUsage": "PEC (prise en charge CNAM)",
+      "definition": "Une PEC est l'accord de la CNAM pour un nombre de séances prescrit à un patient.",
+      "aide": "Une PEC (prise en charge CNAM) est l'accord de la CNAM pour un nombre de séances prescrit à un patient. Tant que l'accord n'est pas reçu, vous pouvez soigner le patient mais pas facturer la CNAM."
+    },
+    "seance": {
+      "libelle": "séance",
+      "definition": "Une séance est un rendez-vous de soin avec un patient, planifié puis faite, absente ou annulée.",
+      "aide": "Une séance est un rendez-vous de soin avec un patient. Elle est prévue, puis faite, ou bien le patient est absent, ou elle est annulée."
+    },
+    "accord": {
+      "libelle": "accord de la CNAM",
+      "definition": "L'accord de la CNAM est sa réponse à la demande de prise en charge : en attente, reçu ou refusé.",
+      "aide": "L'accord de la CNAM est sa réponse à votre demande de prise en charge. Il peut être en attente, reçu ou refusé, et fixe le nombre de séances payées par la CNAM."
+    },
+    "confirmee": {
+      "libelle": "confirmée",
+      "definition": "Une PEC confirmée est une PEC que le cabinet a validée : son dossier est complet et peut être suivi.",
+      "aide": "Confirmée veut dire que le cabinet a validé la PEC : le dossier est complet. Cela ne dit pas que la CNAM a répondu : l'accord est un état à part."
+    },
+    "deposee": {
+      "libelle": "déposée",
+      "definition": "Une PEC déposée est une PEC dont le dossier de remboursement a été remis à la CNAM.",
+      "aide": "Déposée veut dire que le dossier de remboursement a été remis à la CNAM. Une PEC déposée ne peut plus être modifiée."
+    },
+    "horsAccord": {
+      "libelle": "hors accord",
+      "definition": "Une séance hors accord est une séance en trop que le kiné a confirmée : la CNAM ne la paie pas et le patient la règle.",
+      "aide": "Hors accord : la séance dépasse celles autorisées et le kiné l'a confirmée quand même. La CNAM ne la paie pas, le patient la règle au tarif complet."
+    },
+    "sansAccord": {
+      "libelle": "sans accord",
+      "definition": "Une séance sans accord est une séance faite alors que la réponse de la CNAM n'est pas encore enregistrée.",
+      "aide": "Sans accord : la séance est faite mais la réponse de la CNAM n'est pas encore enregistrée. L'indication disparaît quand l'accord arrive."
+    },
+    "auDelaAccord": {
+      "libelle": "au-delà de l'accord",
+      "definition": "Une séance au-delà de l'accord est une séance faite quand l'accord a été réduit après coup : elle est exclue de la facture CNAM.",
+      "aide": "Au-delà de l'accord : l'accord de la CNAM a été réduit après des séances déjà faites. Ces séances ne figurent pas sur la facture CNAM."
+    },
+    "horsCnam": {
+      "libelle": "hors CNAM",
+      "definition": "Un patient hors CNAM est un patient sans PEC : il paie lui-même toutes ses séances.",
+      "aide": "Hors CNAM : le patient n'a pas de PEC, il paie lui-même ses séances. Le cabinet lui remet une facture."
+    },
+    "factureCnam": {
+      "libelle": "facture CNAM",
+      "definition": "La facture CNAM est le document adressé à la CNAM pour les séances d'une PEC.",
+      "aide": "La facture CNAM regroupe les séances faites d'une PEC. Elle est adressée à la CNAM, pas au patient."
+    },
+    "facturePatient": {
+      "libelle": "facture patient",
+      "definition": "La facture patient est le document remis au patient qui paie lui-même une séance.",
+      "aide": "La facture patient est remise au patient qui paie lui-même sa séance : patient hors CNAM ou séance hors accord."
+    },
+    "recu": {
+      "libelle": "reçu",
+      "definition": "Un reçu est le justificatif remis au patient avec une PEC pour chaque paiement.",
+      "aide": "Un reçu prouve un paiement. Il est remis au patient qui a une PEC, un reçu par paiement."
+    },
+    "avoir": {
+      "libelle": "avoir",
+      "definition": "Un avoir est le document qui annule une facture déjà émise ; cette annulation ne se défait pas.",
+      "aide": "Un avoir annule une facture déjà émise. Les séances de la facture sont libérées et redeviennent facturables. Seul le kiné peut l'émettre, et cela ne se défait pas."
+    },
+    "encaissement": {
+      "libelle": "encaissement",
+      "definition": "Un encaissement est le suivi de ce que le patient doit payer pour une séance faite.",
+      "aide": "L'encaissement suit ce que le patient doit payer pour une séance faite : ce qui reste à payer, les paiements reçus et le document remis."
+    }
+  },
+  "deblocage": {
+    "SEANCE_FACTUREE": {
+      "quoi": "Cette séance est sur une facture.",
+      "comment": "Annuler la facture par un avoir, puis modifier la séance.",
+      "qui": "À faire par le kiné.",
+      "lien": "Ouvrir la facture"
+    },
+    "PEC_VERROUILLEE": {
+      "quoi": "Cette PEC est déposée ou remboursée : elle ne peut plus être modifiée.",
+      "comment": "Aucune correction n'est possible pour l'instant.",
+      "qui": "Personne ne peut la corriger pour l'instant."
+    }
   }
 }

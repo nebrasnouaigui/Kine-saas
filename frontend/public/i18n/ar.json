@@ -85,7 +85,9 @@
       "label": "البريد الإلكتروني"
     },
     "motDePasse": {
-      "label": "كلمة المرور"
+      "label": "كلمة المرور",
+      "afficher": "TODO_AR Afficher le mot de passe",
+      "masquer": "TODO_AR Masquer le mot de passe"
     },
     "mdp": {
       "titre": "TODO_AR Changer mon mot de passe",
@@ -1015,6 +1017,233 @@
     "caisse": "TODO_AR Caisse",
     "impayes": "TODO_AR Impayés",
     "utilisateurs": "TODO_AR Utilisateurs",
-    "audit": "TODO_AR Journal d'accès"
+    "audit": "TODO_AR Journal d'accès",
+    "ui": "TODO_AR Catalogue des composants"
+  },
+  "ui": {
+    "autresActions": "TODO_AR Autres actions",
+    "aFaire": {
+      "KINE": "TODO_AR À faire par le kiné : {{action}}",
+      "SECRETAIRE": "TODO_AR À faire par la secrétaire : {{action}}"
+    },
+    "etapes": {
+      "groupe": "TODO_AR Étapes",
+      "lecteur": "TODO_AR Étape {{n}} sur {{total}} : {{libelle}}, {{etat}}",
+      "etat": {
+        "fait": "TODO_AR fait",
+        "en_cours": "TODO_AR en cours",
+        "attente": "TODO_AR en attente",
+        "bloque": "TODO_AR bloqué",
+        "a_venir": "TODO_AR à venir"
+      }
+    },
+    "deblocage": {
+      "demandez": {
+        "KINE": "TODO_AR Demandez au kiné : {{action}}",
+        "SECRETAIRE": "TODO_AR Demandez à la secrétaire : {{action}}"
+      },
+      "vousPouvez": "TODO_AR Vous pouvez le faire.",
+      "details": "TODO_AR Détails pour le support",
+      "code": "TODO_AR Code : {{code}}"
+    },
+    "aide": {
+      "ouvrir": "TODO_AR Aide : {{terme}}",
+      "indice": "TODO_AR Ouvre une courte explication",
+      "fermer": "TODO_AR Fermer"
+    },
+    "comptage": {
+      "seance": {
+        "une": "TODO_AR {{n}} séance",
+        "plusieurs": "TODO_AR {{n}} séances"
+      },
+      "seanceFaite": {
+        "une": "TODO_AR {{n}} séance faite",
+        "plusieurs": "TODO_AR {{n}} séances faites"
+      },
+      "seanceRestante": {
+        "une": "TODO_AR {{n}} séance restante",
+        "plusieurs": "TODO_AR {{n}} séances restantes"
+      },
+      "dateEnConflit": {
+        "une": "TODO_AR {{n}} date en conflit",
+        "plusieurs": "TODO_AR {{n}} dates en conflit"
+      }
+    },
+    "catalogue": {
+      "titre": "TODO_AR Catalogue des composants",
+      "sousTitre": "TODO_AR Page de démonstration : visible en développement et en démonstration, absente en production.",
+      "intro": "TODO_AR Chaque composant commun est montré ici dans ses nuances et ses états, avec un exemple d'usage. Les écrans ne réinventent ni leurs statuts, ni leurs erreurs, ni leur bouton principal.",
+      "exemple": "TODO_AR Exemple d'usage",
+      "declenche": "TODO_AR Dernière action déclenchée : {{id}}",
+      "aucuneAction": "TODO_AR Aucune action déclenchée pour l'instant.",
+      "vue": {
+        "kine": "TODO_AR Vue du kiné",
+        "secretaire": "TODO_AR Vue de la secrétaire"
+      },
+      "demo": {
+        "patient": "TODO_AR Camille Aubrac",
+        "seance": "TODO_AR 09:00, 30 min",
+        "cabinet": "TODO_AR Cabinet Horizon"
+      },
+      "nuances": {
+        "titre": "TODO_AR Statut : mot, icône et nuance",
+        "texte": "TODO_AR Un statut est toujours un mot ET une icône ; la nuance ne fait que l'accentuer. Les cinq nuances : neutre, en cours, succès, attention, erreur.",
+        "neutre": "TODO_AR Prévue",
+        "cours": "TODO_AR Faite, à encaisser",
+        "succes": "TODO_AR Faite et payée",
+        "attention": "TODO_AR Faite, hors accord CNAM",
+        "erreur": "TODO_AR Accord refusé"
+      },
+      "prochaineAction": {
+        "titre": "TODO_AR Prochaine action : un seul bouton principal",
+        "texte": "TODO_AR Une action principale, les autres en secondaire sous « Autres actions ». Sans le droit, le bouton est remplacé par « À faire par le kiné : ... ». Une action désactivée dit pourquoi.",
+        "principale": "TODO_AR Marquer comme faite",
+        "absent": "TODO_AR Patient absent",
+        "annule": "TODO_AR Annulée",
+        "deplacer": "TODO_AR Déplacer",
+        "avecDroit": "TODO_AR Avec le droit",
+        "sansDroit": "TODO_AR Sans le droit",
+        "valider": "TODO_AR Valider la séance",
+        "validerRole": "TODO_AR valider la séance au-delà de l'accord",
+        "desactivee": "TODO_AR Rouvrir la PEC",
+        "raison": "TODO_AR Une facture est active : annulez-la d'abord par un avoir."
+      },
+      "etapes": {
+        "titre": "TODO_AR Étapes (stepper)",
+        "texte": "TODO_AR Horizontal à partir de 768 px, vertical compact en dessous. L'étape courante est annoncée aux lecteurs d'écran ; l'état est écrit en toutes lettres.",
+        "quatre": "TODO_AR Quatre étapes",
+        "cinq": "TODO_AR Cinq étapes (la « Déclaration » s'ajoute par les données)",
+        "bloque": "TODO_AR Un accord refusé bloque le parcours",
+        "dossier": "TODO_AR Dossier",
+        "accord": "TODO_AR Accord CNAM",
+        "seances": "TODO_AR Séances faites",
+        "facture": "TODO_AR Facture CNAM",
+        "declaration": "TODO_AR Déclaration",
+        "attendu": "TODO_AR Réponse de la CNAM attendue",
+        "refus": "TODO_AR Accord refusé : à corriger si c'est une erreur"
+      },
+      "deblocage": {
+        "titre": "TODO_AR Message de déblocage : quoi, comment, qui",
+        "texte": "TODO_AR Ce qui se passe, comment se débloquer, qui peut le faire. Le rôle qui peut a un lien ; l'autre rôle lit « Demandez au kiné : ... » sans bouton ; sans issue connue, le message le dit.",
+        "kine": "TODO_AR Le kiné peut le faire",
+        "secretaire": "TODO_AR La secrétaire doit demander au kiné",
+        "sansIssue": "TODO_AR Sans issue connue"
+      },
+      "etatVide": {
+        "titre": "TODO_AR État vide",
+        "texte": "TODO_AR Un titre, une ou deux phrases, une action (ou le texte « À faire par le kiné » selon le droit). Variante positive sans bouton.",
+        "avecAction": "TODO_AR Avec une action",
+        "sansDroit": "TODO_AR Sans le droit de l'action",
+        "positif": "TODO_AR Variante positive",
+        "videTitre": "TODO_AR Vous n'avez pas encore de patient.",
+        "videTexte": "TODO_AR Ajoutez votre premier patient pour planifier des séances et suivre son dossier.",
+        "videAction": "TODO_AR Ajouter un patient",
+        "positifTitre": "TODO_AR Aucun impayé",
+        "positifTexte": "TODO_AR Toutes les séances faites sont payées."
+      },
+      "aide": {
+        "titre": "TODO_AR Aide contextuelle",
+        "texte": "TODO_AR Un bouton d'aide à côté d'un terme du glossaire ouvre une courte explication (60 mots au plus), fermée par Échap ou « Fermer ».",
+        "terme": "TODO_AR Terme du glossaire"
+      },
+      "mise": {
+        "titre": "TODO_AR Titre de page et carte d'objet",
+        "texte": "TODO_AR Le titre de page est le seul h1 de l'écran. La carte d'objet réunit un titre, un statut, un corps, une zone de message et une seule prochaine action.",
+        "carte": "TODO_AR Séance de ce matin",
+        "corps": "TODO_AR Série de 10 séances, accord de la CNAM reçu.",
+        "action": "TODO_AR Nouvelle séance",
+        "attenuee": "TODO_AR Carte atténuée : séance annulée"
+      },
+      "glossaire": {
+        "titre": "TODO_AR Glossaire",
+        "texte": "TODO_AR Une seule forme par notion, partout dans l'interface."
+      }
+    }
+  },
+  "glossaire": {
+    "pec": {
+      "libelle": "TODO_AR PEC",
+      "premierUsage": "TODO_AR PEC (prise en charge CNAM)",
+      "definition": "TODO_AR Une PEC est l'accord de la CNAM pour un nombre de séances prescrit à un patient.",
+      "aide": "TODO_AR Une PEC (prise en charge CNAM) est l'accord de la CNAM pour un nombre de séances prescrit à un patient. Tant que l'accord n'est pas reçu, vous pouvez soigner le patient mais pas facturer la CNAM."
+    },
+    "seance": {
+      "libelle": "TODO_AR séance",
+      "definition": "TODO_AR Une séance est un rendez-vous de soin avec un patient, planifié puis faite, absente ou annulée.",
+      "aide": "TODO_AR Une séance est un rendez-vous de soin avec un patient. Elle est prévue, puis faite, ou bien le patient est absent, ou elle est annulée."
+    },
+    "accord": {
+      "libelle": "TODO_AR accord de la CNAM",
+      "definition": "TODO_AR L'accord de la CNAM est sa réponse à la demande de prise en charge : en attente, reçu ou refusé.",
+      "aide": "TODO_AR L'accord de la CNAM est sa réponse à votre demande de prise en charge. Il peut être en attente, reçu ou refusé, et fixe le nombre de séances payées par la CNAM."
+    },
+    "confirmee": {
+      "libelle": "TODO_AR confirmée",
+      "definition": "TODO_AR Une PEC confirmée est une PEC que le cabinet a validée : son dossier est complet et peut être suivi.",
+      "aide": "TODO_AR Confirmée veut dire que le cabinet a validé la PEC : le dossier est complet. Cela ne dit pas que la CNAM a répondu : l'accord est un état à part."
+    },
+    "deposee": {
+      "libelle": "TODO_AR déposée",
+      "definition": "TODO_AR Une PEC déposée est une PEC dont le dossier de remboursement a été remis à la CNAM.",
+      "aide": "TODO_AR Déposée veut dire que le dossier de remboursement a été remis à la CNAM. Une PEC déposée ne peut plus être modifiée."
+    },
+    "horsAccord": {
+      "libelle": "TODO_AR hors accord",
+      "definition": "TODO_AR Une séance hors accord est une séance en trop que le kiné a confirmée : la CNAM ne la paie pas et le patient la règle.",
+      "aide": "TODO_AR Hors accord : la séance dépasse celles autorisées et le kiné l'a confirmée quand même. La CNAM ne la paie pas, le patient la règle au tarif complet."
+    },
+    "sansAccord": {
+      "libelle": "TODO_AR sans accord",
+      "definition": "TODO_AR Une séance sans accord est une séance faite alors que la réponse de la CNAM n'est pas encore enregistrée.",
+      "aide": "TODO_AR Sans accord : la séance est faite mais la réponse de la CNAM n'est pas encore enregistrée. L'indication disparaît quand l'accord arrive."
+    },
+    "auDelaAccord": {
+      "libelle": "TODO_AR au-delà de l'accord",
+      "definition": "TODO_AR Une séance au-delà de l'accord est une séance faite quand l'accord a été réduit après coup : elle est exclue de la facture CNAM.",
+      "aide": "TODO_AR Au-delà de l'accord : l'accord de la CNAM a été réduit après des séances déjà faites. Ces séances ne figurent pas sur la facture CNAM."
+    },
+    "horsCnam": {
+      "libelle": "TODO_AR hors CNAM",
+      "definition": "TODO_AR Un patient hors CNAM est un patient sans PEC : il paie lui-même toutes ses séances.",
+      "aide": "TODO_AR Hors CNAM : le patient n'a pas de PEC, il paie lui-même ses séances. Le cabinet lui remet une facture."
+    },
+    "factureCnam": {
+      "libelle": "TODO_AR facture CNAM",
+      "definition": "TODO_AR La facture CNAM est le document adressé à la CNAM pour les séances d'une PEC.",
+      "aide": "TODO_AR La facture CNAM regroupe les séances faites d'une PEC. Elle est adressée à la CNAM, pas au patient."
+    },
+    "facturePatient": {
+      "libelle": "TODO_AR facture patient",
+      "definition": "TODO_AR La facture patient est le document remis au patient qui paie lui-même une séance.",
+      "aide": "TODO_AR La facture patient est remise au patient qui paie lui-même sa séance : patient hors CNAM ou séance hors accord."
+    },
+    "recu": {
+      "libelle": "TODO_AR reçu",
+      "definition": "TODO_AR Un reçu est le justificatif remis au patient avec une PEC pour chaque paiement.",
+      "aide": "TODO_AR Un reçu prouve un paiement. Il est remis au patient qui a une PEC, un reçu par paiement."
+    },
+    "avoir": {
+      "libelle": "TODO_AR avoir",
+      "definition": "TODO_AR Un avoir est le document qui annule une facture déjà émise ; cette annulation ne se défait pas.",
+      "aide": "TODO_AR Un avoir annule une facture déjà émise. Les séances de la facture sont libérées et redeviennent facturables. Seul le kiné peut l'émettre, et cela ne se défait pas."
+    },
+    "encaissement": {
+      "libelle": "TODO_AR encaissement",
+      "definition": "TODO_AR Un encaissement est le suivi de ce que le patient doit payer pour une séance faite.",
+      "aide": "TODO_AR L'encaissement suit ce que le patient doit payer pour une séance faite : ce qui reste à payer, les paiements reçus et le document remis."
+    }
+  },
+  "deblocage": {
+    "SEANCE_FACTUREE": {
+      "quoi": "TODO_AR Cette séance est sur une facture.",
+      "comment": "TODO_AR Annuler la facture par un avoir, puis modifier la séance.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Ouvrir la facture"
+    },
+    "PEC_VERROUILLEE": {
+      "quoi": "TODO_AR Cette PEC est déposée ou remboursée : elle ne peut plus être modifiée.",
+      "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+      "qui": "TODO_AR Personne ne peut la corriger pour l'instant."
+    }
   }
 }

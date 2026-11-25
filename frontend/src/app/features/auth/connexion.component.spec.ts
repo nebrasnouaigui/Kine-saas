@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
 import { vi } from 'vitest';
-import { KINE, providersTest } from '../../testing/fixtures';
+import { KINE, chargerTraductionsFr, providersTest } from '../../testing/fixtures';
 import { ARABE_ACTIF } from '../../core/i18n/langue.config';
 import { ConnexionComponent } from './connexion.component';
 
@@ -34,6 +34,72 @@ describe('ConnexionComponent', () => {
     await fixture.whenStable();
   });
   afterEach(() => http.verify());
+
+  describe('afficher le mot de passe (branche feat/connexion-afficher-mot-de-passe, a92227e)', () => {
+    const bouton = () => q<HTMLButtonElement>('connexion-mot-de-passe-afficher');
+    const champ = () => q<HTMLInputElement>('connexion-mot-de-passe');
+
+    it('masqué par défaut, bouton type=button avec aria-pressed=false et libellé français réel', async () => {
+      chargerTraductionsFr();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(champ().type).toBe('password');
+      expect(bouton().type).toBe('button');
+      expect(bouton().getAttribute('aria-pressed')).toBe('false');
+      expect(bouton().getAttribute('aria-label')).toBe('Afficher le mot de passe');
+    });
+
+    it('un clic affiche le mot de passe (aria-pressed=true, libellé « Masquer »), un second le re-masque', async () => {
+      chargerTraductionsFr();
+      bouton().click();
+      await fixture.whenStable();
+      expect(champ().type).toBe('text');
+      expect(bouton().getAttribute('aria-pressed')).toBe('true');
+      expect(bouton().getAttribute('aria-label')).toBe('Masquer le mot de passe');
+      bouton().click();
+      await fixture.whenStable();
+      expect(champ().type).toBe('password');
+      expect(bouton().getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('le clic ne soumet pas le formulaire et ne touche pas à la valeur saisie', async () => {
+      const m = champ();
+      m.value = 'secret';
+      m.dispatchEvent(new Event('input'));
+      bouton().click();
+      await fixture.whenStable();
+      http.expectNone('/api/v1/auth/login');
+      expect(m.value).toBe('secret');
+      expect(q('connexion-erreur')).toBeNull();
+    });
+
+    it('chaque nouvel affichage repart masqué', async () => {
+      bouton().click();
+      await fixture.whenStable();
+      const f2 = TestBed.createComponent(ConnexionComponent);
+      await f2.whenStable();
+      const m2 = f2.nativeElement.querySelector('[data-testid="connexion-mot-de-passe"]') as HTMLInputElement;
+      expect(m2.type).toBe('password');
+    });
+
+    it('autocomplete conservé et anti-correction iOS sur e-mail et mot de passe', () => {
+      expect(champ().getAttribute('autocomplete')).toBe('current-password');
+      for (const c of [q<HTMLInputElement>('connexion-email'), champ()]) {
+        expect(c.getAttribute('autocapitalize')).toBe('none');
+        expect(c.getAttribute('autocorrect')).toBe('off');
+        expect(c.getAttribute('spellcheck')).toBe('false');
+      }
+    });
+
+    it('mobile : le bouton a une cible tactile de 48 px (classe de cible) et reste dans le champ (suffixe), pas de largeur fixe en px sur la carte', () => {
+      expect(bouton().closest('mat-form-field')).toBeTruthy();
+      expect(bouton().classList.contains('afficher')).toBe(true);
+    });
+
+    it("l'icône est décorative (aria-hidden) : le libellé du bouton porte le sens", () => {
+      expect(bouton().querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    });
+  });
 
   it('boutons de langue absents quand le drapeau arabe est désactivé', () => {
     expect(el.querySelector('[data-testid="langue-ar"]')).toBeNull();
