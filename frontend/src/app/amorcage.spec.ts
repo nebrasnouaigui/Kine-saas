@@ -98,6 +98,7 @@ describe('amorçage de l’application (app.config.ts réel)', () => {
         else if (u.endsWith('/auth/me')) r.flush(moi);
         else if (u.endsWith('/cabinet/parametres')) r.flush({ fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 });
         else if (u.includes('/patients') && !u.includes('/patients/')) r.flush({ content: [], page: 0, size: 10, totalElements: 0 });
+        else if (/\/(pec|recus|encaissements)\/[0-9a-f-]{36}/.test(u)) r.flush({ status: 404, code: 'RESSOURCE_INTROUVABLE' }, { status: 404, statusText: 'Not Found' });
         else r.flush([]);
       }
     };
@@ -132,6 +133,20 @@ describe('amorçage de l’application (app.config.ts réel)', () => {
 
   it('S-UI-2 : la liste des patients s’affiche avec les providers réels, sans NG0200 ni erreur console', async () => {
     const r = await ouvrirAvecProvidersReels(SECRETAIRE, '/patients', 'patients-recherche-form');
+    expect(JSON.stringify(r.erreurs)).not.toContain('NG0200');
+    expect(r.erreurs).toEqual([]);
+  });
+
+  /**
+   * S-UI-3b : les écrans touchés (fiche PEC avec stepper et bouton principal, détail d'encaissement, reçu avec cabinet et PEC) traversent les providers RÉELS.
+   * Le serveur factice répond 404 : la fiche, le détail et le reçu s'affichent avec leur message sans NG0200 ni erreur console.
+   */
+  it.each([
+    ['/pec/50000000-0000-4000-8000-000000000001', 'pec-introuvable'],
+    ['/encaissements/60000000-0000-4000-8000-000000000001', 'detail-enc-titre'],
+    ['/recus/63000000-0000-4000-8000-000000000001', 'recu-actions'],
+  ])('S-UI-3b : %s s’affiche avec les providers réels, sans NG0200 ni erreur console', async (url, testid) => {
+    const r = await ouvrirAvecProvidersReels(KINE, url, testid);
     expect(JSON.stringify(r.erreurs)).not.toContain('NG0200');
     expect(r.erreurs).toEqual([]);
   });

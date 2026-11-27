@@ -397,4 +397,81 @@ describe('EncaissementDialogComponent (S6a-1, S6a-6, S6a-10 : ouvrir l\'encaisse
     expect(close).toHaveBeenCalledWith();
   });
 
+
+  /** S-UI-3b, U3b.6 : stepper à 3 étapes, statut en mots, reste à charge 0 neutre, « Rouvrir » un encaissement abandonné. */
+  describe('S-UI-3b : stepper de l’encaissement (U3b.6)', () => {
+    const etat = (c: string) => q(`etape-${c}`)?.getAttribute('data-etat');
+
+    it('avant l’ouverture : « Séance faite » fait, « Payée » en cours, « Document remis » à venir ; statut « À encaisser »', async () => {
+      await monter({ traductions: true });
+      expect([etat('FAITE'), etat('PAYEE'), etat('DOCUMENT')]).toEqual(['fait', 'en_cours', 'a_venir']);
+      expect(q('encaissement-statut')?.getAttribute('data-code')).toBe('A_ENCAISSER');
+      expect(q('encaissement-statut')?.textContent).toContain('À encaisser');
+    });
+
+    it('après l’ouverture, reste à payer : Payée en cours avec « Reste à payer : 26,500 DT »', async () => {
+      await monter({ traductions: true });
+      ouvrir();
+      http.expectOne(URL_ENCAISSEMENTS).flush(encaissement(), { status: 201, statusText: 'Created' });
+      await maj();
+      expect([etat('FAITE'), etat('PAYEE'), etat('DOCUMENT')]).toEqual(['fait', 'en_cours', 'a_venir']);
+      expect(q('etape-PAYEE')?.textContent).toContain('Reste à payer : 26,500 DT');
+      expect(q('encaissement-statut')?.getAttribute('data-code')).toBe('RIEN_PAYE');
+    });
+
+    it('reste à charge 0 : « Rien à payer par le patient » en nuance Neutre, AUCUN bouton ni formulaire de paiement, data-testid conservé', async () => {
+      await monter({ traductions: true });
+      ouvrir();
+      http.expectOne(URL_ENCAISSEMENTS).flush(encaissementPec({ tarifTotalMillimes: 11500, partCnamMillimes: 11500, resteAChargeMillimes: 0, soldeMillimes: 0 }), { status: 201, statusText: 'Created' });
+      await maj();
+      const s = q('encaissement-statut')!;
+      expect(s.getAttribute('data-code')).toBe('RIEN_A_PAYER');
+      expect(s.textContent).toContain('Rien à payer par le patient');
+      expect(s.querySelector('[data-nuance]')?.getAttribute('data-nuance')).toBe('neutre');
+      expect(q('encaissement-rien-a-payer')).not.toBeNull();
+      expect(q('encaissement-rien-a-payer')?.textContent).toContain('la CNAM prend tout en charge');
+      expect(q('paiement-enregistrer')).toBeNull();
+      expect(q('paiement-montant')).toBeNull();
+      expect(q('encaissement-emettre-facture')).toBeNull();
+    });
+
+    it('payée avec reçu : Payée faite, Document remis en cours (« Reçu à remettre »)', async () => {
+      await monter({ traductions: true });
+      ouvrir();
+      http.expectOne(URL_ENCAISSEMENTS).flush(encaissementPaye(), { status: 201, statusText: 'Created' });
+      await maj();
+      expect([etat('FAITE'), etat('PAYEE'), etat('DOCUMENT')]).toEqual(['fait', 'fait', 'en_cours']);
+      expect(q('etape-DOCUMENT')?.textContent).toContain('Reçu à remettre');
+    });
+
+    it('encaissement abandonné : « Encaissement abandonné » et « Rouvrir » qui relit l’encaissement rouvert (même tarif)', async () => {
+      await monter({ traductions: true });
+      ouvrir();
+      http.expectOne(URL_ENCAISSEMENTS).flush(encaissement({ statut: 'ABANDONNEE' }), { status: 200, statusText: 'OK' });
+      await maj();
+      expect(q('encaissement-statut')?.getAttribute('data-code')).toBe('ABANDONNE');
+      expect(q('encaissement-abandonne')).not.toBeNull();
+      const b = q<HTMLButtonElement>('encaissement-rouvrir')!;
+      expect(b.textContent?.trim()).toBe('Rouvrir');
+      b.click();
+      const r = http.expectOne(URL_ENCAISSEMENTS);
+      expect(r.request.body).toEqual({ rendezVousId: ID_RDV_ENC, tarifTotalMillimes: 26500 });
+      r.flush(encaissement({ statut: 'OUVERTE' }));
+      await maj();
+      expect(q('encaissement-statut')?.getAttribute('data-code')).toBe('RIEN_PAYE');
+      expect(q('encaissement-rouvrir')).toBeNull();
+    });
+
+    it('« Rouvrir » refusé (séance plus effectuée) : message de déblocage SEANCE_NON_EFFECTUEE, l’encaissement reste abandonné', async () => {
+      await monter({ traductions: true });
+      ouvrir();
+      http.expectOne(URL_ENCAISSEMENTS).flush(encaissement({ statut: 'ABANDONNEE' }), { status: 200, statusText: 'OK' });
+      await maj();
+      q<HTMLButtonElement>('encaissement-rouvrir')!.click();
+      http.expectOne(URL_ENCAISSEMENTS).flush({ status: 409, code: 'SEANCE_NON_EFFECTUEE' }, { status: 409, statusText: 'Conflict' });
+      await maj();
+      expect(q('encaissement-erreur')?.getAttribute('data-code')).toBe('SEANCE_NON_EFFECTUEE');
+      expect(q('encaissement-statut')?.getAttribute('data-code')).toBe('ABANDONNE');
+    });
+  });
 });

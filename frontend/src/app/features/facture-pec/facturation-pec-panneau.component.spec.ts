@@ -168,7 +168,7 @@ describe('FacturationPecPanneauComponent (S6b-5 : aperçu de facturation CNAM ; 
     q<HTMLButtonElement>('facturation-actualiser')!.click();
     http.expectOne(URL_FACTURATION()).flush(facturation({ planifiees: 4 }));
     await maj();
-    expect(q('facturation-avertissement-restantes')?.textContent).toContain('4 séance(s) prévue(s)');
+    expect(q('facturation-avertissement-restantes')?.textContent).toContain('4 séances prévues');
     expect(q('facturation-resume')?.getAttribute('aria-live')).toBe('polite');
     expect(el.ownerDocument.activeElement).toBe(q('facturation-resume'));
   });
@@ -200,10 +200,10 @@ describe('FacturationPecPanneauComponent (S6b-5 : aperçu de facturation CNAM ; 
     http.expectOne(URL_FACTURATION()).flush(facturation());
   });
 
-  it('refus du serveur : la raison est affichée en clair (error.<code>) et annoncée', async () => {
+  it('refus du serveur : la raison est affichée en clair (message de déblocage, U3b.4) et annoncée (role alert)', async () => {
     await monter(facturation({ generable: false, refus: 'ACCORD_REQUIS' }));
     expect(q('facturation-refus')?.textContent).toContain('accord');
-    expect(q('facturation-refus')?.getAttribute('role')).toBe('status');
+    expect(q('facturation-refus-message')?.getAttribute('role')).toBe('alert');
   });
 
   it('generable sans refus : aucun message de refus', async () => {
@@ -213,7 +213,7 @@ describe('FacturationPecPanneauComponent (S6b-5 : aperçu de facturation CNAM ; 
 
   it('séances prévues restantes : avertissement « pas encore facturables » (planifiées > 0), absent sinon', async () => {
     await monter(facturation({ planifiees: 3 }));
-    expect(q('facturation-avertissement-restantes')?.textContent).toContain('3 séance(s) prévue(s)');
+    expect(q('facturation-avertissement-restantes')?.textContent).toContain('3 séances prévues');
   });
 
   it('aucune séance prévue : pas d’avertissement de séances restantes', async () => {
@@ -281,5 +281,102 @@ describe('FacturationPecPanneauComponent (S6b-5 : aperçu de facturation CNAM ; 
     await monter(facturation({ signaux: ['SEANCES_NON_FACTUREES'], planifiees: 1, factureActive: { id: 'f1', numeroAffiche: 'E-0001/2026', statut: 'EMISE', type: 'FACTURE', essai: true }, seancesNonFacturables: [{ rendezVousId: 'x', dateSeance: '2026-11-25', raison: 'HORS_ACCORD' }] }));
     const ids = Array.from(el.querySelectorAll('[data-testid]')).map((n) => n.getAttribute('data-testid')!).filter((i) => !['facturation-facturable', 'facturation-non-facturable'].includes(i));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  /** S-UI-3b, U3b.4 (D-C2) : le panneau parle au présent quand la facture existe ; les motifs de blocage sont des messages de déblocage. */
+  describe('S-UI-3b : au bon temps et motifs de blocage en messages de déblocage (U3b.4)', () => {
+    const FACTURE = { id: ID_FACTURE_PEC, type: 'FACTURE', statut: 'EMISE', numeroAffiche: 'E-0001/2026', essai: true } as const;
+
+    it('facture déjà générée : « Séances facturées (10) » et « Facture d’essai, sans valeur fiscale » au PRÉSENT, plus aucune phrase au futur', async () => {
+      await monter(facturation({ factureActive: FACTURE as never, generable: false, refus: null, essai: true }));
+      expect(q('facturation-titre-seances')?.textContent?.trim()).toBe('Séances facturées (10)');
+      expect(q('facturation-mode-essai')?.textContent?.trim()).toBe("Facture d'essai, sans valeur fiscale");
+      expect(el.textContent).not.toMatch(/sera une facture|sera générée|pourra/);
+      expect(q('facturation-generer')).toBeNull();
+    });
+
+    it('pas encore de facture : « Séances facturables (10) » et le mode essai reste annoncé au futur (« la facture sera... »)', async () => {
+      await monter(facturation({ generable: true, refus: null, essai: true }));
+      expect(q('facturation-titre-seances')?.textContent?.trim()).toBe('Séances facturables (10)');
+      expect(q('facturation-mode-essai')?.textContent).toContain('sera une facture d');
+    });
+
+    it('facture active mais mode réel : ni « Facture d’essai » ni mode essai', async () => {
+      await monter(facturation({ factureActive: { ...FACTURE, essai: false } as never, generable: false, refus: null, essai: false }));
+      expect(q('facturation-mode-essai')).toBeNull();
+    });
+
+    it.each([
+      ['PEC_NON_CONFIRMEE', undefined, 'PEC_NON_CONFIRMEE', undefined],
+      ['TARIF_PEC_MANQUANT', undefined, 'TARIF_PEC_MANQUANT', undefined],
+      ['AUCUNE_SEANCE_FACTURABLE', undefined, 'AUCUNE_SEANCE_FACTURABLE', undefined],
+      ['PEC_VERROUILLEE', undefined, 'PEC_VERROUILLEE', undefined],
+      ['ACCORD_REQUIS', 'EN_ATTENTE', 'ACCORD_REQUIS', 'EN_ATTENTE'],
+      ['ACCORD_REQUIS', 'REFUSEE', 'ACCORD_REQUIS', 'REFUSEE'],
+    ])('motif de blocage %s (accord %s) : un message de déblocage (data-code %s, data-raison %s) dans le conteneur facturation-refus', async (refus, accord, code, raison) => {
+      ouvrir.mockReset();
+      await TestBed.configureTestingModule({
+        imports: [FacturationPecPanneauComponent],
+        providers: [...providersTest(), { provide: MatDialog, useValue: { open: ouvrir, closeAll: vi.fn() } }],
+      }).compileComponents();
+      http = TestBed.inject(HttpTestingController);
+      connecterEn(KINE);
+      chargerTraductionsFr();
+      fixture = TestBed.createComponent(FacturationPecPanneauComponent);
+      fixture.componentRef.setInput('pecId', ID_PEC);
+      if (accord) fixture.componentRef.setInput('accord', accord);
+      el = fixture.nativeElement;
+      await fixture.whenStable();
+      http.expectOne(URL_FACTURATION()).flush(facturation({ generable: false, refus }));
+      await maj();
+      const m = q('facturation-refus-message')!;
+      expect(m.getAttribute('data-code')).toBe(code);
+      expect(m.getAttribute('data-raison')).toBe(raison ?? null);
+      expect(q('facturation-refus')?.contains(m)).toBe(true);
+      expect(m.getAttribute('role')).toBe('alert');
+      // le bouton de génération désactivé reste relié à la raison (jamais de bouton grisé muet)
+      expect(q<HTMLButtonElement>('facturation-generer')!.getAttribute('aria-describedby')).toBe('facturation-refus');
+    });
+
+    it('refus inconnu (futur serveur) : message générique, jamais le code brut dans le texte principal', async () => {
+      await monter(facturation({ generable: false, refus: 'REFUS_DU_FUTUR' }));
+      expect(q('facturation-refus-message')?.getAttribute('data-code')).toBe('ERREUR_GENERIQUE');
+      expect(q('facturation-refus-message')?.querySelector('.quoi')?.textContent).not.toContain('REFUS_DU_FUTUR');
+    });
+
+    it('PEC non confirmée : « Confirmer la PEC » est proposé comme première action (le panneau reçoit l’action de la fiche)', async () => {
+      const confirmer = vi.fn();
+      ouvrir.mockReset();
+      await TestBed.configureTestingModule({
+        imports: [FacturationPecPanneauComponent],
+        providers: [...providersTest(), { provide: MatDialog, useValue: { open: ouvrir, closeAll: vi.fn() } }],
+      }).compileComponents();
+      http = TestBed.inject(HttpTestingController);
+      connecterEn(KINE);
+      chargerTraductionsFr();
+      fixture = TestBed.createComponent(FacturationPecPanneauComponent);
+      fixture.componentRef.setInput('pecId', ID_PEC);
+      fixture.componentRef.setInput('actionConfirmer', confirmer);
+      el = fixture.nativeElement;
+      await fixture.whenStable();
+      http.expectOne(URL_FACTURATION()).flush(facturation({ generable: false, refus: 'PEC_NON_CONFIRMEE' }));
+      await maj();
+      const bouton = q<HTMLButtonElement>('deblocage-action', ) ?? (el.querySelector('[data-testid="facturation-refus-message"] button.action') as HTMLButtonElement);
+      expect(bouton.textContent?.trim()).toBe('Confirmer la PEC');
+      bouton.click();
+      expect(confirmer).toHaveBeenCalledTimes(1);
+    });
+
+    it('ouvrirGeneration (principal de la fiche) : générable, ouvre la confirmation avec l’aperçu affiché ; non générable, n’ouvre rien', async () => {
+      await monter(facturation({ generable: true, refus: null }));
+      ouvrir.mockReturnValue({ afterClosed: () => of(undefined) });
+      fixture.componentInstance.ouvrirGeneration();
+      expect(ouvrir).toHaveBeenCalledTimes(1);
+      expect(ouvrir.mock.calls[0][1].data.apercu.totalTtcMillimes).toBe(115000);
+      TestBed.resetTestingModule();
+      await monter(facturation({ generable: false, refus: 'PEC_NON_CONFIRMEE' }));
+      fixture.componentInstance.ouvrirGeneration();
+      expect(ouvrir).not.toHaveBeenCalled();
+    });
   });
 });

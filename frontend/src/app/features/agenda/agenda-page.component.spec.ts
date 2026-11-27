@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ECRAN_MOBILE } from '../../core/layout/utilisation-mobile';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
@@ -612,6 +614,8 @@ describe('AgendaPageComponent', () => {
       expect(dialogOpen.mock.calls[0][0]).toBe(EncaissementDialogComponent);
       expect(dialogOpen.mock.calls[0][1].data.rdv.id).toBe('a');
       expect(q('agenda-message')?.textContent).toContain('Encaissement');
+      // D-120 : les séances sont relues pour montrer l'état de paiement
+      http.match(URL_RDV).forEach((r) => r.flush([rdv('a', '09:00', 30, { statut: 'EFFECTUE' })]));
     });
 
     it('fermeture sans ouverture d\'encaissement : aucun message', async () => {
@@ -620,6 +624,72 @@ describe('AgendaPageComponent', () => {
       q('rdv-encaisser-a')!.click();
       await maj();
       expect(q('agenda-message')).toBeNull();
+    });
+  });
+
+  describe('U3b.6 : dialogue d’encaissement en plein écran sous 768 px', () => {
+    async function monterMobile(mobile: boolean) {
+      dialogOpen.mockReset();
+      await TestBed.configureTestingModule({
+        imports: [AgendaPageComponent],
+        providers: [...providersTest(), { provide: MatDialog, useValue: { open: dialogOpen, closeAll: vi.fn() } }, { provide: ECRAN_MOBILE, useValue: signal(mobile) }],
+      }).compileComponents();
+      http = TestBed.inject(HttpTestingController);
+      connecterEn(KINE);
+      TestBed.inject(CabinetStore).appliquer(PARAMETRES);
+      chargerTraductionsFr();
+      fixture = TestBed.createComponent(AgendaPageComponent);
+      el = fixture.nativeElement;
+      await fixture.whenStable();
+      http.expectOne(URL_PRATICIENS).flush([PRATICIEN_1]);
+      await maj();
+      const reqs = http.match(URL_RDV);
+      reqs[reqs.length - 1].flush([rdv('a', '09:00', 30, { statut: 'EFFECTUE', debut: '2026-12-09T00:00:00Z' })]); // vue Jour sur téléphone : le jour affiché est aujourd'hui (mercredi 9)
+      const feries = http.match(URL_FERIES).filter((r) => !r.cancelled);
+      feries[feries.length - 1].flush([]);
+      await maj();
+    }
+
+    it('sous 768 px : la boîte d’encaissement prend tout l’écran (100vw x 100dvh), le pouce atteint « Encaisser »', async () => {
+      await monterMobile(true);
+      dialogOpen.mockReturnValue({ afterClosed: () => of(undefined) });
+      q<HTMLButtonElement>('rdv-encaisser-a')!.click();
+      expect(dialogOpen.mock.calls[0][0]).toBe(EncaissementDialogComponent);
+      expect(dialogOpen.mock.calls[0][1]).toMatchObject({ width: '100vw', maxWidth: '100vw', height: '100dvh', maxHeight: '100dvh', panelClass: 'dialogue-plein-ecran' });
+    });
+
+    it('à partir de 768 px : la boîte habituelle de 42 rem', async () => {
+      await monterMobile(false);
+      dialogOpen.mockReturnValue({ afterClosed: () => of(undefined) });
+      q<HTMLButtonElement>('rdv-encaisser-a')!.click();
+      expect(dialogOpen.mock.calls[0][1]).toMatchObject({ width: '42rem', maxWidth: '96vw' });
+      expect(dialogOpen.mock.calls[0][1].height).toBeUndefined();
+    });
+  });
+
+  /** Trouvé dans Chrome (S-UI-3b) : après la boîte d'encaissement, la carte gardait « Faite ». L'agenda relit les séances pour montrer l'état de paiement (D-120). */
+  describe('D-120 : la carte se met à jour après la boîte d’encaissement', () => {
+    it('à la fermeture de la boîte avec un encaissement, les séances sont relues : « Faite, paiement partiel » et « Encaisser le reste »', async () => {
+      await monter({ moi: KINE, traductions: true, rdvs: [rdv('a', '09:00', 30, { statut: 'EFFECTUE', encaissement: null })] });
+      expect(q('rdv-statut-a')?.getAttribute('data-code')).toBe('EFFECTUE');
+      dialogOpen.mockReturnValue({ afterClosed: () => of(encaissement()) });
+      q<HTMLButtonElement>('rdv-encaisser-a')!.click();
+      await maj();
+      const relues = http.match(URL_RDV);
+      expect(relues.length).toBe(1);
+      relues[0].flush([rdv('a', '09:00', 30, { statut: 'EFFECTUE', encaissement: { statut: 'PARTIEL', soldeMillimes: 10000 } })]);
+      http.match(URL_FERIES).filter((r) => !r.cancelled).forEach((r) => r.flush([]));
+      await maj();
+      expect(q('rdv-statut-a')?.getAttribute('data-code')).toBe('EFFECTUE_PARTIEL');
+      expect(q('rdv-encaisser-a')?.textContent?.trim()).toBe('Encaisser le reste');
+    });
+
+    it('boîte fermée sans rien ouvrir : aucune relecture inutile', async () => {
+      await monter({ moi: KINE, traductions: true, rdvs: [rdv('a', '09:00', 30, { statut: 'EFFECTUE' })] });
+      dialogOpen.mockReturnValue({ afterClosed: () => of(undefined) });
+      q<HTMLButtonElement>('rdv-encaisser-a')!.click();
+      await maj();
+      http.expectNone(URL_RDV);
     });
   });
 });

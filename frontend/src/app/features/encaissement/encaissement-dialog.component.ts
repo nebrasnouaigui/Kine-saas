@@ -20,6 +20,10 @@ import { tarifSaisi } from '../../shared/montant/nombre-saisi';
 import { appliquerErreursServeur, cleChamp } from '../agenda/erreurs-agenda';
 import { EncaissementService } from './encaissement.service';
 import { nomPatient } from '../../shared/nom-patient';
+import { etapesEncaissement } from '../../core/statuts/etapes-encaissement';
+import { EtapesComponent } from '../../shared/ui/etapes.component';
+import { StatutBadgeComponent } from '../../shared/ui/statut-badge.component';
+import { statutPaiementsAnnules } from './paiements-annules';
 import { raisonDocumentNonFacturable } from './raison-document';
 import { PaiementFormComponent } from './paiement-form.component';
 
@@ -36,7 +40,7 @@ export interface EncaissementDialogData {
  */
 @Component({
   selector: 'app-encaissement-dialog',
-  imports: [DtPipe, ErreurMetierComponent, FormatDatePipe, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, NumeroDocumentComponent, PaiementFormComponent, ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [DtPipe, ErreurMetierComponent, EtapesComponent, FormatDatePipe, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, NumeroDocumentComponent, PaiementFormComponent, ReactiveFormsModule, RouterLink, StatutBadgeComponent, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="encaissement-titre">{{ 'encaissement.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -44,6 +48,13 @@ export interface EncaissementDialogData {
         <strong data-testid="encaissement-patient">{{ nomPatient }}</strong>
         <span data-testid="encaissement-seance">{{ data.rdv.debut | formatDate }}</span>
       </p>
+
+      <!-- U3b.6 : « Séance faite », « Payée », « Document remis » ; le statut est un mot (tableau 2.4), jamais la couleur seule. -->
+      @let v = vue();
+      <span class="statut" data-testid="encaissement-statut" [attr.data-code]="v.statut.code">
+        <app-statut-badge [libelleCle]="v.statut.libelleCle" [nuance]="v.statut.nuance" [code]="v.statut.code" [icone]="v.statut.icone" [parametres]="{ montant: (resteDt() | dt) }" />
+      </span>
+      <app-etapes [etapes]="v.etapes" />
 
       <div aria-live="polite" data-testid="encaissement-resume-region">
       @if (enc(); as e) {
@@ -93,8 +104,9 @@ export interface EncaissementDialogData {
         }
         @if (e.statut === 'ABANDONNEE') {
           <p class="avertissement" role="status" data-testid="encaissement-abandonne">{{ 'encaissement.abandonne' | translate }}</p>
+          <button mat-flat-button type="button" class="rouvrir" [disabled]="enCours()" (click)="rouvrir(e)" data-testid="encaissement-rouvrir">{{ 'encaissement.principal.ROUVRIR' | translate }}</button>
         } @else if (e.resteAChargeMillimes <= 0) {
-          <p data-testid="encaissement-rien-a-payer">{{ 'encaissement.rienAPayer' | translate }}</p>
+          <p data-testid="encaissement-rien-a-payer">{{ 'encaissement.etapes.rienAPayerTexte' | translate }}</p>
         } @else if (e.typeDocument === 'FACTURE') {
           <p data-testid="encaissement-document-facture">{{ 'encaissement.document.facture' | translate }}</p>
           @if (!cabinet.facturationReelle()) {
@@ -153,6 +165,8 @@ export interface EncaissementDialogData {
     .montants dd { margin: 0; }
     .montant { font-variant-numeric: tabular-nums; unicode-bidi: isolate; direction: ltr; }
     .reste, .solde { font-weight: 700; font-size: 1.15rem; }
+    .statut { display: inline-flex; margin-block-end: var(--kine-espace-2); }
+    .rouvrir { min-block-size: var(--kine-cible); }
     .info { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-primary); background: var(--mat-sys-secondary-container); }
     .erreur { color: var(--mat-sys-error); }
     .avertissement, .essai { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-tertiary); background: var(--mat-sys-tertiary-container); }
@@ -181,6 +195,16 @@ export class EncaissementDialogComponent {
   protected readonly enCours = signal(false);
   protected readonly erreur = signal<ErreurMetier | null>(null);
   protected readonly message = signal<string | null>(null);
+  /** Stepper et statut de l'encaissement (U3b.6) : une seule table, `core/statuts`. Avant l'ouverture : « À encaisser ». */
+  protected readonly vue = computed(() => {
+    const e = this.enc();
+    if (!e) return etapesEncaissement({ ouvert: false });
+    return etapesEncaissement({
+      statut: e.statut, resteAChargeMillimes: e.resteAChargeMillimes, soldeMillimes: e.soldeMillimes, totalPayeMillimes: e.totalPayeMillimes, typeDocument: e.typeDocument,
+      dernierPaiementAnnule: statutPaiementsAnnules(e),
+    });
+  });
+  protected readonly resteDt = computed(() => this.enc()?.soldeMillimes ?? 0);
   /** Document remis par le dernier paiement (reçu, ou facture émise au solde nul) : proposé à l'impression. */
   protected readonly dernierDocument = signal<{ type: 'recu' | 'facture'; id: string } | null>(null);
   /** Le formulaire de paiement n'apparaît que pour une créance OUVERTE avec un solde restant. */
@@ -229,6 +253,24 @@ export class EncaissementDialogComponent {
         ?? racine.querySelector<HTMLElement>('[data-testid="encaissement-fermer"]');
       cible?.focus();
     }, { injector: this.injector });
+  }
+
+  /** « Rouvrir » un encaissement abandonné (U3b.6) : même appel idempotent que l'ouverture, avec le tarif de l'instantané ; un refus s'affiche en message de déblocage. */
+  protected rouvrir(e: Encaissement): void {
+    if (this.enCours()) return;
+    this.enCours.set(true);
+    this.erreur.set(null);
+    this.service.ouvrir(e.rendezVousId, e.tarifTotalMillimes).subscribe({
+      next: (rouvert) => {
+        this.enCours.set(false);
+        this.enc.set(rouvert);
+        this.focaliserEtape2();
+      },
+      error: (err: unknown) => {
+        this.enCours.set(false);
+        this.erreur.set(erreurMetierDe(err));
+      },
+    });
   }
 
   protected emettre(e: Encaissement): void {

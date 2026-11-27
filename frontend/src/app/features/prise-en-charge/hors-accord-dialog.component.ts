@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ComptagePipe } from '../../core/i18n/comptage.pipe';
 import { AuthService } from '../../core/auth/auth.service';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 
@@ -18,13 +19,13 @@ export interface HorsAccordDialogData {
  */
 @Component({
   selector: 'app-hors-accord-dialog',
-  imports: [ErreurMetierComponent, MatButtonModule, MatDialogModule, TranslatePipe],
+  imports: [ComptagePipe, ErreurMetierComponent, MatButtonModule, MatDialogModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="hors-accord-titre">{{ 'horsAccord.titre' | translate }}</h2>
     <mat-dialog-content>
       <p data-testid="hors-accord-message">
         @if (data.nbHorsAccord) {
-          {{ 'horsAccord.message' | translate: { n: data.nbHorsAccord } }}
+          {{ ('horsAccord.message' | comptage: data.nbHorsAccord) | translate: { n: data.nbHorsAccord } }}
         } @else {
           {{ 'horsAccord.messageSansNombre' | translate }}
         }

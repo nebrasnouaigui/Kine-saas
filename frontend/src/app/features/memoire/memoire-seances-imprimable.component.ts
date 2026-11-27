@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ComptagePipe } from '../../core/i18n/comptage.pipe';
 import { nomPatient } from '../../shared/nom-patient';
 import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
@@ -19,7 +20,7 @@ import { MemoireSeancesService } from './memoire-seances.service';
  */
 @Component({
   selector: 'app-memoire-seances-imprimable',
-  imports: [ErreurMetierComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, RouterLink, TranslatePipe],
+  imports: [ComptagePipe, ErreurMetierComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, RouterLink, TranslatePipe],
   template: `
     <div class="actions no-print" data-testid="memoire-actions" role="group" [attr.aria-label]="'memoire.actions' | translate">
       <a mat-stroked-button [routerLink]="['/pec', id()]" data-testid="memoire-retour">{{ 'memoire.retour' | translate }}</a>
@@ -33,9 +34,9 @@ import { MemoireSeancesService } from './memoire-seances.service';
     }
     <div class="no-print" aria-live="polite" data-testid="memoire-annonce">
       @if (memoire(); as m) {
-        <p class="resume">{{ 'memoire.pret' | translate: { n: m.nbSeances } }}</p>
+        <p class="resume">{{ ('memoire.pret' | comptage: m.nbSeances) | translate: { n: m.nbSeances } }}</p>
         @if (m.nbHorsAccordNonInclues > 0) {
-          <p class="bandeau no-print" data-testid="memoire-hors-accord">{{ 'memoire.horsAccordNonIncluses' | translate: { n: m.nbHorsAccordNonInclues } }}</p>
+          <p class="bandeau no-print" data-testid="memoire-hors-accord">{{ ('memoire.horsAccordNonIncluses' | comptage: m.nbHorsAccordNonInclues) | translate: { n: m.nbHorsAccordNonInclues } }}</p>
         }
       }
     </div>
@@ -60,7 +61,7 @@ import { MemoireSeancesService } from './memoire-seances.service';
             <dt>{{ 'memoire.frequence' | translate }}</dt>
             <dd data-testid="memoire-frequence">
               @if (m.frequenceParSemaine) {
-                {{ 'memoire.frequenceValeur' | translate: { n: m.frequenceParSemaine } }}
+                {{ ('memoire.frequenceValeur' | comptage: m.frequenceParSemaine) | translate: { n: m.frequenceParSemaine } }}
               } @else {
                 {{ 'memoire.frequenceAbsente' | translate }}
               }
@@ -105,7 +106,7 @@ import { MemoireSeancesService } from './memoire-seances.service';
     .erreur { color: var(--mat-sys-error); }
     .resume { margin-block: 0.25rem; }
     .bandeau { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--mat-sys-tertiary); background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
-    .document-imprimable { max-inline-size: 48rem; margin-inline: auto; padding: 1.5rem; border: 1px solid var(--mat-sys-outline-variant); border-radius: 0.5rem; background: #fff; color: #000; }
+    .document-imprimable { max-inline-size: 48rem; margin-inline: auto; padding: 1.5rem; border: 1px solid var(--mat-sys-outline-variant); border-radius: 0.5rem; background: var(--kine-imprime-fond); color: var(--kine-imprime-texte); }
     .entete { margin-block-end: 1rem; }
     .entete p { margin-block: 0.15rem; }
     .cabinet { font-weight: 700; }
@@ -114,7 +115,7 @@ import { MemoireSeancesService } from './memoire-seances.service';
     .infos dt { font-weight: 600; font-size: 0.85rem; }
     .infos dd { margin: 0; overflow-wrap: anywhere; }
     .lignes { inline-size: 100%; border-collapse: collapse; margin-block: 1rem; font-variant-numeric: tabular-nums; }
-    .lignes th, .lignes td { padding: 0.35rem 0.5rem; border-block-end: 1px solid #999; text-align: start; }
+    .lignes th, .lignes td { padding: 0.35rem 0.5rem; border-block-end: 1px solid var(--kine-neutre-bord); text-align: start; }
     .lignes .num { inline-size: 5rem; }
     .mentions { margin-block-start: 1.5rem; font-size: 0.85rem; font-style: italic; }
     @media print {

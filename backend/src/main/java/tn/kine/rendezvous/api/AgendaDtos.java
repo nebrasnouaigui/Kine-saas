@@ -16,6 +16,7 @@ import tn.kine.commun.api.PraticienResumeDto;
 import tn.kine.rendezvous.SurConflit;
 import tn.kine.rendezvous.domain.StatutRendezVous;
 import tn.kine.rendezvous.service.DemandeSerie;
+import tn.kine.rendezvous.service.EncaissementResume;
 import tn.kine.rendezvous.service.JourFerieSaute;
 import tn.kine.rendezvous.service.ModificationRendezVous;
 import tn.kine.rendezvous.service.Occurrence;
@@ -106,6 +107,15 @@ public final class AgendaDtos {
         }
     }
 
+    @Schema(name = "EncaissementSeance", description = "État de paiement d'une séance (D-120) : statut et solde restant, rien d'autre")
+    public record EncaissementSeanceDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "AUCUN : rien encaissé ; PARTIEL : une part encaissée ; SOLDE : plus rien à encaisser") EncaissementResume.Statut statut,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Solde restant en millimes entiers, jamais négatif", example = "16500") long soldeMillimes) {
+        static EncaissementSeanceDto de(EncaissementResume e) {
+            return e == null ? null : new EncaissementSeanceDto(e.statut(), e.soldeMillimes());
+        }
+    }
+
     @Schema(name = "RendezVous")
     public record RendezVousDto(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
@@ -118,10 +128,11 @@ public final class AgendaDtos {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) StatutRendezVous statut,
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) ResumePecDto pec,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Séance EFFECTUE marquée hors accord après confirmation") boolean horsAccord,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version) {
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version,
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Absent sans créance ouverte (séance non effectuée ou pas encore encaissable)") EncaissementSeanceDto encaissement) {
         public static RendezVousDto de(RendezVousVue v) {
             return new RendezVousDto(v.id(), v.serieId(), ref(v.patient()), versPraticienDto(v.praticien()), v.debut(), v.fin(),
-                    v.dureeMinutes(), v.statut(), ResumePecDto.de(v.pec()), v.horsAccord(), v.version());
+                    v.dureeMinutes(), v.statut(), ResumePecDto.de(v.pec()), v.horsAccord(), v.version(), EncaissementSeanceDto.de(v.encaissement()));
         }
 
         @Override public String toString() { return "RendezVousDto[" + id + "]"; }

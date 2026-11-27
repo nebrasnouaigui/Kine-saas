@@ -97,8 +97,8 @@ describe('aides d’erreur PEC', () => {
   });
 
   it('alerteDe : « N séances restantes » à 2 et à 0, rien à 3, rien sans accord reçu (restantes nul)', () => {
-    expect(alerteDe({ alerte: true, restantes: 2 })).toEqual({ cle: 'pec.alerte', n: 2 });
-    expect(alerteDe({ alerte: true, restantes: 1 })).toEqual({ cle: 'pec.alerte', n: 1 });
+    expect(alerteDe({ alerte: true, restantes: 2 })).toEqual({ cle: 'ui.comptage.seanceRestante.plusieurs', n: 2 });
+    expect(alerteDe({ alerte: true, restantes: 1 })).toEqual({ cle: 'ui.comptage.seanceRestante.une', n: 1 });
     expect(alerteDe({ alerte: true, restantes: 0 })).toEqual({ cle: 'pec.alerteZero', n: 0 });
     expect(alerteDe({ alerte: false, restantes: 3 })).toBeNull();
     expect(alerteDe({ alerte: false, restantes: null })).toBeNull();

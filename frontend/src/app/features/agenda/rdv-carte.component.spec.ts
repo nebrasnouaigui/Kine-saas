@@ -165,6 +165,84 @@ describe('RdvCarteComponent (S-UI-2)', () => {
     });
   });
 
+  /** D-120 : le paiement de la séance est connu de l'agenda (`RendezVous.encaissement`, objet ou null, clé toujours présente). */
+  describe('paiement connu de l’agenda (D-120, U2.2)', () => {
+    const faite = (o: Partial<RendezVous> = {}) => rdv('a', '09:00', 30, { statut: 'EFFECTUE', ...o });
+    const enc = (statut: string, soldeMillimes = 0) => ({ statut, soldeMillimes }) as unknown as RendezVous['encaissement'];
+
+    it('encaissement null ou absent : « Faite », principal « Encaisser » (comportement d’avant)', () => {
+      for (const r of [faite({ encaissement: null }), faite()]) {
+        TestBed.resetTestingModule();
+        const { q, principaux } = monter(r);
+        expect(q('rdv-statut-a')?.getAttribute('data-code')).toBe('EFFECTUE');
+        expect(principaux().map((b) => b.textContent?.trim())).toEqual(['Encaisser']);
+      }
+    });
+
+    it('AUCUN : « Faite, à encaisser » (Attention), principal « Encaisser » (rdv-encaisser-<id>)', () => {
+      const { q, principaux, el } = monter(faite({ encaissement: enc('AUCUN', 26500) }));
+      expect(q('rdv-statut-a')?.getAttribute('data-code')).toBe('EFFECTUE_A_ENCAISSER');
+      expect(q('rdv-statut-a')?.textContent).toContain('Faite, à encaisser');
+      expect(el.querySelector('[data-testid="rdv-statut-a"] [data-nuance]')?.getAttribute('data-nuance')).toBe('attention');
+      expect(principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()])).toEqual([['rdv-encaisser-a', 'Encaisser']]);
+    });
+
+    it('PARTIEL : « Faite, paiement partiel », principal « Encaisser le reste » qui émet l’action encaisser', () => {
+      const { q, principaux, emises } = monter(faite({ encaissement: enc('PARTIEL', 11500) }));
+      expect(q('rdv-statut-a')?.getAttribute('data-code')).toBe('EFFECTUE_PARTIEL');
+      expect(q('rdv-statut-a')?.textContent).toContain('Faite, paiement partiel');
+      expect(principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()])).toEqual([['rdv-encaisser-a', 'Encaisser le reste']]);
+      principaux()[0].click();
+      expect(emises).toEqual([{ type: 'encaisser', rdv: expect.objectContaining({ id: 'a' }) }]);
+    });
+
+    it('SOLDE sans PEC : « Faite et payée », principal « Remettre la facture »', () => {
+      const { q, principaux } = monter(faite({ encaissement: enc('SOLDE') }));
+      expect(q('rdv-statut-a')?.getAttribute('data-code')).toBe('EFFECTUE_PAYEE');
+      expect(q('rdv-statut-a')?.textContent).toContain('Faite et payée');
+      expect(principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()])).toEqual([['rdv-encaisser-a', 'Remettre la facture']]);
+    });
+
+    it('SOLDE avec PEC et accord : « Faite et payée », aucun bouton principal d’encaissement', () => {
+      const { q, principaux } = monter(faite({ encaissement: enc('SOLDE'), pec: pecResume() }));
+      expect(q('rdv-statut-a')?.getAttribute('data-code')).toBe('EFFECTUE_PAYEE');
+      expect(principaux()).toEqual([]);
+    });
+
+    it('« hors accord » et « accord en attente » priment sur le paiement', () => {
+      const horsAccord = monter(faite({ horsAccord: true, pec: pecResume({ restantes: 0 }), encaissement: enc('PARTIEL', 5000) }));
+      expect(horsAccord.q('rdv-statut-a')?.getAttribute('data-code')).toBe('EFFECTUE_HORS_ACCORD');
+      TestBed.resetTestingModule();
+      const attente = monter(faite({ pec: pecResume({ statutAccord: 'EN_ATTENTE', restantes: null }), encaissement: enc('SOLDE') }));
+      expect(attente.q('rdv-statut-a')?.getAttribute('data-code')).toBe('EFFECTUE_SANS_ACCORD');
+    });
+
+    it('valeur de paiement inconnue (futur serveur) : « Faite », jamais d’erreur', () => {
+      const { q } = monter(faite({ encaissement: enc('QUELQUE_CHOSE') }));
+      expect(q('rdv-statut-a')?.getAttribute('data-code')).toBe('EFFECTUE');
+    });
+
+    it('séance non effectuée : un paiement parasite ne change ni le statut ni le bouton', () => {
+      const { q, principaux } = monter(rdv('a', '09:00', 30, { statut: 'PLANIFIE', encaissement: enc('SOLDE') }));
+      expect(q('rdv-statut-a')?.getAttribute('data-code')).toBe('PLANIFIE');
+      expect(principaux().map((b) => b.getAttribute('data-testid'))).toEqual(['rdv-action-EFFECTUE-a']);
+    });
+
+    it('sans la permission ENCAISSER : ni « Encaisser le reste » ni « Remettre la facture » (jamais de bouton vers un 403)', () => {
+      const sansEncaisser = { ...KINE, permissions: KINE.permissions.filter((p) => p !== 'ENCAISSER') };
+      for (const e of [enc('PARTIEL', 1), enc('SOLDE')]) {
+        TestBed.resetTestingModule();
+        const { q } = monter(faite({ encaissement: e }), { moi: sansEncaisser });
+        expect(q('rdv-encaisser-a')).toBeNull();
+      }
+    });
+
+    it('la secrétaire (droit ENCAISSER) garde « Encaisser le reste »', () => {
+      const { principaux } = monter(faite({ encaissement: enc('PARTIEL', 1) }), { moi: SECRETAIRE });
+      expect(principaux().map((b) => b.textContent?.trim())).toEqual(['Encaisser le reste']);
+    });
+  });
+
   it('R23 : la hauteur minimale du bloc est proportionnelle à la durée (0,16 rem par minute)', () => {
     const hauteur = (d: number) => {
       const { el } = monter(rdv('a', '09:00', d));
@@ -252,6 +330,27 @@ describe('RdvCarteComponent (S-UI-2)', () => {
       f.detectChanges();
       const bloc = (f.nativeElement as HTMLElement).querySelector('[data-testid="agenda-erreur-action"]');
       expect(bloc?.getAttribute('data-code')).toBe('CRENEAU_OCCUPE');
+    });
+  });
+
+  /** Trou révélé par le mutant M2 (revue interne S-UI-3b) : sans le droit, une action n'affiche PAS « À faire par le kiné » partout, seulement pour les deux cas prévus. */
+  describe('droits : le texte « À faire par » est réservé aux deux cas prévus (D-128)', () => {
+    it('sans ENCAISSER, séance faite non payée ou partielle : ni bouton ni texte « À faire par »', () => {
+      const sansEncaisser = { ...KINE, permissions: KINE.permissions.filter((p) => p !== 'ENCAISSER') };
+      for (const e of [null, { statut: 'AUCUN', soldeMillimes: 5 }, { statut: 'PARTIEL', soldeMillimes: 5 }, { statut: 'SOLDE', soldeMillimes: 0 }]) {
+        TestBed.resetTestingModule();
+        const { el, q } = monter(rdv('a', '09:00', 30, { statut: 'EFFECTUE', encaissement: e as RendezVous['encaissement'] }), { moi: sansEncaisser });
+        expect(q('rdv-encaisser-a'), JSON.stringify(e)).toBeNull();
+        expect(q('action-reservee'), JSON.stringify(e)).toBeNull();
+        expect(el.textContent).not.toContain('À faire par');
+      }
+    });
+
+    it('sans le droit d’écrire dans l’agenda, séance prévue : ni bouton « Marquer comme faite » ni texte « À faire par »', () => {
+      const { el, q } = monter(rdv('a', '09:00'), { moi: { ...SECRETAIRE, permissions: ['AGENDA_LIRE', 'PATIENT_LIRE'] } });
+      expect(q('rdv-action-EFFECTUE-a')).toBeNull();
+      expect(q('action-reservee')).toBeNull();
+      expect(el.textContent).not.toContain('À faire par');
     });
   });
 });

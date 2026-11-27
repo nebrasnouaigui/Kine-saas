@@ -20,6 +20,15 @@ body {
   color: var(--kine-texte);
 }
 
+// Dialogue plein écran sous 768 px (U3b.6, options-dialogue.ts) : pas de coins arrondis, le contenu défile, les actions restent en bas.
+.dialogue-plein-ecran .mdc-dialog__surface {
+  border-radius: 0;
+}
+
+.dialogue-plein-ecran .mat-mdc-dialog-content {
+  max-block-size: none;
+}
+
 // Impression (ADR-023 : rendu HTML par le navigateur) : barre haute, barre basse et marques `.no-print` ne sont jamais imprimées.
 @media print {
   mat-toolbar,

@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ComptagePipe } from '../../core/i18n/comptage.pipe';
 import { ResumePec } from '../../core/api/agenda.models';
 import { alerteDe } from './erreurs-pec';
 
@@ -9,10 +10,10 @@ import { alerteDe } from './erreurs-pec';
  */
 @Component({
   selector: 'app-pec-pastille',
-  imports: [TranslatePipe],
+  imports: [ComptagePipe, TranslatePipe],
   template: `
     @if (pec(); as p) {
-      <span class="pastille" [class.alerte]="alerte()" [attr.data-nuance]="alerte() ? 'attention' : null" [attr.aria-label]="'pec.pastilleLabel' | translate: contexte()" role="status" data-testid="pec-pastille">
+      <span class="pastille" [class.alerte]="alerte()" [attr.data-nuance]="alerte() ? 'attention' : null" [attr.aria-label]="('pec.pastilleLabel' | comptage: p.restantes) | translate: contexte()" role="status" data-testid="pec-pastille">
         <span class="code" dir="ltr" data-testid="pec-pastille-code">{{ p.code }}</span>
         @if (p.restantes === null || p.restantes === undefined) {
           <span data-testid="pec-pastille-restantes">{{ 'pec.sansAccordCourt' | translate }}</span>

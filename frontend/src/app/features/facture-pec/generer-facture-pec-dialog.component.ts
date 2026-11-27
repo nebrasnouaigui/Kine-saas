@@ -3,12 +3,14 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ComptagePipe } from '../../core/i18n/comptage.pipe';
 import { problemeDe } from '../../core/api/erreur.util';
 import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { FacturationPec, FacturePec } from '../../core/api/facture-pec.models';
 import { DtPipe } from '../../shared/montant/dt.pipe';
 import { FacturePecService } from './facture-pec.service';
+import { SeancesExcluesComponent } from './seances-exclues.component';
 
 export interface GenererFacturePecDialogData {
   pecId: string;
@@ -29,7 +31,7 @@ export type GenererFacturePecDialogResultat = { facture: FacturePec; dejaGeneree
  */
 @Component({
   selector: 'app-generer-facture-pec-dialog',
-  imports: [DtPipe, ErreurMetierComponent, MatButtonModule, MatDialogModule, TranslatePipe],
+  imports: [ComptagePipe, DtPipe, ErreurMetierComponent, MatButtonModule, MatDialogModule, SeancesExcluesComponent, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="generer-titre">{{ 'facturePec.generation.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -44,9 +46,16 @@ export type GenererFacturePecDialogResultat = { facture: FacturePec; dejaGeneree
           <div class="ttc"><dt>{{ 'facture.totalTtc' | translate }}</dt><dd data-testid="generer-ttc"><bdi dir="ltr">{{ data.apercu.totalTtcMillimes | dt }}</bdi></dd></div>
         </dl>
         @if (data.apercu.planifiees > 0) {
-          <p class="attention" role="status" data-testid="generer-avertissement-restantes">{{ 'facturePec.restantesAvertissement' | translate: { n: data.apercu.planifiees } }}</p>
+          <p class="attention" role="status" data-testid="generer-avertissement-restantes">{{ ('facturePec.restantesAvertissement' | comptage: data.apercu.planifiees) | translate: { n: data.apercu.planifiees } }}</p>
         }
       </div>
+      @if (data.apercu.seancesNonFacturables.length) {
+        <!-- U3b.5 : chaque séance exclue dit pourquoi et ce que cela change pour le patient. -->
+        <section class="exclues" data-testid="generer-exclues" [attr.aria-label]="'facturePec.generation.exclues' | translate">
+          <h3>{{ 'facturePec.generation.exclues' | translate }}</h3>
+          <app-seances-exclues [seances]="data.apercu.seancesNonFacturables" testid="generer-exclue" />
+        </section>
+      }
       @if (data.apercu.essai) {
         <p class="attention" role="status" data-testid="generer-mode-essai">{{ 'facturePec.modeEssai' | translate }}</p>
       }
@@ -66,6 +75,7 @@ export type GenererFacturePecDialogResultat = { facture: FacturePec; dejaGeneree
     .aide { opacity: 0.85; }
     .attention { padding: 0.5rem 0.75rem; border-radius: 0.5rem; border-inline-start: 6px solid; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
     .erreur { color: var(--mat-sys-error); }
+    .exclues h3 { margin-block: var(--kine-espace-3) var(--kine-espace-2); font-size: 1rem; }
     .totaux { max-inline-size: 22rem; margin: 0; }
     .totaux div { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.15rem; }
     .totaux dt { font-weight: 600; }

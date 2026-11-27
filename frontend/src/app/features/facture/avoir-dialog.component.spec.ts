@@ -111,4 +111,22 @@ describe('AvoirDialogComponent (S6b-4 : annuler une facture par un avoir, motif 
     expect(close).toHaveBeenCalledWith();
     http.expectNone(URL_AVOIR);
   });
+
+  /** S-UI-3b, U3b.7 : même exigence pour l'avoir d'une facture de séance (hors CNAM). */
+  describe('S-UI-3b : confirmation du geste irréversible (U3b.7)', () => {
+    it('libellé d’action « Annuler la facture par un avoir », jamais « OK »', async () => {
+      await monter();
+      expect(q('avoir-confirmer')?.textContent?.trim()).toBe('Annuler la facture par un avoir');
+    });
+
+    it('ce qui change, ce qui ne se défait plus, qui peut agir ensuite ; la séance est libérée (pas « annulée »)', async () => {
+      await monter();
+      const t = q('avoir-aide')?.textContent ?? '';
+      expect(t).toContain('Un avoir annule la facture');
+      expect(t).toContain('ne se défait pas');
+      expect(t).toContain('Seul le kiné');
+      expect(t).toContain('libérée');
+      expect(t).not.toMatch(/séances? (est |sont )?annulées?/i);
+    });
+  });
 });

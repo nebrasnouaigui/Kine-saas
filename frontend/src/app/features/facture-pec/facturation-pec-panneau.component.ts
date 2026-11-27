@@ -4,15 +4,17 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ComptagePipe } from '../../core/i18n/comptage.pipe';
 import { ErreurMetier, erreurMetierDe, erreurMetierDeCode } from '../../core/erreurs/erreur-metier';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { FactureRef } from '../../core/api/encaissement.models';
-import { FacturationPec, RAISONS_NON_FACTURABLES, REFUS_FACTURATION, SIGNAUX_FACTURATION } from '../../core/api/facture-pec.models';
+import { FacturationPec, SIGNAUX_FACTURATION } from '../../core/api/facture-pec.models';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
 import { formaterBp } from '../../shared/montant/montant';
 import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
 import { FacturePecService } from './facture-pec.service';
+import { SeancesExcluesComponent } from './seances-exclues.component';
 import { GenererFacturePecDialogComponent, GenererFacturePecDialogData, GenererFacturePecDialogResultat } from './generer-facture-pec-dialog.component';
 
 /**
@@ -31,7 +33,7 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = true;
  */
 @Component({
   selector: 'app-facturation-pec-panneau',
-  imports: [DtPipe, ErreurMetierComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
+  imports: [ComptagePipe, DtPipe, ErreurMetierComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, SeancesExcluesComponent, TranslatePipe],
   host: { class: 'no-print' },
   template: `
     <section class="carte" [attr.aria-label]="'facturePec.titre' | translate">
@@ -82,7 +84,8 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = true;
           </p>
         }
 
-        <h3>{{ 'facturePec.facturables' | translate: { n: a.seancesFacturables.length } }}</h3>
+        <!-- U3b.4 (D-C2) : une facture déjà générée se lit au présent (« Séances facturées »), pas au futur. -->
+        <h3 data-testid="facturation-titre-seances">{{ (a.factureActive ? 'facturePec.facturees' : 'facturePec.facturables') | translate: { n: a.seancesFacturables.length } }}</h3>
         @if (a.seancesFacturables.length) {
           <table class="lignes">
             <thead>
@@ -106,17 +109,12 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = true;
 
         @if (a.seancesNonFacturables.length) {
           <h3>{{ 'facturePec.nonFacturables' | translate: { n: a.seancesNonFacturables.length } }}</h3>
-          <ul class="non-facturables">
-            @for (s of a.seancesNonFacturables; track s.rendezVousId) {
-              <li data-testid="facturation-non-facturable">
-                <bdi dir="ltr">{{ s.dateSeance | formatJour }}</bdi> : {{ cleRaison(s.raison) | translate }}
-              </li>
-            }
-          </ul>
+          <!-- U3b.5 : la raison en mots simples ET ce que cela change pour le patient (tableau 2.7). -->
+          <app-seances-exclues [seances]="a.seancesNonFacturables" testid="facturation-non-facturable" />
         }
 
-        @if (a.essai) {
-          <p class="bandeau info" role="status" data-testid="facturation-mode-essai">{{ 'facturePec.modeEssai' | translate }}</p>
+        @if (a.factureActive ? a.factureActive.essai : a.essai) {
+          <p class="bandeau info" role="status" data-testid="facturation-mode-essai">{{ (a.factureActive ? 'facturePec.modeEssaiActif' : 'facturePec.modeEssai') | translate }}</p>
         }
         <div aria-live="polite" tabindex="-1" data-testid="facturation-resume">
           <dl class="totaux">
@@ -127,16 +125,19 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = true;
             </div>
             <div class="ttc"><dt>{{ 'facture.totalTtc' | translate }}</dt><dd data-testid="facturation-ttc"><bdi dir="ltr">{{ a.totalTtcMillimes | dt }}</bdi></dd></div>
           </dl>
-          <p class="aide">{{ 'facturePec.tauxIndicatif' | translate }}</p>
+          <p class="aide">{{ (a.factureActive ? 'facturePec.tauxIndicatifFacture' : 'facturePec.tauxIndicatif') | translate }}</p>
 
           @if (a.planifiees > 0) {
-            <p class="bandeau attention" role="status" data-testid="facturation-avertissement-restantes">{{ 'facturePec.restantesAvertissement' | translate: { n: a.planifiees } }}</p>
+            <p class="bandeau attention" role="status" data-testid="facturation-avertissement-restantes">{{ ('facturePec.restantesAvertissement' | comptage: a.planifiees) | translate: { n: a.planifiees } }}</p>
           }
           @for (s of signaux(); track s) {
             <p class="bandeau attention" role="status" [attr.data-testid]="'facturation-signal-' + s">{{ 'facturePec.signal.' + s | translate }}</p>
           }
-          @if (cleRefus(a); as k) {
-            <p class="bandeau info" role="status" id="facturation-refus" data-testid="facturation-refus">{{ k | translate }}</p>
+          @if (erreurRefus(a); as r) {
+            <!-- U3b.4 : le motif de blocage est un message de déblocage (quoi, comment, qui) avec sa première action ; le conteneur garde son id et son data-testid. -->
+            <div id="facturation-refus" data-testid="facturation-refus">
+              <app-erreur-metier [erreur]="r" testid="facturation-refus-message" [focus]="false" />
+            </div>
           }
         </div>
 
@@ -163,7 +164,7 @@ export const GENERATION_FACTURE_PEC_DISPONIBLE = true;
     .lignes { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     .lignes th, .lignes td { padding: 0.3rem 0.5rem; border-block-end: 1px solid var(--mat-sys-outline-variant); text-align: start; }
     .lignes .montant { text-align: end; }
-    .non-facturables { margin-block: 0 1rem; padding-inline-start: 1.2rem; }
+    app-seances-exclues { margin-block-end: 1rem; }
     .totaux { max-inline-size: 22rem; margin: 1rem 0 0; margin-inline-start: auto; }
     .totaux div { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.15rem; }
     .totaux .ttc { font-weight: 700; border-block-start: 2px solid currentColor; margin-block-start: 0.25rem; padding-block-start: 0.4rem; }
@@ -183,6 +184,11 @@ export class FacturationPecPanneauComponent {
   readonly version = input<number | undefined>(undefined);
   /** Facture CNAM active (ou nulle) de la dernière lecture : la fiche PEC s'en sert pour désactiver « Rouvrir » AVANT le clic (U3a.2, D-C2). */
   readonly factureActive = output<FactureRef | null>();
+  /** Accord de la PEC (EN_ATTENTE, REFUSEE...) : précise le message `ACCORD_REQUIS` (le serveur ne renvoie pas la raison dans l'aperçu). */
+  readonly accord = input<string | undefined>(undefined);
+  /** Première action de déblocage fournie par la fiche PEC : confirmer la PEC (PEC_NON_CONFIRMEE) et saisir ou corriger l'accord (ACCORD_REQUIS). */
+  readonly actionConfirmer = input<(() => void) | undefined>(undefined);
+  readonly actionAccord = input<(() => void) | undefined>(undefined);
 
   private readonly service = inject(FacturePecService);
   private readonly dialog = inject(MatDialog);
@@ -232,6 +238,21 @@ export class FacturationPecPanneauComponent {
     });
   }
 
+  /**
+   * « Voir l'aperçu et générer la facture » (principal de la fiche PEC, U3b.1) : si le serveur dit `generable`, ouvre la confirmation (qui montre l'aperçu) ;
+   * sinon amène le regard sur l'aperçu et sur la raison du blocage (le client ne recalcule jamais `generable`).
+   */
+  ouvrirGeneration(): void {
+    const a = this.apercu();
+    if (a && a.generable && this.generationDisponible && !a.factureActive) {
+      this.generer(a);
+      return;
+    }
+    const hote = this.hote.nativeElement;
+    hote.scrollIntoView?.({ block: 'start' });
+    hote.querySelector<HTMLElement>('[data-testid="facturation-resume"]')?.focus();
+  }
+
   protected generer(a: FacturationPec): void {
     this.dialog
       .open<GenererFacturePecDialogComponent, GenererFacturePecDialogData, GenererFacturePecDialogResultat>(GenererFacturePecDialogComponent, {
@@ -255,13 +276,17 @@ export class FacturationPecPanneauComponent {
     return `facturePec.base.${a.base === 'TOTAL' ? 'TOTAL' : 'PART_CNAM'}`;
   }
 
-  protected cleRaison(raison: string): string {
-    return `raisonNonFacturable.${(RAISONS_NON_FACTURABLES as readonly string[]).includes(raison) ? raison : 'AUTRE'}`;
-  }
-
-  /** Le serveur décide (`generable`, `refus`) : le client ne recalcule jamais. Un refus inconnu est affiché par le message générique. */
-  protected cleRefus(a: FacturationPec): string | null {
+  /**
+   * Le serveur décide (`generable`, `refus`) : le client ne recalcule jamais. Le refus devient un message de déblocage (U3b.4) ; un refus inconnu
+   * (futur serveur) donne le message générique. La raison d'ACCORD_REQUIS est celle de l'accord de la PEC, connue de la fiche.
+   */
+  protected erreurRefus(a: FacturationPec): ErreurMetier | null {
     if (a.generable || !a.refus) return null;
-    return (REFUS_FACTURATION as readonly string[]).includes(a.refus) ? `error.${a.refus}` : 'error.UNKNOWN';
+    const accord = this.accord();
+    const raison = a.refus === 'ACCORD_REQUIS' && (accord === 'EN_ATTENTE' || accord === 'REFUSEE') ? accord : undefined;
+    const confirmer = this.actionConfirmer();
+    const corriger = this.actionAccord();
+    const action = a.refus === 'PEC_NON_CONFIRMEE' ? confirmer : a.refus === 'ACCORD_REQUIS' ? corriger : undefined;
+    return erreurMetierDeCode(a.refus, raison, action ? { actionLien: action } : undefined);
   }
 }

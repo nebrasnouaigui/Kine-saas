@@ -1,4 +1,5 @@
 import { problemeDe } from '../../core/api/erreur.util';
+import { cleComptage } from '../../core/i18n/pluriel';
 import { Compteurs, ProblemeHorsAccord, ProblemePec } from '../../core/api/pec.models';
 
 /** Codes d'erreur de premier niveau que les écrans PEC savent traduire (error.<code>). */
@@ -26,5 +27,5 @@ export function champsDe(err: unknown): string[] {
  */
 export function alerteDe(c: Pick<Compteurs, 'alerte' | 'restantes'> | null | undefined): { cle: string; n: number } | null {
   if (!c || !c.alerte || c.restantes === null || c.restantes === undefined) return null;
-  return { cle: c.restantes === 0 ? 'pec.alerteZero' : 'pec.alerte', n: c.restantes };
+  return { cle: c.restantes === 0 ? 'pec.alerteZero' : cleComptage('ui.comptage.seanceRestante', c.restantes), n: c.restantes };
 }

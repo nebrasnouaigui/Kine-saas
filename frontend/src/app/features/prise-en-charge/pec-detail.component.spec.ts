@@ -56,7 +56,7 @@ describe('PecDetailComponent', () => {
     expect(q('pec-code')?.textContent).toContain('13/2026/0001');
     expect(q('pec-bureau')?.textContent).toContain('13 (Ben Arous)');
     expect(q('pec-cycle')?.textContent).toContain('Brouillon');
-    expect(q('pec-accord')?.textContent).toContain('Accord réduit');
+    expect(q('pec-accord')?.textContent).toContain('Accord réduit : 8 séances sur 10');
     expect(q('pec-restantes')?.textContent).toBe('5');
     expect(q('pec-aPlanifier')?.textContent).toBe('1');
     expect(q('pec-affiliation')?.textContent).toContain('99000001');
@@ -76,7 +76,7 @@ describe('PecDetailComponent', () => {
 
   it('S4-7 : séances faites alors que l’accord est en attente : signal « sans accord », pas d’alerte', async () => {
     await monter(pec({ statutAccord: 'EN_ATTENTE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 2, restantes: null, aPlanifier: null }) }));
-    expect(q('pec-sans-accord')?.textContent).toContain('2 séance(s) faite(s) sans accord');
+    expect(q('pec-sans-accord')?.textContent).toContain('2 séances faites sans accord');
     expect(q('pec-alerte')).toBeNull();
     servirFacturation();
     TestBed.inject(HttpTestingController).verify();
@@ -84,7 +84,7 @@ describe('PecDetailComponent', () => {
 
   it('S4-5 : alerte à 2 restantes, pas à 3', async () => {
     await monter(pec({ compteurs: compteurs({ restantes: 2, alerte: true }) }));
-    expect(q('pec-alerte')?.textContent).toContain('2 séance(s) restante(s)');
+    expect(q('pec-alerte')?.textContent).toContain('2 séances restantes');
   });
 
   it('S4-13 : bandeau « consentement non recueilli » non bloquant, avec lien vers la fiche', async () => {
@@ -136,8 +136,8 @@ describe('PecDetailComponent', () => {
     expect(r.request.body).toEqual({ version: 5 });
     r.flush(pec({ statutAccord: 'EN_ATTENTE', statutCycle: 'CONFIRMEE', version: 6, nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, restantes: null, aPlanifier: null }) }));
     await maj();
-    expect(q('pec-cycle')?.textContent).toContain('Confirmée (validation interne)');
-    expect(q('pec-accord')?.textContent).toContain('Accord en attente');
+    expect(q('pec-cycle')?.textContent).toContain('Confirmée (validée par le cabinet)');
+    expect(q('pec-accord')?.textContent).toContain('Réponse de la CNAM attendue');
     expect(q('pec-message')?.textContent).toContain('validation interne');
     expect(q('pec-rouvrir')).toBeTruthy();
   });
@@ -185,7 +185,7 @@ describe('PecDetailComponent', () => {
     expect(r.request.body).toEqual({ decision: 'ACCORDEE', nbAutorisees: 8, version: 5 });
     r.flush(pec({ version: 6 }));
     await maj();
-    expect(q('pec-accord')?.textContent).toContain('Accord réduit');
+    expect(q('pec-accord')?.textContent).toContain('Accord réduit : 8 séances sur 10');
     expect(q('pec-restantes')?.textContent).toBe('5');
     expect(q('pec-message')?.textContent).toContain('Accord enregistré');
   });
@@ -327,7 +327,7 @@ describe('PecDetailComponent', () => {
     await maj();
     expect(ouvrir.mock.calls[0][1].data.pec.id).toBe(ID_PEC);
     expect(q('pec-faites')?.textContent).toBe('2');
-    expect(q('pec-sans-accord')?.textContent).toContain('2 séance(s) faite(s) sans accord');
+    expect(q('pec-sans-accord')?.textContent).toContain('2 séances faites sans accord');
     expect(q('pec-message')?.textContent).toContain('Série rattachée');
   });
 
@@ -375,6 +375,127 @@ describe('PecDetailComponent', () => {
       http.expectOne(URL_FACTURATION()).flush(facturation({ generable: true, refus: null }));
       await maj();
       expect(q('facturation-refus')).toBeNull();
+    });
+  });
+
+  /** S-UI-3b : stepper de la PEC (U3b.1), statuts en mots (U3b.2), alertes hiérarchisées (U3b.3). */
+  describe('S-UI-3b : stepper, principal unique et alertes hiérarchisées', () => {
+    const FACTURE = { id: '60000000-0000-4000-8000-000000000001', type: 'FACTURE', statut: 'EMISE', numeroAffiche: 'E-0001/2026' } as const;
+    const etat = (code: string) => q(`etape-${code}`)?.getAttribute('data-etat');
+    const principaux = () => Array.from(el.querySelectorAll('[data-testid="prochaine-action"] button.mat-mdc-unelevated-button, [data-testid="prochaine-action"] a.mat-mdc-unelevated-button')) as HTMLElement[];
+    const confirmeeToutFait = (o: Partial<Pec> = {}) => pec({ statutCycle: 'CONFIRMEE', statutAccord: 'ACCORDEE', nbAutorisees: 10, compteurs: compteurs({ autorisees: 10, faites: 10, planifiees: 0, restantes: 0, aPlanifier: 0, alerte: true }), ...o });
+
+    it('U3b.1 : 4 étapes Dossier, Accord CNAM, Séances faites, Facture CNAM ; brouillon + accord en attente : Dossier en cours, Accord en attente, principal « Confirmer »', async () => {
+      await monter(pec({ statutAccord: 'EN_ATTENTE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 0, planifiees: 0, restantes: null, aPlanifier: null }) }));
+      expect(Array.from(el.querySelectorAll('[data-testid="etapes"] > li')).map((li) => li.getAttribute('data-code'))).toEqual(['DOSSIER', 'ACCORD', 'SEANCES', 'FACTURE']);
+      expect([etat('DOSSIER'), etat('ACCORD'), etat('SEANCES'), etat('FACTURE')]).toEqual(['en_cours', 'attente', 'a_venir', 'a_venir']);
+      expect(principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()])).toEqual([['pec-confirmer', 'Confirmer']]);
+      expect(q('pec-texte-attente')?.textContent).toContain('Rien à faire pour le moment');
+    });
+
+    it('U3b.1 : confirmée, accord reçu, 10 sur 10, sans facture : Facture en cours, principal « Voir l’aperçu et générer la facture »', async () => {
+      await monter(confirmeeToutFait());
+      servirFacturation();
+      await maj();
+      expect([etat('DOSSIER'), etat('ACCORD'), etat('SEANCES'), etat('FACTURE')]).toEqual(['fait', 'fait', 'fait', 'en_cours']);
+      expect(principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()])).toEqual([['pec-apercu-facture', "Voir l'aperçu et générer la facture"]]);
+      expect(q('etape-SEANCES')?.textContent).toContain('10 sur 10');
+    });
+
+    it('U3b.1 : facture active : les 4 étapes sont faites, principal « Imprimer la facture » qui ouvre la facture CNAM', async () => {
+      await monter(confirmeeToutFait());
+      http.match(URL_FACTURATION()).forEach((r) => r.flush(facturation({ factureActive: FACTURE as never, generable: false, refus: null })));
+      await maj();
+      expect(['DOSSIER', 'ACCORD', 'SEANCES', 'FACTURE'].map(etat)).toEqual(['fait', 'fait', 'fait', 'fait']);
+      expect(principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()])).toEqual([['pec-imprimer-facture', 'Imprimer la facture']]);
+      expect(q('etape-FACTURE')?.textContent).toContain('E-0001/2026');
+    });
+
+    it('U3b.1 : accord refusé : Accord en erreur, principal « Corriger l’accord si le refus est une erreur » qui ouvre le dialogue de l’accord', async () => {
+      await monter(pec({ statutAccord: 'REFUSEE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 0, planifiees: 0, restantes: 0, aPlanifier: 0, alerte: false }) }));
+      expect(etat('ACCORD')).toBe('bloque');
+      expect(principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()])).toEqual([['pec-corriger-accord', "Corriger l'accord si le refus est une erreur"]]);
+      ouvrir.mockReturnValue({ afterClosed: () => of(undefined) });
+      principaux()[0].click();
+      expect(ouvrir.mock.calls[0][1].data.pec.id).toBe(ID_PEC);
+    });
+
+    it('U3b.1 : secrétaire en brouillon : même stepper en lecture, « À faire par le kiné : confirmer la prise en charge » à la place du bouton', async () => {
+      await monter(pec({ statutAccord: 'EN_ATTENTE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, restantes: null, aPlanifier: null }) }), SECRETAIRE);
+      expect([etat('DOSSIER'), etat('ACCORD')]).toEqual(['en_cours', 'attente']);
+      expect(q('pec-confirmer')).toBeNull();
+      expect(principaux()).toEqual([]);
+      expect(q('action-reservee')?.textContent?.trim()).toBe('À faire par le kiné : confirmer la prise en charge');
+    });
+
+    it('U3b.1 : secrétaire, PEC prête : aucune facturation proposée, l’étape Facture dit que le kiné la gère', async () => {
+      await monter(confirmeeToutFait(), SECRETAIRE);
+      expect(etat('FACTURE')).toBe('a_venir');
+      expect(q('etape-FACTURE')?.textContent).toContain('gérée par le kiné');
+      expect(q('pec-apercu-facture')).toBeNull();
+      expect(q('pec-imprimer-facture')).toBeNull();
+    });
+
+    it('un seul bouton principal par fiche : jamais deux boutons pleins dans le bloc d’action', async () => {
+      await monter(pec());
+      servirFacturation();
+      await maj();
+      expect(principaux()).toHaveLength(1);
+    });
+
+    it('U3b.2 : les deux axes s’affichent en mots, avec data-code et nuance', async () => {
+      await monter(pec({ statutCycle: 'CONFIRMEE', statutAccord: 'REDUITE', nbAutorisees: 6 }));
+      expect(q('pec-cycle')?.textContent).toContain('Confirmée (validée par le cabinet)');
+      expect(q('pec-accord')?.textContent?.trim()).toBe('Accord réduit : 6 séances sur 10');
+      expect(q('pec-accord')?.getAttribute('data-code')).toBe('REDUITE');
+    });
+
+    describe('U3b.3 : alertes hiérarchisées (D-C7), jamais trois blocs rouges identiques', () => {
+      const cas = () => pec({
+        patient: { id: ID_P1, nom: 'Fictif', prenom: 'Amel', consentementRecueilli: false },
+        statutAccord: 'REFUSEE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 0, planifiees: 0, restantes: 0, aPlanifier: 0, alerte: true }),
+      });
+
+      it('consentement non recueilli en Attention, refus en Erreur avec son déblocage, « 0 séance restante » en Neutre', async () => {
+        await monter(cas());
+        const consentement = q('pec-bandeau-consentement')!;
+        const refus = q('pec-deblocage-refus')!;
+        const zero = q('pec-alerte')!;
+        expect(consentement.getAttribute('data-nuance')).toBe('attention');
+        expect(refus.getAttribute('data-code')).toBe('PEC_REFUSEE');
+        expect(refus.getAttribute('data-variante')).toBe('peut'); // le kiné peut corriger : message rouge de déblocage avec « quoi, comment, qui »
+        expect(refus.textContent).toContain('refusé');
+        expect(zero.getAttribute('data-nuance')).toBe('neutre');
+        expect(zero.textContent).toContain('0 séance restante');
+        // trois nuances DIFFÉRENTES
+        expect(new Set([consentement.getAttribute('data-nuance'), 'erreur', zero.getAttribute('data-nuance')]).size).toBe(3);
+      });
+
+      it('ordre des blocs : Erreur (bloque), puis Attention (à traiter), puis Neutre (information)', async () => {
+        await monter(cas());
+        const avant = (a: HTMLElement, b: HTMLElement) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(avant(q('pec-deblocage-refus')!, q('pec-bandeau-consentement')!)).toBe(true);
+        expect(avant(q('pec-bandeau-consentement')!, q('pec-alerte')!)).toBe(true);
+      });
+
+      it('au plus un bloc de nuance Erreur par fiche, même avec une action refusée en plus', async () => {
+        await monter(cas());
+        const rouges = el.querySelectorAll('[data-testid="pec-alertes"] [data-nuance="erreur"], [data-testid="pec-alertes"] .deblocage[data-variante="peut"]');
+        expect(rouges.length).toBe(1);
+      });
+
+      it('la secrétaire lit le même refus sous forme « Demandez au kiné », sans bouton', async () => {
+        await monter(cas(), SECRETAIRE);
+        const refus = q('pec-deblocage-refus')!;
+        expect(refus.getAttribute('data-variante')).toBe('autre');
+        expect(refus.textContent).toContain('Demandez au kiné');
+        expect(refus.querySelector('button, a')).toBeNull();
+      });
+
+      it('accord non refusé : aucun bloc de refus', async () => {
+        await monter(pec());
+        expect(q('pec-deblocage-refus')).toBeNull();
+      });
     });
   });
 });

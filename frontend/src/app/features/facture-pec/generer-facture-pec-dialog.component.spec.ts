@@ -69,7 +69,7 @@ describe('GenererFacturePecDialogComponent (S6b-1, S6b-2 : confirmer avec l’ap
 
   it('des séances prévues restantes sont signalées (non facturées tant qu’elles ne sont pas effectuées) ; rien sinon', async () => {
     await monter(facturation({ generable: true, refus: null, planifiees: 2 }));
-    expect(q('generer-avertissement-restantes')?.textContent).toContain('2 séance(s) prévue(s)');
+    expect(q('generer-avertissement-restantes')?.textContent).toContain('2 séances prévues');
     TestBed.resetTestingModule();
     await monter();
     expect(q('generer-avertissement-restantes')).toBeNull();
@@ -150,5 +150,52 @@ describe('GenererFacturePecDialogComponent (S6b-1, S6b-2 : confirmer avec l’ap
     await monter(facturation({ generable: true, refus: null, planifiees: 1, seancesNonFacturables: [{ rendezVousId: 'x', dateSeance: '2026-11-25', raison: 'HORS_ACCORD' }] }));
     const ids = Array.from(el.querySelectorAll('[data-testid]')).map((n) => n.getAttribute('data-testid')!);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  /** U3b.5 (tableau 2.7) : chaque séance exclue porte sa raison en mots simples ET ce que cela change pour le patient. */
+  describe('S-UI-3b : séances exclues expliquées (U3b.5)', () => {
+    const exclues = () => [
+      { rendezVousId: '70000000-0000-4000-8000-000000000099', dateSeance: '2026-11-25', raison: 'HORS_ACCORD' },
+      { rendezVousId: '70000000-0000-4000-8000-000000000098', dateSeance: '2026-11-26', raison: 'AU_DELA_ACCORD' },
+      { rendezVousId: '70000000-0000-4000-8000-000000000097', dateSeance: '2026-11-27', raison: 'ENCAISSEE_HORS_CNAM' },
+    ];
+    const ligne = (raison: string) => el.querySelector(`[data-testid="generer-exclue"][data-raison="${raison}"]`) as HTMLElement;
+
+    it('les trois exclusions : date, raison en mots simples et conséquence pour le patient', async () => {
+      await monter(facturation({ generable: true, refus: null, seancesNonFacturables: exclues() }));
+      expect(el.querySelectorAll('[data-testid="generer-exclue"]').length).toBe(3);
+      expect(ligne('HORS_ACCORD').textContent).toContain('25/11/2026');
+      expect(ligne('HORS_ACCORD').textContent).toContain('Séance hors accord');
+      expect(ligne('HORS_ACCORD').textContent).toContain('facturée au patient');
+      expect(ligne('AU_DELA_ACCORD').textContent).toContain('au-delà du nombre de séances accordé');
+      expect(ligne('AU_DELA_ACCORD').textContent).toContain('la CNAM ne la paie pas');
+      expect(ligne('AU_DELA_ACCORD').textContent).toContain('le patient la règle');
+      expect(ligne('ENCAISSEE_HORS_CNAM').textContent).toContain('Déjà encaissée hors CNAM');
+      expect(ligne('ENCAISSEE_HORS_CNAM').textContent).toContain('doublon');
+    });
+
+    it('la nuance suit la gravité pour le patient : hors accord et au-delà en Attention, déjà encaissée en Neutre (jamais Erreur)', async () => {
+      await monter(facturation({ generable: true, refus: null, seancesNonFacturables: exclues() }));
+      expect(ligne('HORS_ACCORD').getAttribute('data-nuance')).toBe('attention');
+      expect(ligne('AU_DELA_ACCORD').getAttribute('data-nuance')).toBe('attention');
+      expect(ligne('ENCAISSEE_HORS_CNAM').getAttribute('data-nuance')).toBe('neutre');
+    });
+
+    it('une raison inconnue (futur serveur) reste expliquée sans erreur : « Non facturable » avec sa conséquence', async () => {
+      await monter(facturation({ generable: true, refus: null, seancesNonFacturables: [{ rendezVousId: 'x', dateSeance: '2026-11-25', raison: 'RAISON_DU_FUTUR' }] }));
+      expect(ligne('AUTRE').textContent).toContain('Non facturable');
+      expect(el.textContent).not.toContain('RAISON_DU_FUTUR');
+    });
+
+    it('aucune exclusion : aucune section', async () => {
+      await monter();
+      expect(q('generer-exclues')).toBeNull();
+    });
+
+    it('le total confirmé reste celui des séances FACTURABLES (les exclues n’y sont pas ajoutées)', async () => {
+      await monter(facturation({ generable: true, refus: null, seancesNonFacturables: exclues() }));
+      expect(q('generer-nb')?.textContent).toContain('10');
+      expect(q('generer-ttc')?.textContent).toContain('115,000 DT');
+    });
   });
 });

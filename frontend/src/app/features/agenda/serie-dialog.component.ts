@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ComptagePipe } from '../../core/i18n/comptage.pipe';
 import {
   DUREE_MAX, DUREE_MIN, JOURS_SEMAINE, JourSemaine, NOMBRE_MAX, NOMBRE_MIN, Occurrence, SerieCreee, SerieRequest, SimulationSerie, SurConflit,
 } from '../../core/api/agenda.models';
@@ -42,7 +43,7 @@ export const NOMBRE_DEFAUT = 10;
 @Component({
   selector: 'app-serie-dialog',
   providers: [PatientsStore],
-  imports: [ErreurMetierComponent, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, ReactiveFormsModule, TranslatePipe],
+  imports: [ComptagePipe, ErreurMetierComponent, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, ReactiveFormsModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="serie-titre">{{ 'serie.titre' | translate }}</h2>
     <mat-dialog-content>
@@ -159,12 +160,12 @@ export const NOMBRE_DEFAUT = 10;
       } @else {
         @if (simulation(); as s) {
           <section data-testid="serie-simulation">
-            <p data-testid="serie-resume">{{ 'serie.resume' | translate: { nombre: s.occurrences.length, duree: s.dureeMinutes } }}</p>
+            <p data-testid="serie-resume">{{ ('serie.resume' | comptage: s.occurrences.length) | translate: { nombre: s.occurrences.length, duree: s.dureeMinutes } }}</p>
             @if (patient(); as p) {
               <p>{{ nomAffiche(p) }}@if (s.praticien && praticiens.plusieurs()) { : {{ nom(s.praticien) }} }</p>
             }
             @if (nombreConflits() > 0) {
-              <p class="alerte" role="alert" data-testid="serie-nombre-conflits">{{ 'serie.nombreConflits' | translate: { n: nombreConflits() } }}</p>
+              <p class="alerte" role="alert" data-testid="serie-nombre-conflits">{{ ('serie.nombreConflits' | comptage: nombreConflits()) | translate: { n: nombreConflits() } }}</p>
             } @else {
               <p class="ok" data-testid="serie-aucun-conflit">{{ 'serie.aucunConflit' | translate }}</p>
             }

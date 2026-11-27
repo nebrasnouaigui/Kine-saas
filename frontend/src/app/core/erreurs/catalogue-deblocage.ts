@@ -45,6 +45,7 @@ const lienRecharger = (ctx: ContexteDeblocage): LienDeblocage | null => {
 };
 
 const KINE: EntreeDeblocage = { roleQuiPeut: 'KINE' };
+const LIEN_ACCORD: EntreeDeblocage = { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.ACCORD_REQUIS.lien', testid: 'deblocage-lien-accord' }) };
 const TOUS: EntreeDeblocage = { roleQuiPeut: 'TOUS' };
 const RECHARGER: EntreeDeblocage = { roleQuiPeut: 'TOUS', lien: lienRecharger };
 
@@ -86,10 +87,11 @@ export const CATALOGUE_DEBLOCAGE: Record<string, EntreeDeblocage> = {
   CODE_PEC_DEJA_UTILISE: KINE,
   PEC_FACTUREE: { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.PEC_FACTUREE.lien', testid: 'deblocage-lien-facture-pec' }) },
   // Facture CNAM (2.7)
-  PEC_NON_CONFIRMEE: KINE,
-  ACCORD_REQUIS: KINE,
-  'ACCORD_REQUIS.EN_ATTENTE': KINE,
-  'ACCORD_REQUIS.REFUSEE': KINE,
+  // U3b.4 : « première action de déblocage » : le lien n'apparaît que si l'écran fournit l'action (`contexte.actionLien`), jamais ailleurs.
+  PEC_NON_CONFIRMEE: { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.PEC_NON_CONFIRMEE.lien', testid: 'deblocage-lien-confirmer' }) },
+  ACCORD_REQUIS: LIEN_ACCORD,
+  'ACCORD_REQUIS.EN_ATTENTE': LIEN_ACCORD,
+  'ACCORD_REQUIS.REFUSEE': { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.ACCORD_REQUIS.REFUSEE.lien', testid: 'deblocage-lien-accord' }) },
   TARIF_PEC_MANQUANT: KINE,
   AUCUNE_SEANCE_FACTURABLE: TOUS,
   LISTE_SEANCES_CHANGEE: { roleQuiPeut: 'KINE', lien: (ctx) => (lienRecharger(ctx) ? { ...lienRecharger(ctx)!, libelleCle: 'deblocage.LISTE_SEANCES_CHANGEE.lien' } : null) },

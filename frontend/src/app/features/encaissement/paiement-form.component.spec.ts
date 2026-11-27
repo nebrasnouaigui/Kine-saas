@@ -143,4 +143,12 @@ describe('PaiementFormComponent (S6a-2, S6a-3, S6a-11 : montant proposé = solde
     await monter();
     expect(q('paiement-erreur-region')?.getAttribute('aria-live')).toBe('polite');
   });
+
+  it('U3b.6 : le bouton est le principal de l\u2019encaissement : « Encaisser », puis « Encaisser le reste » quand une partie est déjà payée', async () => {
+    await monter(encaissementPec());
+    expect(q('paiement-enregistrer')?.textContent?.trim()).toBe('Encaisser');
+    TestBed.resetTestingModule();
+    await monter(encaissementPec({ version: 1, totalPayeMillimes: 10000, soldeMillimes: 5000 }));
+    expect(q('paiement-enregistrer')?.textContent?.trim()).toBe('Encaisser le reste');
+  });
 });

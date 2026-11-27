@@ -92,4 +92,35 @@ describe('AvoirDialogComponent, facture CNAM (S6b-4 : avoir de la facture PEC, s
     expect(close).not.toHaveBeenCalled();
     expect(q<HTMLButtonElement>('avoir-confirmer')!.disabled).toBe(false);
   });
+
+  /** S-UI-3b, U3b.7 (D-C10) : geste irréversible. Ce qui change, ce qui ne se défait plus, qui agit ensuite ; bouton d'action, jamais « OK ». */
+  describe('S-UI-3b : confirmation du geste irréversible (U3b.7)', () => {
+    it('le bouton de confirmation porte un libellé d’ACTION (« Annuler la facture par un avoir »), jamais « OK » ni « Valider »', async () => {
+      await monter();
+      const b = q<HTMLButtonElement>('avoir-confirmer')!;
+      expect(b.textContent?.trim()).toBe('Annuler la facture par un avoir');
+      expect(b.textContent?.trim()).not.toMatch(/^(ok|oui|valider|confirmer)$/i);
+    });
+
+    it('la phrase dit ce qui change (un avoir annule la facture), que l’annulation ne se défait pas, et qui peut agir (le kiné)', async () => {
+      await monter();
+      const t = q('avoir-aide')?.textContent ?? '';
+      expect(t).toContain('Un avoir annule la facture');
+      expect(t).toContain('ne se défait pas');
+      expect(t).toContain('Seul le kiné');
+    });
+
+    it('les séances sont « libérées » et redeviennent facturables, jamais « annulées » (D-C10)', async () => {
+      await monter();
+      const t = q('avoir-aide')?.textContent ?? '';
+      expect(t).toContain('libérées');
+      expect(t).toContain('redeviennent facturables');
+      expect(t).not.toMatch(/séances? (sont )?annulées?/i);
+    });
+
+    it('le bouton de retour dit qu’on ne fait rien (« Ne pas annuler »)', async () => {
+      await monter();
+      expect(q('avoir-annuler')?.textContent?.trim()).toBe('Ne pas annuler');
+    });
+  });
 });

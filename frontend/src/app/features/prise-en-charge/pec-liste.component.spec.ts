@@ -40,7 +40,7 @@ describe('PecListeComponent (fiche patient, S4-16)', () => {
     expect(l1.textContent).toContain('13/2026/0001');
     expect(l1.textContent).toContain('13 (Ben Arous)');
     expect(l1.querySelector('[data-testid="pec-cycle"]')?.textContent).toContain('Brouillon');
-    expect(l1.querySelector('[data-testid="pec-accord"]')?.textContent).toContain('Accord réduit');
+    expect(l1.querySelector('[data-testid="pec-accord"]')?.textContent).toContain('Accord réduit : 8 séances sur 10'); // D-126 : tableaux 2.1 et 2.2 en mots
     expect(l1.querySelector('[data-testid="pec-restantes"]')?.textContent).toBe('5');
     const lien = q(`pec-ouvrir-${ID_PEC}`)!;
     expect(lien.getAttribute('href')).toBe(`/pec/${ID_PEC}`);
@@ -50,7 +50,7 @@ describe('PecListeComponent (fiche patient, S4-16)', () => {
 
   it('S4-5 : l’alerte « N séances restantes » apparaît dans la fiche seulement pour la PEC concernée', async () => {
     await monter([resumePec({ compteurs: compteurs({ restantes: 2, alerte: true }) }), resumePec({ id: ID_PEC_2, code: '13/2026/0002' })]);
-    expect(q(`pec-ligne-${ID_PEC}`)!.querySelector('[data-testid="pec-alerte"]')?.textContent).toContain('2 séance(s) restante(s)');
+    expect(q(`pec-ligne-${ID_PEC}`)!.querySelector('[data-testid="pec-alerte"]')?.textContent).toContain('2 séances restantes');
     expect(q(`pec-ligne-${ID_PEC_2}`)!.querySelector('[data-testid="pec-alerte"]')).toBeNull();
   });
 

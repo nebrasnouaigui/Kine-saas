@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ComptagePipe } from '../../core/i18n/comptage.pipe';
 import { Compteurs } from '../../core/api/pec.models';
 import { alerteDe } from './erreurs-pec';
 
@@ -9,7 +10,7 @@ import { alerteDe } from './erreurs-pec';
  */
 @Component({
   selector: 'app-pec-compteurs',
-  imports: [TranslatePipe],
+  imports: [ComptagePipe, TranslatePipe],
   template: `
     @let c = compteurs();
     <dl class="compteurs" [attr.data-testid]="prefixe() + '-compteurs'">
@@ -29,10 +30,10 @@ import { alerteDe } from './erreurs-pec';
       }
     </dl>
     @if (c.depassement > 0) {
-      <p class="alerte" role="status" data-nuance="attention" [attr.data-testid]="prefixe() + '-depassement'">{{ 'pec.depassement' | translate: { n: c.depassement } }}</p>
+      <p class="alerte" role="status" data-nuance="attention" [attr.data-testid]="prefixe() + '-depassement'">{{ ('pec.depassement' | comptage: c.depassement) | translate: { n: c.depassement } }}</p>
     }
     @if (alerte(); as a) {
-      <p class="alerte" role="status" data-nuance="attention" [attr.data-testid]="prefixe() + '-alerte'">{{ a.cle | translate: { n: a.n } }}</p>
+      <p class="alerte" role="status" [attr.data-nuance]="a.n === 0 ? 'neutre' : 'attention'" [attr.data-testid]="prefixe() + '-alerte'">{{ a.cle | translate: { n: a.n } }}</p>
     }
   `,
   styles: `
@@ -41,8 +42,9 @@ import { alerteDe } from './erreurs-pec';
     .compteurs div { display: flex; flex-direction: column; min-inline-size: 5rem; }
     dt { font-size: 0.85rem; opacity: 0.8; }
     dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
-    /* D-C7 : « 0 séance restante » est l'état normal d'une PEC consommée : nuance Attention, jamais Erreur. */
+    /* D-C7, U3b.3 : « N séances restantes » (1 ou 2) est une alerte (Attention) ; « 0 séance restante » est l'état normal d'une PEC consommée : information NEUTRE. Jamais Erreur. */
     .alerte { margin: 0.5rem 0 0; padding: 0.4rem 0.75rem; border-inline-start: 4px solid var(--kine-attention-bord); background: var(--kine-attention-fond); color: var(--kine-attention-texte); font-weight: 600; }
+    .alerte[data-nuance='neutre'] { border-inline-start-color: var(--kine-neutre-bord); background: var(--kine-neutre-fond); color: var(--kine-neutre-texte); }
   `,
 })
 export class PecCompteursComponent {

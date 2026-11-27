@@ -90,7 +90,9 @@ describe('clés de traduction utilisées par les sources (parité fr et ar, m-4)
   it('chaque clé utilisée existe dans fr.json ET dans ar.json (copie TODO_AR tant que l\'arabe est masqué)', () => {
     const fr = new Set(cles(charger('fr')));
     const ar = new Set(cles(charger('ar')));
-    const manquantes = [...clesUtilisees()].flatMap(([c, f]) => [...(fr.has(c) ? [] : [`fr: ${c} (${f})`]), ...(ar.has(c) ? [] : [`ar: ${c} (${f})`])]);
+    // D-109 : une clé de COMPTAGE (`base` + pipe `comptage`) n'existe que par ses formes `base.une` et `base.plusieurs` (ou `base.une.une`... avec deux nombres).
+    const comptage = (ens: Set<string>, c: string) => ens.has(`${c}.une`) && ens.has(`${c}.plusieurs`);
+    const manquantes = [...clesUtilisees()].flatMap(([c, f]) => [...(fr.has(c) || comptage(fr, c) ? [] : [`fr: ${c} (${f})`]), ...(ar.has(c) || comptage(ar, c) ? [] : [`ar: ${c} (${f})`])]);
     expect(manquantes).toEqual([]);
   });
 

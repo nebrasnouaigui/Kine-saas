@@ -34,7 +34,7 @@ class ToStringAgendaSansDonneesTest {
 
     @Test
     void les_vues_les_dto_et_les_entites_ne_revelent_ni_nom_ni_telephone_ni_naissance() {
-        RendezVousVue vue = new RendezVousVue(ID, null, PATIENT, PRATICIEN, DEBUT, DEBUT.plusSeconds(1800), 30, StatutRendezVous.PLANIFIE, null, false, 0);
+        RendezVousVue vue = new RendezVousVue(ID, null, PATIENT, PRATICIEN, DEBUT, DEBUT.plusSeconds(1800), 30, StatutRendezVous.PLANIFIE, null, false, 0, null);
         sansDonnees(vue);
         sansDonnees(RendezVousDto.de(vue));
         sansDonnees(new tn.kine.commun.api.PatientRefDto(ID, "Nomfictif", "Prenomfictif", true));

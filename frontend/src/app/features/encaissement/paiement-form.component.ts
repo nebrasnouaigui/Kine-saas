@@ -1,10 +1,11 @@
-import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { problemeDe } from '../../core/api/erreur.util';
+import { etapesEncaissement } from '../../core/statuts/etapes-encaissement';
 import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { Encaissement, MODES_PAIEMENT, ModePaiement, PaiementEmis } from '../../core/api/encaissement.models';
@@ -45,7 +46,7 @@ import { EncaissementService } from './encaissement.service';
           <app-erreur-metier [erreur]="e" testid="paiement-erreur" />
         }
       </div>
-      <button mat-flat-button type="button" [disabled]="enCours()" (click)="enregistrer()" data-testid="paiement-enregistrer">{{ 'encaissement.paiement.enregistrer' | translate }}</button>
+      <button mat-flat-button type="button" [disabled]="enCours()" (click)="enregistrer()" data-testid="paiement-enregistrer">{{ libelleBouton() | translate }}</button>
     </section>
   `,
   styles: `
@@ -60,6 +61,14 @@ import { EncaissementService } from './encaissement.service';
 })
 export class PaiementFormComponent {
   readonly encaissement = input.required<Encaissement>();
+  /** Le bouton est le principal de l'encaissement (U3b.6) : « Encaisser », ou « Encaisser le reste » quand une partie est déjà payée. */
+  protected readonly libelleBouton = computed(() => {
+    const e = this.encaissement();
+    const action = etapesEncaissement({
+      statut: e.statut, resteAChargeMillimes: e.resteAChargeMillimes, soldeMillimes: e.soldeMillimes, totalPayeMillimes: e.totalPayeMillimes, typeDocument: e.typeDocument,
+    }).action;
+    return action === 'ENCAISSER_RESTE' ? 'encaissement.principal.ENCAISSER_RESTE' : 'encaissement.principal.ENCAISSER';
+  });
   /** Émis avec la réponse du serveur : paiement, reçu OU facture, encaissement à jour. */
   readonly paye = output<PaiementEmis>();
   /** Émis quand l'écran est périmé (VERSION_CONFLICT) : le parent relit l'encaissement. */

@@ -112,10 +112,13 @@ export class RdvCarteComponent {
   protected readonly actif = computed(() => this.rdv().statut === 'PLANIFIE' || this.rdv().statut === 'EFFECTUE');
   private readonly contexte = computed(() => ({ patient: this.nomAffiche(), heure: this.heure() }));
 
-  /** Entrée du module de statuts. Le paiement n'est pas connu de l'agenda (dette D-120) : la séance faite reste « Faite », l'action « Encaisser » montre l'état réel. */
+  /**
+   * Entrée du module de statuts. Le paiement vient de `RendezVous.encaissement` (D-120, contrat 0.10.0 : objet ou null, clé parfois absente) : son `statut`
+   * (AUCUN, PARTIEL, SOLDE) est passé TEL QUEL en `paiement`, c'est le module de statuts qui nomme les états (« à encaisser », « partiel », « payée »).
+   */
   private readonly entree = computed<EntreeStatutSeance>(() => {
     const r = this.rdv();
-    return { statut: r.statut, horsAccord: r.horsAccord, accord: r.pec?.statutAccord ?? null };
+    return { statut: r.statut, horsAccord: r.horsAccord, accord: r.pec?.statutAccord ?? null, paiement: r.encaissement?.statut as EntreeStatutSeance['paiement'] };
   });
   protected readonly statut = computed(() => statutSeance(this.entree()));
 
@@ -178,11 +181,11 @@ export class RdvCarteComponent {
       default:
         return null;
     }
-    // Sans le droit : « À faire par le kiné : ... » (texte, aucun bouton) pour les deux cas prévus (hors accord, accord en attente) ; sinon rien.
-    return a.permission && !this.auth.a(a.permission) && !a.roleLibelleCle ? null : a;
+    // Sans le droit, `ProchaineAction` (garde unique, D-128) affiche « À faire par le kiné : ... » pour les deux cas prévus (hors accord, accord en attente) et rien sinon.
+    return { ...a, texteSansDroit: !!a.roleLibelleCle };
   });
 
-  /** Toutes les autres actions existantes, dans le DOM avec leurs data-testid (U2.3). Celles dont le droit manque ne sont pas affichées (comme avant). */
+  /** Toutes les autres actions existantes, dans le DOM avec leurs data-testid (U2.3). Celles dont le droit manque sont omises par `ProchaineAction` (D-128). */
   protected readonly secondaires = computed<ActionUi[]>(() => {
     const r = this.rdv();
     const principale = this.principale();
@@ -203,7 +206,7 @@ export class RdvCarteComponent {
       liste.push(this.ui({ id: 'deplacer', libelleCle: 'agenda.action.deplacer', ariaLabelCle: 'agenda.actionLabel.deplacer', testid: 'rdv-deplacer-' + r.id, permission: 'AGENDA_ECRIRE' }, { type: 'deplacer', rdv: r }));
       liste.push(this.ui({ id: 'duree', libelleCle: 'agenda.action.duree', ariaLabelCle: 'agenda.actionLabel.duree', testid: 'rdv-modifier-duree-' + r.id, permission: 'AGENDA_ECRIRE' }, { type: 'duree', rdv: r }));
     }
-    // L'action déjà principale n'est pas répétée ; sans le droit, une action secondaire est omise (jamais de bouton qui mène à un 403).
-    return liste.filter((a) => a.testid !== principale?.testid && (!a.permission || this.auth.a(a.permission)));
+    // L'action déjà principale n'est pas répétée (la permission n'est PAS filtrée ici : une seule garde, dans `ProchaineAction`).
+    return liste.filter((a) => a.testid !== principale?.testid);
   });
 }

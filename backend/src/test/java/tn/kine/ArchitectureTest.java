@@ -143,6 +143,9 @@ class ArchitectureTest {
     @ArchTest static final ArchRule r9_resumespec_n_est_implemente_que_par_resumespecagenda =
             ReglesArchitecture.uneSeuleImplementation("tn.kine.rendezvous.service.ResumesPec", "tn.kine.priseencharge.service.ResumesPecAgenda");
 
+    @ArchTest static final ArchRule r9_encaissementsseances_n_est_implemente_que_par_encaissementsseancesfacturation =
+            ReglesArchitecture.uneSeuleImplementation("tn.kine.rendezvous.service.EncaissementsSeances", "tn.kine.facturation.service.EncaissementsSeancesFacturation");
+
     @ArchTest static final ArchRule r9_gardestatutseance_n_est_implemente_que_par_gardestatutseancefacturation =
             ReglesArchitecture.uneSeuleImplementation("tn.kine.rendezvous.service.GardeStatutSeance", "tn.kine.facturation.service.GardeStatutSeanceFacturation");
 

@@ -19,6 +19,11 @@ export interface ActionUi {
   roleQuiPeut?: RoleQuiPeut;
   /** Clé i18n de l'action à la forme de phrase (« valider la séance au-delà de l'accord ») pour « À faire par le kiné : ... ». Sinon le libellé du bouton, première lettre en minuscule. */
   roleLibelleCle?: string;
+  /**
+   * Action PRINCIPALE sans le droit : faux = rien n'est rendu (ni bouton ni « À faire par ») ; défaut vrai = « À faire par le kiné : ... » (D-128).
+   * Une action SECONDAIRE sans droit est toujours omise.
+   */
+  texteSansDroit?: boolean;
   /** Marque l'action comme principale ; deux principales dans un même bloc = erreur de développement. */
   principale?: boolean;
   declencher: () => void;

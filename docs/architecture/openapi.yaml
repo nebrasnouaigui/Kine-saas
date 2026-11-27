@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a livrée ; S6b livrée (facture PEC, mémoire de séances, avoir) ; a-ouvrir P2 non livré)
-  version: 0.9.0
+  version: 0.10.0
   description: |
     Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
     S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). S6b (mémoire de séances, aperçu et facture PEC, avoir) est au contrat 0.9.0. Pas encore au contrat : S5 (proposée hors MVP), S7a et S7b
@@ -12,6 +12,11 @@ info:
     et lire un encaissement), T3 (facture d'une séance hors CNAM, avoir), T4 (paiements, reçu), T5 (annulation), T6 (caisse), T7 (impayés, solde), T8 (correction).
     Seul GET /encaissements/a-ouvrir (priorité P2) reste un contrat cible, hors du test de contrat.
     Aucune donnée réelle dans les exemples.
+
+    ## Changements de la v0.10 par rapport à la v0.9.0 (S-UI-3b, dette D-120 ; additif)
+    - `RendezVous.encaissement` (nouveau schéma `EncaissementSeance`, facultatif, nul ou absent) : état de paiement de la séance dans `GET /rendez-vous` (et dans
+      toute réponse qui renvoie un `RendezVous`) : `statut` (AUCUN, PARTIEL, SOLDE) et `soldeMillimes` (entier, jamais négatif). Absent quand la séance n'a pas de créance
+      OUVERTE (non effectuée, pas encore ouverte, abandonnée). Mêmes permissions que l'agenda. Aucun client existant n'est affecté.
 
     ## Changements de la v0.9 par rapport à la v0.8.0 (plan S6b v0.1, ADR-029 ; facture CNAM d'une PEC et mémoire de séances, tous additifs)
     - Nouveau tag `facturation-pec`. Livrés par le lot 1 : GET /pec/{id}/memoire-seances (T1, `MemoireSeances`) et GET /pec/{id}/facturation (T2, `FacturationPec`,
@@ -1990,6 +1995,18 @@ components:
         pec: { $ref: '#/components/schemas/ResumePec' }
         horsAccord: { type: boolean, x-livraison: S4, description: Séance EFFECTUE marquée hors accord après confirmation ; faux sinon et toujours faux sans PEC }
         version: { type: integer, format: int64 }
+        encaissement: { $ref: '#/components/schemas/EncaissementSeance' }
+    EncaissementSeance:
+      type: object
+      nullable: true
+      required: [statut, soldeMillimes]
+      x-livraison: S-UI-3b (D-120)
+      description: >-
+        État de paiement d'une séance pour l'agenda. Absent quand la séance n'a pas de créance ouverte. Ne contient QUE le statut et le solde : ni patient, ni mode, ni détail de paiement.
+      properties:
+        statut: { type: string, enum: [AUCUN, PARTIEL, SOLDE], description: "AUCUN : rien d'encaissé net ; PARTIEL : une part encaissée, solde restant ; SOLDE : plus rien à encaisser (reste à charge nul compris)" }
+        soldeMillimes: { type: integer, format: int64, minimum: 0, description: Solde restant en millimes entiers (reste à charge moins paiements nets) }
+      example: { statut: PARTIEL, soldeMillimes: 16500 }
     ModifierRendezVous:
       type: object
       required: [version]

@@ -138,30 +138,33 @@ import { FactureService } from './facture.service';
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-end: 1rem; }
     .actions a, .actions button { min-block-size: 2.75rem; }
     .erreur { color: var(--mat-sys-error); }
-    .document-imprimable { position: relative; overflow: hidden; max-inline-size: 48rem; margin-inline: auto; padding: 1.5rem; border: 1px solid var(--mat-sys-outline-variant); border-radius: 0.5rem; background: #fff; color: #000; }
+    .document-imprimable { position: relative; overflow: hidden; max-inline-size: 48rem; margin-inline: auto; padding: 1.5rem; border: 1px solid var(--mat-sys-outline-variant); border-radius: 0.5rem; background: var(--kine-imprime-fond); color: var(--kine-imprime-texte); }
     .entete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-block-end: 1rem; }
     .emetteur .nom { font-weight: 700; }
     .titre h1 { margin: 0; font-size: 1.6rem; }
     .entete p, .client p, .avoir-infos p { margin-block: 0.15rem; }
     .lignes { inline-size: 100%; border-collapse: collapse; margin-block: 1rem; }
-    .lignes th, .lignes td { padding: 0.4rem 0.5rem; border-block-end: 1px solid #999; text-align: start; }
+    .lignes th, .lignes td { padding: 0.4rem 0.5rem; border-block-end: 1px solid var(--kine-neutre-bord); text-align: start; }
     .lignes .montant, .totaux .montant { text-align: end; }
     .montant { font-variant-numeric: tabular-nums; unicode-bidi: isolate; direction: ltr; }
     .totaux { max-inline-size: 22rem; margin-inline-start: auto; }
     .totaux div { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.15rem; }
     .totaux dd, .totaux dt { margin: 0; }
-    .totaux .ttc { font-weight: 700; border-block-start: 2px solid #000; margin-block-start: 0.25rem; padding-block-start: 0.4rem; }
+    .totaux .ttc { font-weight: 700; border-block-start: 2px solid var(--kine-imprime-texte); margin-block-start: 0.25rem; padding-block-start: 0.4rem; }
     .mentions { margin-block-start: 1.5rem; font-size: 0.85rem; }
     .mentions ul { margin: 0; padding-inline-start: 1.2rem; }
     .provisoires { font-style: italic; margin-block-start: 0.5rem; }
-    .filigrane { position: absolute; inset-inline: 0; inset-block-start: 38%; text-align: center; font-size: 2.4rem; font-weight: 800; text-transform: uppercase; opacity: 0.18; transform: rotate(-24deg); pointer-events: none; user-select: none; }
-    .filigrane.essai { color: #b00020; }
-    .filigrane.annulee { color: #000; inset-block-start: 55%; }
+    /* U3b.8 (D-C5) : le filigrane est calé EN BAS du document, derrière le contenu (z-index), très pâle ; tout le reste passe au-dessus : il ne recouvre ni les dates ni le lien d'origine. */
+    .filigrane { position: absolute; inset-inline: 0; inset-block-end: 3rem; z-index: 0; text-align: center; font-size: 2.4rem; font-weight: 800; text-transform: uppercase; opacity: 0.12; transform: rotate(-8deg); pointer-events: none; user-select: none; color: var(--kine-erreur-texte); }
+    .filigrane.annulee { color: var(--kine-imprime-texte); inset-block-end: 8rem; }
+    .document-imprimable > :not(.filigrane) { position: relative; z-index: 1; }
+    .document-imprimable.essai, .document-imprimable.annulee { padding-block-end: 6rem; }
+    .document-imprimable.essai.annulee { padding-block-end: 11rem; }
     @media print {
       :host { padding: 0; }
       .no-print { display: none !important; }
       .document-imprimable { border: 0; max-inline-size: none; padding: 0; }
-      .filigrane { opacity: 0.25; }
+      .filigrane { opacity: 0.15; }
       * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     }
   `,

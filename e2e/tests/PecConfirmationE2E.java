@@ -15,7 +15,7 @@ import support.Db;
 import support.PecApi;
 import support.PecE2EBase;
 
-/** S4 : confirmation (validation interne), PEC incomplète, refusée, réouverture, champs figés, cycle CNAM non posé par S4 (critères 12 et 17). */
+/** S4 : confirmation (validée par le cabinet), PEC incomplète, refusée, réouverture, champs figés, cycle CNAM non posé par S4 (critères 12 et 17). */
 class PecConfirmationE2E extends PecE2EBase {
 
     @Test
@@ -27,8 +27,8 @@ class PecConfirmationE2E extends PecE2EBase {
         PecDetailPage detail = new PecDetailPage(driver).ouvrir(pecId);
         assertThat(detail.cycle()).isEqualTo("Brouillon");
         assertThat(detail.actionConfirmerPresente()).isTrue();
-        detail.confirmer().attendreCycle("Confirmée (validation interne)");
-        assertThat(detail.accord()).as("confirmer n'est pas un accord CNAM").isEqualToIgnoringCase("Accord en attente");
+        detail.confirmer().attendreCycle("Confirmée (validée par le cabinet)");
+        assertThat(detail.accord()).as("confirmer n'est pas un accord CNAM").isEqualToIgnoringCase("Réponse de la CNAM attendue");
         assertThat(detail.messagePresent()).isTrue();
         assertThat(detail.erreurPresente()).isFalse();
         JsonNode api = PecApi.lire(kine, pecId);
@@ -65,7 +65,7 @@ class PecConfirmationE2E extends PecE2EBase {
         form.racine(PecApi.racineUnique()).cle("19").tarifDt("12.5").enregistrer();
         PecDetailPage apres = form.attendreDetail();
         assertThat(apres.tarif()).isEqualTo("12,500 DT");
-        apres.confirmer().attendreCycle("Confirmée (validation interne)");
+        apres.confirmer().attendreCycle("Confirmée (validée par le cabinet)");
     }
 
     @Test
@@ -93,7 +93,7 @@ class PecConfirmationE2E extends PecE2EBase {
         long avant = Db.compterAuditPatient("UPDATE_PEC", p.id());
         kineConnecte();
         PecDetailPage detail = new PecDetailPage(driver).ouvrir(pecId);
-        detail.confirmer().attendreCycle("Confirmée (validation interne)");
+        detail.confirmer().attendreCycle("Confirmée (validée par le cabinet)");
         detail.rouvrir().attendreCycle("Brouillon");
         assertThat(detail.actionConfirmerPresente()).isTrue();
         assertThat(Db.compterAuditPatient("UPDATE_PEC", p.id())).as("confirmation et réouverture auditées").isGreaterThanOrEqualTo(avant + 2);
@@ -120,7 +120,7 @@ class PecConfirmationE2E extends PecE2EBase {
         assertThat(form.actif("pec-reference")).isTrue();
         form.frequence(2).reference("ORD-FICTIVE-1").enregistrer();
         PecDetailPage detail = form.attendreDetail();
-        assertThat(detail.cycle()).isEqualTo("Confirmée (validation interne)");
+        assertThat(detail.cycle()).isEqualTo("Confirmée (validée par le cabinet)");
         JsonNode api = PecApi.lire(kine, pecId);
         assertThat(api.path("frequenceParSemaine").asInt()).isEqualTo(2);
         assertThat(api.path("referenceOrdonnance").asText()).isEqualTo("ORD-FICTIVE-1");
@@ -136,7 +136,7 @@ class PecConfirmationE2E extends PecE2EBase {
         // l'accord reste enregistrable après confirmation
         detail.ouvrirAccord().choisir("ACCORDEE").saisirNombre(10).valider();
         detail.attendreAccord("Accord reçu");
-        assertThat(detail.cycle()).isEqualTo("Confirmée (validation interne)");
+        assertThat(detail.cycle()).isEqualTo("Confirmée (validée par le cabinet)");
         assertThat(detail.autorisees()).isEqualTo("10");
     }
 
@@ -158,7 +158,7 @@ class PecConfirmationE2E extends PecE2EBase {
         }
         kineConnecte();
         PecDetailPage detail = new PecDetailPage(driver).ouvrir(pecId);
-        assertThat(detail.cycle()).isEqualTo("Confirmée (validation interne)");
+        assertThat(detail.cycle()).isEqualTo("Confirmée (validée par le cabinet)");
         assertThat(detail.cycle()).doesNotContain("Déposée").doesNotContain("Remboursée");
         assertThat(Db.compterAuditPatient("UPDATE_PEC", p.id())).isGreaterThanOrEqualTo(1);
         assertThat(Config.KINE_A).isNotBlank();

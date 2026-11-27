@@ -109,7 +109,11 @@ export class ProchaineActionComponent {
     const principale = this.principale();
     const secondaires = this.secondaires();
     verifierActions(principale, secondaires, isDevMode());
-    return { principale, secondaires };
+    // D-128 : la garde de permission vit ICI. Une secondaire sans droit est omise ; une principale sans droit devient « À faire par le kiné : ... » (sauf `texteSansDroit: false`).
+    return {
+      principale: principale && (this.autorise(principale) || principale.texteSansDroit !== false) ? principale : null,
+      secondaires: secondaires.filter((a) => this.autorise(a)),
+    };
   });
 
   protected autorise(a: ActionUi): boolean {

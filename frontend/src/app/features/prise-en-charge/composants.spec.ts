@@ -32,7 +32,7 @@ describe('PecCompteursComponent (S4-3, S4-4, S4-5)', () => {
   });
 
   it('S4-5 : alerte « 2 séances restantes » à 2 (et à 0), pas à 3', async () => {
-    expect(texte(await monter(compteurs({ restantes: 2, alerte: true })), 'pec-alerte')).toBe('2 séance(s) restante(s)');
+    expect(texte(await monter(compteurs({ restantes: 2, alerte: true })), 'pec-alerte')).toBe('2 séances restantes');
     TestBed.resetTestingModule();
     expect(texte(await monter(compteurs({ restantes: 0, alerte: true })), 'pec-alerte')).toContain('0 séance restante');
     TestBed.resetTestingModule();
@@ -49,7 +49,7 @@ describe('PecCompteursComponent (S4-3, S4-4, S4-5)', () => {
   it('hors accord compté à part ; dépassement signalé', async () => {
     const el = await monter(compteurs({ horsAccord: 2, depassement: 1, restantes: 0, alerte: true }));
     expect(texte(el, 'pec-horsAccord')).toBe('2');
-    expect(texte(el, 'pec-depassement')).toContain('1 séance(s) faite(s) au-delà');
+    expect(texte(el, 'pec-depassement')).toContain('1 séance faite au-delà');
   });
 });
 
@@ -62,13 +62,33 @@ describe('PecStatutsComponent : deux statuts distincts', () => {
     f.componentRef.setInput('accord', 'EN_ATTENTE');
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
-    expect(texte(el, 'pec-cycle')).toBe('Confirmée (validation interne)');
-    expect(texte(el, 'pec-accord')).toBe('Accord en attente');
+    expect(texte(el, 'pec-cycle')).toBe('Confirmée (validée par le cabinet)');
+    expect(texte(el, 'pec-accord')).toBe('Réponse de la CNAM attendue');
     f.componentRef.setInput('cycle', 'BROUILLON');
     f.componentRef.setInput('accord', 'REDUITE');
+    f.componentRef.setInput('autorisees', 6);
+    f.componentRef.setInput('prescrites', 10);
     f.detectChanges();
     expect(texte(el, 'pec-cycle')).toBe('Brouillon');
-    expect(texte(el, 'pec-accord')).toBe('Accord réduit');
+    expect(texte(el, 'pec-accord')).toBe('Accord réduit : 6 séances sur 10');
+  });
+
+  it('U3b.2 : chaque statut est un StatutBadge (mot, icône, nuance, data-code) ; « Accord reçu » ajoute « X séances accordées » hors du mot testé', async () => {
+    await TestBed.configureTestingModule({ imports: [PecStatutsComponent], providers: providersTest() }).compileComponents();
+    chargerTraductionsFr();
+    const f = TestBed.createComponent(PecStatutsComponent);
+    f.componentRef.setInput('cycle', 'CONFIRMEE');
+    f.componentRef.setInput('accord', 'ACCORDEE');
+    f.componentRef.setInput('autorisees', 10);
+    f.componentRef.setInput('prescrites', 10);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(texte(el, 'pec-accord')).toBe('Accord reçu');
+    expect(el.querySelector('[data-testid="pec-accord"] [data-code]')?.getAttribute('data-code')).toBe('ACCORDEE');
+    expect(el.querySelector('[data-testid="pec-accord"] [data-nuance]')?.getAttribute('data-nuance')).toBe('succes');
+    expect(el.querySelector('[data-testid="pec-cycle"] [data-nuance]')?.getAttribute('data-nuance')).toBe('cours');
+    expect(el.querySelector('[data-testid="pec-cycle"] app-icone')).not.toBeNull();
+    expect(texte(el, 'pec-accord-detail')).toBe('10 séances accordées');
   });
 
   it('un statut inconnu (futur serveur) ne casse pas l’écran', async () => {
@@ -102,7 +122,7 @@ describe('PecPastilleComponent (agenda)', () => {
     expect(texte(el, 'pec-pastille-code')).toBe('13/2026/0001');
     expect(texte(el, 'pec-pastille-restantes')).toBe('2 rest.');
     expect(el.querySelector('.pastille.alerte')).toBeTruthy();
-    expect(el.querySelector('[data-testid="pec-pastille"]')?.getAttribute('aria-label')).toBe('PEC 13/2026/0001 : 2 séance(s) restante(s)');
+    expect(el.querySelector('[data-testid="pec-pastille"]')?.getAttribute('aria-label')).toBe('PEC 13/2026/0001 : 2 séances restantes');
   });
 
   it('accord en attente : « sans accord », jamais d’alerte', async () => {
@@ -131,7 +151,7 @@ describe('HorsAccordDialogComponent (S4-6, U3a.3)', () => {
 
   it('affiche le nombre de séances hors accord ; confirmer ferme avec vrai, annuler avec faux', async () => {
     const el = await monter({ nbHorsAccord: 2 });
-    expect(texte(el, 'hors-accord-message')).toContain('2 séance(s) dépasseraient');
+    expect(texte(el, 'hors-accord-message')).toContain('2 séances dépasseraient');
     (el.querySelector('[data-testid="hors-accord-confirmer"]') as HTMLElement).click();
     expect(close).toHaveBeenLastCalledWith(true);
     (el.querySelector('[data-testid="hors-accord-annuler"]') as HTMLElement).click();
@@ -233,10 +253,16 @@ describe('alertes de PEC : nuance Attention, jamais Erreur (D-C7)', () => {
   }
   afterEach(() => TestBed.resetTestingModule());
 
-  it('compteurs : « 0 séance restante » et le dépassement portent data-nuance="attention"', async () => {
-    const el = await monter(PecCompteursComponent, { compteurs: compteurs({ restantes: 0, alerte: true, depassement: 1 }) });
+  it('compteurs : le dépassement et « 2 séances restantes » portent data-nuance="attention"', async () => {
+    const el = await monter(PecCompteursComponent, { compteurs: compteurs({ restantes: 2, alerte: true, depassement: 1 }) });
     expect(el.querySelector('[data-testid="pec-alerte"]')?.getAttribute('data-nuance')).toBe('attention');
     expect(el.querySelector('[data-testid="pec-depassement"]')?.getAttribute('data-nuance')).toBe('attention');
+  });
+
+  /** U3b.3 (D-C7), qui précise U2.6 sur la fiche PEC : « 0 séance restante » est une INFORMATION neutre (hiérarchie Erreur, Attention, Neutre). */
+  it('U3b.3 compteurs : « 0 séance restante » est une information de nuance NEUTRE (l’alerte de 1 ou 2 reste en Attention)', async () => {
+    const el = await monter(PecCompteursComponent, { compteurs: compteurs({ restantes: 0, alerte: true }) });
+    expect(el.querySelector('[data-testid="pec-alerte"]')?.getAttribute('data-nuance')).toBe('neutre');
   });
 
   it('pastille de l’agenda : une alerte (0 ou 2 séances restantes) est de nuance Attention', async () => {

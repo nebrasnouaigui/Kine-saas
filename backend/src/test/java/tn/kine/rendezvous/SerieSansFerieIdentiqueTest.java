@@ -69,7 +69,7 @@ class SerieSansFerieIdentiqueTest extends AgendaTestBase {
         assertThat(rdv).hasSize(10);
         for (int i = 0; i < 10; i++) {
             JsonNode n = rdv.get(i);
-            assertThat(noms(n)).containsExactlyInAnyOrder("id", "serieId", "patient", "praticien", "debut", "fin", "dureeMinutes", "statut", "pec", "horsAccord", "version");
+            assertThat(noms(n)).containsExactlyInAnyOrder("id", "serieId", "patient", "praticien", "debut", "fin", "dureeMinutes", "statut", "pec", "horsAccord", "version", "encaissement");
             assertThat(n.get("debut").asText()).isEqualTo(DEBUTS.get(i));
             assertThat(n.get("fin").asText()).isEqualTo(fin(DEBUTS.get(i)));
             assertThat(n.get("dureeMinutes").asInt()).isEqualTo(30);

@@ -97,6 +97,8 @@ export interface PaiementRequest {
 /** Reçu d'un paiement d'un patient AVEC PEC (document non fiscal, PROVISOIRE QO-49). */
 export interface Recu {
   id: string;
+  /** Créance du paiement (contrat 0.8.0, additif) : permet de retrouver la PEC de la séance pour le document (D-C9). Absent d'un serveur plus ancien. */
+  encaissementId?: string;
   annee: number;
   numero: number;
   /** R-0001/2026 : affiché tel quel. */

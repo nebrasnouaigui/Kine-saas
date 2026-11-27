@@ -403,7 +403,7 @@ describe('SerieDialogComponent (S3-1, S3-2, S3-11, S3-12, S3-16)', () => {
       expect(liste.textContent).toContain('Férié de test');
       expect(liste.textContent).toContain('9');
       expect(q('serie-ferie-saute-2026-12-09')).toBeTruthy();
-      expect(q('serie-resume')?.textContent).toContain('3 séance(s) de 45 min');
+      expect(q('serie-resume')?.textContent).toContain('3 séances de 45 min');
       expect(q('serie-aucun-conflit')).toBeTruthy(); // un férié n'est pas un conflit
       expect(q('serie-nombre-conflits')).toBeNull();
       expect(el.querySelectorAll('[data-testid^="serie-conflit-"]').length).toBe(0);

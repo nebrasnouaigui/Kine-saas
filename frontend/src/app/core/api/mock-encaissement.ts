@@ -7,7 +7,7 @@ import {
 } from './encaissement.models';
 import { Facture, MOTIFS_AVOIR, MotifAvoir } from './facture.models';
 import { parametresMock } from './mock-agenda';
-import { RdvMock, facturesPecMock, gardeStatutSeance, pecParId, rdvs } from './mock-etat';
+import { RdvMock, encaissementDeSeance, facturesPecMock, gardeStatutSeance, pecParId, rdvs } from './mock-etat';
 import { ok, probleme } from './mock-http';
 import { ContexteMock, resumePatient } from './mock-patients';
 
@@ -263,7 +263,7 @@ function versRecu(r: RecuMock): Recu {
   const p = paiementsMock.find((x) => x.id === r.paiementId)!;
   const pat = resumePatient(enc.patientId);
   return {
-    id: r.id, annee: r.annee, numero: r.numero, numeroAffiche: `R-${String(r.numero).padStart(4, '0')}/${r.annee}`, statut: r.statut,
+    id: r.id, encaissementId: r.encaissementId, annee: r.annee, numero: r.numero, numeroAffiche: `R-${String(r.numero).padStart(4, '0')}/${r.annee}`, statut: r.statut,
     patient: { id: enc.patientId, nom: pat?.nom ?? '', prenom: pat?.prenom ?? '' }, debutSeance: new Date(enc.debut).toISOString(),
     montantMillimes: p.montantMillimes, mode: p.mode, datePaiement: p.datePaiement, mentionCle: 'recu.mention',
   };
@@ -402,6 +402,14 @@ gardeStatutSeance.verifier = (rdvId) => {
 gardeStatutSeance.quitter = (rdvId) => {
   const enc = encaissementsMock.find((x) => x.rendezVousId === rdvId);
   if (enc && enc.statut === 'OUVERTE') enc.statut = 'ABANDONNEE'; // sans paiement ni facture actifs : créance abandonnée
+};
+
+// D-120 : le paiement de la séance, pour l'agenda. Statut calculé comme le serveur : AUCUN (rien d'encaissé net), PARTIEL, SOLDE (solde nul, reste à charge nul compris).
+encaissementDeSeance.de = (rdvId) => {
+  const enc = encaissementsMock.find((x) => x.rendezVousId === rdvId);
+  if (!enc || enc.statut !== 'OUVERTE') return null;
+  const s = Math.max(0, solde(enc));
+  return { statut: s === 0 ? 'SOLDE' : totalPaye(enc) > 0 ? 'PARTIEL' : 'AUCUN', soldeMillimes: s };
 };
 
 export function traiterEncaissement(ctx: ContexteMock): Observable<HttpEvent<unknown>> | null {

@@ -45,6 +45,7 @@ describe('mock S6a T4 à T8 : paiements, reçu, annulation, caisse, impayés, so
       expect(r.encaissement).toMatchObject({ totalPayeMillimes: 15000, soldeMillimes: 0, version: e.version + 1 });
       expect(r.encaissement.paiements.map((p) => p.id)).toEqual([r.paiement.id]);
       expect(r.paiement.recuId).toBe(r.recu!.id);
+      expect(r.recu!.encaissementId, 'contrat 0.8.0 : le reçu porte la créance (D-C9 : le front retrouve la PEC)').toBe(e.id);
     });
 
     it('hors CNAM : 26 500 -> solde 0 ET facture E-0001 émise dans la même opération, aucun reçu', async () => {

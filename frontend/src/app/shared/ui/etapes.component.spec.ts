@@ -101,4 +101,11 @@ describe('EtapesComponent (U1b.4, T3)', () => {
     f.componentInstance.etapes.set([{ code: 'x', libelleCle: 'common.creer', etat: 'zzz' as EtapeUi['etat'] }]);
     expect(() => f.detectChanges()).toThrow(/état/i);
   });
+
+  it('S-UI-3b : `parametres` interpole le libellé, le détail et le texte lecteur (« Séances faites (3 sur 10) »)', () => {
+    const { items } = monter([
+      { code: 'seances', libelleCle: 'pec.compteur.faites', etat: 'en_cours', detailCle: 'ui.comptage.seance.plusieurs', parametres: { n: 7 } },
+    ]);
+    expect(items()[0].querySelector('.detail')?.textContent?.trim()).toBe('7 séances');
+  });
 });

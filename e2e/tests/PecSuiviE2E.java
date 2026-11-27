@@ -39,7 +39,7 @@ class PecSuiviE2E extends PecE2EBase {
         JsonNode pec = pec(p.id(), 10);
         kineConnecte();
         PecDetailPage detail = new PecDetailPage(driver).ouvrir(pec.path("id").asText());
-        assertThat(detail.accord()).isEqualToIgnoringCase("Accord en attente");
+        assertThat(detail.accord()).isEqualToIgnoringCase("Réponse de la CNAM attendue");
         assertThat(detail.autorisees()).isEqualTo("0");
         assertThat(detail.restantes()).as("accord en attente : restantes inconnues").contains("attente");
         assertThat(detail.alertePresente()).isFalse();
@@ -47,7 +47,7 @@ class PecSuiviE2E extends PecE2EBase {
         AccordDialogPage dialogue = detail.ouvrirAccord();
         dialogue.choisir("ACCORDEE").saisirNombre(8).valider();
         dialogue.attendreFerme();
-        detail.attendreAccord("Accord réduit");
+        detail.attendreAccord("Accord réduit : 8 séances sur 10");
         assertThat(detail.autorisees()).isEqualTo("8");
         assertThat(detail.restantes()).isEqualTo("8");
         assertThat(detail.prescrites()).as("la valeur prescrite est conservée").isEqualTo("10");
@@ -121,7 +121,7 @@ class PecSuiviE2E extends PecE2EBase {
         assertThat(liste.planifiees(e1)).isEqualTo("4");
         assertThat(liste.restantes(e1)).isEqualTo("5");
         assertThat(liste.aPlanifier(e1)).isEqualTo("1");
-        assertThat(liste.accord(e1)).isEqualTo("Accord réduit");
+        assertThat(liste.accord(e1)).isEqualTo("Accord réduit : 8 séances sur 10");
         assertThat(liste.cycle(e1)).isEqualTo("Brouillon");
 
         String e2 = pecDemo("P04", "13/2026/0002");
@@ -129,7 +129,7 @@ class PecSuiviE2E extends PecE2EBase {
         assertThat(liste.faites(e2)).isEqualTo("8");
         assertThat(liste.restantes(e2)).isEqualTo("2");
         assertThat(liste.alerteAffichee(e2)).as("S4-5 : restantes <= 2").isTrue();
-        assertThat(liste.cycle(e2)).isEqualTo("Confirmée (validation interne)");
+        assertThat(liste.cycle(e2)).isEqualTo("Confirmée (validée par le cabinet)");
 
         String e3 = pecDemo("P05", "15/2026/0001");
         liste.ouvrir(Fixtures.idDemo("P05"));
@@ -139,7 +139,7 @@ class PecSuiviE2E extends PecE2EBase {
 
         String e4 = pecDemo("P06", "81/2026/0001");
         PecDetailPage d4 = liste.ouvrir(Fixtures.idDemo("P06")).ouvrir(e4);
-        assertThat(d4.accord()).isEqualToIgnoringCase("Accord en attente");
+        assertThat(d4.accord()).isEqualToIgnoringCase("Réponse de la CNAM attendue");
         assertThat(d4.sansAccordPresent()).as("S4-7 : séances faites sans accord").isTrue();
         assertThat(d4.sansAccord()).contains("2");
         assertThat(d4.faites()).isEqualTo("2");
@@ -190,7 +190,7 @@ class PecSuiviE2E extends PecE2EBase {
         agenda = new PecAgendaPage(driver).ouvrirAuJour(jourLocal(rdv.get(3))); // la 4e séance est le lundi de la semaine suivante
         HorsAccordDialogPage dialogue = agenda.changerStatutAvecConfirmation("EFFECTUE", ids.get(3));
         assertThat(dialogue.titre()).isEqualTo("Séance hors accord");
-        assertThat(dialogue.message()).contains("dépasseraient");
+        assertThat(dialogue.message()).contains("dépasserait");
         dialogue.annuler();
         dialogue.attendreFerme();
         assertThat(agenda.statut(ids.get(3))).isEqualTo("PLANIFIE");
@@ -227,7 +227,7 @@ class PecSuiviE2E extends PecE2EBase {
         assertThat(detail.faites()).isEqualTo("4");
         assertThat(detail.sansAccord()).contains("4 séance");
         detail.ouvrirAccord().choisir("ACCORDEE").saisirNombre(2).valider();
-        detail.attendreAccord("Accord réduit");
+        detail.attendreAccord("Accord réduit : 2 séances sur 6");
         assertThat(detail.restantes()).isEqualTo("0");
         assertThat(detail.depassementPresent()).isTrue();
         assertThat(detail.alertePresente()).isTrue();

@@ -5,6 +5,11 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Encaissement, Paiement, PaiementEmis } from '../../core/api/encaissement.models';
+import { etapesEncaissement } from '../../core/statuts/etapes-encaissement';
+import { ActionUi } from '../../shared/ui/action-ui';
+import { EtapesComponent } from '../../shared/ui/etapes.component';
+import { ProchaineActionComponent } from '../../shared/ui/prochaine-action.component';
+import { StatutBadgeComponent } from '../../shared/ui/statut-badge.component';
 import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { AuthService } from '../../core/auth/auth.service';
@@ -15,6 +20,7 @@ import { AnnulerPaiementDialogComponent, AnnulerPaiementDialogData } from './ann
 import { CorrigerDialogComponent, CorrigerDialogData } from './corriger-dialog.component';
 import { EncaissementService, RechargementDemande, estRechargement } from './encaissement.service';
 import { PaiementFormComponent } from './paiement-form.component';
+import { estPaiementAnnule, statutPaiementsAnnules } from './paiements-annules';
 
 const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 'PEC_CHANGEE', 'HORS_ACCORD_MODIFIE'];
 
@@ -25,7 +31,7 @@ const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 
  */
 @Component({
   selector: 'app-encaissement-detail',
-  imports: [DtPipe, ErreurMetierComponent, FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, PaiementFormComponent, RouterLink, TranslatePipe],
+  imports: [DtPipe, ErreurMetierComponent, EtapesComponent, FormatDatePipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, PaiementFormComponent, ProchaineActionComponent, RouterLink, StatutBadgeComponent, TranslatePipe],
   template: `
     <div class="entete">
       <h1 data-testid="detail-enc-titre">{{ 'encaissement.detail.titre' | translate }}</h1>
@@ -47,8 +53,16 @@ const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 
         <p class="seance">
           <strong data-testid="detail-enc-patient">{{ e.patient.prenom }} {{ e.patient.nom }}</strong>
           <span data-testid="detail-enc-seance">{{ e.debutSeance | formatDate }}</span>
-          <span class="statut" data-testid="detail-enc-statut">{{ 'encaissement.detail.statut.' + e.statut | translate }}</span>
+          <span class="statut" data-testid="detail-enc-statut" [attr.data-code]="vue().statut.code">
+            <app-statut-badge [libelleCle]="vue().statut.libelleCle" [nuance]="vue().statut.nuance" [code]="vue().statut.code" [icone]="vue().statut.icone" [parametres]="{ montant: (e.soldeMillimes | dt) }" />
+          </span>
         </p>
+        <!-- U3b.6 : 3 étapes et UN principal (« Encaisser », « Encaisser le reste », « Remettre la facture », « Imprimer le reçu », « Rouvrir »). Reste à charge 0 : aucun bouton de paiement. -->
+        <app-etapes [etapes]="vue().etapes" />
+        @if (vue().texteCle; as t) {
+          <p class="aide" data-testid="detail-enc-rien-a-payer">{{ t | translate }}</p>
+        }
+        <app-prochaine-action class="principal" [principale]="principale()" />
         <dl class="montants">
           <div>
             <dt>{{ 'encaissement.tarifTotal' | translate }}</dt>
@@ -100,11 +114,6 @@ const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 
           </div>
         }
         <div class="actions">
-          @if (dernierDocument(); as d) {
-            <button mat-flat-button type="button" (click)="imprimer(d)" [attr.data-testid]="d.type === 'recu' ? 'detail-imprimer-recu' : 'detail-imprimer-facture'">
-              {{ (d.type === 'recu' ? 'encaissement.imprimerRecu' : 'encaissement.imprimerFacture') | translate }}
-            </button>
-          }
           @if (e.facture; as f) {
             <button mat-stroked-button type="button" (click)="ouvrir(['/factures', f.id])" data-testid="detail-enc-facture">
               {{ 'encaissement.voirFacture' | translate: { numero: f.numeroAffiche } }}
@@ -158,7 +167,8 @@ const MOTIFS_REGULARISATION: readonly string[] = ['PEC_AJOUTEE', 'PEC_RETIREE', 
     .carte { border: 1px solid var(--mat-sys-outline-variant); border-radius: 0.5rem; padding: 0.5rem 1rem 1rem; margin-block-end: 1rem; }
     .resume:focus { outline: 2px solid var(--mat-sys-primary); }
     .seance { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: baseline; }
-    .statut, .etiquette { padding: 0.1rem 0.6rem; border-radius: 1rem; background: var(--mat-sys-tertiary-container); }
+    .etiquette { padding: 0.1rem 0.6rem; border-radius: 1rem; background: var(--kine-neutre-fond); color: var(--kine-neutre-texte); }
+    .principal { margin-block: var(--kine-espace-3); }
     .montants { display: grid; gap: 0.25rem; margin-block: 0.5rem; }
     .montants div { display: flex; justify-content: space-between; gap: 1rem; }
     .montants dt { opacity: 0.85; }
@@ -195,6 +205,46 @@ export class EncaissementDetailComponent {
   /** Erreur d'une action refusée car l'écran était périmé : affichée APRÈS relecture du détail. */
   protected readonly alerte = signal<ErreurMetier | null>(null);
   protected readonly dernierDocument = signal<{ type: 'recu' | 'facture'; id: string } | null>(null);
+
+  /** Stepper et statut (U3b.6) : une seule table, `core/statuts`. */
+  protected readonly vue = computed(() => {
+    const e = this.enc();
+    if (!e) return etapesEncaissement({ ouvert: false });
+    return etapesEncaissement({
+      statut: e.statut, resteAChargeMillimes: e.resteAChargeMillimes, soldeMillimes: e.soldeMillimes, totalPayeMillimes: e.totalPayeMillimes, typeDocument: e.typeDocument,
+      dernierPaiementAnnule: statutPaiementsAnnules(e),
+    });
+  });
+
+  /**
+   * L'UNIQUE bouton principal (U3b.6). Les `data-testid` d'impression existants sont conservés : le reçu ou la facture à remettre vient du dernier paiement (reçu non annulé)
+   * ou de la facture de l'encaissement.
+   */
+  protected readonly principale = computed<ActionUi | null>(() => {
+    const e = this.enc();
+    if (!e) return null;
+    const action = this.vue().action;
+    const permission = 'ENCAISSER';
+    const cle = (a: string) => `encaissement.principal.${a}`;
+    const d = this.dernierDocument();
+    switch (action) {
+      case 'ENCAISSER':
+      case 'ENCAISSER_RESTE':
+        return this.peutPayer() ? { id: 'encaisser', libelleCle: cle(action), testid: 'detail-enc-encaisser', permission, declencher: () => this.versPaiement() } : null;
+      case 'REMETTRE_FACTURE': {
+        const id = d?.type === 'facture' ? d.id : e.facture && e.facture.type === 'FACTURE' && e.facture.statut === 'EMISE' ? e.facture.id : null;
+        return id ? { id: 'remettre-facture', libelleCle: cle(action), testid: 'detail-imprimer-facture', permission, declencher: () => this.ouvrir(['/factures', id]) } : null;
+      }
+      case 'IMPRIMER_RECU': {
+        const id = d?.type === 'recu' ? d.id : this.dernierRecu(e);
+        return id ? { id: 'imprimer-recu', libelleCle: cle(action), testid: 'detail-imprimer-recu', permission, declencher: () => this.ouvrir(['/recus', id]) } : null;
+      }
+      case 'ROUVRIR':
+        return { id: 'rouvrir', libelleCle: cle(action), testid: 'detail-enc-rouvrir', permission, declencher: () => this.rouvrir(e) };
+      default:
+        return null;
+    }
+  });
 
   protected readonly peutPayer = computed(() => {
     const e = this.enc();
@@ -236,7 +286,34 @@ export class EncaissementDetailComponent {
 
   /** Un paiement est annulé quand une écriture ANNULATION le vise. */
   protected estAnnule(e: Encaissement, p: Paiement): boolean {
-    return p.type === 'PAIEMENT' && e.paiements.some((x) => x.type === 'ANNULATION' && x.annulePaiementId === p.id);
+    return estPaiementAnnule(e, p);
+  }
+
+  /** Reçu du dernier paiement NON annulé (le reçu d'un paiement annulé n'est jamais proposé). */
+  private dernierRecu(e: Encaissement): string | null {
+    const actifs = e.paiements.filter((p) => p.type === 'PAIEMENT' && !estPaiementAnnule(e, p) && !!p.recuId);
+    const dernier = [...actifs].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).pop();
+    return dernier?.recuId ?? null;
+  }
+
+  /** « Encaisser » : amène sur le montant à payer (le formulaire est dans la page). */
+  private versPaiement(): void {
+    const champ = (this.hote.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-testid="paiement-montant"]');
+    champ?.scrollIntoView?.({ block: 'center' });
+    champ?.focus();
+  }
+
+  /** « Rouvrir » un encaissement abandonné : même appel idempotent que l'ouverture, avec le tarif de l'instantané. */
+  protected rouvrir(e: Encaissement): void {
+    this.alerte.set(null);
+    this.service.ouvrir(e.rendezVousId, e.tarifTotalMillimes).subscribe({
+      next: (rouvert) => {
+        this.enc.set(rouvert);
+        this.erreur.set(null);
+        this.annoncer('encaissement.message.rouvert');
+      },
+      error: (err: unknown) => this.erreur.set(erreurMetierDe(err)),
+    });
   }
 
   protected cleMotif(e: Encaissement): string | null {

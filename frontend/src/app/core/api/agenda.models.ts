@@ -62,6 +62,16 @@ export interface ResumePec {
   alerte: boolean;
 }
 
+/**
+ * État de paiement d'une séance pour l'agenda (contrat 0.10.0, D-120). Les valeurs de `statut` sont celles de `PaiementSeance` (core/statuts) : il est passé tel quel au module de statuts.
+ * Ne contient QUE le statut et le solde (jamais de mode ni de détail de paiement).
+ */
+export interface EncaissementSeance {
+  statut: 'AUCUN' | 'PARTIEL' | 'SOLDE' | (string & {});
+  /** Solde restant en millimes entiers, jamais négatif. */
+  soldeMillimes: number;
+}
+
 export interface RendezVous {
   id: string;
   serieId?: string | null;
@@ -75,6 +85,11 @@ export interface RendezVous {
   /** Séance EFFECTUE marquée hors accord après confirmation ; toujours faux sans PEC. */
   horsAccord: boolean;
   version: number;
+  /**
+   * Paiement de la séance : la clé est toujours présente côté serveur, valeur nulle sans créance ouverte (séance non effectuée, sans créance, abandonnée) ;
+   * un client tolère aussi l'absence (anciens mocks, autres réponses).
+   */
+  encaissement?: EncaissementSeance | null;
 }
 
 export interface ModifierRendezVous {

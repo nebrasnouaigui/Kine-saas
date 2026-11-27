@@ -2,8 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { afterEach, vi } from 'vitest';
 import { Recu } from '../../core/api/encaissement.models';
-import { ID_RECU, URL_RECU, recu } from '../../testing/encaissement.fixtures';
-import { chargerTraductionsFr, providersTest } from '../../testing/fixtures';
+import { ID_ENC, ID_RECU, URL_ENCAISSEMENTS, URL_RECU, encaissement, encaissementPec, recu } from '../../testing/encaissement.fixtures';
+import { KINE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
+import { pec } from '../../testing/pec.fixtures';
 import { RecuImprimableComponent } from './recu-imprimable.component';
 
 describe('RecuImprimableComponent (S6a-2, S6a-5 : reçu R- d\'un patient avec PEC, impression par le navigateur)', () => {
@@ -93,5 +94,73 @@ describe('RecuImprimableComponent (S6a-2, S6a-5 : reçu R- d\'un patient avec PE
     http.expectOne(URL_RECU(ID_RECU)).flush(recu());
     await maj();
     expect(q('recu-document')).toBeTruthy();
+  });
+
+  /** S-UI-3b, U3b.8 (D-C9) : le reçu affiche le nom du cabinet et la PEC. Aucun autre texte du document ne change (QO-42, D-57). */
+  describe('S-UI-3b : cabinet et PEC sur le reçu (D-C9)', () => {
+    const URL_ENC = `${URL_ENCAISSEMENTS}/${ID_ENC}`;
+
+    async function monterAvec(r: Recu) {
+      await TestBed.configureTestingModule({ imports: [RecuImprimableComponent], providers: providersTest() }).compileComponents();
+      http = TestBed.inject(HttpTestingController);
+      connecterEn({ ...KINE, cabinetNom: 'Cabinet Horizon (fictif)' });
+      chargerTraductionsFr();
+      fixture = TestBed.createComponent(RecuImprimableComponent);
+      fixture.componentRef.setInput('id', ID_RECU);
+      el = fixture.nativeElement;
+      await fixture.whenStable();
+      http.expectOne(URL_RECU(ID_RECU)).flush(r);
+      await maj();
+    }
+
+    it('le nom du cabinet (celui de la session) s’affiche en tête du document, avant le titre', async () => {
+      await monterAvec(recu());
+      const cabinet = q('recu-cabinet')!;
+      expect(cabinet.textContent?.trim()).toBe('Cabinet Horizon (fictif)');
+      expect(cabinet.compareDocumentPosition(q('recu-titre')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('la PEC de la séance s’affiche (« PEC : 13/2026/0001 ») : encaissement lu, puis PEC lue ; code isolé en dir=ltr', async () => {
+      await monterAvec(recu({ encaissementId: ID_ENC }));
+      http.expectOne(URL_ENC).flush(encaissementPec());
+      await maj();
+      http.expectOne(`/api/v1/pec/${encaissementPec().pecId}`).flush(pec({ id: encaissementPec().pecId!, code: '13/2026/0001' }));
+      await maj();
+      const l = q('recu-pec')!;
+      expect(l.textContent).toContain('PEC');
+      expect(l.textContent).toContain('13/2026/0001');
+      expect(l.querySelector('bdi')?.getAttribute('dir')).toBe('ltr');
+    });
+
+    it('encaissement sans PEC : aucune lecture de PEC, aucune ligne vide', async () => {
+      await monterAvec(recu({ encaissementId: ID_ENC }));
+      http.expectOne(URL_ENC).flush(encaissement({ pecId: null }));
+      await maj();
+      expect(q('recu-pec')).toBeNull();
+    });
+
+    it('lecture de la PEC refusée ou en échec : le document reste intact, sans message d’erreur sur le reçu', async () => {
+      await monterAvec(recu({ encaissementId: ID_ENC }));
+      http.expectOne(URL_ENC).flush(encaissementPec());
+      await maj();
+      http.expectOne(`/api/v1/pec/${encaissementPec().pecId}`).flush({ status: 403, code: 'ACCES_REFUSE' }, { status: 403, statusText: 'Forbidden' });
+      await maj();
+      expect(q('recu-pec')).toBeNull();
+      expect(q('recu-erreur')).toBeNull();
+      expect(q('recu-numero')?.textContent).toContain('R-0001/2026');
+    });
+
+    it('reçu sans identifiant d’encaissement (serveur plus ancien) : aucune lecture supplémentaire', async () => {
+      await monterAvec(recu());
+      http.expectNone(URL_ENC);
+      expect(q('recu-pec')).toBeNull();
+      expect(q('recu-cabinet')).not.toBeNull();
+    });
+
+    it('les textes existants du reçu sont inchangés (titre, mention provisoire, libellés)', async () => {
+      await monterAvec(recu());
+      expect(q('recu-titre')?.textContent).toBe('Reçu');
+      expect(q('recu-mention')?.textContent).toContain('Ce reçu ne tient pas lieu de facture. Mention provisoire.');
+    });
   });
 });

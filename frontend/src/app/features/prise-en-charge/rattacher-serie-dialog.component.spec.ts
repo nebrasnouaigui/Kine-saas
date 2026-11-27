@@ -64,8 +64,8 @@ describe('RattacherSerieDialogComponent (S4-19 : séances faites avant la PEC)',
     expect(q('rattacher-serie-option-s1')).toBeTruthy();
     expect(q('rattacher-serie-option-s2')).toBeNull();
     expect(q('rattacher-serie-option-s3')).toBeTruthy();
-    expect(q('rattacher-serie-option-s1')?.textContent).toContain('2 faite');
-    expect(q('rattacher-serie-option-s1')?.textContent).toContain('4 sans PEC');
+    expect(q('rattacher-serie-option-s1')?.textContent).toContain('faites : 2');
+    expect(q('rattacher-serie-option-s1')?.textContent).toContain('sans PEC : 4');
     expect(q<HTMLButtonElement>('rattacher-serie-valider')!.disabled).toBe(true);
   });
 

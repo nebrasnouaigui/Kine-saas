@@ -43,7 +43,7 @@ class RattachementRetroactifE2E extends PecE2EBase {
         assertThat(detail.faites()).isEqualTo("0");
         RattacherDialogsPage.Serie dialogue = detail.rattacherSerie();
         assertThat(dialogue.optionPresente(serie.path("id").asText())).isTrue();
-        assertThat(dialogue.optionTexte(serie.path("id").asText())).contains("3 séance(s)").contains("3 faite(s)").contains("3 sans PEC");
+        assertThat(dialogue.optionTexte(serie.path("id").asText())).contains("3 séances").contains("faites : 3").contains("sans PEC : 3");
         dialogue.choisir(serie.path("id").asText()).valider();
         dialogue.attendreFerme();
         detail.attendreFaites(3);

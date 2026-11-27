@@ -1,32 +1,42 @@
 import { Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { STATUTS_ACCORD, STATUTS_CYCLE } from '../../core/api/pec.models';
+import { statutAccordPec, statutCyclePec } from '../../core/statuts/statut-pec';
+import { StatutBadgeComponent } from '../../shared/ui/statut-badge.component';
 
 /**
- * Deux statuts DISTINCTS d'une PEC : le badge principal est le cycle (« Brouillon », « Confirmée (validation interne) »), la pastille
- * secondaire est l'accord de la CNAM. Confirmer n'est PAS un accord CNAM. Texte toujours affiché (jamais la couleur seule).
+ * Deux statuts DISTINCTS d'une PEC, en mots (U3b.2, tableaux 2.1 et 2.2 de workflows-metier.md) : le cycle (« Brouillon », « Confirmée (validée par le cabinet) »)
+ * et l'accord de la CNAM (« Réponse de la CNAM attendue », « Accord réduit : X séances sur Y »...). Confirmer n'est PAS un accord CNAM.
+ * Les libellés, nuances et codes viennent du module `core/statuts/statut-pec` (une seule source) ; le mot et l'icône sont toujours rendus (jamais la couleur seule).
  */
 @Component({
   selector: 'app-pec-statuts',
-  imports: [TranslatePipe],
+  imports: [StatutBadgeComponent, TranslatePipe],
   template: `
-    <span class="badge" [class]="'badge cycle-' + cycle()" [attr.data-testid]="prefixe() + '-cycle'">{{ cleCycle() | translate }}</span>
-    <span class="pastille" [class]="'pastille accord-' + accord()" [attr.data-testid]="prefixe() + '-accord'">{{ cleAccord() | translate }}</span>
+    @let c = ligneCycle();
+    @let a = ligneAccord();
+    <span class="badge" [attr.data-testid]="prefixe() + '-cycle'" [attr.data-code]="c.code">
+      <app-statut-badge [libelleCle]="c.libelleCle" [nuance]="c.nuance" [code]="c.code" [icone]="c.icone" />
+    </span>
+    <span class="pastille" [attr.data-testid]="prefixe() + '-accord'" [attr.data-code]="a.code">
+      <app-statut-badge [libelleCle]="a.libelleCle" [nuance]="a.nuance" [code]="a.code" [icone]="a.icone" [parametres]="a.parametres" />
+    </span>
+    @if (a.detailCle) {
+      <span class="detail" [attr.data-testid]="prefixe() + '-accord-detail'">{{ a.detailCle | translate: a.parametres }}</span>
+    }
   `,
   styles: `
-    :host { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-    .badge { padding: 0.2rem 0.8rem; border-radius: 0.4rem; font-weight: 700; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-    .cycle-CONFIRMEE { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
-    .pastille { padding: 0.1rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; border: 1px solid var(--mat-sys-outline); }
-    .accord-REFUSEE { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
-    .accord-EN_ATTENTE { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
+    :host { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--kine-espace-2); }
+    .detail { font-size: var(--kine-texte-petit); color: var(--kine-texte-secondaire); }
   `,
 })
 export class PecStatutsComponent {
   readonly cycle = input.required<string>();
   readonly accord = input.required<string>();
+  /** Séances autorisées et prescrites : « Accord réduit : X séances sur Y », « X séances accordées ». */
+  readonly autorisees = input<number | null | undefined>(undefined);
+  readonly prescrites = input<number | null | undefined>(undefined);
   readonly prefixe = input('pec');
   /** Un statut inconnu (futur serveur) reste affiché sans casser l'écran. */
-  protected readonly cleCycle = computed(() => ((STATUTS_CYCLE as readonly string[]).includes(this.cycle()) ? `cycle.${this.cycle()}` : 'cycle.INCONNU'));
-  protected readonly cleAccord = computed(() => ((STATUTS_ACCORD as readonly string[]).includes(this.accord()) ? `accord.${this.accord()}` : 'accord.INCONNU'));
+  protected readonly ligneCycle = computed(() => statutCyclePec(this.cycle()));
+  protected readonly ligneAccord = computed(() => statutAccordPec({ statutAccord: this.accord(), autorisees: this.autorisees(), prescrites: this.prescrites() }));
 }

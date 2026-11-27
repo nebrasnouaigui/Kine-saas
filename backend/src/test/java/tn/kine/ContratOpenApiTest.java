@@ -319,7 +319,7 @@ class ContratOpenApiTest extends AbstractApiTest {
         assertThat(valeurs(schemas.get("CodeErreurChamp").get("enum"))).contains("TROP_DE_JOURS_FERIES");
         assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_JOUR_FERIE", "DELETE_JOUR_FERIE");
         assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("JOUR_FERIE");
-        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.9.0");
+        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.10.0");
     }
 
     @Test

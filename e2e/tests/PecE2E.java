@@ -60,7 +60,7 @@ class PecE2E extends PecE2EBase {
         assertThat(detail.code()).isEqualTo(PecApi.code("13", PecApi.annee(), numero));
         assertThat(detail.bureau()).as("S4-18 : affichage « 13 (Ben Arous) »").isEqualTo("13 (Ben Arous)");
         assertThat(detail.cycle()).isEqualTo("Brouillon");
-        assertThat(detail.accord()).as("S4-1 : « accord en attente »").isEqualToIgnoringCase("Accord en attente");
+        assertThat(detail.accord()).as("S4-1 : « accord en attente »").isEqualToIgnoringCase("Réponse de la CNAM attendue");
         assertThat(detail.prescrites()).isEqualTo("10");
         assertThat(detail.autorisees()).isEqualTo("0");
         assertThat(detail.faites()).isEqualTo("0");
@@ -166,7 +166,7 @@ class PecE2E extends PecE2EBase {
         assertThat(detail.avertissementBureau()).contains("liste non officielle");
         assertThat(detail.bureau()).as("pas de nom pour un bureau inconnu : le code seul compte").contains("99").doesNotContain("Ben Arous");
 
-        detail.confirmer().attendreCycle("Confirmée (validation interne)");
+        detail.confirmer().attendreCycle("Confirmée (validée par le cabinet)");
         assertThat(detail.erreurPresente()).isFalse();
     }
 

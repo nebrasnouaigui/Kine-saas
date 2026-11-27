@@ -241,4 +241,120 @@ describe('EncaissementDetailComponent (T4 à T8 : paiements, annulation, signal 
       expect(navigate).toHaveBeenCalledWith(['/factures', ID_FACTURE]);
     });
   });
+
+  /** S-UI-3b, U3b.6 : stepper de l'encaissement, statut en mots et UN principal par cas. */
+  describe('S-UI-3b : stepper de l’encaissement (U3b.6)', () => {
+    const etat = (c: string) => q(`etape-${c}`)?.getAttribute('data-etat');
+    const principaux = () => Array.from(el.querySelectorAll('[data-testid="prochaine-action"] button.mat-mdc-unelevated-button')) as HTMLElement[];
+    const principal = () => principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()]);
+
+    it('reste à payer : Payée en cours, statut « Rien payé », principal « Encaisser » qui amène sur le montant à payer', async () => {
+      await monter(encaissementPec());
+      expect([etat('FAITE'), etat('PAYEE'), etat('DOCUMENT')]).toEqual(['fait', 'en_cours', 'a_venir']);
+      expect(q('detail-enc-statut')?.getAttribute('data-code')).toBe('RIEN_PAYE');
+      expect(principal()).toEqual([['detail-enc-encaisser', 'Encaisser']]);
+      principaux()[0].click();
+      expect(el.ownerDocument.activeElement).toBe(q('paiement-montant'));
+    });
+
+    it('paiement partiel : « Payé en partie : reste 5,000 DT » et principal « Encaisser le reste »', async () => {
+      await monter(encaissementPec({ version: 1, totalPayeMillimes: 10000, soldeMillimes: 5000, paiements: [paiement({ montantMillimes: 10000 })] }));
+      expect(q('detail-enc-statut')?.getAttribute('data-code')).toBe('PARTIEL');
+      expect(q('detail-enc-statut')?.textContent).toContain('Payé en partie : reste 5,000 DT');
+      expect(principal()).toEqual([['detail-enc-encaisser', 'Encaisser le reste']]);
+    });
+
+    it('payée avec PEC : Document remis en cours (« Reçu à remettre »), principal « Imprimer le reçu » (dernier reçu non annulé)', async () => {
+      await monter(encaissementPaye());
+      expect([etat('FAITE'), etat('PAYEE'), etat('DOCUMENT')]).toEqual(['fait', 'fait', 'en_cours']);
+      expect(q('etape-DOCUMENT')?.textContent).toContain('Reçu à remettre');
+      expect(principal()).toEqual([['detail-imprimer-recu', 'Imprimer le reçu']]);
+      principaux()[0].click();
+      expect(navigate).toHaveBeenCalledWith(['/recus', ID_RECU]);
+    });
+
+    it('payée avec facture : principal « Remettre la facture » qui ouvre la facture', async () => {
+      await monter(encaissementPaye({ typeDocument: 'FACTURE', pecId: null, partCnamMillimes: 0, resteAChargeMillimes: 15000, facture: ACTIVE, paiements: [paiement({ recuId: null })] }));
+      expect(etat('DOCUMENT')).toBe('en_cours');
+      expect(q('etape-DOCUMENT')?.textContent).toContain('Facture à remettre');
+      expect(principal()).toEqual([['detail-imprimer-facture', 'Remettre la facture']]);
+      principaux()[0].click();
+      expect(navigate).toHaveBeenCalledWith(['/factures', ID_FACTURE]);
+    });
+
+    it('un paiement annulé n’offre jamais son reçu : seul le reçu d’un paiement NON annulé est proposé', async () => {
+      const p1 = paiement({ id: 'p-annule', recuId: 'recu-annule', createdAt: '2026-12-07T08:00:00Z' });
+      const a1 = annulation({ id: 'a-1', annulePaiementId: 'p-annule', createdAt: '2026-12-07T08:30:00Z' });
+      const p2 = paiement({ id: 'p-actif', recuId: ID_RECU, createdAt: '2026-12-07T09:00:00Z' });
+      await monter(encaissementPaye({ paiements: [p1, a1, p2] }));
+      principaux()[0].click();
+      expect(navigate).toHaveBeenCalledWith(['/recus', ID_RECU]);
+    });
+
+    it('rien payé après une annulation : « Paiement annulé » et on encaisse de nouveau', async () => {
+      const p1 = paiement({ id: 'p-annule' });
+      const a1 = annulation({ id: 'a-1', annulePaiementId: 'p-annule' });
+      await monter(encaissementPec({ version: 2, totalPayeMillimes: 0, soldeMillimes: 15000, paiements: [p1, a1] }));
+      expect(q('detail-enc-statut')?.getAttribute('data-code')).toBe('PAIEMENT_ANNULE');
+      expect(principal()).toEqual([['detail-enc-encaisser', 'Encaisser']]);
+    });
+
+    it('reste à charge 0 : « Rien à payer par le patient » en Neutre, aucun bouton de paiement, aucun formulaire', async () => {
+      await monter(encaissementPec({ tarifTotalMillimes: 11500, partCnamMillimes: 11500, resteAChargeMillimes: 0, soldeMillimes: 0 }));
+      expect(q('detail-enc-statut')?.getAttribute('data-code')).toBe('RIEN_A_PAYER');
+      expect(q('detail-enc-statut')?.querySelector('[data-nuance]')?.getAttribute('data-nuance')).toBe('neutre');
+      expect(principaux()).toEqual([]);
+      expect(q('paiement-montant')).toBeNull();
+      expect(q('detail-enc-rien-a-payer')?.textContent).toContain('la CNAM prend tout en charge');
+    });
+
+    it('encaissement abandonné : « Encaissement abandonné » et principal « Rouvrir » qui rouvre avec le même tarif', async () => {
+      await monter(encaissement({ statut: 'ABANDONNEE' }));
+      expect(q('detail-enc-statut')?.getAttribute('data-code')).toBe('ABANDONNE');
+      expect(principal()).toEqual([['detail-enc-rouvrir', 'Rouvrir']]);
+      principaux()[0].click();
+      const r = http.expectOne(URL_ENCAISSEMENTS);
+      expect(r.request.body).toEqual({ rendezVousId: encaissement().rendezVousId, tarifTotalMillimes: 26500 });
+      r.flush(encaissement({ statut: 'OUVERTE', version: 1 }));
+      await maj();
+      expect(q('detail-enc-statut')?.getAttribute('data-code')).toBe('RIEN_PAYE');
+      expect(principal()).toEqual([['detail-enc-encaisser', 'Encaisser']]);
+    });
+
+    it('« Rouvrir » refusé : le message de déblocage s’affiche, l’encaissement reste abandonné', async () => {
+      await monter(encaissement({ statut: 'ABANDONNEE' }));
+      principaux()[0].click();
+      http.expectOne(URL_ENCAISSEMENTS).flush({ status: 409, code: 'SEANCE_NON_EFFECTUEE' }, { status: 409, statusText: 'Conflict' });
+      await maj();
+      expect(q('detail-enc-erreur')?.getAttribute('data-code')).toBe('SEANCE_NON_EFFECTUEE');
+      expect(q('detail-enc-statut')?.getAttribute('data-code')).toBe('ABANDONNE');
+    });
+
+    it('un seul principal : jamais deux boutons pleins d’action dans le bloc d’action', async () => {
+      for (const e of [encaissementPec(), encaissementPaye(), encaissement({ statut: 'ABANDONNEE' })]) {
+        TestBed.resetTestingModule();
+        await monter(e);
+        expect(principaux().length).toBe(1);
+      }
+    });
+
+    it('le stepper et le statut ne contiennent aucune clé brute', async () => {
+      await monter(encaissementPaye());
+      expect(el.textContent).not.toMatch(/\b(encaissement|statut|common)\.[A-Za-z_]+\b/);
+    });
+  });
+
+  /** Trou révélé par le mutant M10 (revue interne S-UI-3b) : le principal d'encaissement suit la permission ENCAISSER, jamais un bouton qui mènerait à un 403. */
+  describe('S-UI-3b : droits du principal d’encaissement', () => {
+    const sansEncaisser = { ...KINE, permissions: KINE.permissions.filter((p) => p !== 'ENCAISSER') };
+
+    it('sans ENCAISSER : ni « Encaisser » ni « Rouvrir » ni « Imprimer le reçu » en bouton plein', async () => {
+      for (const e of [encaissementPec(), encaissement({ statut: 'ABANDONNEE' }), encaissementPaye()]) {
+        TestBed.resetTestingModule();
+        await monter(e, sansEncaisser);
+        expect(el.querySelectorAll('[data-testid="prochaine-action"] button.mat-mdc-unelevated-button').length).toBe(0);
+        for (const id of ['detail-enc-encaisser', 'detail-enc-rouvrir']) expect(q(id), id).toBeNull();
+      }
+    });
+  });
 });

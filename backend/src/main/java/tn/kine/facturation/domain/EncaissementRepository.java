@@ -53,6 +53,9 @@ public interface EncaissementRepository extends Repository<Encaissement, UUID> {
             countQuery = "select count(e) from Encaissement e where e.cabinetId = :cabinetId and e.patientId = :patientId and (:soldeRestant = false or " + SOLDE_RESTANT + ")")
     Page<Encaissement> pageDuPatient(@Param("cabinetId") UUID cabinetId, @Param("patientId") UUID patientId, @Param("soldeRestant") boolean soldeRestant, Pageable pageable);
 
+    /** Les créances d'un statut pour ces séances (UNE requête, agenda D-120). */
+    java.util.List<Encaissement> findByRendezVousIdInAndCabinetIdAndStatut(java.util.Collection<UUID> rendezVousIds, UUID cabinetId, StatutEncaissement statut);
+
     /** Les créances d'un patient dans un statut (bornées par nature : une par séance). */
     java.util.List<Encaissement> findByPatientIdAndCabinetIdAndStatut(UUID patientId, UUID cabinetId, StatutEncaissement statut);
 

@@ -48,7 +48,7 @@ import { PecStore } from './pec.store';
           <header>
             <span class="code" dir="ltr" [attr.data-testid]="'pec-code-' + p.id">{{ p.code }}</span>
             <bdi class="bureau" [attr.data-testid]="'pec-bureau-' + p.id">{{ p.bureauCnam | bureauCnam: p.bureauCnamNom }}</bdi>
-            <app-pec-statuts [cycle]="p.statutCycle" [accord]="p.statutAccord" />
+            <app-pec-statuts [cycle]="p.statutCycle" [accord]="p.statutAccord" [autorisees]="p.compteurs.autorisees" [prescrites]="p.compteurs.prescrites" />
             <a mat-stroked-button [routerLink]="['/pec', p.id]" [attr.aria-label]="'pec.ouvrirLabel' | translate: { code: p.code }" [attr.data-testid]="'pec-ouvrir-' + p.id">
               {{ 'pec.ouvrir' | translate }}
             </a>

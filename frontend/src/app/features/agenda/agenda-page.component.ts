@@ -20,6 +20,9 @@ import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { aujourdhuiCabinet, formaterJourLong, jourDe } from '../../core/i18n/dates-cabinet';
 import { formaterJour } from '../../core/i18n/format-date.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { ECRAN_MOBILE } from '../../core/layout/utilisation-mobile';
+import { cleComptage, formeComptage } from '../../core/i18n/pluriel';
+import { OPTIONS_DIALOGUE_BUREAU, optionsDialogue } from '../../shared/ui/options-dialogue';
 import { EncaissementDialogComponent, EncaissementDialogData } from '../encaissement/encaissement-dialog.component';
 import { PatientsService } from '../patients/patients.service';
 import { AgendaJourComponent } from './agenda-jour.component';
@@ -34,7 +37,7 @@ import { RattacherRdvDialogComponent, RattacherRdvDialogData } from './rattacher
 import { ActionRdv } from './rdv-carte.component';
 import { SerieDialogComponent, SerieDialogData } from './serie-dialog.component';
 
-const OPTIONS_DIALOGUE = { width: '42rem', maxWidth: '96vw' } as const;
+const OPTIONS_DIALOGUE = OPTIONS_DIALOGUE_BUREAU;
 
 /**
  * Écran agenda (jour ou semaine), route par défaut après connexion. Peu de clics : naviguer, « Nouvelle série »,
@@ -135,6 +138,7 @@ export class AgendaPageComponent {
   private readonly dialog = inject(MatDialog);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
+  private readonly mobile = inject(ECRAN_MOBILE);
   protected readonly nom = nomPraticien;
 
   /** Query param `patient` : ouvre directement « Nouvelle série » pour ce patient (depuis sa fiche). */
@@ -199,7 +203,9 @@ export class AgendaPageComponent {
       .subscribe((r) => {
         if (!r) return;
         const sautees = r.datesSautees?.length ?? 0;
-        this.message.set({ cle: sautees ? 'agenda.message.serieCreeeSautees' : 'agenda.message.serieCreee', params: { n: r.rendezVous.length, s: sautees } });
+        const n = r.rendezVous.length;
+        const cle = sautees ? `agenda.message.serieCreeeSautees.${formeComptage(n)}.${formeComptage(sautees)}` : cleComptage('agenda.message.serieCreee', n);
+        this.message.set({ cle, params: { n, s: sautees } });
         const premier = r.rendezVous[0];
         if (premier) this.store.allerA(jourDe(premier.debut, this.cabinet.fuseau()));
         this.store.recharger();
@@ -230,10 +236,13 @@ export class AgendaPageComponent {
     }
     if (a.type === 'encaisser') {
       this.dialog
-        .open<EncaissementDialogComponent, EncaissementDialogData, Encaissement>(EncaissementDialogComponent, { ...OPTIONS_DIALOGUE, data: { rdv: a.rdv } })
+        .open<EncaissementDialogComponent, EncaissementDialogData, Encaissement>(EncaissementDialogComponent, { ...optionsDialogue(this.mobile()), data: { rdv: a.rdv } })
         .afterClosed()
         .subscribe((e) => {
-          if (e) this.message.set({ cle: 'encaissement.message.ouvert', params: {} });
+          if (!e) return;
+          this.message.set({ cle: 'encaissement.message.ouvert', params: {} });
+          // D-120 : l'état de paiement (« Faite, paiement partiel », « Faite et payée ») vient du serveur : on relit les séances plutôt que de le deviner.
+          this.store.recharger();
         });
       return;
     }

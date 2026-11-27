@@ -1,4 +1,4 @@
-import { PraticienResume, ResumePec, StatutRendezVous } from './agenda.models';
+import { EncaissementSeance, PraticienResume, ResumePec, StatutRendezVous } from './agenda.models';
 import { FacturePec } from './facture-pec.models';
 import { Compteurs, QualitePec, StatutAccord, StatutCycle } from './pec.models';
 
@@ -106,6 +106,12 @@ export const gardeStatutSeance: { verifier: (rdvId: string) => string | null; qu
   verifier: () => null,
   quitter: () => undefined,
 };
+
+/**
+ * D-120 (contrat 0.10.0) : paiement d'une séance pour l'agenda. Branché par le mock des encaissements (même technique que `gardeStatutSeance`, sans import circulaire).
+ * Nul sans créance OUVERTE (séance non effectuée, jamais encaissée, abandonnée).
+ */
+export const encaissementDeSeance: { de: (rdvId: string) => EncaissementSeance | null } = { de: () => null };
 
 // S6b lot 2 : factures CNAM (contrat 0.9.0). État partagé pour que les gardes de l'agenda (statut, détachement) et de la PEC (réouverture) voient la facture
 // sans import circulaire. Une séance est « facturée » tant qu'elle figure sur une facture CNAM ACTIVE (FACTURE EMISE) : l'avoir libère ses séances.

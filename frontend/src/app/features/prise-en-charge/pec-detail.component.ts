@@ -1,16 +1,23 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ComptagePipe } from '../../core/i18n/comptage.pipe';
 import { FactureRef } from '../../core/api/encaissement.models';
 import { Pec, formaterDt, pecVerrouillee } from '../../core/api/pec.models';
 import { nomPraticien } from '../../core/api/praticiens.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { etapesPec } from '../../core/statuts/etapes-pec';
 import { ErreurMetier } from '../../core/erreurs/erreur-metier';
 import { nomPatient } from '../../shared/nom-patient';
+import { ActionUi } from '../../shared/ui/action-ui';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
+import { EtapesComponent } from '../../shared/ui/etapes.component';
+import { IconeComponent } from '../../shared/ui/icone.component';
+import { MessageDeblocageComponent } from '../../shared/ui/message-deblocage.component';
+import { ProchaineActionComponent } from '../../shared/ui/prochaine-action.component';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { FacturationPecPanneauComponent } from '../facture-pec/facturation-pec-panneau.component';
 import { BureauCnamPipe } from '../../shared/bureau-cnam/bureau-cnam.pipe';
@@ -21,14 +28,15 @@ import { PecStore } from './pec.store';
 import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './rattacher-serie-dialog.component';
 
 /**
- * Détail d'une PEC : badge de cycle et pastille d'accord distincts, bureau « 13 (Ben Arous) », compteurs et alerte, signal « sans accord »,
- * actions selon le cycle et la permission (la secrétaire est en lecture seule). Confirmer = validation interne (n'exige pas d'accord reçu,
+ * Détail d'une PEC : statuts de cycle et d'accord en mots (tableaux 2.1 et 2.2), stepper à 4 étapes et UN SEUL bouton principal (U3b.1, `core/statuts/etapes-pec`),
+ * bureau « 13 (Ben Arous) », alertes hiérarchisées (Erreur, puis Attention, puis Neutre : jamais trois blocs rouges, U3b.3), compteurs, signal « sans accord »,
+ * actions secondaires selon le cycle et la permission (la secrétaire lit « À faire par le kiné : ... »). Confirmer = validation interne (n'exige pas d'accord reçu,
  * refusée si l'accord est REFUSEE).
  */
 @Component({
   selector: 'app-pec-detail',
   providers: [PecStore],
-  imports: [BureauCnamPipe, ErreurMetierComponent, FacturationPecPanneauComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, PecCompteursComponent, PecStatutsComponent, RouterLink, TranslatePipe],
+  imports: [ComptagePipe, BureauCnamPipe, ErreurMetierComponent, EtapesComponent, FacturationPecPanneauComponent, FormatJourPipe, IconeComponent, MatButtonModule, MatProgressBarModule, MessageDeblocageComponent, PecCompteursComponent, PecStatutsComponent, ProchaineActionComponent, RouterLink, TranslatePipe],
   template: `
     @if (store.chargement()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="pec-chargement" />
@@ -44,28 +52,39 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
           <h1 data-testid="pec-code" dir="ltr">{{ p.code }}</h1>
           <bdi data-testid="pec-bureau">{{ p.bureauCnam | bureauCnam: p.bureauCnamNom }}</bdi>
         </div>
-        <app-pec-statuts [cycle]="p.statutCycle" [accord]="p.statutAccord" />
+        <app-pec-statuts [cycle]="p.statutCycle" [accord]="p.statutAccord" [autorisees]="p.nbAutorisees" [prescrites]="p.nbPrescrites" />
       </div>
       <p>
         <a [routerLink]="['/patients', p.patient.id]" data-testid="pec-retour">{{ 'pec.retourPatient' | translate }}</a>
         : <span data-testid="pec-patient">{{ nom(p.patient) }}</span>
       </p>
 
-      <div aria-live="polite">
+      <app-etapes [etapes]="vueEtapes().etapes" />
+      @if (vueEtapes().texteAttenteCle; as t) {
+        <p class="texte-attente" data-testid="pec-texte-attente">{{ t | translate }}</p>
+      }
+      <app-prochaine-action class="principal-pec" [principale]="principale()" />
+
+      <!-- U3b.3 (D-C7) : Erreur (ce qui bloque), puis Attention (à traiter), puis Neutre (information, dans la carte des compteurs). Jamais trois blocs rouges. -->
+      <div aria-live="polite" data-testid="pec-alertes">
         @if (message(); as m) {
           <p class="bandeau info" role="status" data-testid="pec-message">{{ m | translate }}</p>
         }
+        @if (p.statutAccord === 'REFUSEE') {
+          <app-message-deblocage code="PEC_REFUSEE" testid="pec-deblocage-refus" [focus]="false" />
+        }
         @if (!p.patient.consentementRecueilli) {
-          <section class="bandeau alerte" data-testid="pec-bandeau-consentement">
+          <section class="bandeau attention" data-nuance="attention" data-testid="pec-bandeau-consentement">
+            <app-icone nom="alerte" />
             <span>{{ 'pec.consentementNonRecueilli' | translate }}</span>
             <a mat-button [routerLink]="['/patients', p.patient.id]" data-testid="pec-bandeau-consentement-lien">{{ 'pec.ouvrirFiche' | translate }}</a>
           </section>
         }
         @if (p.avertissements.includes('BUREAU_CNAM_INCONNU')) {
-          <p class="bandeau attention" role="status" data-testid="pec-avertissement-bureau">{{ 'avertissement.BUREAU_CNAM_INCONNU' | translate }}</p>
+          <p class="bandeau attention" data-nuance="attention" role="status" data-testid="pec-avertissement-bureau">{{ 'avertissement.BUREAU_CNAM_INCONNU' | translate }}</p>
         }
         @if (sansAccord(p) > 0) {
-          <p class="bandeau attention" role="status" data-testid="pec-sans-accord">{{ 'pec.sansAccord' | translate: { n: sansAccord(p) } }}</p>
+          <p class="bandeau attention" data-nuance="attention" role="status" data-testid="pec-sans-accord">{{ ('pec.sansAccord' | comptage: sansAccord(p)) | translate: { n: sansAccord(p) } }}</p>
         }
         @if (store.erreurAction(); as e) {
           <app-erreur-metier [erreur]="avecContexte(e.erreur)" testid="pec-erreur" />
@@ -115,20 +134,15 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
         </div>
       }
       @if (auth.a('FACTURE_PEC_GERER')) {
-        <app-facturation-pec-panneau [pecId]="p.id" [version]="p.version" (factureActive)="factureCnam.set($event)" />
+        <app-facturation-pec-panneau [pecId]="p.id" [version]="p.version" [accord]="p.statutAccord" [actionConfirmer]="lancerConfirmer" [actionAccord]="lancerAccord" (factureActive)="factureLue.set(true); factureCnam.set($event)" />
       }
 
       @if (auth.a('PRISE_EN_CHARGE_ECRIRE') && !verrouillee()) {
         <div class="actions" role="group" [attr.aria-label]="'pec.titre' | translate">
           <button mat-stroked-button type="button" [disabled]="store.occupe()" (click)="ouvrirAccord()"
             [attr.aria-label]="'pec.actionLabel.accord' | translate: { code: p.code }" data-testid="pec-accord-ouvrir">{{ 'pec.action.accord' | translate }}</button>
-          @if (p.statutCycle === 'BROUILLON') {
-            @if (p.statutAccord === 'REFUSEE') {
-              <span data-testid="pec-refusee-info">{{ 'pec.refuseeNonConfirmable' | translate }}</span>
-            } @else {
-              <button mat-flat-button type="button" [disabled]="store.occupe()" (click)="confirmer()"
-                [attr.aria-label]="'pec.actionLabel.confirmer' | translate: { code: p.code }" data-testid="pec-confirmer">{{ 'pec.action.confirmer' | translate }}</button>
-            }
+          @if (p.statutCycle === 'BROUILLON' && p.statutAccord === 'REFUSEE') {
+            <span data-testid="pec-refusee-info">{{ 'pec.refuseeNonConfirmable' | translate }}</span>
           }
           @if (p.statutCycle === 'CONFIRMEE') {
             <!-- U3a.2 (D-C2) : avec une facture CNAM active, « Rouvrir » est désactivé AVANT le clic et la raison est écrite à côté.
@@ -162,9 +176,12 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-block-end: 1rem; }
     .actions button, .actions a { min-block-size: 2.75rem; }
     .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; margin-block-end: 0.75rem; border-radius: 0.5rem; border-inline-start: 6px solid; }
-    .alerte, .erreur-bandeau { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
-    .attention { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
-    .info { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    .erreur-bandeau { background: var(--kine-erreur-fond); color: var(--kine-erreur-texte); }
+    .attention { background: var(--kine-attention-fond); color: var(--kine-attention-texte); }
+    .info { background: var(--kine-cours-fond); color: var(--kine-cours-texte); }
+    .texte-attente { margin: 0 0 var(--kine-espace-3); color: var(--kine-texte-secondaire); }
+    .principal-pec { margin-block: var(--kine-espace-3); }
+    app-message-deblocage { margin-block-end: 0.75rem; }
     .erreur { color: var(--mat-sys-error); }
     .bloque { opacity: 0.7; border-style: dashed; }
     .raison { font-size: var(--kine-texte-petit); max-inline-size: 28rem; }
@@ -177,21 +194,69 @@ export class PecDetailComponent {
   protected readonly store = inject(PecStore);
   protected readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
+  private readonly panneau = viewChild(FacturationPecPanneauComponent);
   protected readonly nom = nomPatient;
   protected readonly message = signal<string | null>(null);
   /** Facture CNAM active de la dernière lecture du panneau de facturation (kiné seul ; nulle pour la secrétaire, qui ne rouvre pas). */
   protected readonly factureCnam = signal<FactureRef | null>(null);
+  /** Vrai dès que le panneau de facturation a lu la facture : avant, ou sans le droit (secrétaire), l'état de la facture est INCONNU (le stepper ne le devine pas). */
+  protected readonly factureLue = signal(false);
   protected readonly rouvertureBloquee = computed(() => {
     const f = this.factureCnam();
     return !!f && f.type === 'FACTURE' && f.statut === 'EMISE';
   });
   protected readonly verrouillee = computed(() => pecVerrouillee(this.store.pec()?.statutCycle ?? ''));
 
+  /** Stepper (U3b.1) : une table de décision, aucune règle ajoutée. */
+  protected readonly vueEtapes = computed(() => {
+    const p = this.store.pec();
+    const f = this.factureCnam();
+    const facture = this.auth.a('FACTURE_PEC_GERER') && this.factureLue() ? (this.rouvertureBloquee() ? 'ACTIVE' : 'AUCUNE') : 'INCONNUE';
+    return etapesPec({
+      cycle: p?.statutCycle ?? '', accord: p?.statutAccord ?? '', faites: p?.compteurs.faites ?? 0, autorisees: p?.nbAutorisees ?? 0, prescrites: p?.nbPrescrites ?? 0,
+      facture, numeroFacture: f?.numeroAffiche,
+    });
+  });
+
+  /** L'UNIQUE bouton principal de la fiche, choisi par le stepper. Sans le droit : « À faire par le kiné : ... » (garde unique dans `ProchaineAction`, D-128). */
+  protected readonly principale = computed<ActionUi | null>(() => {
+    const p = this.store.pec();
+    if (!p) return null;
+    const action = this.vueEtapes().action;
+    const ecrire = { permission: 'PRISE_EN_CHARGE_ECRIRE', roleLibelleCle: 'pec.rolePrincipal.' + action } as const;
+    const facturer = { permission: 'FACTURE_PEC_GERER', roleLibelleCle: 'pec.rolePrincipal.' + action } as const;
+    switch (action) {
+      case 'CONFIRMER':
+        return this.verrouillee() ? null : {
+          id: 'confirmer', libelleCle: 'pec.principal.CONFIRMER', ariaLabelCle: 'pec.actionLabel.confirmer', ariaLabelParametres: { code: p.code }, testid: 'pec-confirmer', ...ecrire,
+          desactivee: this.store.occupe(), raisonCle: 'common.chargement', declencher: () => this.confirmer(),
+        };
+      case 'CORRIGER_ACCORD':
+        return this.verrouillee() ? null : { id: 'corriger-accord', libelleCle: 'pec.principal.CORRIGER_ACCORD', testid: 'pec-corriger-accord', ...ecrire, declencher: () => this.ouvrirAccord() };
+      case 'APERCU_FACTURE':
+        return { id: 'apercu-facture', libelleCle: 'pec.principal.APERCU_FACTURE', testid: 'pec-apercu-facture', ...facturer, declencher: () => this.panneau()?.ouvrirGeneration() };
+      case 'IMPRIMER_FACTURE':
+        return { id: 'imprimer-facture', libelleCle: 'pec.principal.IMPRIMER_FACTURE', testid: 'pec-imprimer-facture', ...facturer, declencher: () => this.ouvrirFacture() };
+      default:
+        return null;
+    }
+  });
+
   constructor() {
     effect(() => {
       this.id();
       untracked(() => this.charger());
     });
+  }
+
+  /** Premières actions de déblocage proposées par le panneau de facturation (PEC non confirmée, accord requis). */
+  protected readonly lancerConfirmer = (): void => this.confirmer();
+  protected readonly lancerAccord = (): void => this.ouvrirAccord();
+
+  protected ouvrirFacture(): void {
+    const f = this.factureCnam();
+    if (f) void this.router.navigate(['/factures-pec', f.id]);
   }
 
   protected charger(): void {

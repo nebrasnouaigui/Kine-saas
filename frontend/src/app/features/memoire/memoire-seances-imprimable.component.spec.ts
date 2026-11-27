@@ -51,7 +51,7 @@ describe('MemoireSeancesImprimableComponent (S6b-6, S6b-7 : mémoire de séances
     expect(q('memoire-nombre')?.textContent).toContain('10');
     expect(q('memoire-premiere')?.textContent).toContain('02/11/2026');
     expect(q('memoire-derniere')?.textContent).toContain('23/11/2026');
-    expect(q('memoire-frequence')?.textContent).toContain('3 séance(s) par semaine');
+    expect(q('memoire-frequence')?.textContent).toContain('3 séances par semaine');
     const lignes = Array.from(el.querySelectorAll('[data-testid="memoire-seance"]'));
     expect(lignes.length).toBe(JOURS_SEANCES.length);
     expect(lignes[0].textContent).toContain('1');
@@ -87,7 +87,7 @@ describe('MemoireSeancesImprimableComponent (S6b-6, S6b-7 : mémoire de séances
 
   it('séances hors accord non incluses : information à l’écran seulement (classe no-print), absente si zéro', async () => {
     await monter(memoire({ nbHorsAccordNonInclues: 2 }));
-    expect(q('memoire-hors-accord')?.textContent).toContain('2 séance(s) hors accord');
+    expect(q('memoire-hors-accord')?.textContent).toContain('2 séances hors accord non incluses');
     expect(q('memoire-hors-accord')!.classList.contains('no-print')).toBe(true);
   });
 

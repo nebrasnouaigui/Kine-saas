@@ -422,10 +422,22 @@
       "SAISIR_ACCORD": "Saisir la réponse de la CNAM : {{patient}}, {{heure}}"
     },
     "message": {
-      "serieCreee": "Série créée : {{n}} séance(s).",
-      "serieCreeeSautees": "Série créée : {{n}} séance(s) ; {{s}} date(s) sautée(s) car le créneau était occupé.",
       "misAJour": "Rendez-vous mis à jour.",
-      "horsAccordConfirme": "Séance marquée hors accord."
+      "horsAccordConfirme": "Séance marquée hors accord.",
+      "serieCreee": {
+        "une": "Série créée : {{n}} séance.",
+        "plusieurs": "Série créée : {{n}} séances."
+      },
+      "serieCreeeSautees": {
+        "une": {
+          "une": "Série créée : {{n}} séance ; {{s}} date sautée car le créneau était occupé.",
+          "plusieurs": "Série créée : {{n}} séance ; {{s}} dates sautées car le créneau était occupé."
+        },
+        "plusieurs": {
+          "une": "Série créée : {{n}} séances ; {{s}} date sautée car le créneau était occupé.",
+          "plusieurs": "Série créée : {{n}} séances ; {{s}} dates sautées car le créneau était occupé."
+        }
+      }
     },
     "ferie": "Férié : {{libelle}}",
     "ferieAvecSeances": {
@@ -473,6 +485,25 @@
       "PAIEMENT_ANNULE": "Paiement annulé",
       "RIEN_A_PAYER": "Rien à payer par le patient",
       "A_REGULARISER": "Part CNAM à régulariser"
+    },
+    "pec": {
+      "accord": {
+        "EN_ATTENTE": "Réponse de la CNAM attendue",
+        "ACCORDEE": "Accord reçu",
+        "REDUITE": {
+          "une": "Accord réduit : {{n}} séance sur {{y}}",
+          "plusieurs": "Accord réduit : {{n}} séances sur {{y}}"
+        },
+        "REFUSEE": "Accord refusé",
+        "INCONNU": "Accord inconnu"
+      },
+      "cycle": {
+        "BROUILLON": "Brouillon",
+        "CONFIRMEE": "Confirmée (validée par le cabinet)",
+        "DEPOSEE": "Déposée à la CNAM",
+        "REMBOURSEE": "Remboursée",
+        "INCONNU": "Statut inconnu"
+      }
     }
   },
   "praticien": {
@@ -498,8 +529,6 @@
     "ajuster": "Ajuster",
     "creer": "Créer la série",
     "creerSauter": "Créer en sautant les conflits",
-    "resume": "{{nombre}} séance(s) de {{duree}} min",
-    "nombreConflits": "{{n}} date(s) en conflit : créneau déjà occupé.",
     "aucunConflit": "Aucun conflit : toutes les dates sont libres. Rien n'est créé tant que vous ne cliquez pas sur « Créer la série ».",
     "conflit": "Créneau occupé",
     "libre": "Libre",
@@ -512,7 +541,15 @@
     "sauterJoursFeriesAide": "La série garde son nombre de séances et se termine plus tard.",
     "joursFeriesSautes": "Jours fériés sautés (pas des conflits) :",
     "pec": "PEC (facultatif)",
-    "pecAucune": "Aucune PEC"
+    "pecAucune": "Aucune PEC",
+    "nombreConflits": {
+      "une": "{{n}} date en conflit : créneau déjà occupé.",
+      "plusieurs": "{{n}} dates en conflit : créneau déjà occupé."
+    },
+    "resume": {
+      "une": "{{nombre}} séance de {{duree}} min",
+      "plusieurs": "{{nombre}} séances de {{duree}} min"
+    }
   },
   "deplacer": {
     "titre": "Déplacer le rendez-vous",
@@ -591,14 +628,10 @@
     "ouvrir": "Ouvrir",
     "ouvrirLabel": "Ouvrir la PEC {{code}}",
     "retourPatient": "Retour à la fiche patient",
-    "alerte": "{{n}} séance(s) restante(s)",
     "alerteZero": "0 séance restante : toute nouvelle séance sera hors accord",
-    "pastilleLabel": "PEC {{code}} : {{n}} séance(s) restante(s)",
     "restantesCourt": "{{n}} rest.",
     "sansAccordCourt": "sans accord",
-    "sansAccord": "{{n}} séance(s) faite(s) sans accord : l'accord de la CNAM n'est pas encore enregistré.",
     "horsAccordSeance": "hors accord",
-    "depassement": "{{n}} séance(s) faite(s) au-delà de l'accord de la CNAM.",
     "bureau": "Bureau CNAM",
     "assure": "Assuré",
     "affiliation": "N° d'affiliation",
@@ -677,7 +710,43 @@
     },
     "incomplete": "Pour confirmer, il manque :",
     "figee": "Ces champs ne sont plus modifiables après la confirmation :",
-    "rouvrirBloquee": "Impossible tant qu'une facture CNAM est active : annulez d'abord la facture par un avoir (kiné)."
+    "rouvrirBloquee": "Impossible tant qu'une facture CNAM est active : annulez d'abord la facture par un avoir (kiné).",
+    "etapes": {
+      "DOSSIER": "Dossier",
+      "ACCORD": "Accord CNAM",
+      "SEANCES": "Séances faites",
+      "FACTURE": "Facture CNAM",
+      "accordAttendu": "Réponse de la CNAM attendue",
+      "accordRefuse": "Accord refusé par la CNAM",
+      "seancesDetail": "{{faites}} sur {{total}}",
+      "factureNumero": "Facture n° {{numero}}",
+      "factureReservee": "La facture CNAM est gérée par le kiné.",
+      "texteAttente": "Rien à faire pour le moment. L'accord ne dépend pas du cabinet."
+    },
+    "principal": {
+      "CONFIRMER": "Confirmer",
+      "APERCU_FACTURE": "Voir l'aperçu et générer la facture",
+      "IMPRIMER_FACTURE": "Imprimer la facture",
+      "CORRIGER_ACCORD": "Corriger l'accord si le refus est une erreur"
+    },
+    "rolePrincipal": {
+      "CONFIRMER": "confirmer la prise en charge",
+      "APERCU_FACTURE": "voir l'aperçu et générer la facture",
+      "IMPRIMER_FACTURE": "imprimer la facture",
+      "CORRIGER_ACCORD": "corriger l'accord si le refus est une erreur"
+    },
+    "depassement": {
+      "une": "{{n}} séance faite au-delà de l'accord de la CNAM.",
+      "plusieurs": "{{n}} séances faites au-delà de l'accord de la CNAM."
+    },
+    "pastilleLabel": {
+      "une": "PEC {{code}} : {{n}} séance restante",
+      "plusieurs": "PEC {{code}} : {{n}} séances restantes"
+    },
+    "sansAccord": {
+      "une": "{{n}} séance faite sans accord : l'accord de la CNAM n'est pas encore enregistré.",
+      "plusieurs": "{{n}} séances faites sans accord : l'accord de la CNAM n'est pas encore enregistré."
+    }
   },
   "cycle": {
     "BROUILLON": "Brouillon",
@@ -713,20 +782,26 @@
   },
   "horsAccord": {
     "titre": "Séance hors accord",
-    "message": "{{n}} séance(s) dépasseraient le nombre de séances accordées par la CNAM.",
     "messageSansNombre": "Cette séance dépasserait le nombre de séances accordées par la CNAM.",
     "consequence": "Elle sera marquée « hors accord » et exclue du montant dû par la CNAM. Rien n'est enregistré tant que vous ne confirmez pas.",
     "confirmer": "Confirmer hors accord",
-    "badge": "Hors accord"
+    "badge": "Hors accord",
+    "message": {
+      "une": "{{n}} séance dépasserait le nombre de séances accordé par la CNAM.",
+      "plusieurs": "{{n}} séances dépasseraient le nombre de séances accordé par la CNAM."
+    }
   },
   "rattachement": {
     "serie": {
       "titre": "Rattacher une série à la PEC {{code}}",
       "aide": "Choisissez la série dont les séances (même déjà faites) doivent compter dans cette PEC. Les séances déjà faites ne sont pas « hors accord » du seul fait de leur date.",
       "liste": "Séries du patient",
-      "option": "Série du {{date}} : {{n}} séance(s), {{faites}} faite(s), {{sansPec}} sans PEC",
       "aucune": "Aucune série de ce patient n'a de séance sans PEC.",
-      "valider": "Rattacher"
+      "valider": "Rattacher",
+      "option": {
+        "une": "Série du {{date}} : {{n}} séance (faites : {{faites}}, sans PEC : {{sansPec}})",
+        "plusieurs": "Série du {{date}} : {{n}} séances (faites : {{faites}}, sans PEC : {{sansPec}})"
+      }
     },
     "rdv": {
       "titre": "Rattacher à une PEC",
@@ -770,7 +845,8 @@
       "TARIF_PEC_MANQUANT": "Le tarif CNAM de la prise en charge n'est pas renseigné : la part CNAM est comptée à 0 et le patient est encaissé au tarif complet. Renseignez le tarif sur la prise en charge."
     },
     "message": {
-      "ouvert": "Encaissement ouvert pour la séance."
+      "ouvert": "Encaissement ouvert pour la séance.",
+      "rouvert": "Encaissement rouvert."
     },
     "imprimerRecu": "Imprimer le reçu",
     "imprimerFacture": "Imprimer la facture",
@@ -823,7 +899,26 @@
     },
     "regularisationSignal": "Part CNAM à régulariser",
     "factureCnam": "Séance facturée à la CNAM, facture n°",
-    "factureCnamLien": "Ouvrir la facture CNAM"
+    "factureCnamLien": "Ouvrir la facture CNAM",
+    "etapes": {
+      "FAITE": "Séance faite",
+      "PAYEE": "Payée",
+      "DOCUMENT": "Document remis",
+      "resteAPayer": "Reste à payer : {{montant}}",
+      "factureARemettre": "Facture à remettre",
+      "recuARemettre": "Reçu à remettre",
+      "aucunPaiement": "Aucun paiement à enregistrer",
+      "rienAPayerTexte": "Aucun bouton de paiement : la CNAM prend tout en charge.",
+      "groupe": "Étapes de l'encaissement"
+    },
+    "principal": {
+      "ENCAISSER": "Encaisser",
+      "ENCAISSER_RESTE": "Encaisser le reste",
+      "REMETTRE_FACTURE": "Remettre la facture",
+      "IMPRIMER_RECU": "Imprimer le reçu",
+      "ROUVRIR": "Rouvrir"
+    },
+    "rouvrirReste": "Rouvrir l'encaissement de cette séance"
   },
   "facture": {
     "actions": "Actions sur le document",
@@ -860,7 +955,7 @@
   "avoir": {
     "titre": "Annuler la facture par un avoir",
     "facture": "Facture n°",
-    "aide": "Rien n'est supprimé : le numéro reste utilisé et un avoir, aux montants opposés, est émis. Les paiements ne sont pas annulés.",
+    "aide": "Un avoir annule la facture : il reprend ses montants en négatif et la séance est libérée, vous pourrez la modifier. Rien n'est supprimé : le numéro reste utilisé. Cette annulation ne se défait pas. Les paiements ne sont pas annulés. Seul le kiné peut émettre un avoir (la secrétaire le lui demande).",
     "motif": {
       "label": "Motif de l'annulation",
       "ERREUR_MONTANT": "Erreur de montant",
@@ -871,8 +966,8 @@
       "requis": "Choisissez un motif d'annulation"
     },
     "abandonner": "Ne pas annuler",
-    "confirmer": "Émettre l'avoir",
-    "aidePec": "Rien n'est supprimé : le numéro reste utilisé et un avoir, aux montants opposés, est émis. Les séances sont libérées : une nouvelle facture pourra être générée, avec un nouveau numéro."
+    "confirmer": "Annuler la facture par un avoir",
+    "aidePec": "Un avoir annule la facture CNAM. Les séances sont libérées et redeviennent facturables : une nouvelle facture, avec un nouveau numéro, pourra être générée. Rien n'est supprimé : le numéro reste utilisé. Cette annulation ne se défait pas. Seul le kiné peut émettre un avoir (la secrétaire le lui demande)."
   },
   "mode": {
     "label": "Mode de paiement",
@@ -910,7 +1005,8 @@
     "montant": "Montant reçu",
     "mode": "Mode de paiement",
     "datePaiement": "Date du paiement",
-    "mention": "Ce reçu ne tient pas lieu de facture. Mention provisoire."
+    "mention": "Ce reçu ne tient pas lieu de facture. Mention provisoire.",
+    "pec": "PEC"
   },
   "caisse": {
     "titre": "Caisse du jour",
@@ -962,13 +1058,11 @@
     "imprimer": "Imprimer",
     "ouvrir": "Imprimer le mémoire de séances",
     "ouvrirLabel": "Imprimer le mémoire de séances de la PEC {{code}}",
-    "pret": "Mémoire prêt : {{n}} séance(s) effectuée(s).",
     "dateEdition": "Édité le",
     "patient": "Patient",
     "pec": "PEC",
     "praticien": "Praticien",
     "frequence": "Fréquence prescrite",
-    "frequenceValeur": "{{n}} séance(s) par semaine",
     "frequenceAbsente": "non renseignée",
     "nombre": "Nombre de séances",
     "premiere": "Première séance",
@@ -976,8 +1070,19 @@
     "numero": "N°",
     "date": "Date de la séance",
     "vide": "Aucune séance effectuée dans l'accord pour cette PEC.",
-    "horsAccordNonIncluses": "{{n}} séance(s) hors accord non incluse(s) dans cette liste.",
-    "notice": "Ce mémoire accompagne un dépôt de dossier à la CNAM : il ne remplace pas une facture."
+    "notice": "Ce mémoire accompagne un dépôt de dossier à la CNAM : il ne remplace pas une facture.",
+    "frequenceValeur": {
+      "une": "{{n}} séance par semaine",
+      "plusieurs": "{{n}} séances par semaine"
+    },
+    "horsAccordNonIncluses": {
+      "une": "{{n}} séance hors accord non incluse dans cette liste.",
+      "plusieurs": "{{n}} séances hors accord non incluses dans cette liste."
+    },
+    "pret": {
+      "une": "Mémoire prêt : {{n}} séance effectuée.",
+      "plusieurs": "Mémoire prêt : {{n}} séances effectuées."
+    }
   },
   "facturePec": {
     "titre": "Facturation CNAM",
@@ -995,7 +1100,6 @@
     "date": "Date de la séance",
     "montant": "Montant TTC",
     "tauxIndicatif": "Montants au taux de TVA actuel du cabinet, à titre indicatif : le taux est figé à la génération de la facture.",
-    "restantesAvertissement": "{{n}} séance(s) prévue(s) : elles ne sont pas encore facturables tant qu'elles ne sont pas effectuées.",
     "signal": {
       "SEANCES_NON_FACTUREES": "Des séances facturables ne sont pas sur la facture.",
       "ACCORD_REDUIT_APRES_FACTURE": "L'accord a été réduit après la facture : la facture n'est pas modifiée."
@@ -1009,7 +1113,8 @@
       "nbSeances": "Séances facturées",
       "aide": "La facture est générée une seule fois pour cette PEC et ne se modifie pas ensuite : une erreur se corrige par un avoir, puis une nouvelle facture.",
       "abandonner": "Ne pas générer",
-      "confirmer": "Générer la facture"
+      "confirmer": "Générer la facture",
+      "exclues": "Séances qui ne figurent pas sur la facture"
     },
     "facture": {
       "actions": "Actions sur la facture CNAM",
@@ -1041,13 +1146,26 @@
     "raisonAccord": {
       "EN_ATTENTE": "L'accord de la CNAM n'est pas encore reçu.",
       "REFUSEE": "L'accord de la CNAM a été refusé."
+    },
+    "facturees": "Séances facturées ({{n}})",
+    "modeEssaiActif": "Facture d'essai, sans valeur fiscale",
+    "tauxIndicatifFacture": "Montants au taux de TVA actuel du cabinet, à titre indicatif : la facture garde le taux figé à sa génération.",
+    "restantesAvertissement": {
+      "une": "{{n}} séance prévue : elle n'est pas encore facturable tant qu'elle n'est pas effectuée.",
+      "plusieurs": "{{n}} séances prévues : elles ne sont pas encore facturables tant qu'elles ne sont pas effectuées."
     }
   },
   "raisonNonFacturable": {
     "HORS_ACCORD": "Séance hors accord",
     "AU_DELA_ACCORD": "Séance au-delà du nombre de séances accordé",
     "ENCAISSEE_HORS_CNAM": "Déjà encaissée hors CNAM",
-    "AUTRE": "Non facturable"
+    "AUTRE": "Non facturable",
+    "effet": {
+      "HORS_ACCORD": "Elle est facturée au patient, pas à la CNAM.",
+      "AU_DELA_ACCORD": "Elle dépasse l'accord : la CNAM ne la paie pas, le patient la règle.",
+      "ENCAISSEE_HORS_CNAM": "La facturer à la CNAM ferait un doublon : elle reste réglée par le patient.",
+      "AUTRE": "Elle ne figure pas sur la facture CNAM."
+    }
   },
   "titre": {
     "connexion": "Connexion",
@@ -1121,6 +1239,10 @@
       "dateEnConflit": {
         "une": "{{n}} date en conflit",
         "plusieurs": "{{n}} dates en conflit"
+      },
+      "seanceAccordee": {
+        "une": "{{n}} séance accordée",
+        "plusieurs": "{{n}} séances accordées"
       }
     },
     "catalogue": {
@@ -1434,7 +1556,8 @@
     "PEC_NON_CONFIRMEE": {
       "quoi": "Cette PEC n'est pas confirmée.",
       "comment": "Confirmer la PEC pour pouvoir la facturer.",
-      "qui": "À faire par le kiné."
+      "qui": "À faire par le kiné.",
+      "lien": "Confirmer la PEC"
     },
     "ACCORD_REQUIS": {
       "quoi": "Un accord de la CNAM est nécessaire pour facturer cette PEC.",
@@ -1448,8 +1571,10 @@
       "REFUSEE": {
         "quoi": "La CNAM a refusé la prise en charge : cette PEC ne peut pas être facturée.",
         "comment": "Corriger l'accord si le refus est une erreur.",
-        "qui": "À faire par le kiné."
-      }
+        "qui": "À faire par le kiné.",
+        "lien": "Corriger l'accord"
+      },
+      "lien": "Enregistrer l'accord"
     },
     "TARIF_PEC_MANQUANT": {
       "quoi": "Le tarif CNAM de la PEC n'est pas renseigné.",

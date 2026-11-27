@@ -140,7 +140,9 @@ Libellés proposés :
 | `REDUITE` | « Accord réduit : X séances sur Y » | Attention | « Vérifier le planning : il reste X séances à faire » |
 | `REFUSEE` | « Accord refusé » | Erreur | « Corriger la décision si c'est une erreur ». Sinon, aucune sortie définie (trou n°6) |
 
-Alerte du compteur (pastille sur la PEC et l'agenda) : « presque épuisé » quand il reste 2 séances ou moins, couleur Attention ; « épuisé » à 0. Seuil unique dans le code (`SEUIL_ALERTE_RESTANTES = 2`). [CODE]
+Mise en œuvre (S-UI-3b, 2026-11-26) : ces libellés sont affichés tels quels par la fiche PEC et la liste des PEC (`frontend/src/app/core/statuts/statut-pec.ts`, une ligne de test par ligne du tableau). Précisions : « Accord reçu » ajoute « X séances accordées » ; « Accord réduit : X séances sur Y » prend le singulier (« 1 séance sur 10 ») ; l'ancien libellé « Accord en attente » est remplacé par « Réponse de la CNAM attendue ».
+
+Alerte du compteur (pastille sur la PEC et l'agenda) : « presque épuisé » quand il reste 2 séances ou moins, couleur Attention ; « épuisé » à 0. Sur la fiche PEC (S-UI-3b, U3b.3), « 0 séance restante » est une information de nuance Neutre (l'état normal d'une PEC consommée) ; la pastille de l'agenda reste en Attention. Seuil unique dans le code (`SEUIL_ALERTE_RESTANTES = 2`). [CODE]
 
 ### 2.2 PEC, axe B : le cycle
 
@@ -200,6 +202,8 @@ Libellés proposés (cycle) :
 | `CONFIRMEE` | « Confirmée (validée par le cabinet) » | En cours | Sans facture : « Générer la facture CNAM quand les séances sont faites ». Avec facture : « Ajouter la facture à une déclaration » (S7a, à venir) |
 | `DEPOSEE` | « Déposée à la CNAM » (À CONFIRMER : sens exact, section 5) | En cours | « Aucune, en attente du remboursement de la CNAM » |
 | `REMBOURSEE` | « Remboursée » | Succès | « Aucune » |
+
+Mise en œuvre (S-UI-3b) : « Confirmée (validée par le cabinet) » remplace « Confirmée (validation interne) » ; « Déposée à la CNAM » (À CONFIRMER) ; un statut inconnu s'affiche « Statut inconnu ». Le stepper de la fiche PEC (4 étapes : Dossier, Accord CNAM, Séances faites, Facture CNAM) et son UNIQUE bouton principal (Confirmer, Voir l'aperçu et générer la facture, Imprimer la facture, Corriger l'accord si le refus est une erreur) sont décidés par `frontend/src/app/core/statuts/etapes-pec.ts`. L'accord en attente n'a jamais de bouton principal (on attend un tiers). La secrétaire lit « À faire par le kiné : ... » et, pour la facture CNAM qu'elle ne peut pas lire, « La facture CNAM est gérée par le kiné. ».
 
 Combinaisons des deux axes [CODE + DOC] :
 
@@ -273,6 +277,8 @@ Libellés proposés (les libellés actuels de l'écran sont Planifié, Effectué
 | `EFFECTUE` « sans accord » | « Faite, accord en attente » | En cours | « Saisir la réponse de la CNAM dans la PEC » |
 | `ABSENT` | « Patient absent » | Neutre | « Replanifier si le patient le souhaite » |
 | `ANNULE` | « Annulée » | Neutre | « Aucune, ou replanifier » |
+
+Mise en œuvre (S-UI-2 puis S-UI-3b) : table `frontend/src/app/core/statuts/statut-seance.ts`. Depuis le contrat 0.10.0 (D-120), `GET /rendez-vous` porte `encaissement { statut : AUCUN, PARTIEL, SOLDE ; soldeMillimes }` (nul sans créance ouverte) : l'agenda affiche « Faite, à encaisser », « Faite, paiement partiel » et « Faite et payée », avec les actions « Encaisser », « Encaisser le reste » et « Remettre la facture » (patient hors CNAM). « Hors accord » et « accord en attente » priment sur le paiement. Pour une séance faite avec PEC et payée, aucune action d'encaissement n'est proposée.
 
 Précision : une séance « facturée » (sur une facture active) gagne la mention « verrouillée par la facture n° … » et aucune action de changement d'état n'est proposée. Aujourd'hui l'agenda n'indique pas cette situation pour une facture CNAM (D-85).
 
@@ -369,6 +375,8 @@ Libellés proposés :
 | Reste à charge 0 (la CNAM prend tout) | « Rien à payer par le patient » | Neutre | « Aucune » (trou n°15) |
 | Avertissement part CNAM | « Part CNAM à régulariser » | Attention | « Demander au kiné de corriger l'encaissement » |
 
+Mise en œuvre (S-UI-3b) : `frontend/src/app/core/statuts/statut-encaissement.ts` nomme ces états et `etapes-encaissement.ts` en tire le stepper à 3 étapes (Séance faite, Payée, Document remis) et le bouton principal : Encaisser, Encaisser le reste, Remettre la facture, Imprimer le reçu, Rouvrir. « Rien à payer par le patient » (trou n°15) est de nuance Neutre, sans bouton ni formulaire de paiement. « Rouvrir » un encaissement abandonné rappelle `POST /encaissements` (idempotent) avec le tarif de l'instantané ; si la séance n'est plus faite, le message `SEANCE_NON_EFFECTUEE` s'affiche. « Document remis » reste « en cours » : l'application ne sait pas que le document a été remis. Le dialogue d'encaissement s'ouvre en plein écran sous 768 px.
+
 ### 2.5 Reçu
 
 Un reçu non fiscal est remis pour la part que paie un patient AVEC PEC. Il porte un numéro `R-0001/2026`. Un reçu par paiement (pas par annulation). Mention « ne tient pas lieu de facture ». Provisoire (QO-49, À CONFIRMER). [CODE : `Recu`, `StatutRecu`]
@@ -391,6 +399,8 @@ Il n'y a pas d'action directe sur un reçu : son état suit celui du paiement. P
 |---|---|---|---|
 | `EMIS` | « Reçu remis » | Succès | « Imprimer le reçu si le patient le demande » |
 | `ANNULE` | « Reçu annulé (paiement annulé) » | Erreur | « Aucune. Le numéro reste utilisé » |
+
+Mise en œuvre (S-UI-3b, D-C9) : le reçu affiche le nom du cabinet (celui de la session) et le code de la PEC de la séance (lue après le reçu : encaissement, puis PEC ; une lecture en échec laisse le reçu intact). Aucun autre texte du reçu n'est changé.
 
 ### 2.6 Facture hors CNAM (une par séance) et avoir
 
@@ -458,6 +468,8 @@ Séances reprises dans la facture : celles qui sont faites, rattachées à la PE
 - `AU_DELA_ACCORD` : « Au-delà du nombre de séances accordé » (les plus récentes d'abord).
 - `ENCAISSEE_HORS_CNAM` : « Déjà encaissée hors CNAM » (la facturer à la CNAM ferait un doublon ; passer par la régularisation, 2.4).
 
+Mise en œuvre (S-UI-3b, U3b.5) : chaque séance exclue porte sa raison ET ce que cela change pour le patient, dans l'aperçu et dans la confirmation de génération : HORS_ACCORD « Elle est facturée au patient, pas à la CNAM. », AU_DELA_ACCORD « Elle dépasse l'accord : la CNAM ne la paie pas, le patient la règle. », ENCAISSEE_HORS_CNAM « La facturer à la CNAM ferait un doublon : elle reste réglée par le patient. ». Une facture déjà générée se lit au présent (« Séances facturées », « Facture d'essai, sans valeur fiscale »). Les motifs de blocage (PEC non confirmée, accord en attente ou refusé, tarif manquant, aucune séance facturable, PEC verrouillée) sont des messages de déblocage ; PEC non confirmée et accord requis proposent leur première action (Confirmer la PEC, Enregistrer ou Corriger l'accord).
+
 Signaux calculés après génération (jamais stockés) : `SEANCES_NON_FACTUREES` (« Des séances faites depuis ne figurent pas sur la facture »), `ACCORD_REDUIT_APRES_FACTURE` (« L'accord a été réduit après la facture : elle porte plus de séances que l'accord »). La facture, elle, ne change jamais : la correction est l'avoir puis une nouvelle facture.
 
 | État (code) | Actions possibles | Qui | État suivant |
@@ -512,6 +524,8 @@ L'avoir n'a pas de cycle propre : c'est une facture de type `AVOIR` au statut `E
 - L'avoir ne touche ni les paiements du patient, ni le cycle de la PEC.
 - Droit : `ENCAISSEMENT_ANNULER` (hors CNAM) ; `ENCAISSEMENT_ANNULER` ET `FACTURE_PEC_GERER` (CNAM). Kiné seul aujourd'hui.
 - L'avoir d'une facture CNAM est refusé si la PEC est Déposée ou Remboursée (`PEC_VERROUILLEE`).
+
+Mise en œuvre (S-UI-3b, U3b.7, D-C10) : la confirmation d'un avoir dit ce qui change (« Un avoir annule la facture »), que les séances sont « libérées » et redeviennent facturables (pas « annulées »), que l'annulation ne se défait pas et que seul le kiné peut la faire ; le bouton s'appelle « Annuler la facture par un avoir », jamais « OK ».
 
 ### 2.9 Déclaration CNAM (S7a, À VENIR, PROVISOIRE)
 
@@ -602,7 +616,7 @@ Sévérité : **Haute** (risque d'argent perdu, de blocage sans issue ou de donn
 | 20 | Moyenne | Statut sans règle | Aucune table de transitions pour la séance : tout statut mène à tout statut (Absent vers Effectué, Annulé vers Effectué). Aucune garde sur la date : une séance future peut être marquée faite. À CONFIRMER si c'est voulu (souplesse de correction ou oubli). | `RendezVousService.changerStatutEnTransaction` |
 | 21 | Basse | Règle sans borne | `ACCORDEE` avec un nombre autorisé supérieur au nombre prescrit n'est pas refusé (seule la borne 200 existe). | `ReglesPec.calculerAccord` |
 | 22 | Moyenne | Écart i18n | L'arabe est à l'état de brouillon pour les libellés (712 occurrences préfixées `TODO_AR`), dont les messages d'erreur. Aucun message de déblocage n'existe en arabe. | `ar.json` |
-| 23 | Basse | Statuts calculés sans source unique | Les états « Payé », « Partiel », « À encaisser », « Facturée », « Sans accord » sont calculés à la lecture. Aucune source unique ne les nomme : chaque écran risque de les recalculer à sa façon. | `SoldeCalcul` ; `RegularisationCalcul` |
+| 23 | Basse | Statuts calculés sans source unique (traité en S-UI-3b : `frontend/src/app/core/statuts/`, garde-fou `statuts-source-unique.spec.ts` ; reste l'arithmétique de paiement des écrans d'encaissement, D-131) | Les états « Payé », « Partiel », « À encaisser », « Facturée », « Sans accord » sont calculés à la lecture. Aucune source unique ne les nomme : chaque écran risque de les recalculer à sa façon. | `SoldeCalcul` ; `RegularisationCalcul` |
 | 24 | Basse | 404 sans explication | Un patient archivé rend l'encaissement, la facture et le paiement « introuvables » (404). Aucun message ne dit pourquoi ni quoi faire. | `VueurEncaissement.patientOu404` |
 
 ---

@@ -7,7 +7,7 @@ import {
   SerieResume, SimulationSerie, StatutRendezVous, STATUTS_RDV,
 } from './agenda.models';
 import { ok, probleme } from './mock-http';
-import { KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, RdvMock, SerieMock, gardeStatutSeance, pecParId, placesPec, praticiens, rdvs, resumePecDe, series, seanceSurFacturePec } from './mock-etat';
+import { KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, RdvMock, SerieMock, encaissementDeSeance, gardeStatutSeance, pecParId, placesPec, praticiens, rdvs, resumePecDe, series, seanceSurFacturePec } from './mock-etat';
 import { ContexteMock, patientId, resumePatient } from './mock-patients';
 
 // Mock du contrat S3 (openapi v0.7.0, tags agenda et cabinet ; rattachement à une PEC et GET /series de S4 ; jours fériés S3b) pour développer sans back (ng serve --configuration mock).
@@ -98,6 +98,7 @@ const versRdv = (r: RdvMock): RendezVous => ({
   id: r.id, serieId: r.serieId, patient: refPatient(r.patientId), praticien: praticiens.find((p) => p.id === r.praticienId) ?? PRATICIEN_UNIQUE,
   debut: new Date(r.debut).toISOString(), fin: new Date(r.fin).toISOString(), dureeMinutes: Math.round((r.fin - r.debut) / MIN),
   statut: r.statut, pec: resumePecDe(r.pecId), horsAccord: r.horsAccord, version: r.version,
+  encaissement: r.statut === 'EFFECTUE' ? encaissementDeSeance.de(r.id) : null, // clé toujours présente (contrat 0.10.0)
 });
 
 /** PatientRef (D-26) : ni téléphone ni date de naissance ; nom et prénom vides si le patient est indisponible. */

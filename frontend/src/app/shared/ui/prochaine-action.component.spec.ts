@@ -130,6 +130,39 @@ describe('ProchaineActionComponent (U1b.2, T2)', () => {
     expect(q('action-reservee')?.textContent?.trim()).toBe('À faire par la secrétaire : créer');
   });
 
+  /** D-128 : la garde de permission est appliquée ICI et nulle part ailleurs (la carte de l'agenda ne filtre plus elle-même). */
+  it('D-128 : une action SECONDAIRE sans droit est omise (ni bouton, ni texte « À faire par »)', () => {
+    const { f, hote, el, q } = monter();
+    connecterEn(SECRETAIRE);
+    hote.principale.set(action('a'));
+    hote.secondaires.set([action('b', { permission: 'PRISE_EN_CHARGE_ECRIRE' }), action('c')]);
+    f.detectChanges();
+    expect(q('act-b')).toBeNull();
+    expect(q('action-reservee')).toBeNull();
+    expect(q('act-c')).toBeTruthy();
+    expect(el.textContent).not.toContain('À faire par');
+  });
+
+  it('D-128 : principale sans droit et `texteSansDroit: false` : rien n’est rendu (ni bouton ni texte), les secondaires restent', () => {
+    const { f, hote, el, q } = monter();
+    connecterEn(SECRETAIRE);
+    hote.principale.set(action('a', { permission: 'PRISE_EN_CHARGE_ECRIRE', texteSansDroit: false }));
+    hote.secondaires.set([action('c')]);
+    f.detectChanges();
+    expect(q('act-a')).toBeNull();
+    expect(q('action-reservee')).toBeNull();
+    expect(el.textContent).not.toContain('À faire par');
+    expect(q('act-c')).toBeTruthy();
+  });
+
+  it('D-128 : le même `texteSansDroit: false` avec le droit : le bouton reste', () => {
+    const { f, hote, q } = monter();
+    connecterEn(KINE);
+    hote.principale.set(action('a', { permission: 'PRISE_EN_CHARGE_ECRIRE', texteSansDroit: false }));
+    f.detectChanges();
+    expect(q('act-a')).toBeTruthy();
+  });
+
   it('droit présent (kiné) : le bouton est rendu, pas le texte', () => {
     const { f, hote, q } = monter();
     connecterEn(KINE);

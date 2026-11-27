@@ -13,6 +13,8 @@ export interface EtapeUi {
   etat: EtatEtape;
   /** Texte d'appoint sous l'étape (ex. « Réponse de la CNAM attendue »). */
   detailCle?: string;
+  /** Paramètres d'interpolation du libellé et du détail (comptages, montants déjà formatés). */
+  parametres?: Record<string, unknown>;
 }
 
 const ICONE_PAR_ETAT: Record<EtatEtape, NomIcone> = { fait: 'coche', en_cours: 'encours', attente: 'horloge', bloque: 'erreur', a_venir: 'cercle' };
@@ -33,14 +35,14 @@ const ETATS_COURANTS: readonly EtatEtape[] = ['en_cours', 'attente', 'bloque'];
       @for (e of vue().etapes; track e.code; let i = $index) {
         <li class="etape" [attr.data-code]="e.code" [attr.data-etat]="e.etat" [attr.data-testid]="'etape-' + e.code"
           [attr.aria-current]="i === vue().courante ? 'step' : null">
-          <span class="lecteur">{{ 'ui.etapes.lecteur' | translate: { n: i + 1, total: vue().etapes.length, libelle: (e.libelleCle | translate), etat: ('ui.etapes.etat.' + e.etat | translate) } }}</span>
+          <span class="lecteur">{{ 'ui.etapes.lecteur' | translate: { n: i + 1, total: vue().etapes.length, libelle: (e.libelleCle | translate: e.parametres), etat: ('ui.etapes.etat.' + e.etat | translate) } }}</span>
           <span class="repere" aria-hidden="true"><app-icone [nom]="icone(e.etat)" /></span>
           <span class="texte" aria-hidden="true">
-            <span class="libelle">{{ e.libelleCle | translate }}</span>
+            <span class="libelle">{{ e.libelleCle | translate: e.parametres }}</span>
             <span class="etat-mot">{{ 'ui.etapes.etat.' + e.etat | translate }}</span>
           </span>
           @if (e.detailCle) {
-            <span class="detail">{{ e.detailCle | translate }}</span>
+            <span class="detail">{{ e.detailCle | translate: e.parametres }}</span>
           }
         </li>
       }

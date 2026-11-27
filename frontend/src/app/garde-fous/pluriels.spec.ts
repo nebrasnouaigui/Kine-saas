@@ -11,22 +11,7 @@ import { cleComptage, formeComptage } from '../core/i18n/pluriel';
 type Json = { [k: string]: string | Json };
 const fr = JSON.parse(readFileSync(join(SRC, '..', 'public', 'i18n', 'fr.json'), 'utf8')) as Json;
 
-export const EXCEPTIONS_EXISTANTES = [
-  'agenda.message.serieCreee',
-  'agenda.message.serieCreeeSautees',
-  'facturePec.restantesAvertissement',
-  'horsAccord.message',
-  'memoire.frequenceValeur',
-  'memoire.horsAccordNonIncluses',
-  'memoire.pret',
-  'pec.alerte',
-  'pec.depassement',
-  'pec.pastilleLabel',
-  'pec.sansAccord',
-  'rattachement.serie.option',
-  'serie.nombreConflits',
-  'serie.resume',
-];
+export const EXCEPTIONS_EXISTANTES: string[] = []; // D-109 soldée en S-UI-3b : plus aucune clé « (s) »
 
 const valeurs = (o: Json, prefixe = ''): [string, string][] =>
   Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [[`${prefixe}${k}`, v] as [string, string]] : valeurs(v, `${prefixe}${k}.`)));

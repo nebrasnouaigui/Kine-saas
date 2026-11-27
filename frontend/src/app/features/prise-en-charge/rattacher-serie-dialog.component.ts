@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ComptagePipe } from '../../core/i18n/comptage.pipe';
 import { SerieResume } from '../../core/api/agenda.models';
 import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
@@ -27,7 +28,7 @@ export interface RattacherSerieDialogData {
  */
 @Component({
   selector: 'app-rattacher-serie-dialog',
-  imports: [ErreurMetierComponent, FormatJourPipe, MatButtonModule, MatDialogModule, MatProgressBarModule, TranslatePipe],
+  imports: [ComptagePipe, ErreurMetierComponent, FormatJourPipe, MatButtonModule, MatDialogModule, MatProgressBarModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title data-testid="rattacher-serie-titre">{{ 'rattachement.serie.titre' | translate: { code: data.pec.code } }}</h2>
     <mat-dialog-content>
@@ -45,7 +46,7 @@ export interface RattacherSerieDialogData {
                 <label class="serie" [class.coche]="choix() === s.id" [attr.data-testid]="'rattacher-serie-option-' + s.id">
                   <input type="radio" name="serie" [checked]="choix() === s.id" (change)="choix.set(s.id)" [attr.data-testid]="'rattacher-serie-radio-' + s.id" />
                   <span>
-                    {{ 'rattachement.serie.option' | translate: { date: (s.dateDebut | formatJour), n: s.nbRendezVous, faites: s.nbEffectues, sansPec: s.nbSansPec } }}
+                    {{ ('rattachement.serie.option' | comptage: s.nbRendezVous) | translate: { date: (s.dateDebut | formatJour), n: s.nbRendezVous, faites: s.nbEffectues, sansPec: s.nbSansPec } }}
                     @if (praticiens.plusieurs()) { <span class="praticien">({{ nom(s) }})</span> }
                   </span>
                 </label>
