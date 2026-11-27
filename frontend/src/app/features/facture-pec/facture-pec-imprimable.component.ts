@@ -6,6 +6,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { AideContextuelleComponent } from '../../shared/ui/aide-contextuelle.component';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { FacturePec } from '../../core/api/facture-pec.models';
 import { MOTIFS_AVOIR } from '../../core/api/facture.models';
@@ -28,7 +29,7 @@ import { FacturePecService } from './facture-pec.service';
  */
 @Component({
   selector: 'app-facture-pec-imprimable',
-  imports: [ErreurMetierComponent, DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
+  imports: [AideContextuelleComponent, ErreurMetierComponent, DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
   template: `
     <div class="actions no-print" data-testid="facture-pec-actions" role="group" [attr.aria-label]="'facturePec.facture.actions' | translate">
       <a mat-stroked-button [routerLink]="retour()" data-testid="facture-pec-retour">{{ 'facturePec.facture.retour' | translate }}</a>
@@ -36,6 +37,7 @@ import { FacturePecService } from './facture-pec.service';
         <button mat-flat-button type="button" (click)="imprimer()" data-testid="facture-pec-imprimer">{{ 'facturePec.facture.imprimer' | translate }}</button>
         @if (peutAnnuler()) {
           <button mat-stroked-button type="button" (click)="annuler(f)" data-testid="facture-pec-avoir">{{ 'facturePec.facture.annulerParAvoir' | translate }}</button>
+          <app-aide-contextuelle terme="avoir" />
         }
         @if (f.type === 'FACTURE' && f.statut === 'ANNULEE') {
           <a mat-stroked-button [routerLink]="['/pec', f.pecId]" data-testid="facture-pec-nouvelle">{{ 'facturePec.facture.nouvelle' | translate }}</a>

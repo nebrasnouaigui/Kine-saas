@@ -83,6 +83,14 @@ export const reinitialiserPatients = (): void => {
   seqConsentement = 0;
 };
 
+/** Nombre de patients non archivés (checklist « premiers pas », S-UI-4a). */
+export const nombrePatientsMock = (): number => patients.filter((p) => !p.archive).length;
+
+/** Cabinet vide (démonstration d'un NOUVEAU cabinet, S-UI-4a) : aucun patient. */
+export const viderPatients = (): void => {
+  patients = [];
+};
+
 /** Nom résolu à la LECTURE du journal (jamais stocké) ; null si le patient est introuvable ou archivé (« patient indisponible »). */
 export const libellePatient = (id: string): string | null => {
   const p = patients.find((x) => x.id === id && !x.archive);

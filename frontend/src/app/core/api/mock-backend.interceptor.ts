@@ -5,6 +5,7 @@ import { ok, probleme } from './mock-http';
 import { reinitialiserEncaissement, traiterEncaissement } from './mock-encaissement';
 import { reinitialiserFacturePec, traiterFacturePec } from './mock-facture-pec';
 import { reinitialiserPec, traiterPec } from './mock-pec';
+import { reinitialiserPremiersPas, traiterPremiersPas, viderCabinetMock } from './mock-premiers-pas';
 import { libellePatient, reinitialiserPatients, traiterPatients } from './mock-patients';
 import { AuditLog, ConfigPublique, Moi, Permission, Utilisateur } from './models';
 
@@ -19,7 +20,7 @@ let echecs = 0;
 let utilisateurs: Utilisateur[] = [];
 
 /** (Ré)initialise l'état du mock ; appelé au chargement et par les tests. */
-export const reinitialiserMock = (maintenant: Date = new Date()) => {
+export const reinitialiserMock = (maintenant: Date = new Date(), options: { vide?: boolean } = {}) => {
   const d = creerDonneesMock(maintenant);
   comptes = d.comptes; journal = d.journal; utilisateurs = d.comptes.map((c) => c.utilisateur);
   courant = null; echecs = 0;
@@ -28,8 +29,12 @@ export const reinitialiserMock = (maintenant: Date = new Date()) => {
   reinitialiserPec(maintenant);
   reinitialiserEncaissement();
   reinitialiserFacturePec();
+  reinitialiserPremiersPas();
+  if (options.vide) viderCabinetMock();
 };
-reinitialiserMock();
+/** Ouvrir l'application avec `?mock=vide` démarre sur un NOUVEAU cabinet vide (onboarding, états vides). Lu une fois au chargement ; jamais dans le build de production (mock seulement). */
+const demarrerVide = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('mock') === 'vide';
+reinitialiserMock(new Date(), { vide: demarrerVide() });
 
 const versMoi = (c: CompteMock): Moi => ({
   id: c.utilisateur.id, email: c.utilisateur.email, nom: c.utilisateur.nom, prenom: c.utilisateur.prenom,
@@ -122,6 +127,8 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   if (reponseFacturePec) return reponseFacturePec;
   const reponseEncaissement = traiterEncaissement({ req, path, moi: courant, auditer: logPatient });
   if (reponseEncaissement) return reponseEncaissement;
+  const reponsePremiersPas = traiterPremiersPas({ req, path, moi: courant, auditer: logPatient });
+  if (reponsePremiersPas) return reponsePremiersPas;
   if (path === '/audit-logs') {
     if (!courant.permissions.includes('AUDIT_LIRE')) return probleme(403, 'ACCES_REFUSE');
     const q = req.params;

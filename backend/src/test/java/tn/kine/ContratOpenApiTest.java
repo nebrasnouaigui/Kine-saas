@@ -319,7 +319,7 @@ class ContratOpenApiTest extends AbstractApiTest {
         assertThat(valeurs(schemas.get("CodeErreurChamp").get("enum"))).contains("TROP_DE_JOURS_FERIES");
         assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_JOUR_FERIE", "DELETE_JOUR_FERIE");
         assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("JOUR_FERIE");
-        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.10.0");
+        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.11.0");
     }
 
     @Test
@@ -350,6 +350,23 @@ class ContratOpenApiTest extends AbstractApiTest {
         List<String> ecarts = new ArrayList<>();
         comparerChemins(contrat, genere, CHEMINS_S6B_LIVRES::containsKey, CHEMINS_S6B_LIVRES, true, ecarts);
         comparerSchemas(contrat, genere, SCHEMAS_S6B_LIVRES, ecarts);
+        assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    /** S-UI-4a (contrat 0.11.0) : premiers pas de l'utilisateur connecté. */
+    static final Map<String, Set<String>> CHEMINS_SUI4A = Map.ofEntries(
+            Map.entry("/moi/premiers-pas", Set.of("get")),
+            Map.entry("/moi/premiers-pas/masquage", Set.of("put")));
+
+    static final List<String> SCHEMAS_SUI4A = List.of("PremiersPas", "EtapePremiersPas", "MasquagePremiersPas");
+
+    @Test
+    void chemins_methodes_et_schemas_S_UI_4a_conformes_au_contrat() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere();
+        List<String> ecarts = new ArrayList<>();
+        comparerChemins(contrat, genere, CHEMINS_SUI4A::containsKey, CHEMINS_SUI4A, true, ecarts);
+        comparerSchemas(contrat, genere, SCHEMAS_SUI4A, ecarts);
         assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
     }
 

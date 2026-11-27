@@ -67,7 +67,7 @@ class ArchitectureTest {
 
     @ArchTest static final ArchRule r6_repositories_sans_acces_generique =
             ReglesArchitecture.repositoriesSansAccesGenerique("tn.kine.utilisateur.domain..", "tn.kine.audit.domain..", "tn.kine.patient.domain..",
-                    "tn.kine.rendezvous.domain..", "tn.kine.referentiel.domain..", "tn.kine.priseencharge.domain..", "tn.kine.facturation.domain..");
+                    "tn.kine.rendezvous.domain..", "tn.kine.referentiel.domain..", "tn.kine.priseencharge.domain..", "tn.kine.facturation.domain..", "tn.kine.premierspas..");
 
     /** R10 (ADR-026, plan S4) : le référentiel est en lecture seule (entités @Immutable, Repository + find*, aucun @Modifying). */
     @ArchTest static final ArchRule r10_referentiel_en_lecture_seule = ReglesArchitecture.referentielEnLectureSeule("tn.kine.referentiel..");
@@ -210,6 +210,23 @@ class ArchitectureTest {
             .that().resideInAPackage("tn.kine.facturation..")
             .should().dependOnClassesThat().resideInAnyPackage("tn.kine.rendezvous.domain..", "tn.kine.priseencharge.domain..", "tn.kine.patient.domain..",
                     "tn.kine.cabinet.domain..", "tn.kine.utilisateur.domain..", "tn.kine.audit.domain..");
+
+    // Règles propres à S-UI-4a (plan S-UI section 7)
+
+    /** Premiers pas : module de lecture transversale, tout en haut du graphe. Il ne comptabilise que par les services des autres modules (R4b) et personne ne dépend de lui. */
+    @ArchTest static final ArchRule suia_personne_ne_depend_de_premierspas = noClasses()
+            .that().resideOutsideOfPackage("tn.kine.premierspas..")
+            .should().dependOnClassesThat().resideInAPackage("tn.kine.premierspas..");
+
+    /** Premiers pas : jamais de repository ni d'entité d'un autre module, seulement les petits services de présence (une question booléenne par module). */
+    @ArchTest static final ArchRule suia_premierspas_ne_touche_aucun_domaine_d_un_autre_module = noClasses()
+            .that().resideInAPackage("tn.kine.premierspas..")
+            .should().dependOnClassesThat().resideInAnyPackage("tn.kine.patient.domain..", "tn.kine.rendezvous.domain..", "tn.kine.priseencharge.domain..",
+                    "tn.kine.facturation.domain..", "tn.kine.cabinet.domain..", "tn.kine.utilisateur.domain..");
+
+    /** Premiers pas : le masquage est une préférence d'affichage, jamais au journal d'audit (décision à confirmer par le reviewer). */
+    @ArchTest static final ArchRule suia_premierspas_n_utilise_pas_le_journal = noClasses()
+            .that().resideInAPackage("tn.kine.premierspas..").should().dependOnClassesThat().resideInAPackage("tn.kine.audit..");
 
     @ArchTest static final ArchRule pas_d_entite_dans_les_dto = noClasses().that().resideInAPackage("..api..")
             .should().dependOnClassesThat().areAnnotatedWith(jakarta.persistence.Entity.class);

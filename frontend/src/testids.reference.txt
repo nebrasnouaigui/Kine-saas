@@ -77,6 +77,7 @@ bandeau-consentement
 bandeau-consentement-texte
 bandeau-fictif
 bandeau-incomplete
+barre-aide
 bloc-cnam
 bloc-cnam-titre
 bureau-cnam-avertissement
@@ -97,6 +98,7 @@ caisse-titre
 caisse-total-*
 caisse-total-general
 caisse-vide
+caisse-vide-agenda
 carte-objet
 carte-objet-message
 carte-objet-pied
@@ -129,6 +131,15 @@ catalogue-vide-action
 catalogue-vide-positif
 catalogue-vide-sans-droit
 champ-manquant
+checklist
+checklist-barre
+checklist-demande-*
+checklist-erreur
+checklist-etape-*
+checklist-fin
+checklist-lien-*
+checklist-masquer
+checklist-progression
 connexion-email
 connexion-erreur
 connexion-form
@@ -505,6 +516,7 @@ memoire-vide
 menu
 menu-accueil
 menu-agenda
+menu-aide
 menu-audit
 menu-caisse
 menu-impayes
@@ -647,7 +659,9 @@ pec-rouvrir
 pec-rouvrir-raison
 pec-sans-accord
 pec-tarif
+pec-termes
 pec-texte-attente
+pec-vide-creer
 prochaine-action
 raccourci-agenda
 raccourci-caisse

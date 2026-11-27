@@ -6,6 +6,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ErreurMetier, erreurMetierDe } from '../../core/erreurs/erreur-metier';
+import { AideContextuelleComponent } from '../../shared/ui/aide-contextuelle.component';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { Facture, MOTIFS_AVOIR } from '../../core/api/facture.models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -25,7 +26,7 @@ import { FactureService } from './facture.service';
  */
 @Component({
   selector: 'app-facture-imprimable',
-  imports: [ErreurMetierComponent, DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
+  imports: [AideContextuelleComponent, ErreurMetierComponent, DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, RouterLink, TranslatePipe],
   template: `
     <div class="actions no-print" data-testid="facture-actions" role="group" [attr.aria-label]="'facture.actions' | translate">
       <a mat-stroked-button routerLink="/agenda" data-testid="facture-retour">{{ 'facture.retour' | translate }}</a>
@@ -33,6 +34,7 @@ import { FactureService } from './facture.service';
         <button mat-flat-button type="button" (click)="imprimer()" data-testid="facture-imprimer">{{ 'facture.imprimer' | translate }}</button>
         @if (peutAnnuler()) {
           <button mat-stroked-button type="button" (click)="annuler(f)" data-testid="facture-avoir">{{ 'facture.annulerParAvoir' | translate }}</button>
+          <app-aide-contextuelle terme="avoir" />
         }
       }
     </div>

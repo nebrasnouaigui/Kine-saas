@@ -10,9 +10,8 @@ import { RendezVous, SerieCreee, StatutRendezVous } from '../../core/api/agenda.
 import { Encaissement } from '../../core/api/encaissement.models';
 import { ContexteDeblocage } from '../../core/erreurs/catalogue-deblocage';
 import { erreurMetierDe } from '../../core/erreurs/erreur-metier';
-import { ActionUi } from '../../shared/ui/action-ui';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
-import { EtatVideComponent } from '../../shared/ui/etat-vide.component';
+import { EtatVideListeComponent } from '../../shared/ui/etat-vide-liste.component';
 import { ErreurAgenda } from './erreurs-agenda';
 import { PraticiensService, nomPraticien } from '../../core/api/praticiens.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -47,7 +46,7 @@ const OPTIONS_DIALOGUE = OPTIONS_DIALOGUE_BUREAU;
 @Component({
   selector: 'app-agenda-page',
   providers: [AgendaStore],
-  imports: [AgendaJourComponent, AgendaSemaineComponent, ErreurMetierComponent, EtatVideComponent, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, TranslatePipe],
+  imports: [AgendaJourComponent, AgendaSemaineComponent, ErreurMetierComponent, EtatVideListeComponent, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, TranslatePipe],
   template: `
     <div class="entete">
       <h1 data-testid="agenda-titre">{{ 'agenda.titre' | translate }}</h1>
@@ -101,9 +100,7 @@ const OPTIONS_DIALOGUE = OPTIONS_DIALOGUE_BUREAU;
         </p>
       }
       @if (store.charge() && !store.chargement() && !store.erreur() && total() === 0) {
-        <div data-testid="agenda-vide">
-          <app-etat-vide titreCle="agenda.videTitre" texteCle="agenda.vide" [action]="actionVide" />
-        </div>
+        <app-etat-vide-liste code="AGENDA_SEMAINE" (declencher)="nouvelleSerie()" />
       }
     </div>
 
@@ -144,11 +141,6 @@ export class AgendaPageComponent {
   /** Query param `patient` : ouvre directement « Nouvelle série » pour ce patient (depuis sa fiche). */
   readonly patient = input<string | undefined>();
 
-  /** État vide (U2, onboarding 4a) : explique la situation et propose l'action principale ; sans le droit, « À faire par le kiné : planifier une série ». */
-  protected readonly actionVide: ActionUi = {
-    id: 'vide-planifier', libelleCle: 'agenda.videAction', roleLibelleCle: 'agenda.videAction', testid: 'agenda-vide-planifier', permission: 'AGENDA_ECRIRE',
-    declencher: () => this.nouvelleSerie(),
-  };
   protected readonly message = signal<{ cle: string; params: Record<string, number> } | null>(null);
   protected readonly erreurAction = signal<ErreurAgenda | null>(null);
   protected readonly aujourdhui = computed(() => aujourdhuiCabinet(this.cabinet.fuseau()));

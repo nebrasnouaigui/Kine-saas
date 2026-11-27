@@ -31,6 +31,13 @@ let parametres: ParametresCabinet = parametresInitiaux();
 /** Lecture seule pour le mock d'encaissement (tarif par défaut, taux de TVA, émetteur des factures). */
 export const parametresMock = (): ParametresCabinet => parametres;
 /** Jours fériés du cabinet (S3b) : aucun préchargé (ADR-027 D7). */
+/** Cabinet vide (S-UI-4a) : ni série, ni rendez-vous, ni tarif par défaut. */
+export function viderAgenda(): void {
+  rdvs.length = 0;
+  series.length = 0;
+  parametres = { ...parametres, tarifSeanceDefautMillimes: null };
+}
+
 const joursFeries: JourFerie[] = [];
 let seqFerie = 0;
 const HORIZON_JOURS = 400;

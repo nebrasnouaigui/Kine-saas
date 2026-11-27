@@ -186,6 +186,39 @@ describe('AccueilComponent (U1a.7)', () => {
     expect(q(f, 'raccourci-patients')?.getAttribute('href')).toBe('/patients');
   });
 
+  describe('checklist des premiers pas (S-UI-4a, F1)', () => {
+    const serveur = { etapes: [{ code: 'PREMIER_PATIENT', fait: false, droitRequis: 'PATIENT_ECRIRE', lienFront: '/patients/nouveau' }], faites: 0, total: 1, masquee: false };
+
+    it('l’accueil lit /moi/premiers-pas UNE fois et affiche la checklist avant les séances du jour', async () => {
+      const f = await monter(KINE);
+      agendaDuJour().flush([]);
+      http.expectOne('/api/v1/moi/premiers-pas').flush(serveur);
+      f.detectChanges();
+      expect(q(f, 'checklist')).toBeTruthy();
+      expect(q(f, 'checklist-progression')?.textContent?.trim()).toBe('0 sur 1');
+      const ordre = [...f.nativeElement.querySelectorAll('[data-testid="checklist"], [data-testid="accueil-vide"]')].map((e) => (e as HTMLElement).dataset['testid']);
+      expect(ordre).toEqual(['checklist', 'accueil-vide']);
+    });
+
+    it('une checklist masquée par le serveur laisse l’accueil inchangé', async () => {
+      const f = await monter(KINE);
+      agendaDuJour().flush([]);
+      http.expectOne('/api/v1/moi/premiers-pas').flush({ ...serveur, masquee: true });
+      f.detectChanges();
+      expect(q(f, 'checklist')).toBeNull();
+      expect(q(f, 'accueil-vide')).toBeTruthy();
+    });
+
+    it('un échec de la checklist ne casse pas l’accueil (les séances du jour restent affichées)', async () => {
+      const f = await monter(KINE);
+      agendaDuJour().flush([rdv('r1', '2026-11-26T08:00:00Z', 'PLANIFIE')]);
+      http.expectOne('/api/v1/moi/premiers-pas').flush({ code: 'X' }, { status: 500, statusText: 'KO' });
+      f.detectChanges();
+      expect(q(f, 'checklist')).toBeNull();
+      expect(q(f, 'accueil-seance-r1')).toBeTruthy();
+    });
+  });
+
   it('tous les textes passent par i18n (aucune clé brute n’apparaît avec les vraies traductions)', async () => {
     const f = await monter(KINE);
     agendaDuJour().flush([rdv('r1', '2026-11-26T08:00:00Z', 'PLANIFIE')]);

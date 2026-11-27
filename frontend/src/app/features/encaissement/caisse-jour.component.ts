@@ -9,6 +9,7 @@ import { CabinetStore } from '../../core/cabinet/cabinet.store';
 import { ajouterJours, aujourdhuiCabinet } from '../../core/i18n/dates-cabinet';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
+import { EtatVideListeComponent } from '../../shared/ui/etat-vide-liste.component';
 import { EncaissementService } from './encaissement.service';
 
 /** Bornes acceptées par le contrat (`date` hors 2000..2100 : 400) : on les vérifie avant d'appeler le serveur. */
@@ -23,7 +24,7 @@ const FORMAT_JOUR = /^\d{4}-\d{2}-\d{2}$/;
  */
 @Component({
   selector: 'app-caisse-jour',
-  imports: [ErreurMetierComponent, DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, TranslatePipe],
+  imports: [ErreurMetierComponent, EtatVideListeComponent, DtPipe, FormatJourPipe, MatButtonModule, MatProgressBarModule, TranslatePipe],
   template: `
     <h1 data-testid="caisse-titre">{{ 'caisse.titre' | translate }}</h1>
 
@@ -68,7 +69,7 @@ const FORMAT_JOUR = /^\d{4}-\d{2}-\d{2}$/;
         </section>
 
         @if (c.lignes.length === 0) {
-          <p data-testid="caisse-vide">{{ 'caisse.vide' | translate }}</p>
+          <app-etat-vide-liste code="CAISSE_JOUR" />
         } @else {
           <ul class="lignes">
             @for (l of c.lignes; track l.paiement.id) {

@@ -262,13 +262,16 @@ describe('PatientDetailComponent', () => {
 
     it('la liste des PEC montre l’aide « PEC » (prise en charge CNAM) à côté du terme', async () => {
       await monter(patient(), KINE, true);
-      expect(q('aide-PEC')).not.toBeNull();
-      expect(q('aide-PEC')?.getAttribute('aria-label')).toContain('Aide');
+      // S-UI-4a : le terme était « PEC » (clé de glossaire inexistante : le bouton s'appelait « Aide : glossaire.PEC.libelle ») ; c'est « pec ».
+      expect(q('aide-pec')).not.toBeNull();
+      expect(q('aide-pec')?.getAttribute('aria-label')).toBe('Aide : PEC');
     });
 
     it('patient sans PEC : état vide qui explique la situation (jamais un message CNAM pour un patient hors CNAM)', async () => {
       await monter(patient(), KINE, true);
       expect(q('pec-aucune')?.textContent).toContain('Aucune prise en charge');
+      expect(q('pec-aucune')?.getAttribute('data-code')).toBe('PEC_PATIENT');
+      expect(q('pec-aucune')?.querySelector('button')).toBeNull(); // l'action principale de la fiche suffit (un seul bouton principal)
     });
   });
 

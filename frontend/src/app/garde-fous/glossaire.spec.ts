@@ -11,7 +11,7 @@ type Json = { [k: string]: string | Json };
 const fr = JSON.parse(readFileSync(join(SRC, '..', 'public', 'i18n', 'fr.json'), 'utf8')) as Json;
 const glossaire = fr['glossaire'] as { [notion: string]: { libelle: string; definition: string; aide: string; premierUsage?: string } };
 
-const NOTIONS = ['pec', 'seance', 'accord', 'confirmee', 'deposee', 'horsAccord', 'sansAccord', 'auDelaAccord', 'horsCnam', 'factureCnam', 'facturePatient', 'recu', 'avoir', 'encaissement'];
+const NOTIONS = ['pec', 'seance', 'accord', 'confirmee', 'deposee', 'horsAccord', 'sansAccord', 'auDelaAccord', 'horsCnam', 'factureCnam', 'facturePatient', 'recu', 'avoir', 'encaissement', 'memoire'];
 /** Termes qui ne doivent pas s'afficher à l'écran (la valeur est une expression régulière, insensible à la casse). */
 export const TERMES_INTERDITS: Record<string, RegExp> = { créance: /cr[ée]ances?\b/i };
 

@@ -10,6 +10,7 @@ import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { FormatDatePipe } from '../../core/i18n/format-date.pipe';
 import { PaginatorIntlI18n } from '../../core/i18n/paginator-intl';
 import { DtPipe } from '../../shared/montant/dt.pipe';
+import { EtatVideListeComponent } from '../../shared/ui/etat-vide-liste.component';
 import { EncaissementService } from './encaissement.service';
 
 /**
@@ -20,7 +21,7 @@ import { EncaissementService } from './encaissement.service';
 @Component({
   selector: 'app-impayes-liste',
   providers: [{ provide: MatPaginatorIntl, useClass: PaginatorIntlI18n }], // libellés traduits du paginateur : fournis ici, pas au démarrage (poids initial)
-  imports: [ErreurMetierComponent, DtPipe, FormatDatePipe, MatButtonModule, MatPaginatorModule, MatProgressBarModule, RouterLink, TranslatePipe],
+  imports: [ErreurMetierComponent, EtatVideListeComponent, DtPipe, FormatDatePipe, MatButtonModule, MatPaginatorModule, MatProgressBarModule, RouterLink, TranslatePipe],
   template: `
     <h1 data-testid="impayes-titre">{{ 'impayes.titre' | translate }}</h1>
     @if (patientId()) {
@@ -40,7 +41,7 @@ import { EncaissementService } from './encaissement.service';
     </div>
 
     @if (!chargement() && !erreur() && lignes().length === 0) {
-      <p data-testid="impayes-vide">{{ 'impayes.vide' | translate }}</p>
+      <app-etat-vide-liste code="IMPAYES" />
     }
     <ul class="liste">
       @for (e of lignes(); track e.id) {

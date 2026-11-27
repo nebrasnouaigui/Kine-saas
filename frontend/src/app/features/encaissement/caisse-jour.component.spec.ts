@@ -5,7 +5,7 @@ import { Caisse } from '../../core/api/encaissement.models';
 import { formaterMillimes } from '../../shared/montant/montant';
 import { aujourdhuiCabinet } from '../../core/i18n/dates-cabinet';
 import { ID_PAIEMENT, ID_PAIEMENT_ANNUL, annulation, caisse, paiement } from '../../testing/encaissement.fixtures';
-import { chargerTraductionsFr, providersTest } from '../../testing/fixtures';
+import { KINE, chargerTraductionsFr, connecterEn, providersTest } from '../../testing/fixtures';
 import { CaisseJourComponent } from './caisse-jour.component';
 
 const URL_CAISSE = '/api/v1/caisse';
@@ -32,6 +32,7 @@ describe('CaisseJourComponent (S6a-4, S6a-7 : caisse du jour, totaux par mode et
     await TestBed.configureTestingModule({ imports: [CaisseJourComponent], providers: providersTest() }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     chargerTraductionsFr();
+    connecterEn(KINE); // la route /caisse exige ENCAISSER : l'état vide propose alors son bouton
     fixture = TestBed.createComponent(CaisseJourComponent);
     el = fixture.nativeElement;
     await fixture.whenStable();
@@ -89,6 +90,9 @@ describe('CaisseJourComponent (S6a-4, S6a-7 : caisse du jour, totaux par mode et
   it('journée sans encaissement : message dédié, totaux à 0', async () => {
     await monter(caisse({ totauxParMode: { ESPECES: 0, CHEQUE: 0, VIREMENT: 0 }, totalGeneralMillimes: 0, lignes: [] }));
     expect(q('caisse-vide')).toBeTruthy();
+    expect(q('caisse-vide')?.getAttribute('data-code')).toBe('CAISSE_JOUR');
+    expect(q('etat-vide-titre')?.textContent).toContain('Aucun encaissement ce jour-là');
+    expect(q('caisse-vide-agenda')?.textContent?.trim()).toBe("Ouvrir l'agenda");
     expect(q('caisse-total-general')?.textContent).toContain('0,000 DT');
   });
 

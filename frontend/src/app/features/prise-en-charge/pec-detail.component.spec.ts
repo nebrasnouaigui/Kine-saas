@@ -67,6 +67,22 @@ describe('PecDetailComponent', () => {
     expect(q('pec-retour')?.getAttribute('href')).toBe(`/patients/${ID_P1}`);
   });
 
+  it('S-UI-4a F3 : « Mots à connaître » : accord, confirmée et hors accord ont chacun leur aide ; le mémoire de séances a la sienne (avec son lien)', async () => {
+    await monter(pec({ statutCycle: 'CONFIRMEE' }));
+    expect(q('pec-termes')?.textContent).toContain('Mots à connaître');
+    for (const t of ['accord', 'confirmee', 'horsAccord']) expect(q(`aide-${t}`)?.getAttribute('aria-label'), t).toContain('Aide');
+    expect(q('aide-accord')?.getAttribute('aria-label')).toBe('Aide : accord de la CNAM');
+    expect(q('pec-termes')?.textContent).toContain('hors accord');
+    expect(q('aide-memoire')?.getAttribute('aria-label')).toBe('Aide : mémoire de séances');
+    expect(q('pec-memoire')?.nextElementSibling?.tagName).toBe('APP-AIDE-CONTEXTUELLE');
+  });
+
+  it('S-UI-4a F3 : sans le droit mémoire (secrétaire), pas d’aide « mémoire » mais l’aide des mots de l’écran reste', async () => {
+    await monter(pec(), SECRETAIRE);
+    expect(q('aide-memoire')).toBeNull();
+    expect(q('aide-accord')).toBeTruthy();
+  });
+
   it('S4-18 : bureau hors liste affiché « 99 (bureau inconnu) » avec avertissement NON bloquant ; la confirmation reste proposée', async () => {
     await monter(pec({ bureauCnam: '99', bureauCnamNom: null, code: '99/2026/0001', avertissements: ['BUREAU_CNAM_INCONNU'] }));
     expect(q('pec-bureau')?.textContent).toContain('99 (bureau inconnu)');

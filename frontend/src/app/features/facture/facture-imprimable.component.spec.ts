@@ -211,11 +211,19 @@ describe('FactureImprimableComponent (S6a-8, S6b-1 à 4 : facture, avoir, impres
       expect(q('facture-avoir')).toBeTruthy();
     });
 
+    it('S-UI-4a F3 : l’aide « avoir » est posée juste après le bouton, dans la zone qui ne s’imprime pas', async () => {
+      await monter();
+      expect(q('aide-avoir')?.getAttribute('aria-label')).toBe('Aide : avoir');
+      expect(q('facture-avoir')?.nextElementSibling).toBe(q('aide-avoir')!.closest('app-aide-contextuelle'));
+      expect(q('aide-avoir')?.closest('.no-print')).toBeTruthy();
+    });
+
     it('la secrétaire (ENCAISSER sans ENCAISSEMENT_ANNULER) lit et imprime mais ne voit PAS le bouton d\'avoir', async () => {
       await monter(facture(), { moi: SECRETAIRE });
       expect(q('facture-document')).toBeTruthy();
       expect(q('facture-imprimer')).toBeTruthy();
       expect(q('facture-avoir')).toBeNull();
+      expect(q('aide-avoir')).toBeNull();
     });
 
     it('pas de bouton d\'avoir sur une facture déjà ANNULEE, ni sur un avoir', async () => {

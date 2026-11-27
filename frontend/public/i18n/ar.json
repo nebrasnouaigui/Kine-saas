@@ -25,7 +25,9 @@
     "caisse": "TODO_AR Caisse",
     "impayes": "TODO_AR Impayés",
     "plus": "TODO_AR Plus",
-    "principal": "TODO_AR Navigation principale"
+    "principal": "TODO_AR Navigation principale",
+    "aide": "TODO_AR Aide",
+    "aideLabel": "TODO_AR Aide : revoir les premiers pas"
   },
   "accueil": {
     "bienvenue": "TODO_AR Bonjour {{nom}}",
@@ -393,7 +395,7 @@
     "jour": "TODO_AR Jour",
     "semaine": "TODO_AR Semaine",
     "nouvelleSerie": "TODO_AR Nouvelle série",
-    "vide": "TODO_AR Aucun rendez-vous sur cette période.",
+    "vide": "TODO_AR Aucun rendez-vous sur cette période. Planifiez une série de séances : chaque séance apparaît ici, prête à être faite puis encaissée.",
     "jourVide": "TODO_AR Aucun rendez-vous",
     "dureeMin": "TODO_AR {{n}} min",
     "actions": "TODO_AR Actions sur le rendez-vous",
@@ -746,7 +748,9 @@
     "sansAccord": {
       "une": "TODO_AR {{n}} séance faite sans accord : l'accord de la CNAM n'est pas encore enregistré.",
       "plusieurs": "TODO_AR {{n}} séances faites sans accord : l'accord de la CNAM n'est pas encore enregistré."
-    }
+    },
+    "videTexte": "TODO_AR Un patient pris en charge par la CNAM a une PEC : elle suit ses séances accordées et permet de facturer la CNAM. Un patient hors CNAM n'en a pas besoin.",
+    "motsAConnaitre": "TODO_AR Mots à connaître"
   },
   "cycle": {
     "BROUILLON": "TODO_AR Brouillon",
@@ -1024,7 +1028,9 @@
       "mode": "TODO_AR Mode",
       "type": "TODO_AR Opération",
       "montant": "TODO_AR Montant"
-    }
+    },
+    "videTexte": "TODO_AR La caisse du jour réunit les paiements encaissés ce jour-là, par mode de paiement. Encaissez une séance faite depuis l'agenda : elle apparaîtra ici.",
+    "videAction": "TODO_AR Ouvrir l'agenda"
   },
   "impayes": {
     "titre": "TODO_AR Impayés",
@@ -1040,7 +1046,8 @@
       "solde": "TODO_AR Solde",
       "etat": "TODO_AR État"
     },
-    "aRegulariser": "TODO_AR Part CNAM à régulariser"
+    "aRegulariser": "TODO_AR Part CNAM à régulariser",
+    "videTexte": "TODO_AR Toutes les séances faites sont payées. Une séance à encaisser apparaîtra ici avec le solde restant."
   },
   "solde": {
     "titre": "TODO_AR Montant non payé",
@@ -1407,6 +1414,11 @@
       "libelle": "TODO_AR encaissement",
       "definition": "TODO_AR Un encaissement est le suivi de ce que le patient doit payer pour une séance faite.",
       "aide": "TODO_AR L'encaissement suit ce que le patient doit payer pour une séance faite : ce qui reste à payer, les paiements reçus et le document remis."
+    },
+    "memoire": {
+      "libelle": "TODO_AR mémoire de séances",
+      "definition": "TODO_AR Le mémoire de séances est la liste imprimable des séances effectuées dans l'accord d'une PEC, jointe au dépôt du dossier à la CNAM.",
+      "aide": "TODO_AR Le mémoire de séances liste les séances effectuées dans l'accord d'une PEC, avec leurs dates. Il accompagne le dépôt du dossier à la CNAM et ne remplace pas une facture. Les séances hors accord n'y figurent pas."
     }
   },
   "deblocage": {
@@ -1619,5 +1631,41 @@
     "texte": "TODO_AR Votre rôle ne permet pas d'ouvrir cet écran. Demandez au kiné de faire l'action à votre place.",
     "agenda": "TODO_AR Retourner à l'agenda",
     "accueil": "TODO_AR Retourner à l'accueil"
+  },
+  "premiersPas": {
+    "titre": "TODO_AR Premiers pas",
+    "progression": "TODO_AR {{faites}} sur {{total}}",
+    "progressionLabel": "TODO_AR Premiers pas : {{faites}} étapes faites sur {{total}}",
+    "fait": "TODO_AR Fait",
+    "masquer": "TODO_AR Masquer",
+    "masquerLabel": "TODO_AR Masquer la liste des premiers pas",
+    "erreurMasquage": "TODO_AR Impossible d'enregistrer. Réessayez.",
+    "fin": {
+      "titre": "TODO_AR Bravo : vos premiers pas sont faits.",
+      "texte": "TODO_AR Votre cabinet est prêt. Cette liste ne s'affichera plus ; vous pourrez la revoir à tout moment depuis « Aide ».",
+      "fermer": "TODO_AR Fermer"
+    },
+    "etape": {
+      "TARIF_DUREE": {
+        "libelle": "TODO_AR Régler le tarif et la durée par défaut du cabinet",
+        "demande": "TODO_AR Demandez au kiné de renseigner le tarif par défaut dans les paramètres"
+      },
+      "PREMIER_PATIENT": {
+        "libelle": "TODO_AR Ajouter un patient",
+        "demande": "TODO_AR Demandez au kiné d'ajouter le premier patient"
+      },
+      "PREMIERE_PLANIFICATION": {
+        "libelle": "TODO_AR Planifier une série de séances",
+        "demande": "TODO_AR Demandez au kiné de planifier la première série de séances"
+      },
+      "PREMIERE_PEC": {
+        "libelle": "TODO_AR Créer une PEC (patient à la CNAM)",
+        "demande": "TODO_AR Demandez au kiné de créer la première PEC"
+      },
+      "PREMIER_ENCAISSEMENT": {
+        "libelle": "TODO_AR Encaisser une séance",
+        "demande": "TODO_AR Demandez au kiné d'encaisser la première séance"
+      }
+    }
   }
 }

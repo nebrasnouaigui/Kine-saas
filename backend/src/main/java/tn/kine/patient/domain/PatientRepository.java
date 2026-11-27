@@ -24,6 +24,9 @@ public interface PatientRepository extends Repository<Patient, UUID>, PatientRec
     /** Le cabinet a-t-il déjà un patient (archivé ou non) ? Sert à l'idempotence du jeu de démonstration. */
     boolean existsByCabinetId(UUID cabinetId);
 
+    /** Le cabinet a-t-il au moins un patient NON archivé ? (premiers pas, S-UI-4a : une question booléenne, aucune ligne chargée). */
+    boolean existsByCabinetIdAndArchiveLeIsNull(UUID cabinetId);
+
     List<Patient> findAllByCabinetIdAndIdInAndArchiveLeIsNull(UUID cabinetId, Collection<UUID> ids);
 
     List<Patient> findAllByCabinetIdAndPieceBidxAndArchiveLeIsNull(UUID cabinetId, String pieceBidx);

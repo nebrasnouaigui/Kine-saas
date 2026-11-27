@@ -7,6 +7,8 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { filter, map } from 'rxjs';
 import { PraticiensService } from '../api/praticiens.service';
+import { PremiersPasService } from '../api/premiers-pas.service';
+import { IconeComponent } from '../../shared/ui/icone.component';
 import { AuthService } from '../auth/auth.service';
 import { CabinetStore } from '../cabinet/cabinet.store';
 import { I18nService } from '../i18n/i18n.service';
@@ -22,7 +24,7 @@ export { MENU } from './menu';
  */
 @Component({
   selector: 'app-shell',
-  imports: [MatButtonModule, MatToolbarModule, RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, NavigationBasseComponent],
+  imports: [MatButtonModule, MatToolbarModule, RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, NavigationBasseComponent, IconeComponent],
   template: `
     @if (mobile()) {
       <header class="barre-fine no-print">
@@ -34,6 +36,9 @@ export { MENU } from './menu';
           </button>
         }
         <span class="moi" data-testid="utilisateur-courant">{{ auth.moi()?.prenom }} {{ auth.moi()?.nom }}</span>
+        @if (menu().length > 0) {
+          <button type="button" class="aide-barre" (click)="aide()" data-testid="barre-aide" [attr.aria-label]="'menu.aideLabel' | translate"><app-icone nom="aide" /></button>
+        }
         @if (menu().length === 0) {
           <!-- Sans menu (mot de passe temporaire) la feuille « Plus » n'existe pas : la déconnexion reste accessible ici. -->
           <button mat-button type="button" (click)="deconnecter()" data-testid="deconnexion">{{ 'auth.deconnexion' | translate }}</button>
@@ -53,6 +58,9 @@ export { MENU } from './menu';
             [attr.lang]="autreLangue()" [attr.aria-label]="('common.langue.' + autreLangue()) | translate">
             {{ autreLangue().toUpperCase() }}
           </button>
+        }
+        @if (menu().length > 0) {
+          <button mat-button type="button" (click)="aide()" data-testid="menu-aide" [attr.aria-label]="'menu.aideLabel' | translate">{{ 'menu.aide' | translate }}</button>
         }
         <span class="moi" data-testid="utilisateur-courant">{{ auth.moi()?.prenom }} {{ auth.moi()?.nom }}</span>
         <button mat-button type="button" (click)="deconnecter()" data-testid="deconnexion">{{ 'auth.deconnexion' | translate }}</button>
@@ -77,6 +85,7 @@ export { MENU } from './menu';
     }
     .barre-fine .marque { margin-inline-end: 0; min-block-size: var(--kine-cible); display: inline-flex; align-items: center; color: var(--kine-primaire); }
     .barre-fine .moi { margin-inline: 0; color: var(--kine-texte); font-weight: 600; }
+    .aide-barre { display: inline-flex; align-items: center; justify-content: center; min-inline-size: var(--kine-cible); min-block-size: var(--kine-cible); padding: 0; color: var(--kine-primaire); background: none; border: 0; cursor: pointer; }
     main.avec-barre { padding-block-end: calc(4rem + env(safe-area-inset-bottom)); }
   `,
 })
@@ -87,6 +96,7 @@ export class ShellComponent {
   private readonly router = inject(Router);
   private readonly cabinet = inject(CabinetStore);
   private readonly praticiens = inject(PraticiensService);
+  private readonly premiersPas = inject(PremiersPasService);
   private readonly feuille = inject(MatBottomSheet);
   private readonly translate = inject(TranslateService);
   protected readonly autreLangue = computed(() => (this.i18n.langue() === 'fr' ? 'ar' : 'fr'));
@@ -123,11 +133,24 @@ export class ShellComponent {
     this.plusOuvert.set(true);
     void import('./feuille-plus.component').then(({ FeuillePlusComponent }) => {
       const ref = this.feuille.open(FeuillePlusComponent, {
-        data: { entrees: this.entreesPlus(), deconnecter: () => this.deconnecter() },
+        data: { entrees: this.entreesPlus(), deconnecter: () => this.deconnecter(), aide: () => this.aide() },
         ariaLabel: this.translate.instant('menu.plus'),
       });
       ref.afterDismissed().subscribe(() => this.plusOuvert.set(false));
     });
+  }
+
+  /**
+   * « Aide » (U4a.4) : réaffiche la checklist des premiers pas puis ouvre l'accueil. La LECTURE appartient à l'accueil (une seule lecture par affichage,
+   * sinon la fin de checklist serait lue deux fois et masquée aussitôt) : déjà sur l'accueil, on relit ; sinon la navigation la déclenche.
+   * Si l'enregistrement échoue, l'utilisateur arrive quand même sur l'accueil (aucun clic sans effet).
+   */
+  protected aide(): void {
+    const ouvrir = () => {
+      if (this.router.url.startsWith('/accueil')) this.premiersPas.charger();
+      else void this.router.navigate(['/accueil']);
+    };
+    this.premiersPas.masquage(false).subscribe({ next: ouvrir, error: ouvrir });
   }
 
   protected deconnecter(): void {

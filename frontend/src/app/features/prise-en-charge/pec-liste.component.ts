@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { PecResume } from '../../core/api/pec.models';
 import { BureauCnamPipe } from '../../shared/bureau-cnam/bureau-cnam.pipe';
 import { AideContextuelleComponent } from '../../shared/ui/aide-contextuelle.component';
+import { EtatVideListeComponent } from '../../shared/ui/etat-vide-liste.component';
 import { PecCompteursComponent } from './pec-compteurs.component';
 import { PecStatutsComponent } from './pec-statuts.component';
 import { PecStore } from './pec.store';
@@ -19,13 +20,13 @@ import { PecStore } from './pec.store';
 @Component({
   selector: 'app-pec-liste',
   providers: [PecStore],
-  imports: [AideContextuelleComponent, BureauCnamPipe, MatButtonModule, MatProgressBarModule, PecCompteursComponent, PecStatutsComponent, RouterLink, TranslatePipe],
+  imports: [AideContextuelleComponent, BureauCnamPipe, EtatVideListeComponent, MatButtonModule, MatProgressBarModule, PecCompteursComponent, PecStatutsComponent, RouterLink, TranslatePipe],
   template: `
     <section class="carte" data-testid="pec-liste" [attr.aria-label]="'pec.titre' | translate">
       <div class="entete">
         <h2>{{ 'pec.titre' | translate }}</h2>
         <!-- Aide contextuelle au premier usage : « PEC » = prise en charge CNAM (glossaire). -->
-        <app-aide-contextuelle terme="PEC" />
+        <app-aide-contextuelle terme="pec" />
         @if (auth.a('PRISE_EN_CHARGE_ECRIRE')) {
           <a mat-stroked-button [routerLink]="['/patients', patientId(), 'pec', 'nouveau']" [attr.aria-label]="'pec.creerLabel' | translate: { patient: patientNom() }" data-testid="pec-creer">
             {{ 'pec.creer' | translate }}
@@ -41,7 +42,8 @@ import { PecStore } from './pec.store';
           <button mat-button type="button" (click)="store.chargerListe(patientId())" data-testid="pec-liste-reessayer">{{ 'common.reessayer' | translate }}</button>
         </p>
       } @else if (store.listeChargee() && store.liste().length === 0) {
-        <p data-testid="pec-aucune">{{ 'pec.aucune' | translate }}</p>
+        <!-- Dans la fiche, l'action principale est celle de la fiche (« Créer la prise en charge » ou « À faire par le kiné ») : un seul bouton principal par écran (U2). -->
+        <app-etat-vide-liste code="PEC_PATIENT" sansAction />
       }
       @for (p of store.liste(); track p.id) {
         <article class="pec" [attr.data-testid]="'pec-ligne-' + p.id">

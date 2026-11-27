@@ -124,6 +124,7 @@ describe('AgendaPageComponent', () => {
   it('S-UI-2 état vide : explique la situation et propose l’action principale « Planifier une série » (kiné ou secrétaire)', async () => {
     await monter({ traductions: true, moi: KINE });
     const vide = q('agenda-vide')!;
+    expect(vide.getAttribute('data-code')).toBe('AGENDA_SEMAINE');
     expect(vide.textContent).toContain('Aucun rendez-vous sur cette période.');
     expect(q('etat-vide-titre')?.textContent).toContain('Rien de prévu');
     const action = q('agenda-vide-planifier')!;

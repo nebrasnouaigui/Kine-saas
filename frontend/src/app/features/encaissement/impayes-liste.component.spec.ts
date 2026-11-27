@@ -70,6 +70,9 @@ describe('ImpayesListeComponent (S6a-3, S6a-9 : impayés des patients, solde res
   it('aucun impayé : message dédié', async () => {
     await monter(page([]));
     expect(q('impayes-vide')).toBeTruthy();
+    expect(q('impayes-vide')?.getAttribute('data-code')).toBe('IMPAYES');
+    expect(q('etat-vide-titre')?.textContent).toContain('Aucun impayé');
+    expect(q('impayes-vide')?.querySelector('button, a')).toBeNull(); // ton positif : aucun bouton
   });
 
   it('filtre sur un patient (lien depuis la fiche) : patientId envoyé, indication + lien « tous les impayés »', async () => {

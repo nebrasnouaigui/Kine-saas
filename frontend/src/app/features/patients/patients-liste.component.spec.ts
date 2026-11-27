@@ -112,6 +112,7 @@ describe('PatientsListeComponent', () => {
       expect(q('etat-vide-titre')?.textContent).toContain("Vous n'avez pas encore de patient.");
       expect(q('patients-vide')?.textContent).toContain('Ajoutez votre premier patient');
       expect(q('patients-vide-ajouter')?.textContent?.trim()).toBe('Ajouter un patient');
+      expect(q('patients-vide')?.getAttribute('data-code')).toBe('PATIENTS');
     });
 
     it('état vide d’une recherche sans résultat : simple phrase, pas d’action d’ajout', async () => {

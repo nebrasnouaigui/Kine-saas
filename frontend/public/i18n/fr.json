@@ -25,7 +25,9 @@
     "caisse": "Caisse",
     "impayes": "Impayés",
     "plus": "Plus",
-    "principal": "Navigation principale"
+    "principal": "Navigation principale",
+    "aide": "Aide",
+    "aideLabel": "Aide : revoir les premiers pas"
   },
   "accueil": {
     "bienvenue": "Bonjour {{nom}}",
@@ -393,7 +395,7 @@
     "jour": "Jour",
     "semaine": "Semaine",
     "nouvelleSerie": "Nouvelle série",
-    "vide": "Aucun rendez-vous sur cette période.",
+    "vide": "Aucun rendez-vous sur cette période. Planifiez une série de séances : chaque séance apparaît ici, prête à être faite puis encaissée.",
     "jourVide": "Aucun rendez-vous",
     "dureeMin": "{{n}} min",
     "actions": "Actions sur le rendez-vous",
@@ -746,7 +748,9 @@
     "sansAccord": {
       "une": "{{n}} séance faite sans accord : l'accord de la CNAM n'est pas encore enregistré.",
       "plusieurs": "{{n}} séances faites sans accord : l'accord de la CNAM n'est pas encore enregistré."
-    }
+    },
+    "videTexte": "Un patient pris en charge par la CNAM a une PEC : elle suit ses séances accordées et permet de facturer la CNAM. Un patient hors CNAM n'en a pas besoin.",
+    "motsAConnaitre": "Mots à connaître"
   },
   "cycle": {
     "BROUILLON": "Brouillon",
@@ -1024,7 +1028,9 @@
       "mode": "Mode",
       "type": "Opération",
       "montant": "Montant"
-    }
+    },
+    "videTexte": "La caisse du jour réunit les paiements encaissés ce jour-là, par mode de paiement. Encaissez une séance faite depuis l'agenda : elle apparaîtra ici.",
+    "videAction": "Ouvrir l'agenda"
   },
   "impayes": {
     "titre": "Impayés",
@@ -1040,7 +1046,8 @@
       "solde": "Solde",
       "etat": "État"
     },
-    "aRegulariser": "Part CNAM à régulariser"
+    "aRegulariser": "Part CNAM à régulariser",
+    "videTexte": "Toutes les séances faites sont payées. Une séance à encaisser apparaîtra ici avec le solde restant."
   },
   "solde": {
     "titre": "Montant non payé",
@@ -1407,6 +1414,11 @@
       "libelle": "encaissement",
       "definition": "Un encaissement est le suivi de ce que le patient doit payer pour une séance faite.",
       "aide": "L'encaissement suit ce que le patient doit payer pour une séance faite : ce qui reste à payer, les paiements reçus et le document remis."
+    },
+    "memoire": {
+      "libelle": "mémoire de séances",
+      "definition": "Le mémoire de séances est la liste imprimable des séances effectuées dans l'accord d'une PEC, jointe au dépôt du dossier à la CNAM.",
+      "aide": "Le mémoire de séances liste les séances effectuées dans l'accord d'une PEC, avec leurs dates. Il accompagne le dépôt du dossier à la CNAM et ne remplace pas une facture. Les séances hors accord n'y figurent pas."
     }
   },
   "deblocage": {
@@ -1619,5 +1631,41 @@
     "texte": "Votre rôle ne permet pas d'ouvrir cet écran. Demandez au kiné de faire l'action à votre place.",
     "agenda": "Retourner à l'agenda",
     "accueil": "Retourner à l'accueil"
+  },
+  "premiersPas": {
+    "titre": "Premiers pas",
+    "progression": "{{faites}} sur {{total}}",
+    "progressionLabel": "Premiers pas : {{faites}} étapes faites sur {{total}}",
+    "fait": "Fait",
+    "masquer": "Masquer",
+    "masquerLabel": "Masquer la liste des premiers pas",
+    "erreurMasquage": "Impossible d'enregistrer. Réessayez.",
+    "fin": {
+      "titre": "Bravo : vos premiers pas sont faits.",
+      "texte": "Votre cabinet est prêt. Cette liste ne s'affichera plus ; vous pourrez la revoir à tout moment depuis « Aide ».",
+      "fermer": "Fermer"
+    },
+    "etape": {
+      "TARIF_DUREE": {
+        "libelle": "Régler le tarif et la durée par défaut du cabinet",
+        "demande": "Demandez au kiné de renseigner le tarif par défaut dans les paramètres"
+      },
+      "PREMIER_PATIENT": {
+        "libelle": "Ajouter un patient",
+        "demande": "Demandez au kiné d'ajouter le premier patient"
+      },
+      "PREMIERE_PLANIFICATION": {
+        "libelle": "Planifier une série de séances",
+        "demande": "Demandez au kiné de planifier la première série de séances"
+      },
+      "PREMIERE_PEC": {
+        "libelle": "Créer une PEC (patient à la CNAM)",
+        "demande": "Demandez au kiné de créer la première PEC"
+      },
+      "PREMIER_ENCAISSEMENT": {
+        "libelle": "Encaisser une séance",
+        "demande": "Demandez au kiné d'encaisser la première séance"
+      }
+    }
   }
 }

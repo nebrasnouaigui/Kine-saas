@@ -7,15 +7,14 @@ import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/materi
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PatientResume } from '../../core/api/patient.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FormatJourPipe } from '../../core/i18n/format-date.pipe';
 import { ECRAN_MOBILE } from '../../core/layout/utilisation-mobile';
 import { nomPatient } from '../../shared/nom-patient';
-import { ActionUi } from '../../shared/ui/action-ui';
-import { EtatVideComponent } from '../../shared/ui/etat-vide.component';
+import { EtatVideListeComponent } from '../../shared/ui/etat-vide-liste.component';
 import { PaginatorIntlI18n } from '../../core/i18n/paginator-intl';
 import { cleChampManquant } from './completude';
 import { PatientsStore } from './patients.store';
@@ -23,7 +22,7 @@ import { PatientsStore } from './patients.store';
   selector: 'app-patients-liste',
   providers: [PatientsStore, { provide: MatPaginatorIntl, useClass: PaginatorIntlI18n }], // libellés traduits du paginateur : fournis ici, pas au démarrage (poids initial)
   imports: [
-    EtatVideComponent, FormatJourPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatPaginatorModule, MatProgressBarModule,
+    EtatVideListeComponent, FormatJourPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatPaginatorModule, MatProgressBarModule,
     MatTableModule, MatTooltipModule, NgTemplateOutlet, RouterLink, TranslatePipe,
   ],
   template: `
@@ -54,14 +53,14 @@ import { PatientsStore } from './patients.store';
         </p>
       }
       @if (store.charge() && !store.chargement() && !store.erreur() && store.resultats().length === 0) {
-        <div data-testid="patients-vide">
-          @if (store.q().trim()) {
+        @if (store.q().trim()) {
+          <div data-testid="patients-vide">
             <p>{{ 'patients.aucunResultat' | translate }}</p>
-          } @else {
-            <!-- M2.4 : nouveau cabinet. Une phrase qui explique et UNE action ; sans le droit d'écrire un patient : « À faire par le kiné : ... ». -->
-            <app-etat-vide titreCle="patients.videTitre" texteCle="patients.videTexte" [action]="actionAjouter" />
-          }
-        </div>
+          </div>
+        } @else {
+          <!-- M2.4 : nouveau cabinet. Table des états vides (S-UI-4a) : une explication et UNE action ; sans le droit d'écrire un patient : « À faire par le kiné : ... ». -->
+          <app-etat-vide-liste code="PATIENTS" />
+        }
       }
     </div>
 
@@ -137,11 +136,6 @@ export class PatientsListeComponent {
   protected readonly colonnes = ['nom', 'telephone', 'naissance', 'etat'];
   protected readonly mobile = inject(ECRAN_MOBILE);
   protected readonly nom = (p: PatientResume): string => nomPatient(p);
-  protected readonly actionAjouter: ActionUi = {
-    id: 'vide-ajouter', libelleCle: 'patients.videAjouter', testid: 'patients-vide-ajouter', permission: 'PATIENT_ECRIRE',
-    declencher: () => void this.router.navigate(['/patients/nouveau']),
-  };
-  private readonly router = inject(Router);
 
   constructor() {
     this.store.recharger();

@@ -82,7 +82,7 @@ describe('amorçage de l’application (app.config.ts réel)', () => {
    * S-UI-3a et S-UI-2 : les écrans touchés (page « réservée au kiné », agenda avec son magasin et le jeton ECRAN_MOBILE, liste des patients en cartes ou tableau)
    * traversent les providers RÉELS (routeur, garde de permission, traducteur, intercepteurs) : aucun NG0200, aucune erreur console.
    */
-  async function ouvrirAvecProvidersReels(moi: typeof KINE, url: string, testid: string): Promise<{ erreurs: unknown[]; url: string }> {
+  async function ouvrirAvecProvidersReels(moi: typeof KINE, url: string, testid: string): Promise<{ erreurs: unknown[]; url: string; document: HTMLElement }> {
     TestBed.configureTestingModule({ providers: [...appConfig.providers, provideHttpClientTesting()] });
     const ctrl = TestBed.inject(HttpTestingController);
     const erreurs: unknown[] = [];
@@ -97,6 +97,7 @@ describe('amorçage de l’application (app.config.ts réel)', () => {
         else if (u.endsWith('/config')) r.flush({ environnement: 'DEMO', donneesFictives: true });
         else if (u.endsWith('/auth/me')) r.flush(moi);
         else if (u.endsWith('/cabinet/parametres')) r.flush({ fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 });
+        else if (u.endsWith('/moi/premiers-pas')) r.flush(premiersPas(moi));
         else if (u.includes('/patients') && !u.includes('/patients/')) r.flush({ content: [], page: 0, size: 10, totalElements: 0 });
         else if (/\/(pec|recus|encaissements)\/[0-9a-f-]{36}/.test(u)) r.flush({ status: 404, code: 'RESSOURCE_INTROUVABLE' }, { status: 404, statusText: 'Not Found' });
         else r.flush([]);
@@ -116,8 +117,40 @@ describe('amorçage de l’application (app.config.ts réel)', () => {
       f.detectChanges();
       expect(f.nativeElement.querySelector(`[data-testid="${testid}"]`), `${testid} sur ${url}`).toBeTruthy();
     });
-    return { erreurs, url: router.url };
+    return { erreurs, url: router.url, document: f.nativeElement as HTMLElement };
   }
+
+  /** Réponse du serveur livré pour un cabinet neuf : le kiné a 5 étapes ; la secrétaire 4, avec le tarif SANS lien (elle n'a pas le droit de paramétrer). */
+  const premiersPas = (moi: typeof KINE) => {
+    const kine = moi.role === 'KINE';
+    const etapes = [
+      { code: 'TARIF_DUREE', fait: false, droitRequis: 'CABINET_PARAMETRER', lienFront: kine ? '/parametres' : null },
+      { code: 'PREMIER_PATIENT', fait: false, droitRequis: 'PATIENT_ECRIRE', lienFront: '/patients/nouveau' },
+      { code: 'PREMIERE_PLANIFICATION', fait: false, droitRequis: 'AGENDA_ECRIRE', lienFront: '/agenda' },
+      ...(kine ? [{ code: 'PREMIERE_PEC', fait: false, droitRequis: 'PRISE_EN_CHARGE_ECRIRE', lienFront: '/patients' }] : []),
+      { code: 'PREMIER_ENCAISSEMENT', fait: false, droitRequis: 'ENCAISSER', lienFront: '/agenda' },
+    ];
+    return { etapes, faites: 0, total: etapes.length, masquee: false };
+  };
+
+  /** S-UI-4a : l'accueil (checklist, service des premiers pas, entrée « Aide » de la barre haute) traverse les providers RÉELS. */
+  it('S-UI-4a : /accueil du kiné affiche la checklist « 0 sur 5 » et l’entrée « Aide », avec les providers réels, sans NG0200 ni erreur console', async () => {
+    const r = await ouvrirAvecProvidersReels(KINE, '/accueil', 'checklist');
+    expect(JSON.stringify(r.erreurs)).not.toContain('NG0200');
+    expect(r.erreurs).toEqual([]);
+    const barre = r.document.querySelector('[data-testid="checklist-barre"]') as HTMLProgressElement; // traductions vides dans ce test : on lit la barre, pas le texte
+    expect([barre.value, barre.max]).toEqual([0, 5]);
+    expect(r.document.querySelector('[data-testid="menu-aide"]')).toBeTruthy();
+  });
+
+  it('S-UI-4a : /accueil de la secrétaire : 4 étapes, l’étape tarif sans lien (« Demandez au kiné »), avec les providers réels', async () => {
+    const r = await ouvrirAvecProvidersReels(SECRETAIRE, '/accueil', 'checklist');
+    expect(r.erreurs).toEqual([]);
+    expect(r.document.querySelectorAll('[data-testid^="checklist-etape-"]')).toHaveLength(4);
+    expect(r.document.querySelector('[data-testid="checklist-lien-TARIF_DUREE"]')).toBeNull();
+    expect(r.document.querySelector('[data-testid="checklist-demande-TARIF_DUREE"]')).toBeTruthy();
+    expect(r.document.querySelector('[data-testid="checklist-lien-PREMIER_PATIENT"]')).toBeTruthy();
+  });
 
   it('U3a.7 : une secrétaire qui ouvre /parametres voit la page « réservée au kiné » (providers réels, plus de redirection silencieuse)', async () => {
     const r = await ouvrirAvecProvidersReels(SECRETAIRE, '/parametres', 'acces-refuse');

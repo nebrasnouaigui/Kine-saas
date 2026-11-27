@@ -95,4 +95,24 @@ public final class Fixtures {
         if (r.statut() != 204) throw new IllegalStateException("Changement mot de passe refusé : " + r.statut() + " " + r.corps());
         return new Secretaire(s.id(), s.email(), Config.MDP_SECRETAIRE_FINAL);
     }
+
+    public record CabinetNeuf(String email, String mdp) {
+        public ApiClient kine() {
+            return new ApiClient().connecte(email, mdp);
+        }
+    }
+
+    /**
+     * Cabinet VIERGE (aucun patient, ni série, ni PEC, ni tarif) créé par la commande d'onboarding du jar, comme en production : le mot de passe
+     * temporaire est changé aussitôt. Sert aux e2e de la checklist « premiers pas » (S-UI-4a), qui ne se lit que sur un cabinet sans donnée.
+     */
+    public static CabinetNeuf creerCabinetNeuf(String nomCabinet) {
+        String email = emailUnique("kine-neuf");
+        JarRunner.Resultat r = JarRunner.onboarding("demo", nomCabinet, email, "Neuf", "Kine");
+        if (r.code() != 0 || r.motDePasseTemporaire() == null) throw new IllegalStateException("Onboarding refusé : " + r.sortie());
+        ApiClient api = new ApiClient().connecte(email, r.motDePasseTemporaire());
+        ApiClient.Reponse c = api.ecrire("PUT", "/api/v1/auth/mot-de-passe", Map.of("ancien", r.motDePasseTemporaire(), "nouveau", Config.MDP_KINE_B));
+        if (c.statut() != 204) throw new IllegalStateException("Changement mot de passe refusé : " + c.statut() + " " + c.corps());
+        return new CabinetNeuf(email, Config.MDP_KINE_B);
+    }
 }

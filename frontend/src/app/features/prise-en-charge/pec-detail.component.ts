@@ -13,6 +13,7 @@ import { etapesPec } from '../../core/statuts/etapes-pec';
 import { ErreurMetier } from '../../core/erreurs/erreur-metier';
 import { nomPatient } from '../../shared/nom-patient';
 import { ActionUi } from '../../shared/ui/action-ui';
+import { AideContextuelleComponent } from '../../shared/ui/aide-contextuelle.component';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
 import { EtapesComponent } from '../../shared/ui/etapes.component';
 import { IconeComponent } from '../../shared/ui/icone.component';
@@ -36,7 +37,7 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
 @Component({
   selector: 'app-pec-detail',
   providers: [PecStore],
-  imports: [ComptagePipe, BureauCnamPipe, ErreurMetierComponent, EtapesComponent, FacturationPecPanneauComponent, FormatJourPipe, IconeComponent, MatButtonModule, MatProgressBarModule, MessageDeblocageComponent, PecCompteursComponent, PecStatutsComponent, ProchaineActionComponent, RouterLink, TranslatePipe],
+  imports: [AideContextuelleComponent, ComptagePipe, BureauCnamPipe, ErreurMetierComponent, EtapesComponent, FacturationPecPanneauComponent, FormatJourPipe, IconeComponent, MatButtonModule, MatProgressBarModule, MessageDeblocageComponent, PecCompteursComponent, PecStatutsComponent, ProchaineActionComponent, RouterLink, TranslatePipe],
   template: `
     @if (store.chargement()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="pec-chargement" />
@@ -57,6 +58,14 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
       <p>
         <a [routerLink]="['/patients', p.patient.id]" data-testid="pec-retour">{{ 'pec.retourPatient' | translate }}</a>
         : <span data-testid="pec-patient">{{ nom(p.patient) }}</span>
+      </p>
+
+      <!-- S-UI-4a (F3) : les mots techniques de l'écran, chacun avec son aide (texte du glossaire, 60 mots au plus). -->
+      <p class="termes" data-testid="pec-termes">
+        <span class="mots">{{ 'pec.motsAConnaitre' | translate }}</span>
+        <span class="terme">{{ 'glossaire.accord.libelle' | translate }}<app-aide-contextuelle terme="accord" /></span>
+        <span class="terme">{{ 'glossaire.confirmee.libelle' | translate }}<app-aide-contextuelle terme="confirmee" /></span>
+        <span class="terme">{{ 'glossaire.horsAccord.libelle' | translate }}<app-aide-contextuelle terme="horsAccord" /></span>
       </p>
 
       <app-etapes [etapes]="vueEtapes().etapes" />
@@ -131,6 +140,7 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
       @if (auth.a('MEMOIRE_SEANCES_LIRE')) {
         <div class="actions no-print">
           <a mat-stroked-button [routerLink]="['/pec', p.id, 'memoire']" [attr.aria-label]="'memoire.ouvrirLabel' | translate: { code: p.code }" data-testid="pec-memoire">{{ 'memoire.ouvrir' | translate }}</a>
+          <app-aide-contextuelle terme="memoire" />
         </div>
       }
       @if (auth.a('FACTURE_PEC_GERER')) {
@@ -167,6 +177,8 @@ import { RattacherSerieDialogComponent, RattacherSerieDialogData } from './ratta
   styles: `
     :host { display: block; padding: 1rem; max-inline-size: 60rem; }
     .reserve { margin: 0 0 1rem; padding: var(--kine-espace-3); border: 1px dashed var(--kine-neutre-bord); border-radius: var(--kine-rayon); background: var(--kine-neutre-fond); color: var(--kine-neutre-texte); font-weight: 600; }
+    .termes { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--kine-espace-3); margin-block: 0; color: var(--kine-texte-secondaire); font-size: var(--kine-texte-petit); }
+    .terme { display: inline-flex; align-items: center; }
     .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
     h1 { margin: 0; }
     .carte { border: 1px solid var(--mat-sys-outline-variant); border-radius: 0.5rem; padding: 1rem; margin-block-end: 1rem; }

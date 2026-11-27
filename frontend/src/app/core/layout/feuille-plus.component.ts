@@ -9,6 +9,8 @@ export interface DonneesFeuillePlus {
   /** Entrées de la zone « plus » que les permissions autorisent (même filtre que la barre haute). */
   entrees: EntreeMenu[];
   deconnecter: () => void;
+  /** « Aide » : réaffiche les premiers pas (S-UI-4a). */
+  aide: () => void;
 }
 
 /**
@@ -26,6 +28,9 @@ export interface DonneesFeuillePlus {
           <a class="entree" [routerLink]="e.chemin" (click)="fermer()" [attr.data-testid]="e.testid"><app-icone [nom]="e.icone" /><span>{{ e.cle | translate }}</span></a>
         </li>
       }
+      <li>
+        <button type="button" class="entree" data-testid="menu-aide" (click)="aide()"><app-icone nom="aide" /><span>{{ 'menu.aide' | translate }}</span></button>
+      </li>
       <li>
         <button type="button" class="entree" data-testid="deconnexion" (click)="deconnecter()"><app-icone nom="deconnexion" /><span>{{ 'auth.deconnexion' | translate }}</span></button>
       </li>
@@ -47,6 +52,11 @@ export class FeuillePlusComponent {
 
   protected fermer(): void {
     this.ref.dismiss();
+  }
+
+  protected aide(): void {
+    this.ref.dismiss();
+    this.data.aide();
   }
 
   protected deconnecter(): void {

@@ -163,6 +163,8 @@ describe('FacturePecImprimableComponent (S6b-1, 3, 4 : facture CNAM et avoir, im
     it('le KINE (ENCAISSEMENT_ANNULER et FACTURE_PEC_GERER) voit « Annuler par un avoir » sur une facture EMISE', async () => {
       await monter();
       expect(q('facture-pec-avoir')).toBeTruthy();
+      expect(q('aide-avoir')?.getAttribute('aria-label')).toBe('Aide : avoir'); // S-UI-4a F3
+      expect(q('aide-avoir')?.closest('.no-print')).toBeTruthy();
     });
 
     it('masqué sans la permission ENCAISSEMENT_ANNULER (le serveur reste l’autorité), même avec FACTURE_PEC_GERER', async () => {
@@ -170,6 +172,7 @@ describe('FacturePecImprimableComponent (S6b-1, 3, 4 : facture CNAM et avoir, im
       expect(q('facture-pec-document')).toBeTruthy();
       expect(q('facture-pec-imprimer')).toBeTruthy();
       expect(q('facture-pec-avoir')).toBeNull();
+      expect(q('aide-avoir')).toBeNull();
     });
 
     it('masqué sans la permission FACTURE_PEC_GERER, même avec ENCAISSEMENT_ANNULER (les DEUX sont exigées)', async () => {

@@ -13,6 +13,7 @@ import { AuthService } from '../auth/auth.service';
 import { CabinetStore } from '../cabinet/cabinet.store';
 import { aujourdhuiCabinet, formaterHeure, formaterJourLong } from '../i18n/dates-cabinet';
 import { I18nService } from '../i18n/i18n.service';
+import { ChecklistComponent } from './checklist.component';
 
 /** Au plus 5 séances sur l'accueil : le reste est dans l'agenda (U1a.7). */
 export const SEANCES_ACCUEIL_MAX = 5;
@@ -29,11 +30,13 @@ interface Raccourci {
  */
 @Component({
   selector: 'app-accueil',
-  imports: [RouterLink, TranslatePipe, MatButtonModule, IconeComponent, StatutBadgeComponent],
+  imports: [RouterLink, TranslatePipe, MatButtonModule, IconeComponent, StatutBadgeComponent, ChecklistComponent],
   template: `
     <section class="accueil">
       <h1 data-testid="accueil-titre">{{ 'accueil.bienvenue' | translate: { nom: auth.moi()?.prenom || auth.moi()?.nom } }}</h1>
       <p class="date" data-testid="accueil-date">{{ dateLongue() }}</p>
+
+      <app-checklist />
 
       @if (peutLireAgenda()) {
         @if (erreur()) {

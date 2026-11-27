@@ -44,6 +44,9 @@ public interface RendezVousRepository extends Repository<RendezVous, UUID>, Rend
     /** Le cabinet a-t-il déjà un rendez-vous ? Sert à l'idempotence du jeu de démonstration. */
     boolean existsByCabinetId(UUID cabinetId);
 
+    /** Le cabinet a-t-il au moins un rendez-vous dans l'un de ces statuts ? (premiers pas, S-UI-4a : une question booléenne.) */
+    boolean existsByCabinetIdAndStatutIn(UUID cabinetId, java.util.Collection<StatutRendezVous> statuts);
+
     /** Rendez-vous ACTIFS (qui occupent le créneau) du praticien dont l'intervalle chevauche [debut, fin) (ADR-022 : {@code r.debut < :fin and r.fin > :debut}). */
     @Query("select r from RendezVous r where r.cabinetId = :cabinetId and r.praticienId = :praticienId and r.statut in :statuts"
             + " and r.debut < :fin and r.fin > :debut order by r.debut, r.id")

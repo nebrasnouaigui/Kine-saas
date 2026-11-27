@@ -19,6 +19,9 @@ public interface PaiementPatientRepository extends Repository<PaiementPatient, U
 
     Optional<PaiementPatient> findByIdAndCabinetId(UUID id, UUID cabinetId);
 
+    /** Le cabinet a-t-il au moins une ligne de ce type ? (premiers pas, S-UI-4a : une question booléenne, aucun montant lu.) */
+    boolean existsByCabinetIdAndType(UUID cabinetId, TypePaiement type);
+
     /** Les paiements et annulations de plusieurs créances (UNE requête), dans l'ordre de saisie. */
     List<PaiementPatient> findByEncaissementIdInAndCabinetIdOrderByCreatedAtAscIdAsc(Collection<UUID> encaissementIds, UUID cabinetId);
 

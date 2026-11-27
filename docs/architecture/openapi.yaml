@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
-  title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a livrée ; S6b livrée (facture PEC, mémoire de séances, avoir) ; a-ouvrir P2 non livré)
-  version: 0.10.0
+  title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a livrée ; S6b livrée (facture PEC, mémoire de séances, avoir) ; S-UI-4a back livré (premiers pas) ; a-ouvrir P2 non livré)
+  version: 0.11.0
   description: |
     Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
     S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). S6b (mémoire de séances, aperçu et facture PEC, avoir) est au contrat 0.9.0. Pas encore au contrat : S5 (proposée hors MVP), S7a et S7b
@@ -12,6 +12,16 @@ info:
     et lire un encaissement), T3 (facture d'une séance hors CNAM, avoir), T4 (paiements, reçu), T5 (annulation), T6 (caisse), T7 (impayés, solde), T8 (correction).
     Seul GET /encaissements/a-ouvrir (priorité P2) reste un contrat cible, hors du test de contrat.
     Aucune donnée réelle dans les exemples.
+
+    ## Changements de la v0.11 par rapport à la v0.10.0 (S-UI-4a, premiers pas de l'utilisateur ; additif)
+    - Nouveau tag `moi`. `GET /moi/premiers-pas` (schémas `PremiersPas`, `EtapePremiersPas`) : checklist de démarrage CALCULÉE à la lecture par des comptages filtrés par
+      cabinet (jamais stockée) ; `PUT /moi/premiers-pas/masquage` (schéma `MasquagePremiersPas`, idempotent) : préférence d'affichage, par utilisateur, qui survit aux sessions.
+      L'identité (utilisateur et cabinet) vient de la session : aucun identifiant dans l'URL ni dans le corps (un identifiant envoyé dans le corps est ignoré).
+    - Seulement des booléens, des codes et des routes de l'interface : aucune donnée de santé ni donnée patient. Aucune ligne de journal d'audit (ni pour la lecture ni pour le masquage).
+    - Étapes (codes exacts, dans cet ordre) : TARIF_DUREE, PREMIER_PATIENT, PREMIERE_PLANIFICATION, PREMIERE_PEC (absente pour un demandeur sans le droit PRISE_EN_CHARGE_ECRIRE,
+      donc pour la secrétaire), PREMIER_ENCAISSEMENT. `lienFront` est NUL quand le demandeur n'a pas le droit requis : l'étape est « bloquée » (« Demandez au kiné... »), sans lien.
+    - Masquage automatique côté serveur : quand toutes les étapes sont faites, la première lecture renvoie `masquee` = le masquage manuel (la visite de fin est montrée) et la mémorise ;
+      les lectures suivantes renvoient `masquee: true`. `PUT { masquee: false }` réaffiche (et remontre la fin une fois).
 
     ## Changements de la v0.10 par rapport à la v0.9.0 (S-UI-3b, dette D-120 ; additif)
     - `RendezVous.encaissement` (nouveau schéma `EncaissementSeance`, facultatif, nul ou absent) : état de paiement de la séance dans `GET /rendez-vous` (et dans
@@ -147,6 +157,7 @@ tags:
   - name: referentiels
   - name: encaissement
   - name: facturation-pec
+  - name: moi
 
 paths:
   /config:
@@ -1453,6 +1464,73 @@ paths:
           description: FACTURE_DEJA_ANNULEE, PEC_VERROUILLEE
           content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
 
+  /moi/premiers-pas:
+    get:
+      tags: [moi]
+      x-livraison: S-UI-4a
+      summary: Premiers pas de l'utilisateur connecté (checklist calculée à la lecture, tout utilisateur authentifié ; non audité)
+      description: |
+        Cinq étapes au plus, calculées à chaque lecture par des comptages filtrés par le cabinet de la session : tarif par défaut renseigné (la durée par défaut a toujours une valeur),
+        au moins un patient non archivé, au moins une série ou un rendez-vous planifié (PLANIFIE ou EFFECTUE), au moins une PEC (étape absente sans le droit PRISE_EN_CHARGE_ECRIRE),
+        au moins un paiement saisi. Aucune donnée de santé n'est lue ni renvoyée. Si toutes les étapes sont faites, la PREMIÈRE lecture mémorise la visite de fin et renvoie `masquee` =
+        le masquage manuel ; les suivantes renvoient `masquee: true` (masquage automatique côté serveur). Pas d'écriture au journal d'audit.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PremiersPas' }
+              examples:
+                kine_cabinet_neuf:
+                  summary: Kiné, cabinet neuf (exemple fictif)
+                  value:
+                    etapes:
+                      - { code: TARIF_DUREE, fait: false, droitRequis: CABINET_PARAMETRER, lienFront: /parametres }
+                      - { code: PREMIER_PATIENT, fait: false, droitRequis: PATIENT_ECRIRE, lienFront: /patients/nouveau }
+                      - { code: PREMIERE_PLANIFICATION, fait: false, droitRequis: AGENDA_ECRIRE, lienFront: /agenda }
+                      - { code: PREMIERE_PEC, fait: false, droitRequis: PRISE_EN_CHARGE_ECRIRE, lienFront: /patients }
+                      - { code: PREMIER_ENCAISSEMENT, fait: false, droitRequis: ENCAISSER, lienFront: /agenda }
+                    faites: 0
+                    total: 5
+                    masquee: false
+                secretaire_tarif_manquant:
+                  summary: "Secrétaire, tarif non renseigné (étape bloquée, lienFront nul, pas d'étape PEC ; exemple fictif)"
+                  value:
+                    etapes:
+                      - { code: TARIF_DUREE, fait: false, droitRequis: CABINET_PARAMETRER, lienFront: null }
+                      - { code: PREMIER_PATIENT, fait: true, droitRequis: PATIENT_ECRIRE, lienFront: /patients/nouveau }
+                      - { code: PREMIERE_PLANIFICATION, fait: false, droitRequis: AGENDA_ECRIRE, lienFront: /agenda }
+                      - { code: PREMIER_ENCAISSEMENT, fait: false, droitRequis: ENCAISSER, lienFront: /agenda }
+                    faites: 1
+                    total: 4
+                    masquee: false
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /moi/premiers-pas/masquage:
+    put:
+      tags: [moi]
+      x-livraison: S-UI-4a
+      summary: Masquer ou réafficher la checklist de l'utilisateur connecté (idempotent ; préférence d'affichage, non auditée)
+      description: |
+        `masquee: true` enregistre l'instant du masquage pour CET utilisateur (un second masquage garde le premier instant) ; `masquee: false` remet le masquage à nul et la visite de fin
+        aussi (la fin sera remontrée une fois). `false` sans ligne existante n'écrit rien. L'identité vient de la session ; un `utilisateurId` ou un `cabinetId` dans le corps est ignoré.
+        Le jeton CSRF est exigé (403 CSRF_INVALIDE sinon).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MasquagePremiersPas' }
+            example: { masquee: true }
+      responses:
+        '200':
+          description: État enregistré
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MasquagePremiersPas' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
 components:
   securitySchemes:
     cookieSession:
@@ -2527,3 +2605,26 @@ components:
         derniereSeance: { type: string, format: date, nullable: true }
         frequenceParSemaine: { type: integer, nullable: true, description: Fréquence PRESCRITE de la PEC (1 à 7) ; nulle si non renseignée }
         nbHorsAccordNonInclues: { type: integer, description: Séances EFFECTUE hors accord non listées (information d'écran) }
+
+    PremiersPas:
+      type: object
+      required: [etapes, faites, total, masquee]
+      description: Checklist de démarrage de l'utilisateur connecté. Seulement des booléens, des codes et des routes de l'interface ; aucune donnée de santé.
+      properties:
+        etapes: { type: array, items: { $ref: '#/components/schemas/EtapePremiersPas' } }
+        faites: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0, description: "Nombre d'étapes de CE demandeur (5 pour le kiné, 4 pour la secrétaire)" }
+        masquee: { type: boolean, description: "Vrai si l'utilisateur a masqué la checklist, ou si toutes les étapes sont faites et la visite de fin déjà affichée" }
+    EtapePremiersPas:
+      type: object
+      required: [code, fait, droitRequis, lienFront]
+      properties:
+        code: { type: string, enum: [TARIF_DUREE, PREMIER_PATIENT, PREMIERE_PLANIFICATION, PREMIERE_PEC, PREMIER_ENCAISSEMENT], example: PREMIER_PATIENT }
+        fait: { type: boolean }
+        droitRequis: { type: string, example: PATIENT_ECRIRE, description: "Permission nécessaire pour faire l'étape" }
+        lienFront: { type: string, nullable: true, example: /patients/nouveau, description: "Route de l'interface ; NUL quand le demandeur n'a pas le droit requis (étape bloquée : afficher « Demandez au kiné... », aucun lien)" }
+    MasquagePremiersPas:
+      type: object
+      required: [masquee]
+      properties:
+        masquee: { type: boolean }
