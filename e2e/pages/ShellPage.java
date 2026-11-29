@@ -48,6 +48,25 @@ public class ShellPage extends BasePage {
         return new ImpayesPage(driver).attendreCharge();
     }
 
+    /** S7a : entrée « Déclarations » (KINE seulement, zone « Plus » en mobile). */
+    public boolean menuDeclarationsPresent() {
+        return present("menu-declarations");
+    }
+
+    /** S7a : pastille du nombre de factures en alerte, sur l'entrée « Déclarations » (barre haute ou feuille « Plus »). */
+    public boolean pastilleDeclarationsPresente() {
+        return present("menu-declarations-pastille");
+    }
+
+    public String pastilleDeclarations() {
+        return texte("menu-declarations-pastille");
+    }
+
+    /** S7a, mobile : point d'alerte sur l'onglet « Plus » de la barre basse. */
+    public boolean pointPlusPresent() {
+        return present("menu-plus-pastille");
+    }
+
     public boolean menuParametresPresent() {
         return present("menu-parametres");
     }

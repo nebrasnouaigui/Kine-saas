@@ -307,3 +307,58 @@ Bloquantes pour le CODE : aucune (chaque hypothèse a un défaut codé et isolé
 
 ## 16. Définition de fini
 Chaque tranche : tests écrits d'abord (rouge consigné), `mvn verify` et `npm test` verts, `npm run build:poids` verte, e2e du lot rejoués sur pile neuve, 404 uniforme vérifié dans les deux sens, aucune donnée réelle (grep de motifs), `openapi.yaml` 0.12.0 conforme au code (test de contrat), `workflows-metier.md` section 2.9 et `dette-technique.md` mis à jour, feu vert du reviewer par lot. Une story = une branche = un commit propre par lot.
+
+## 17. Réalisé : lot 1, BACK seulement (tranches T1 à T3), branche `story/s7a-lot1`, NON commité
+
+Décisions du CEO appliquées : H7a-8, H7a-2 et H7a-3 comme défauts codés (seule H7a-8 est dans le code du lot 1), dépôt définitif, « Terminée » = clôture manuelle sans marquer remboursé, seuil dans Paramètres, borne de 200 factures, audit une ligne par déclaration (détail) et par appel (liste), contrat 0.12.0 reporté dans `openapi.yaml`.
+
+### 17.1 Livré
+- `V8__declaration_cnam.sql` (additive, `V1` à `V7` intactes) : `cabinet.seuil_alerte_declaration_jours` (1 à 365, défaut 30), `ux_facture_declarable` sur `facture`, tables `declaration` et `declaration_facture` (contraintes nommées du plan 3.4 et 3.5, `REVOKE DELETE, TRUNCATE`, `UPDATE` par colonne).
+- Module `tn.kine.declaration` : `domain` (`Declaration`, `DeclarationFacture`, `StatutDeclaration`, deux repositories `Repository` sans accès générique), `service` (`DeclarationService` : créer, lister, lire, bureau, ajouter, retirer ; `ADeclarerService` ; `DeclarationDeFactureImpl` ; classes pures `ReglesDeclarabilite`, `TotauxDeclaration`, `AlerteADeclarer`, `FormatCodeDeclaration` ; `VuesDeclaration`), `api` (`DeclarationController`, `ADeclarerController`).
+- Ports : `facturation.service.FacturesPourDeclaration` (lecture, projection des PEC, prédicat de proposition en JPQL dans `FactureRepository.PROPOSABLE`), `facturation.service.DeclarationDeFacture` (garde d'avoir et `FactureRef.declaration`, une seule implémentation), `priseencharge.service.PecPourDeclaration` (lecture et verrou trié des PEC ; `marquerDeposees` est du lot 2).
+- `FacturePecService.avoirEnTransaction` : garde `FACTURE_DECLAREE` après `PEC_VERROUILLEE` (sous le verrou de la PEC). `FactureRef.declaration` alimenté sur l'aperçu de facturation (`factureActive`) et sur `Encaissement.factureCnam`.
+- `Permission.DECLARATION_GERER` (KINE seulement, par `allOf`), `AuditAction` (`CREATE_DECLARATION`, `LIST_DECLARATION`, `READ_DECLARATION`, `UPDATE_DECLARATION`, `LIST_A_DECLARER`), `TypeRessource.DECLARATION`, `Contraintes` (3 noms), paramètre `seuilAlerteDeclarationJours` (`Cabinet`, `ParametresCabinet`, `ModificationParametres`, `CabinetService`, `CabinetController`).
+- Contrat 0.12.0 dans `docs/architecture/openapi.yaml` : lot 1 et lot 2 (le lot 2 marqué `x-livraison: S7a lot 2 ... NON livré`, absent du code, vérifié par test). `ContratOpenApiTest` resserré (chemins et méthodes du lot 1, schémas, énumérations, codes d'erreur, aucune route `delete` ni `patch`, aucune donnée de santé dans les schémas, lot 2 absent du code).
+
+### 17.2 Ordre des verrous réalisé (plan 6)
+Ajout = les PEC des factures (projection puis `FOR UPDATE` TRIÉ par identifiant) puis la déclaration `FOR UPDATE`, puis relecture des factures (état validé). Retrait et changement de bureau = déclaration seule. Avoir = PEC puis lecture du lien (sans verrou). Aucun verrou praticien. Ce qui est prouvé, et par quoi : `DeclarationConcurrenceTest` prouve le comportement observable (deux ajouts de la même facture : un seul gagne ; ajout contre avoir : l'un gagne, l'autre voit l'état validé ; ajouts croisés sans interblocage ; ajout contre retrait ; verrou de la PEC pris AVANT celui de la déclaration, la déclaration ne retient pas la PEC ; un retrait, et par effet de bord un ajout et un changement de bureau, attendent un `SELECT ... FOR UPDATE` tenu sur la déclaration : seul le retrait est tué par la suppression de `@Lock(PESSIMISTIC_WRITE)`, l'ajout et le changement de bureau attendent aussi par la clé étrangère ou l'UPDATE). Il ne prouve PAS que les PEC sont verrouillées TRIÉES : les ajouts croisés passent aussi sans tri parce que le verrou de la première PEC sérialise les deux lots. Le tri est prouvé par `PecPourDeclarationTest` (ordre des appels à `findByIdForUpdate` sur des identifiants reçus dans le désordre). `FactureRepository.findPecIds` rend en plus les PEC triées (`order by`), contrôlé par `DeclarationTenantRepositoryTest` mais non décisif (PostgreSQL trie déjà pour le `distinct`). Les règles d'import sont tenues par ArchUnit.
+
+### 17.3 Écarts avec le plan (à signaler)
+1. Route du seuil : `PATCH /cabinet/parametres` (existant) et non `PUT` (D-159).
+2. `FactureRepository.PROPOSABLE` désigne l'entité `DeclarationFacture` PAR SON NOM dans le JPQL (aucune dépendance de code ; couplage de nom caché ; D-160).
+3. `ck_decl_fact_retrait` plus strict que le plan (D-163). `ux_declaration_code` est une CONTRAINTE `UNIQUE` (comme écrit au plan).
+4. `ADeclarerItem.autreBureau` toujours faux (D-161). `GET /declarations/{id}/factures-proposees` ne refuse pas une déclaration non BROUILLON (lecture seule).
+5. `AuditAction.TRANSITION_DECLARATION` est au contrat, pas dans le code (lot 2). Amendements d'ADR (T0) non écrits (D-165).
+6. Tests : les noms du plan 11.1 sont repris, sauf `CoherenceTotauxIT` (`*IT` est ignoré, le pom n'a pas de failsafe) devenu `CoherenceTotauxTest` ; `MigrationLiensTest` et `DeclarationMigrationTest` séparés ; ajout de `DeclarationTenantRepositoryTest` (double ceinture du tenant), `DetailRequetesConstantesTest` (requêtes constantes, D-166), `ModeEssaiDeclarationTest`, `FactureRefDeclarationTest`.
+7. Tests existants modifiés : `ContratOpenApiTest` (version 0.12.0, tests S7a), `ArchitectureTest` (7 règles S7a, R6 et décimaux étendus), `ReglesArchitecture.MODULES` (+ `declaration`), `PremiersPasServiceTest` (constructeur de `ParametresCabinet`), `FacturePecTestBase` rendue `public` (pour la réutiliser depuis `tn.kine.declaration`).
+8. Aucune déclaration de démonstration (plan 8) : rien dans `demo`.
+
+### 17.4 Non fait (lot 2 et front)
+Confirmer (code DEC, `Numerotation` type `DECLARATION`), déposer (`marquerDeposees`, `ReglesPec.deposable`, `PriseEnCharge.deposer`), terminer, machine d'états sur 16 couples, impressions en lot et mémoires, route `fichier`, `OrdreDesVerrousTest` complet du plan (la partie ajout est faite), tout le front (`features/declaration`, menu, catalogue de déblocage, étape « Déclaration » du stepper, champ du seuil dans Paramètres, mocks) et les e2e (E1, E2).
+
+### 17.5 Mutations (sur le code de production, avec restauration vérifiée par `cmp`) : 11 mutants, 11 tués
+| Mutant | Où | Tests qui le tuent |
+|---|---|---|
+| M1 filtre `cabinet_id` : `@TenantId` retiré de `Declaration` et `findByIdAndCabinetId` sans filtre | `Declaration`, `DeclarationRepository` | `DeclarationTenantRepositoryTest`, `DeclarationIsolationTest` (4 échecs sur 8) |
+| M2a garde d'essai du service : la raison `ESSAI` n'est plus rendue | `ReglesDeclarabilite` | `ReglesDeclarabiliteTest`, `AjoutFacturesApiTest` (6 échecs) |
+| M2b garde d'essai de la requête de proposition : `f.essai = false` retiré | `FactureRepository.PROPOSABLE` | `ProposablesCoherenceTest`, `ADeclarerApiTest`, `ModeEssaiDeclarationTest` (5 échecs) |
+| M3 garde d'avoir sur facture déclarée neutralisée | `FacturePecService` | `AvoirFactureDeclareeTest`, `FactureRefDeclarationTest` (2 échecs) |
+| M4a TVA recalculée sur le total au lieu de la somme | `TotauxDeclaration` | `TotauxDeclarationTest`, `CoherenceTotauxTest`, `AjoutFacturesApiTest` (6 échecs) |
+| M4b total TTC = somme des HT | `TotauxDeclaration` | idem (6 échecs) |
+| M5a borne portée à 201 | `DeclarationService` | `AjoutFacturesApiTest` (2 échecs) |
+| M5b borne exclusive (`>=` au lieu de `>`) | `DeclarationService` | `AjoutFacturesApiTest` (1 échec) |
+| M6 ordre des verrous inversé (déclaration avant PEC) | `DeclarationService.ajouterEnTransaction` | `DeclarationConcurrenceTest.l_ajout_prend_le_verrou_de_la_pec_avant_celui_de_la_declaration...` (« could not obtain lock on row in relation declaration ») |
+| M7 `bureauCompatible` toujours vrai | `ReglesDeclarabilite` | `ReglesDeclarabiliteTest`, `AjoutFacturesApiTest` (3 échecs) |
+| M8 retrait sans effet (le lien n'est pas marqué retiré) | `DeclarationService.retirer` | `RetraitApiTest`, `AvoirFactureDeclareeTest` (8 échecs et 1 erreur) |
+
+Mutant équivalent non tenté : retirer SEULEMENT la condition `cabinetId = :cabinetId` d'une requête sans toucher `@TenantId` (la double ceinture d'ADR-002 garde l'isolation : M1 retire les deux).
+
+### 17.6 Tests et résultat
+- `mvn test` COMPLET sur la branche (état final) : **1659 tests, 0 échec, 0 erreur, 0 ignoré, BUILD SUCCESS** (avant S7a : 1463). +196 : 183 tests dans `tn.kine.declaration` (23 classes, dont 4 purs), 5 dans `ContratOpenApiTest`, 7 règles ArchUnit ajoutées à `ArchitectureTest` (49 règles au total), 1 ligne de la matrice `PermissionsTest`. `mvn verify` NON lancé : le repackage écraserait `target/kine-backend-0.1.0-SNAPSHOT.jar`, utilisé par le back de la pile du CEO (jar verrouillé) ; le pom n'a pas de failsafe, donc `verify` n'ajoute que ce repackage : à faire par le testeur.
+- ROUGE démontré AVANT le code, par tranche : T1 (75 tests lancés, 18 ÉCHECS et 56 ERREURS : 404 sur les routes absentes, `relation "declaration" does not exist`, `UnsupportedOperationException` des squelettes) ; T2 (44 lancés, 27 échecs : 404 sur `/factures-a-declarer`, champ `seuilAlerteDeclarationJours` absent) ; T3 (84 lancés, 60 échecs et 1 erreur : 404 sur ajout et retrait, `FACTURE_DECLAREE` jamais rendu, `declaration` absent de `FactureRef`). Les sorties sont dans le compte rendu du développeur ; la matrice `PermissionsTest` a elle aussi été rouge (`la_matrice_couvre_toutes_les_permissions`) avant sa ligne.
+- Isolation DANS LES DEUX SENS : `DeclarationIsolationTest` (404 identique à un identifiant inconnu pour détail, bureau, propositions, ajout, retrait, lot mêlé ; aucune écriture ; listes et propositions indépendantes ; journal sans identifiant de l'autre) et `DeclarationTenantRepositoryTest` (double ceinture du tenant : même avec le cabinet propriétaire en paramètre, rien sous le tenant de l'autre ni sans tenant).
+- Intégrité par la base : `DeclarationMigrationTest` (contraintes nommées, `REVOKE DELETE/TRUNCATE`, `UPDATE` par colonne, cohérence statut et dates, code DEC unique) et `MigrationLiensTest` (la base refuse un lien vers une facture d'essai par la clé composite ET par le CHECK, vers un avoir, vers une facture hors CNAM, entre deux cabinets dans les deux sens, deux liens actifs d'une facture ou d'une PEC ; un retrait garde sa date et son auteur ; une réadjonction crée une NOUVELLE ligne).
+
+## 18. Réalisé (front) : lot 1, tranches T1 à T3, branche `story/s7a-lot1`, NON commité
+
+Détail, comptes, mutations et écarts : `docs/produit/recette-S7a-lot1-front.md`. En bref : écrans `features/declaration/` (liste, « À déclarer », détail, deux boîtes), `core/statuts/statut-declaration.ts`, étape « Déclaration » du stepper de la PEC (kiné seul, `etapes-pec.ts`, `Etapes` intact), catalogue de déblocage (11 codes du plan 7.1), menu « Déclarations » avec pastille, champ du seuil dans Paramètres, mock complet (`?mock=reel`), `npm run test:ci` 143 fichiers / 2115 tests verts, bundle initial 340 849 octets (limite 340 974, rien consigné). Hors lot 1, non fait : confirmer, déposer, terminer, impressions en lot, bouton « Générer fichier », stepper de la déclaration (`etapes-declaration`).

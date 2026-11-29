@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { vi } from 'vitest';
-import { KINE, SECRETAIRE } from './testing/fixtures';
+import { KINE, SECRETAIRE, LECTEUR } from './testing/fixtures';
 import { App } from './app';
 import { appConfig } from './app.config';
 
@@ -98,8 +98,12 @@ describe('amorçage de l’application (app.config.ts réel)', () => {
         else if (u.endsWith('/auth/me')) r.flush(moi);
         else if (u.endsWith('/cabinet/parametres')) r.flush({ fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30 });
         else if (u.endsWith('/moi/premiers-pas')) r.flush(premiersPas(moi));
+        else if (u.endsWith('/factures-a-declarer')) r.flush({ seuilJours: 30, modeEssai: true, nbEssaiIgnorees: 0, tronque: false, nbAutreBureau: null, items: [] });
+        else if (u.endsWith('/factures-a-declarer/resume')) r.flush({ seuilJours: 30, nbADeclarer: 0, nbEnAlerte: 0, modeEssai: true });
+        else if (/\/declarations(\?|$)/.test(u) || /\/encaissements(\?|$)/.test(u)) r.flush({ content: [], page: 0, size: 20, totalElements: 0 });
+        else if (u.includes('/caisse')) r.flush({ date: '2026-11-28', totauxParMode: { ESPECES: 0, CHEQUE: 0, VIREMENT: 0 }, totalGeneralMillimes: 0, lignes: [] });
         else if (u.includes('/patients') && !u.includes('/patients/')) r.flush({ content: [], page: 0, size: 10, totalElements: 0 });
-        else if (/\/(pec|recus|encaissements)\/[0-9a-f-]{36}/.test(u)) r.flush({ status: 404, code: 'RESSOURCE_INTROUVABLE' }, { status: 404, statusText: 'Not Found' });
+        else if (/\/(pec|recus|encaissements|declarations)\/[0-9a-f-]{36}/.test(u)) r.flush({ status: 404, code: 'RESSOURCE_INTROUVABLE' }, { status: 404, statusText: 'Not Found' });
         else r.flush([]);
       }
     };
@@ -183,4 +187,36 @@ describe('amorçage de l’application (app.config.ts réel)', () => {
     expect(JSON.stringify(r.erreurs)).not.toContain('NG0200');
     expect(r.erreurs).toEqual([]);
   });
+
+  /**
+   * S7a lot 1 : les écrans de déclaration (chunk paresseux, garde DECLARATION_GERER, service, menu et pastille) et le regroupement paresseux des routes d'encaissement
+   * traversent les providers RÉELS : aucun NG0200, aucune erreur console. La secrétaire est renvoyée vers la page « accès réservé ».
+   */
+  it.each([
+    ['/declarations', 'declarations-titre'],
+    ['/declarations/a-declarer', 'a-declarer-titre'],
+    ['/declarations/81000000-0000-4000-8000-000000000001', 'declaration-introuvable'],
+    ['/caisse', 'caisse-titre'],
+    ['/impayes', 'impayes-titre'],
+  ])('S7a : %s s’affiche avec les providers réels (kiné), sans NG0200 ni erreur console', async (url, testid) => {
+    const r = await ouvrirAvecProvidersReels(KINE, url, testid);
+    expect(JSON.stringify(r.erreurs)).not.toContain('NG0200');
+    expect(r.erreurs).toEqual([]);
+    expect(r.url).toBe(url);
+  });
+
+  it('S7a : la secrétaire qui ouvre /declarations est renvoyée vers la page « accès réservé » (garde DECLARATION_GERER, providers réels)', async () => {
+    const r = await ouvrirAvecProvidersReels(SECRETAIRE, '/declarations', 'acces-refuse');
+    expect(r.url).toBe('/acces-refuse');
+    expect(r.erreurs).toEqual([]);
+  });
+
+  /** REVUE S7a : le profil LECTEUR (PATIENT_LIRE seule, sans ENCAISSER) est renvoyé vers « accès réservé » sur les routes d'encaissement regroupées (garde du groupe { path: '' }). */
+  it.each(['/caisse', '/impayes', '/recus/81000000-0000-4000-8000-000000000001', '/encaissements/81000000-0000-4000-8000-000000000001'])(
+    'S7a : le lecteur (sans ENCAISSER) sur %s est renvoyé vers /acces-refuse (providers réels)',
+    async (url) => {
+      const r = await ouvrirAvecProvidersReels(LECTEUR, url, 'acces-refuse');
+      expect(r.url).toBe('/acces-refuse');
+    },
+  );
 });

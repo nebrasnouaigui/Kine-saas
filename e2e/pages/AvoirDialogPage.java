@@ -25,6 +25,13 @@ public class AvoirDialogPage extends BasePage {
     public String motifErreur() { return texte("avoir-motif-erreur"); }
     public boolean erreurAffichee() { return present("avoir-erreur"); }
     public String erreur() { return texte("avoir-erreur"); }
+    /** S7a : attend le message de déblocage de l'erreur métier (par exemple l'avoir refusé sur une facture dans un brouillon de déclaration). */
+    public AvoirDialogPage attendreErreur() { visible("avoir-erreur"); return this; }
+    public String codeErreur() { return codeDe("avoir-erreur"); }
+    public String raisonErreur() { visible("avoir-erreur"); return driver.findElement(tid("avoir-erreur")).getAttribute("data-raison"); }
+    public String texteErreur() { return texte("avoir-erreur"); }
+    public boolean lienDeblocagePresent() { return present("deblocage-action"); }
+    public void suivreLienDeblocage() { cliquer("deblocage-action"); }
     public void confirmer() { cliquer("avoir-confirmer"); }
     public void abandonner() { cliquer("avoir-annuler"); }
 

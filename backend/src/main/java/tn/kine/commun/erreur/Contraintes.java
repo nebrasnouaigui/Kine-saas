@@ -28,6 +28,12 @@ public final class Contraintes {
     public static final String FACTURE_SEANCE_ACTIVE = "ux_facture_seance_active";
     /** Un paiement ne s'annule qu'une fois (V5_1) : course entre deux annulations, la perdante reçoit PAIEMENT_DEJA_ANNULE. */
     public static final String PAIEMENT_ANNULATION = "ux_paiement_annulation";
+    /** Une facture n'est que dans UNE déclaration ACTIVE (V8, S7a) : course entre deux ajouts (impossible sous le verrou de la PEC, filet) : la perdante est rejouée et reçoit FACTURE_DEJA_DECLAREE. */
+    public static final String DECLARATION_FACTURE_ACTIVE = "ux_declaration_facture_active";
+    /** Une PEC n'est que dans UNE déclaration ACTIVE (V8, S7a) : même filet. */
+    public static final String DECLARATION_FACTURE_PEC_ACTIVE = "ux_declaration_facture_pec_active";
+    /** Le code DEC est unique par cabinet et par année (V8, S7a) : filet du lot 2 (l'allocation est sous verrou). */
+    public static final String DECLARATION_CODE = "ux_declaration_code";
     public static final String SQLSTATE_UNICITE = "23505";
     public static final String SQLSTATE_EXCLUSION = "23P01";
     public static final String SQLSTATE_CHECK = "23514";

@@ -298,7 +298,7 @@ describe('ParametresComponent (S3-12 : durée de séance par défaut)', () => {
     it('les aides (mat-hint) ne sont pas à hauteur fixe : un texte long pousse le champ suivant au lieu de le recouvrir', async () => {
       await monter(true, true);
       const champs = Array.from(el.querySelectorAll('mat-form-field'));
-      expect(champs.length).toBe(5);
+      expect(champs.length).toBe(6); // S7a : + le seuil d'alerte « à déclarer »
       for (const c of champs) expect(c.querySelector('.mat-mdc-form-field-subscript-dynamic-size'), c.textContent ?? '').toBeTruthy();
     });
 
@@ -309,6 +309,61 @@ describe('ParametresComponent (S3-12 : durée de séance par défaut)', () => {
       const champs = Array.from(el.querySelectorAll('mat-form-field'));
       for (const c of champs) expect(c.classList.contains('mat-mdc-form-field-label-always-float'), c.textContent ?? '').toBe(true);
       expect(q<HTMLInputElement>('parametres-tarif')!.value).toBe('26,500');
+    });
+  });
+
+  describe('S7a : seuil d’alerte « à déclarer » (L1.11, PATCH /cabinet/parametres, CABINET_PARAMETRER)', () => {
+    it('affiche le seuil du cabinet (30 par défaut) avec son aide « réglage de confort, sans portée légale »', async () => {
+      await monter(true, true);
+      expect(q<HTMLInputElement>('parametres-seuil-declaration')!.value).toBe('30');
+      expect(q('parametres-seuil-declaration-aide')?.textContent).toContain('sans portée légale');
+      expect(el.textContent).not.toMatch(/(parametres|common|validation)\.[A-Za-z]/);
+    });
+
+    it('un seuil lu du serveur alimente le champ (7 jours)', async () => {
+      await monter(true, true, { seuilAlerteDeclarationJours: 7 });
+      expect(q<HTMLInputElement>('parametres-seuil-declaration')!.value).toBe('7');
+    });
+
+    it('enregistrer : PATCH {seuilAlerteDeclarationJours} SEUL (les champs inchangés ne partent pas)', async () => {
+      await monter(true, true);
+      await saisirDans('parametres-seuil-declaration', '45');
+      enregistrer();
+      const r = http.expectOne(URL_CABINET);
+      expect(r.request.method).toBe('PATCH');
+      expect(r.request.body).toEqual({ seuilAlerteDeclarationJours: 45 });
+      r.flush({ ...PARAMETRES, ...FACTURATION, dureeSeanceDefautMinutes: 45, seuilAlerteDeclarationJours: 45 });
+      await maj();
+      expect(q('parametres-message')).toBeTruthy();
+      expect(TestBed.inject(CabinetStore).seuilAlerteDeclarationJours()).toBe(45);
+    });
+
+    it('0, 366 et 1,5 sont refusés AVANT tout appel avec un message à côté du champ ; 1 et 365 passent', async () => {
+      await monter(true, true);
+      for (const v of ['0', '366', '1.5']) {
+        await saisirDans('parametres-seuil-declaration', v);
+        enregistrer();
+        await maj();
+        expect(q('parametres-seuil-declaration-erreur'), v).toBeTruthy();
+        http.expectNone(URL_CABINET);
+      }
+      for (const v of ['1', '365']) {
+        await saisirDans('parametres-seuil-declaration', v);
+        enregistrer();
+        const r = http.expectOne(URL_CABINET);
+        expect(r.request.body).toEqual({ seuilAlerteDeclarationJours: Number(v) });
+        r.flush({ ...PARAMETRES, ...FACTURATION, dureeSeanceDefautMinutes: 45, seuilAlerteDeclarationJours: Number(v) });
+        await maj();
+      }
+    });
+
+    it('400 OUT_OF_RANGE du serveur : le message s’affiche sur le champ du seuil', async () => {
+      await monter(true, true);
+      await saisirDans('parametres-seuil-declaration', '90');
+      enregistrer();
+      http.expectOne(URL_CABINET).flush({ status: 400, code: 'VALIDATION_ERROR', errors: [{ field: 'seuilAlerteDeclarationJours', code: 'OUT_OF_RANGE' }] }, { status: 400, statusText: 'KO' });
+      await maj();
+      expect(q('parametres-seuil-declaration-erreur')?.textContent).toContain('Valeur hors limites');
     });
   });
 });

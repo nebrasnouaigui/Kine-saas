@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { Moi } from '../../core/api/models';
@@ -238,7 +239,7 @@ describe('PecDetailComponent', () => {
   });
 
   describe('S-UI-3a : messages de déblocage de la fiche PEC', () => {
-    const FACTURE = { id: '60000000-0000-4000-8000-000000000001', type: 'FACTURE', statut: 'EMISE', numeroAffiche: 'E-0001/2026' } as const;
+    const FACTURE = { id: '60000000-0000-4000-8000-000000000001', type: 'FACTURE', statut: 'EMISE', numeroAffiche: 'E-0001/2026', essai: true } as const;
     const servirAvecFacture = async () => {
       http.match(URL_FACTURATION()).forEach((r) => r.flush(facturation({ factureActive: FACTURE as never, generable: false, refus: null })));
       await maj();
@@ -401,9 +402,9 @@ describe('PecDetailComponent', () => {
     const principaux = () => Array.from(el.querySelectorAll('[data-testid="prochaine-action"] button.mat-mdc-unelevated-button, [data-testid="prochaine-action"] a.mat-mdc-unelevated-button')) as HTMLElement[];
     const confirmeeToutFait = (o: Partial<Pec> = {}) => pec({ statutCycle: 'CONFIRMEE', statutAccord: 'ACCORDEE', nbAutorisees: 10, compteurs: compteurs({ autorisees: 10, faites: 10, planifiees: 0, restantes: 0, aPlanifier: 0, alerte: true }), ...o });
 
-    it('U3b.1 : 4 étapes Dossier, Accord CNAM, Séances faites, Facture CNAM ; brouillon + accord en attente : Dossier en cours, Accord en attente, principal « Confirmer »', async () => {
+    it('U3b.1 : le kiné a 5 étapes (la cinquième, Déclaration, est S7a) ; brouillon + accord en attente : Dossier en cours, Accord en attente, principal « Confirmer »', async () => {
       await monter(pec({ statutAccord: 'EN_ATTENTE', nbAutorisees: 0, compteurs: compteurs({ autorisees: 0, faites: 0, planifiees: 0, restantes: null, aPlanifier: null }) }));
-      expect(Array.from(el.querySelectorAll('[data-testid="etapes"] > li')).map((li) => li.getAttribute('data-code'))).toEqual(['DOSSIER', 'ACCORD', 'SEANCES', 'FACTURE']);
+      expect(Array.from(el.querySelectorAll('[data-testid="etapes"] > li')).map((li) => li.getAttribute('data-code'))).toEqual(['DOSSIER', 'ACCORD', 'SEANCES', 'FACTURE', 'DECLARATION']);
       expect([etat('DOSSIER'), etat('ACCORD'), etat('SEANCES'), etat('FACTURE')]).toEqual(['en_cours', 'attente', 'a_venir', 'a_venir']);
       expect(principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()])).toEqual([['pec-confirmer', 'Confirmer']]);
       expect(q('pec-texte-attente')?.textContent).toContain('Rien à faire pour le moment');
@@ -425,6 +426,67 @@ describe('PecDetailComponent', () => {
       expect(['DOSSIER', 'ACCORD', 'SEANCES', 'FACTURE'].map(etat)).toEqual(['fait', 'fait', 'fait', 'fait']);
       expect(principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()])).toEqual([['pec-imprimer-facture', 'Imprimer la facture']]);
       expect(q('etape-FACTURE')?.textContent).toContain('E-0001/2026');
+    });
+
+    describe('S7a : étape « Déclaration » et bouton « Ajouter à une déclaration » (kiné seul, facture RÉELLE seulement)', () => {
+      const REELLE = { id: '60000000-0000-4000-8000-000000000002', type: 'FACTURE', statut: 'EMISE', numeroAffiche: '0001/2026', essai: false } as const;
+      const avecFacture = (f: Record<string, unknown>) => http.match(URL_FACTURATION()).forEach((r) => r.flush(facturation({ factureActive: f as never, generable: false, refus: null })));
+      const libelles = () => principaux().map((b) => [b.getAttribute('data-testid'), b.textContent?.trim()]);
+
+      it('facture RÉELLE hors déclaration : étape Déclaration en cours, bouton principal « Ajouter à une déclaration » qui ouvre « À déclarer » ; « Imprimer » n’est plus le principal', async () => {
+        await monter(confirmeeToutFait());
+        avecFacture({ ...REELLE, declaration: null });
+        await maj();
+        expect(etat('DECLARATION')).toBe('en_cours');
+        expect(q('etape-DECLARATION')?.textContent).toContain('À ajouter à une déclaration');
+        expect(libelles()).toEqual([['pec-declarer', 'Ajouter à une déclaration']]);
+        const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        principaux()[0].click();
+        expect(navigation).toHaveBeenCalledWith(['/declarations', 'a-declarer']);
+      });
+
+      it('facture d’ESSAI : l’étape Déclaration dit qu’elle ne se déclare pas, AUCUN bouton « Ajouter à une déclaration », « Imprimer la facture » reste principal', async () => {
+        await monter(confirmeeToutFait());
+        avecFacture({ ...REELLE, numeroAffiche: 'E-0001/2026', essai: true, declaration: null });
+        await maj();
+        expect(etat('DECLARATION')).toBe('a_venir');
+        expect(q('etape-DECLARATION')?.textContent).toContain("Une facture d'essai ne se déclare pas");
+        expect(q('pec-declarer')).toBeNull();
+        expect(libelles()).toEqual([['pec-imprimer-facture', 'Imprimer la facture']]);
+      });
+
+      it('essai inconnu (champ absent d’un serveur plus ancien) : jamais « Ajouter » (on ne propose la déclaration que si la facture est explicitement réelle)', async () => {
+        await monter(confirmeeToutFait());
+        const { essai: _essai, ...sansEssai } = REELLE;
+        avecFacture(sansEssai);
+        await maj();
+        expect(q('pec-declarer')).toBeNull();
+      });
+
+      it('facture déjà dans un brouillon : étape « Dans la déclaration en préparation », pas de second bouton « Ajouter »', async () => {
+        await monter(confirmeeToutFait());
+        avecFacture({ ...REELLE, declaration: { id: '81000000-0000-4000-8000-000000000001', codeAffiche: null, statut: 'BROUILLON' } });
+        await maj();
+        expect(etat('DECLARATION')).toBe('en_cours');
+        expect(q('etape-DECLARATION')?.textContent).toContain('Dans la déclaration en préparation');
+        expect(q('pec-declarer')).toBeNull();
+        expect(libelles()).toEqual([['pec-imprimer-facture', 'Imprimer la facture']]);
+      });
+
+      it('secrétaire : 4 étapes, pas d’étape Déclaration, pas de bouton « Ajouter à une déclaration » (stepper INCHANGÉ)', async () => {
+        await monter(confirmeeToutFait(), SECRETAIRE);
+        expect(Array.from(el.querySelectorAll('[data-testid="etapes"] > li')).map((li) => li.getAttribute('data-code'))).toEqual(['DOSSIER', 'ACCORD', 'SEANCES', 'FACTURE']);
+        expect(q('pec-declarer')).toBeNull();
+      });
+
+      it('un compte qui facture sans avoir DECLARATION_GERER garde 4 étapes (l’étape suit la permission, pas le rôle)', async () => {
+        await monter(confirmeeToutFait(), { ...KINE, permissions: KINE.permissions.filter((p) => p !== 'DECLARATION_GERER') });
+        avecFacture({ ...REELLE, declaration: null });
+        await maj();
+        expect(el.querySelectorAll('[data-testid="etapes"] > li')).toHaveLength(4);
+        expect(q('pec-declarer')).toBeNull();
+        expect(libelles()).toEqual([['pec-imprimer-facture', 'Imprimer la facture']]);
+      });
     });
 
     it('U3b.1 : accord refusé : Accord en erreur, principal « Corriger l’accord si le refus est une erreur » qui ouvre le dialogue de l’accord', async () => {

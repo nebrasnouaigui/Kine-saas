@@ -95,3 +95,79 @@ describe('etapes-pec : table de décision (U3b.1)', () => {
     expect(v.etapes[1].etat).toBe('a_venir');
   });
 });
+
+/**
+ * S7a (D14, plan 12.2) : étape « Déclaration » pour le kiné SEUL (entrée `declaration` présente). Le composant `Etapes` n'est pas touché : le stepper s'allonge par les données.
+ * Le bouton « Ajouter à une déclaration » n'est principal QUE pour une facture RÉELLE active hors déclaration ; une facture d'essai ne le propose jamais.
+ */
+describe('etapes-pec : étape « Déclaration » (S7a, kiné seul)', () => {
+  const facturee: EntreeEtapesPec = { ...base, cycle: 'CONFIRMEE', accord: 'ACCORDEE', autorisees: 10, faites: 10, facture: 'ACTIVE', numeroFacture: '0001/2026' };
+  const kine = (declaration: NonNullable<EntreeEtapesPec['declaration']>, o: Partial<EntreeEtapesPec> = {}) => etapesPec({ ...facturee, ...o, declaration });
+  const derniere = (v: ReturnType<typeof etapesPec>) => v.etapes[v.etapes.length - 1];
+
+  it('sans l’entrée `declaration` (secrétaire) : 4 étapes, le bouton reste « Imprimer la facture » (stepper de la secrétaire INCHANGÉ)', () => {
+    const v = etapesPec(facturee);
+    expect(v.etapes.map((e) => e.code)).toEqual(['DOSSIER', 'ACCORD', 'SEANCES', 'FACTURE']);
+    expect(v.action).toBe('IMPRIMER_FACTURE');
+  });
+
+  it('avec l’entrée (kiné) : 5 étapes, la cinquième est « Déclaration »', () => {
+    const v = kine({ essai: false, declaree: null });
+    expect(v.etapes.map((e) => e.code)).toEqual(['DOSSIER', 'ACCORD', 'SEANCES', 'FACTURE', 'DECLARATION']);
+    expect(derniere(v).libelleCle).toBe('pec.etapes.DECLARATION');
+  });
+
+  it('facture RÉELLE active hors déclaration : étape en cours « À ajouter à une déclaration », bouton principal « Ajouter à une déclaration »', () => {
+    const v = kine({ essai: false, declaree: null });
+    expect(derniere(v)).toMatchObject({ etat: 'en_cours', detailCle: 'pec.etapes.declarationAAjouter' });
+    expect(v.action).toBe('DECLARER');
+  });
+
+  it('facture d’ESSAI active : étape « à venir » « Une facture d’essai ne se déclare pas », JAMAIS le bouton « Ajouter » : « Imprimer la facture » reste principal', () => {
+    const v = kine({ essai: true, declaree: null });
+    expect(derniere(v)).toMatchObject({ etat: 'a_venir', detailCle: 'pec.etapes.declarationEssai' });
+    expect(v.action).toBe('IMPRIMER_FACTURE');
+  });
+
+  it('facture dans un BROUILLON : en cours « Dans la déclaration en préparation », pas de second bouton « Ajouter » (déjà dedans)', () => {
+    const v = kine({ essai: false, declaree: { statut: 'BROUILLON' } });
+    expect(derniere(v)).toMatchObject({ etat: 'en_cours', detailCle: 'pec.etapes.declarationBrouillon' });
+    expect(v.action).toBe('IMPRIMER_FACTURE');
+  });
+
+  it('déclaration CONFIRMEE : en cours « Déclaration prête, pas encore déposée »', () => {
+    const v = kine({ essai: false, declaree: { statut: 'CONFIRMEE', codeAffiche: 'DEC/11/2026/001' } });
+    expect(derniere(v)).toMatchObject({ etat: 'en_cours', detailCle: 'pec.etapes.declarationConfirmee' });
+    expect(v.action).toBe('IMPRIMER_FACTURE');
+  });
+
+  it.each(['DEPOSEE', 'TERMINEE'])('déclaration %s : étape faite, le code est donné (jamais « acceptée »)', (statut) => {
+    const v = kine({ essai: false, declaree: { statut, codeAffiche: 'DEC/11/2026/001' } }, { cycle: 'DEPOSEE' });
+    expect(derniere(v)).toMatchObject({ etat: 'fait', detailCle: 'pec.etapes.declarationDeposee', parametres: { code: 'DEC/11/2026/001' } });
+    expect(v.action).toBe('IMPRIMER_FACTURE');
+  });
+
+  it('statut de déclaration inconnu (futur serveur) : étape « à venir » sans texte inventé, jamais « Ajouter »', () => {
+    const v = kine({ essai: false, declaree: { statut: 'ARCHIVEE' } });
+    expect(derniere(v)).toMatchObject({ etat: 'a_venir' });
+    expect(derniere(v).detailCle).toBeUndefined();
+    expect(v.action).toBe('IMPRIMER_FACTURE');
+  });
+
+  it.each<Partial<EntreeEtapesPec>>([{ facture: 'AUCUNE' }, { facture: 'INCONNUE' }])('facture non active (%j) : l’étape Déclaration est « à venir », le bouton principal ne change pas', (o) => {
+    const v = kine({ essai: false, declaree: null }, o);
+    expect(derniere(v)).toMatchObject({ code: 'DECLARATION', etat: 'a_venir' });
+    expect(v.action).not.toBe('DECLARER');
+  });
+
+  it('accord refusé : le principal reste « Corriger l’accord » (la déclaration n’éclipse jamais un blocage)', () => {
+    const v = kine({ essai: false, declaree: null }, { accord: 'REFUSEE', facture: 'AUCUNE' });
+    expect(v.action).toBe('CORRIGER_ACCORD');
+  });
+
+  it('un seul bouton principal : ni facture active, ni essai, ni déclaration ne produit deux actions (l’action est un seul code)', () => {
+    for (const essai of [true, false]) for (const declaree of [null, { statut: 'BROUILLON' }, { statut: 'DEPOSEE' }]) {
+      expect(typeof kine({ essai, declaree }).action).toBe('string');
+    }
+  });
+});

@@ -61,7 +61,7 @@ describe('routes S-UI-1a : titre traduit de chaque route (accessibilité, onglet
       const j = JSON.parse(readFileSync(`public/i18n/${l}.json`, 'utf8')) as { titre: Record<string, string> };
       for (const r of feuilles()) expect(j.titre[(r.title as string).slice('titre.'.length)], `${l} ${r.title}`).toBeTruthy();
     }
-    expect(chemins().length).toBeGreaterThan(20);
+    expect(chemins().length).toBeGreaterThanOrEqual(20); // S7a : quatre routes d'encaissement sont passées dans un chunk paresseux (leurs titres : app.routes-declaration.spec.ts)
   });
 
   it('la stratégie de titre est enregistrée dans la configuration de l’application', () => {

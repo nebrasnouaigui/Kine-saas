@@ -21,6 +21,9 @@ import { EntreeMenu } from './menu';
       }
       <button type="button" class="onglet" data-testid="menu-plus" aria-haspopup="dialog" [attr.aria-expanded]="ouvert()" [attr.aria-current]="plusCourant() ? 'page' : null" (click)="plus.emit()">
         <app-icone nom="plus" grand /><span>{{ 'menu.plus' | translate }}</span>
+        @if (pastillePlus()) {
+          <span class="point" data-testid="menu-plus-pastille" aria-hidden="true"></span>
+        }
       </button>
     </nav>
   `,
@@ -36,6 +39,8 @@ import { EntreeMenu } from './menu';
       font: inherit; font-size: 0.8125rem; color: var(--kine-texte-secondaire); text-decoration: none; background: none; border: 0;
       border-block-start: 4px solid transparent; margin-block-start: -1px; cursor: pointer;
     }
+    .onglet { position: relative; }
+    .point { position: absolute; inset-block-start: 0.5rem; inset-inline-end: calc(50% - 1.25rem); inline-size: 0.6rem; block-size: 0.6rem; border-radius: 50%; background: var(--kine-attention-texte); }
     .onglet[aria-current='page'] { border-block-start-color: var(--kine-primaire); color: var(--kine-primaire); font-weight: 700; }
   `,
 })
@@ -44,5 +49,7 @@ export class NavigationBasseComponent {
   /** Vrai quand la page affichée est une entrée de la feuille « Plus ». */
   readonly plusCourant = input(false);
   readonly ouvert = input(false);
+  /** Un point sur « Plus » quand une entrée de la feuille a une alerte (S7a) : le point ne porte pas seul le sens, la feuille donne le nombre. */
+  readonly pastillePlus = input(false);
   readonly plus = output<void>();
 }

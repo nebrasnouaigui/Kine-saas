@@ -52,6 +52,42 @@ public interface FactureRepository extends Repository<Facture, UUID> {
     @Query("select f.pecId from Facture f where f.id = :id and f.cabinetId = :cabinetId and f.pecId is not null")
     Optional<UUID> findPecId(@Param("id") UUID id, @Param("cabinetId") UUID cabinetId);
 
+    // ---- propositions de déclaration (S7a, ADR-031 point 3) ----
+
+    /**
+     * Le prédicat « proposable à la déclaration », écrit UNE FOIS pour la liste et les comptes : une FACTURE (pas un avoir) EMISE (pas annulée), liée à une PEC, RÉELLE (pas
+     * d'essai) et qui ne figure dans aucune déclaration ACTIVE (lien non retiré). C'est le même verdict que {@code ReglesDeclarabilite} du module déclaration ;
+     * {@code ProposablesCoherenceTest} les compare sur une matrice. DÉROGATION au plan à signaler : la sous-requête désigne l'entité {@code DeclarationFacture} PAR SON NOM dans le
+     * texte JPQL (aucune dépendance de code de la facturation vers la déclaration : ArchUnit ne la voit pas, et Spring Data valide la requête au démarrage) ; c'est le seul moyen de
+     * ne pas charger tout l'historique des factures déjà déclarées.
+     */
+    String PROPOSABLE = "f.cabinetId = :cabinetId and f.type = tn.kine.facturation.domain.TypeFacture.FACTURE and f.statut = tn.kine.facturation.domain.StatutFacture.EMISE"
+            + " and f.pecId is not null and f.essai = false"
+            + " and not exists (select 1 from DeclarationFacture l where l.factureId = f.id and l.cabinetId = :cabinetId and l.retiree = false)";
+
+    /** Les factures proposables du cabinet, par année puis numéro (UNE requête). */
+    @Query("select f from Facture f where " + PROPOSABLE + " order by f.annee, f.numero, f.id")
+    java.util.List<Facture> proposables(@Param("cabinetId") UUID cabinetId);
+
+    @Query("select count(f) from Facture f where " + PROPOSABLE)
+    long compterProposables(@Param("cabinetId") UUID cabinetId);
+
+    /** Les proposables dont la dernière séance est STRICTEMENT avant la limite (jour du cabinet moins le seuil : « plus de N jours »). */
+    @Query("select count(f) from Facture f where " + PROPOSABLE + " and f.dateDerniereSeance < :limite")
+    long compterProposablesAvant(@Param("cabinetId") UUID cabinetId, @Param("limite") java.time.LocalDate limite);
+
+    /** Les factures CNAM émises qui seraient proposables sans leur caractère d'essai (l'écran dit combien sont ignorées). */
+    @Query("select count(f) from Facture f where f.cabinetId = :cabinetId and f.type = tn.kine.facturation.domain.TypeFacture.FACTURE"
+            + " and f.statut = tn.kine.facturation.domain.StatutFacture.EMISE and f.pecId is not null and f.essai = true")
+    long compterEssaiIgnorees(@Param("cabinetId") UUID cabinetId);
+
+    /** Factures OU avoirs de CES identifiants dans le cabinet (UNE requête) : toute autre facture est absente (404 uniforme). */
+    java.util.List<Facture> findByCabinetIdAndIdIn(UUID cabinetId, java.util.Collection<UUID> ids);
+
+    /** Les PEC de ces factures, TRIÉES (projection : AUCUNE entité chargée ; le tri rend la lecture déterministe, le verrou retrie de toute façon), pour verrouiller les PEC AVANT de relire les factures (ordre global des verrous). */
+    @Query("select distinct f.pecId from Facture f where f.cabinetId = :cabinetId and f.id in :ids and f.pecId is not null order by f.pecId")
+    java.util.List<UUID> findPecIds(@Param("ids") java.util.Collection<UUID> ids, @Param("cabinetId") UUID cabinetId);
+
     /** Les factures CNAM ACTIVES (FACTURE émise) parmi ces identifiants (UNE requête) : l'indication « facturée » des créances. */
     @Query("select f from Facture f where f.cabinetId = :cabinetId and f.type = tn.kine.facturation.domain.TypeFacture.FACTURE"
             + " and f.statut = tn.kine.facturation.domain.StatutFacture.EMISE and f.id in :ids")

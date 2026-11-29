@@ -65,7 +65,7 @@ class PremiersPasServiceTest {
     }
 
     private void tarif(Long millimes) {
-        when(cabinets.parametres(cabinet)).thenReturn(new ParametresCabinet("Africa/Tunis", 30, 700, millimes, null, null, false));
+        when(cabinets.parametres(cabinet)).thenReturn(new ParametresCabinet("Africa/Tunis", 30, 700, millimes, null, null, false, 30));
     }
 
     private void toutFait() {

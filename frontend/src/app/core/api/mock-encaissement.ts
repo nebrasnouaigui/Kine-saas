@@ -5,9 +5,10 @@ import { aujourdhuiCabinet, jourDe } from '../i18n/dates-cabinet';
 import {
   Caisse, Encaissement, FactureRef, MODES_PAIEMENT, ModePaiement, MotifRegularisation, Paiement, PaiementEmis, Recu, Regularisation, SoldePatient, StatutEncaissement, TotauxParMode, TypeDocument,
 } from './encaissement.models';
+import { RefDeclaration } from './declaration.models';
 import { Facture, MOTIFS_AVOIR, MotifAvoir } from './facture.models';
 import { parametresMock } from './mock-agenda';
-import { RdvMock, encaissementDeSeance, facturesPecMock, gardeStatutSeance, pecParId, rdvs } from './mock-etat';
+import { RdvMock, declarationDeFacture, encaissementDeSeance, facturesPecMock, gardeStatutSeance, pecParId, rdvs } from './mock-etat';
 import { ok, probleme } from './mock-http';
 import { ContexteMock, resumePatient } from './mock-patients';
 
@@ -113,6 +114,10 @@ const factureDe = (enc: EncaissementMock): Facture | undefined => {
 };
 
 const versRef = (f: Facture): FactureRef => ({ id: f.id, numeroAffiche: f.numeroAffiche, statut: f.statut, type: f.type, essai: f.essai });
+const refDeclaration = (factureId: string): RefDeclaration | null => {
+  const d = declarationDeFacture.de(factureId);
+  return d ? { id: d.id, codeAffiche: d.codeAffiche, statut: d.statut } : null;
+};
 
 /** Signal calculé à la lecture (jamais stocké) : l'instantané (PEC, hors accord) diffère de l'état courant de la séance. */
 function regularisationDe(enc: EncaissementMock): Regularisation {
@@ -142,7 +147,7 @@ const versPaiement = (p: PaiementMock): Paiement => ({
 /** D-69 : facture CNAM ACTIVE qui porte la séance (nul après l'avoir : la séance est libérée). */
 function factureCnamDe(rdvId: string): FactureRef | null {
   const f = facturesPecMock.find((x) => x.type === 'FACTURE' && x.statut === 'EMISE' && x.lignes.some((l) => l.rendezVousId === rdvId));
-  return f ? { id: f.id, numeroAffiche: f.numeroAffiche, statut: f.statut, type: f.type, essai: f.essai } : null;
+  return f ? { id: f.id, numeroAffiche: f.numeroAffiche, statut: f.statut, type: f.type, essai: f.essai, declaration: refDeclaration(f.id) } : null;
 }
 
 function versEncaissement(enc: EncaissementMock): Encaissement {

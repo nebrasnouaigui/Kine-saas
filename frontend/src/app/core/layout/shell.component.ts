@@ -13,6 +13,7 @@ import { AuthService } from '../auth/auth.service';
 import { CabinetStore } from '../cabinet/cabinet.store';
 import { I18nService } from '../i18n/i18n.service';
 import { MENU } from './menu';
+import { PastilleDeclarationStore } from './pastille-declaration.store';
 import { NavigationBasseComponent } from './navigation-basse.component';
 import { ECRAN_MOBILE } from './utilisation-mobile';
 
@@ -49,7 +50,7 @@ export { MENU } from './menu';
         <a routerLink="/accueil" class="marque" data-testid="menu-accueil">{{ 'app.nom' | translate }}</a>
         <nav class="menu" data-testid="menu">
           @for (e of menu(); track e.chemin) {
-            <a mat-button [routerLink]="e.chemin" routerLinkActive="actif" [attr.data-testid]="e.testid">{{ e.cle | translate }}</a>
+            <a mat-button [routerLink]="e.chemin" routerLinkActive="actif" [attr.data-testid]="e.testid">{{ e.cle | translate }}@if (nbPastille(e); as n) {<span class="pastille" [attr.data-testid]="e.testid + '-pastille'" [attr.aria-label]="'menu.declarationsPastille' | translate: { n: n }">{{ n }}</span>}</a>
           }
         </nav>
         <span class="espace"></span>
@@ -68,7 +69,7 @@ export { MENU } from './menu';
     }
     <main id="contenu" [class.avec-barre]="mobile()"><router-outlet /></main>
     @if (mobile() && menu().length > 0) {
-      <app-navigation-basse [entrees]="principales()" [plusCourant]="plusCourant()" [ouvert]="plusOuvert()" (plus)="ouvrirPlus()" />
+      <app-navigation-basse [entrees]="principales()" [plusCourant]="plusCourant()" [ouvert]="plusOuvert()" [pastillePlus]="pastille.nbEnAlerte() > 0 && entreesPlusAvecPastille()" (plus)="ouvrirPlus()" />
     }
   `,
   styles: `
@@ -77,6 +78,7 @@ export { MENU } from './menu';
     .espace { flex: 1; }
     .moi { margin-inline: 0.5rem; }
     .actif { font-weight: 700; }
+    .pastille { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 1.25rem; block-size: 1.25rem; margin-inline-start: var(--kine-espace-1); padding-inline: 0.3rem; border-radius: var(--kine-rayon-pastille); background: var(--kine-attention-fond); color: var(--kine-attention-texte); border: 1px solid var(--kine-attention-bord); font-size: var(--kine-texte-petit); font-weight: 700; }
     mat-toolbar { flex-wrap: wrap; block-size: auto; min-block-size: 56px; }
     .barre-fine {
       min-block-size: 2.5rem; display: flex; align-items: center; justify-content: space-between; gap: var(--kine-espace-2);
@@ -97,6 +99,7 @@ export class ShellComponent {
   private readonly cabinet = inject(CabinetStore);
   private readonly praticiens = inject(PraticiensService);
   private readonly premiersPas = inject(PremiersPasService);
+  protected readonly pastille = inject(PastilleDeclarationStore);
   private readonly feuille = inject(MatBottomSheet);
   private readonly translate = inject(TranslateService);
   protected readonly autreLangue = computed(() => (this.i18n.langue() === 'fr' ? 'ar' : 'fr'));
@@ -109,6 +112,7 @@ export class ShellComponent {
   });
   protected readonly principales = computed(() => this.menu().filter((e) => e.zone === 'principale'));
   private readonly entreesPlus = computed(() => this.menu().filter((e) => e.zone === 'plus'));
+  protected readonly entreesPlusAvecPastille = computed(() => this.entreesPlus().some((e) => e.pastille));
   protected readonly plusCourant = computed(() => this.entreesPlus().some((e) => this.url().startsWith(e.chemin)));
 
   constructor() {
@@ -123,8 +127,25 @@ export class ShellComponent {
           this.cabinet.vider();
           this.praticiens.vider();
         }
+        // S7a : la pastille « en alerte » du menu Déclarations, SEULEMENT avec la permission (le serveur refuserait le comptage à la secrétaire).
+        if (moi && !moi.doitChangerMotDePasse && this.auth.a('DECLARATION_GERER')) this.pastille.charger();
+        else this.pastille.vider();
       });
     });
+    // Le comptage suit les ajouts et les retraits : relu en entrant dans les écrans de déclaration et en les quittant.
+    let precedente = this.router.url;
+    effect(() => {
+      const url = this.url();
+      untracked(() => {
+        const concerne = (u: string) => u.startsWith('/declarations');
+        if ((concerne(url) || concerne(precedente)) && url !== precedente && this.auth.a('DECLARATION_GERER')) this.pastille.charger();
+        precedente = url;
+      });
+    });
+  }
+
+  protected nbPastille(e: { pastille?: 'aDeclarer' }): number {
+    return e.pastille === 'aDeclarer' ? this.pastille.nbEnAlerte() : 0;
   }
 
   /** La feuille (composant, dialogue) est chargée au premier toucher : elle n'alourdit ni le shell ni le bundle initial. */
@@ -133,7 +154,7 @@ export class ShellComponent {
     this.plusOuvert.set(true);
     void import('./feuille-plus.component').then(({ FeuillePlusComponent }) => {
       const ref = this.feuille.open(FeuillePlusComponent, {
-        data: { entrees: this.entreesPlus(), deconnecter: () => this.deconnecter(), aide: () => this.aide() },
+        data: { entrees: this.entreesPlus(), pastilles: { aDeclarer: this.pastille.nbEnAlerte() }, deconnecter: () => this.deconnecter(), aide: () => this.aide() },
         ariaLabel: this.translate.instant('menu.plus'),
       });
       ref.afterDismissed().subscribe(() => this.plusOuvert.set(false));

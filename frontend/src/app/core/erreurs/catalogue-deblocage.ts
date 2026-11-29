@@ -95,6 +95,23 @@ export const CATALOGUE_DEBLOCAGE: Record<string, EntreeDeblocage> = {
   TARIF_PEC_MANQUANT: KINE,
   AUCUNE_SEANCE_FACTURABLE: TOUS,
   LISTE_SEANCES_CHANGEE: { roleQuiPeut: 'KINE', lien: (ctx) => (lienRecharger(ctx) ? { ...lienRecharger(ctx)!, libelleCle: 'deblocage.LISTE_SEANCES_CHANGEE.lien' } : null) },
+  // Déclaration CNAM (S7a, plan 7.1). Les variantes `.BROUILLON` (le kiné peut retirer la facture) et `.FIGEE` (sans issue, comme PEC_VERROUILLEE) sont choisies par la `raison` du serveur ;
+  // sans raison (serveur ancien) on se replie sur la variante SANS ISSUE : jamais un chemin inventé. Le lien vers la déclaration vient de `declarationId` (erreur-metier.ts).
+  BUREAU_DIFFERENT: { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.BUREAU_DIFFERENT.lien', testid: 'deblocage-lien-declaration-nouvelle' }) },
+  FACTURE_DEJA_DECLAREE: { roleQuiPeut: 'PERSONNE' },
+  'FACTURE_DEJA_DECLAREE.BROUILLON': { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.FACTURE_DEJA_DECLAREE.BROUILLON.lien', testid: 'deblocage-lien-declaration' }) },
+  'FACTURE_DEJA_DECLAREE.FIGEE': { roleQuiPeut: 'PERSONNE' },
+  FACTURE_NON_DECLARABLE: KINE,
+  FACTURE_ESSAI_NON_DECLARABLE: { roleQuiPeut: 'PERSONNE' },
+  FACTURE_HORS_CNAM: { roleQuiPeut: 'PERSONNE' },
+  FACTURE_DECLAREE: { roleQuiPeut: 'PERSONNE' },
+  'FACTURE_DECLAREE.BROUILLON': { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.FACTURE_DECLAREE.BROUILLON.lien', testid: 'deblocage-lien-declaration' }) },
+  'FACTURE_DECLAREE.FIGEE': { roleQuiPeut: 'PERSONNE' },
+  DECLARATION_FIGEE: { roleQuiPeut: 'PERSONNE' },
+  DECLARATION_VIDE: { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.DECLARATION_VIDE.lien', testid: 'deblocage-lien-ajouter-factures' }) },
+  DECLARATION_NON_VIDE: KINE,
+  DECLARATION_INCOMPLETE: KINE,
+  DECLARATION_PLEINE: KINE,
   // Accès, réseau, inconnu (U3a.7, trou 24, D-116)
   ACCES_REFUSE: KINE,
   RESSOURCE_INTROUVABLE: TOUS,

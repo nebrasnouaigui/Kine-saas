@@ -67,7 +67,7 @@ class ArchitectureTest {
 
     @ArchTest static final ArchRule r6_repositories_sans_acces_generique =
             ReglesArchitecture.repositoriesSansAccesGenerique("tn.kine.utilisateur.domain..", "tn.kine.audit.domain..", "tn.kine.patient.domain..",
-                    "tn.kine.rendezvous.domain..", "tn.kine.referentiel.domain..", "tn.kine.priseencharge.domain..", "tn.kine.facturation.domain..", "tn.kine.premierspas..");
+                    "tn.kine.rendezvous.domain..", "tn.kine.referentiel.domain..", "tn.kine.priseencharge.domain..", "tn.kine.facturation.domain..", "tn.kine.premierspas..", "tn.kine.declaration.domain..");
 
     /** R10 (ADR-026, plan S4) : le référentiel est en lecture seule (entités @Immutable, Repository + find*, aucun @Modifying). */
     @ArchTest static final ArchRule r10_referentiel_en_lecture_seule = ReglesArchitecture.referentielEnLectureSeule("tn.kine.referentiel..");
@@ -165,6 +165,40 @@ class ArchitectureTest {
     @ArchTest static final ArchRule r9_basefacturepec_n_est_implemente_que_par_basefacturepartcnam =
             ReglesArchitecture.uneSeuleImplementation("tn.kine.facturation.service.BaseFacturePec", "tn.kine.facturation.service.BaseFacturePartCnam");
 
+
+    // Règles propres à S7a (plan S7a 6 : modules, ports, ordre des verrous)
+
+    /** S7a : la facturation et la PEC ne connaissent PAS la déclaration : elles définissent des ports (DeclarationDeFacture, FacturesPourDeclaration, PecPourDeclaration) que la déclaration implémente ou consomme. */
+    @ArchTest static final ArchRule s7a_facturation_et_priseencharge_n_importent_rien_de_declaration = noClasses()
+            .that().resideInAnyPackage("tn.kine.facturation..", "tn.kine.priseencharge..")
+            .should().dependOnClassesThat().resideInAPackage("tn.kine.declaration..");
+
+    /** S7a (ADR-031 point 7, R9) : le port de garde d'avoir n'a qu'UNE implémentation. */
+    @ArchTest static final ArchRule r9_declarationdefacture_n_est_implemente_que_par_declarationdefactureimpl =
+            ReglesArchitecture.uneSeuleImplementation("tn.kine.facturation.service.DeclarationDeFacture", "tn.kine.declaration.service.DeclarationDeFactureImpl");
+
+    /** S7a (plan 6) : la déclaration n'utilise de la facturation que ses deux ports (lecture et garde), de la PEC que son port de lecture et de verrou. */
+    @ArchTest static final ArchRule s7a_declaration_n_utilise_de_facturation_que_ses_deux_ports = ReglesArchitecture.uniquementCesClassesDuPaquet(
+            "tn.kine.declaration..", "tn.kine.facturation..", "tn.kine.facturation.service.FacturesPourDeclaration", "tn.kine.facturation.service.DeclarationDeFacture");
+
+    @ArchTest static final ArchRule s7a_declaration_n_utilise_de_priseencharge_que_pecpourdeclaration = ReglesArchitecture.uniquementCesClassesDuPaquet(
+            "tn.kine.declaration..", "tn.kine.priseencharge..", "tn.kine.priseencharge.service.PecPourDeclaration");
+
+    /** S7a (plan 6) : PecPourDeclaration (verrou de PEC par lot) n'est utilisée que par le service de la déclaration. */
+    @ArchTest static final ArchRule s7a_pecpourdeclaration_n_est_utilisee_que_par_declaration_service = noClasses()
+            .that().resideOutsideOfPackages("tn.kine.declaration.service..", "tn.kine.priseencharge.service..")
+            .should().dependOnClassesThat().haveFullyQualifiedName("tn.kine.priseencharge.service.PecPourDeclaration");
+
+    /** S7a : la déclaration ne prend JAMAIS le verrou praticien (ordre global : praticien, PEC, rendez-vous, encaissement, déclaration, compteur). */
+    @ArchTest static final ArchRule s7a_declaration_n_appelle_jamais_praticiens_verrouiller = ReglesArchitecture.jamaisAppeler("tn.kine.declaration..",
+            "tn.kine.utilisateur.service.Praticiens", "verrouiller", "java.util.UUID", "java.util.UUID");
+
+    /** S7a : la déclaration ne touche aucun repository ni entité d'un autre module (R4b l'impose aussi) : seulement les services et ports. */
+    @ArchTest static final ArchRule s7a_declaration_ne_touche_aucun_domaine_d_un_autre_module = noClasses()
+            .that().resideInAPackage("tn.kine.declaration..")
+            .should().dependOnClassesThat().resideInAnyPackage("tn.kine.facturation.domain..", "tn.kine.priseencharge.domain..", "tn.kine.patient..",
+                    "tn.kine.rendezvous..", "tn.kine.cabinet.domain..", "tn.kine.utilisateur.domain..", "tn.kine.audit.domain..", "tn.kine.referentiel.domain..");
+
     // Règles propres à S3b (plan test 5, ADR-027)
 
     /** S3b : le repository des jours fériés autorise un delete ciblé (cabinet.domain n'est pas sous R6) mais jamais l'accès générique (findById, findAll, deleteAll). */
@@ -177,7 +211,7 @@ class ArchitectureTest {
 
     /** ADR-009 : aucun double, float ni BigDecimal dans la facturation, les montants et la numérotation. */
     @ArchTest static final ArchRule s6a_aucun_type_decimal_dans_facturation_montant_et_numerotation =
-            ReglesArchitecture.aucunTypeDecimal("tn.kine.facturation..", "tn.kine.commun.montant..", "tn.kine.commun.numerotation..");
+            ReglesArchitecture.aucunTypeDecimal("tn.kine.facturation..", "tn.kine.commun.montant..", "tn.kine.commun.numerotation..", "tn.kine.declaration..");
 
     /** ADR-016 : Numerotation est la SEULE classe du code qui parle SQL directement (requête paramétrée avec cabinet_id). */
     @Test

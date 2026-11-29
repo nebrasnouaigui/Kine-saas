@@ -228,6 +228,9 @@ export class PecDetailComponent {
     return etapesPec({
       cycle: p?.statutCycle ?? '', accord: p?.statutAccord ?? '', faites: p?.compteurs.faites ?? 0, autorisees: p?.nbAutorisees ?? 0, prescrites: p?.nbPrescrites ?? 0,
       facture, numeroFacture: f?.numeroAffiche,
+      // S7a (D14) : l'étape « Déclaration » n'existe que pour un compte qui a DECLARATION_GERER (la secrétaire garde 4 étapes). Facture réelle SEULEMENT si le serveur le dit
+      // explicitement (`essai: false`) : un champ absent est traité comme un essai, on ne propose jamais « Ajouter à une déclaration » dans le doute.
+      ...(this.auth.a('DECLARATION_GERER') ? { declaration: { essai: f?.essai !== false, declaree: f?.declaration ?? null } } : {}),
     });
   });
 
@@ -248,6 +251,11 @@ export class PecDetailComponent {
         return this.verrouillee() ? null : { id: 'corriger-accord', libelleCle: 'pec.principal.CORRIGER_ACCORD', testid: 'pec-corriger-accord', ...ecrire, declencher: () => this.ouvrirAccord() };
       case 'APERCU_FACTURE':
         return { id: 'apercu-facture', libelleCle: 'pec.principal.APERCU_FACTURE', testid: 'pec-apercu-facture', ...facturer, declencher: () => this.panneau()?.ouvrirGeneration() };
+      case 'DECLARER':
+        return {
+          id: 'declarer', libelleCle: 'pec.principal.DECLARER', testid: 'pec-declarer', permission: 'DECLARATION_GERER', roleLibelleCle: 'pec.rolePrincipal.DECLARER',
+          declencher: () => void this.router.navigate(['/declarations', 'a-declarer']),
+        };
       case 'IMPRIMER_FACTURE':
         return { id: 'imprimer-facture', libelleCle: 'pec.principal.IMPRIMER_FACTURE', testid: 'pec-imprimer-facture', ...facturer, declencher: () => this.ouvrirFacture() };
       default:

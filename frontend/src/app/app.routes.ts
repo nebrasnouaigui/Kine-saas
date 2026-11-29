@@ -105,34 +105,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/facture-pec/facture-pec-imprimable.component').then((m) => m.FacturePecImprimableComponent),
       },
       {
-        path: 'recus/:id',
-        title: 'titre.recu',
-        canActivate: [permissionGuard],
-        data: { permission: 'ENCAISSER' },
-        loadComponent: () => import('./features/encaissement/recu-imprimable.component').then((m) => m.RecuImprimableComponent),
-      },
-      {
-        path: 'encaissements/:id',
-        title: 'titre.encaissement',
-        canActivate: [permissionGuard],
-        data: { permission: 'ENCAISSER' },
-        loadComponent: () => import('./features/encaissement/encaissement-detail.component').then((m) => m.EncaissementDetailComponent),
-      },
-      {
-        path: 'caisse',
-        title: 'titre.caisse',
-        canActivate: [permissionGuard],
-        data: { permission: 'ENCAISSER' },
-        loadComponent: () => import('./features/encaissement/caisse-jour.component').then((m) => m.CaisseJourComponent),
-      },
-      {
-        path: 'impayes',
-        title: 'titre.impayes',
-        canActivate: [permissionGuard],
-        data: { permission: 'ENCAISSER' },
-        loadComponent: () => import('./features/encaissement/impayes-liste.component').then((m) => m.ImpayesListeComponent),
-      },
-      {
         path: 'utilisateurs',
         title: 'titre.utilisateurs',
         canActivate: [permissionGuard],
@@ -148,6 +120,16 @@ export const routes: Routes = [
       },
       // S-UI-1b : catalogue des composants communs (routes, garde et composants dans un chunk paresseux). Absent en production, jamais préchargé.
       { path: 'ui', title: 'titre.ui', data: { preload: false }, loadChildren: () => import('./features/ui/ui.routes').then((m) => m.UI_ROUTES) },
+      // S7a : déclaration CNAM (écrans, service et mock dans UN chunk paresseux ; permission DECLARATION_GERER, kiné seulement). La garde est le confort, le serveur reste l'autorité.
+      {
+        path: 'declarations',
+        title: 'titre.declarations',
+        canActivate: [permissionGuard],
+        data: { permission: 'DECLARATION_GERER', preload: false },
+        loadChildren: () => import('./features/declaration/declaration.routes').then((m) => m.DECLARATION_ROUTES),
+      },
+      // Compensation du bundle (D-153) : caisse, impayés, encaissements/:id et recus/:id regroupés, chargés à la demande. DOIT rester la DERNIÈRE route de la coquille.
+      { path: '', canActivate: [permissionGuard], data: { permission: 'ENCAISSER' }, loadChildren: () => import('./features/encaissement/encaissement.routes').then((m) => m.ENCAISSEMENT_ROUTES) },
     ],
   },
   { path: '**', redirectTo: '' },

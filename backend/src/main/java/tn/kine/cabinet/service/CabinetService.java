@@ -33,6 +33,9 @@ public class CabinetService implements FuseauCabinet {
     static final String CHAMP_TARIF = "tarifSeanceDefautMillimes";
     static final String CHAMP_IDENTIFIANT_FISCAL = "identifiantFiscal";
     static final String CHAMP_ADRESSE = "adresse";
+    static final String CHAMP_SEUIL_DECLARATION = "seuilAlerteDeclarationJours";
+    static final int SEUIL_DECLARATION_MIN = 1;
+    static final int SEUIL_DECLARATION_MAX = 365;
     static final int TVA_MAX_BP = 10_000;
     static final int IDENTIFIANT_FISCAL_MAX = 40;
     static final int ADRESSE_MAX = 200;
@@ -115,6 +118,8 @@ public class CabinetService implements FuseauCabinet {
             erreurs.add(new ErreurChamp(CHAMP_IDENTIFIANT_FISCAL, "INVALID_LENGTH"));
         }
         if (demande.adresse() != null && demande.adresse().strip().length() > ADRESSE_MAX) erreurs.add(new ErreurChamp(CHAMP_ADRESSE, "INVALID_LENGTH"));
+        Integer seuil = demande.seuilAlerteDeclarationJours();
+        if (seuil != null && (seuil < SEUIL_DECLARATION_MIN || seuil > SEUIL_DECLARATION_MAX)) erreurs.add(new ErreurChamp(CHAMP_SEUIL_DECLARATION, "OUT_OF_RANGE"));
         if (!erreurs.isEmpty()) throw new ValidationMetier(erreurs);
 
         Map<String, Object> details = new LinkedHashMap<>();
@@ -144,6 +149,10 @@ public class CabinetService implements FuseauCabinet {
                 cabinet.definirAdresse(nouvelle);
             }
         }
+        if (seuil != null && seuil != cabinet.getSeuilAlerteDeclarationJours()) {
+            details.put(CHAMP_SEUIL_DECLARATION, changement(cabinet.getSeuilAlerteDeclarationJours(), seuil));
+            cabinet.definirSeuilAlerteDeclarationJours(seuil);
+        }
         if (!details.isEmpty()) {
             repository.save(cabinet);
             audit.enregistrer(AuditAction.UPDATE_CABINET_PARAMETRES, TypeRessource.CABINET, cabinet.getId(), null, details);
@@ -165,7 +174,7 @@ public class CabinetService implements FuseauCabinet {
 
     private static ParametresCabinet parametres(Cabinet c, boolean reelle) {
         return new ParametresCabinet(c.getFuseau(), c.getDureeSeanceDefautMinutes(), c.getTauxTvaBp(), c.getTarifSeanceDefautMillimes(),
-                c.getIdentifiantFiscal(), c.getAdresse(), reelle);
+                c.getIdentifiantFiscal(), c.getAdresse(), reelle, c.getSeuilAlerteDeclarationJours());
     }
 
     private static CabinetInfo versInfo(Cabinet c) {

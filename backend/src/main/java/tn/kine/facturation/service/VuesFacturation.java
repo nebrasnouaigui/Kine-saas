@@ -31,7 +31,17 @@ public final class VuesFacturation {
     }
 
     /** Référence d'une facture ou d'un avoir (null tant qu'aucune facture active n'existe pour l'encaissement). */
-    public record FactureRefVue(UUID id, String numeroAffiche, String statut, String type, boolean essai) {}
+    public record FactureRefVue(UUID id, String numeroAffiche, String statut, String type, boolean essai, DeclarationDeFacture.RefDeclaration declaration) {
+        /** Sans déclaration (facture de séance, ou facture CNAM hors de toute déclaration). */
+        public FactureRefVue(UUID id, String numeroAffiche, String statut, String type, boolean essai) {
+            this(id, numeroAffiche, statut, type, essai, null);
+        }
+
+        /** La même référence avec la déclaration ACTIVE qui contient la facture (S7a, additif) ; nulle si la facture n'est dans aucune déclaration. */
+        public FactureRefVue avecDeclaration(DeclarationDeFacture.RefDeclaration declaration) {
+            return new FactureRefVue(id, numeroAffiche, statut, type, essai, declaration);
+        }
+    }
 
     public record EncaissementVue(UUID id, long version, UUID rendezVousId, PatientNomVue patient, UUID pecId, boolean horsAccord, Instant debutSeance,
                                   long tarifTotalMillimes, long partCnamMillimes, long resteAChargeMillimes, long totalPayeMillimes, long soldeMillimes,

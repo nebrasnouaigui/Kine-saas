@@ -27,7 +27,9 @@
     "plus": "TODO_AR Plus",
     "principal": "TODO_AR Navigation principale",
     "aide": "TODO_AR Aide",
-    "aideLabel": "TODO_AR Aide : revoir les premiers pas"
+    "aideLabel": "TODO_AR Aide : revoir les premiers pas",
+    "declarations": "TODO_AR Déclarations",
+    "declarationsPastille": "TODO_AR En alerte : {{n}}"
   },
   "accueil": {
     "bienvenue": "TODO_AR Bonjour {{nom}}",
@@ -171,7 +173,13 @@
       "READ_CAISSE": "TODO_AR Consultation de la caisse",
       "UPDATE_ENCAISSEMENT": "TODO_AR Correction d'un encaissement",
       "READ_FACTURATION_PEC": "TODO_AR Consultation de la facturation d'une PEC",
-      "READ_MEMOIRE_SEANCES": "TODO_AR Consultation d'un mémoire de séances"
+      "READ_MEMOIRE_SEANCES": "TODO_AR Consultation d'un mémoire de séances",
+      "CREATE_DECLARATION": "TODO_AR Création d'une déclaration",
+      "LIST_DECLARATION": "TODO_AR Liste des déclarations",
+      "READ_DECLARATION": "TODO_AR Consultation d'une déclaration",
+      "UPDATE_DECLARATION": "TODO_AR Modification d'une déclaration",
+      "TRANSITION_DECLARATION": "TODO_AR Changement d'état d'une déclaration",
+      "LIST_A_DECLARER": "TODO_AR Consultation des factures à déclarer"
     },
     "ressource": {
       "UTILISATEUR": "TODO_AR Utilisateur",
@@ -187,7 +195,8 @@
       "FACTURE": "TODO_AR Facture",
       "PAIEMENT": "TODO_AR Paiement",
       "RECU": "TODO_AR Reçu",
-      "CAISSE": "TODO_AR Caisse"
+      "CAISSE": "TODO_AR Caisse",
+      "DECLARATION": "TODO_AR Déclaration"
     },
     "patient_indisponible": "TODO_AR patient indisponible",
     "filtrePatient": "TODO_AR Filtre : un seul patient",
@@ -506,6 +515,13 @@
         "REMBOURSEE": "TODO_AR Remboursée",
         "INCONNU": "TODO_AR Statut inconnu"
       }
+    },
+    "declaration": {
+      "BROUILLON": "TODO_AR Brouillon",
+      "CONFIRMEE": "TODO_AR Confirmée (prête à déposer)",
+      "DEPOSEE": "TODO_AR Déposée",
+      "TERMINEE": "TODO_AR Terminée (clôturée par vous)",
+      "INCONNU": "TODO_AR Statut inconnu"
     }
   },
   "praticien": {
@@ -592,6 +608,10 @@
     },
     "adresse": {
       "label": "TODO_AR Adresse du cabinet (imprimée sur les factures)"
+    },
+    "seuilDeclaration": {
+      "label": "TODO_AR Alerte « à déclarer » (en jours)",
+      "aide": "TODO_AR Une facture est signalée quand sa dernière séance date de plus de ce nombre de jours (1 à 365). Réglage de confort, sans portée légale."
     }
   },
   "joursFeries": {
@@ -723,19 +743,27 @@
       "seancesDetail": "TODO_AR {{faites}} sur {{total}}",
       "factureNumero": "TODO_AR Facture n° {{numero}}",
       "factureReservee": "TODO_AR La facture CNAM est gérée par le kiné.",
-      "texteAttente": "TODO_AR Rien à faire pour le moment. L'accord ne dépend pas du cabinet."
+      "texteAttente": "TODO_AR Rien à faire pour le moment. L'accord ne dépend pas du cabinet.",
+      "DECLARATION": "TODO_AR Déclaration",
+      "declarationEssai": "TODO_AR Une facture d'essai ne se déclare pas",
+      "declarationAAjouter": "TODO_AR À ajouter à une déclaration",
+      "declarationBrouillon": "TODO_AR Dans la déclaration en préparation",
+      "declarationConfirmee": "TODO_AR Déclaration prête, pas encore déposée",
+      "declarationDeposee": "TODO_AR Déclaration {{code}} déposée"
     },
     "principal": {
       "CONFIRMER": "TODO_AR Confirmer",
       "APERCU_FACTURE": "TODO_AR Voir l'aperçu et générer la facture",
       "IMPRIMER_FACTURE": "TODO_AR Imprimer la facture",
-      "CORRIGER_ACCORD": "TODO_AR Corriger l'accord si le refus est une erreur"
+      "CORRIGER_ACCORD": "TODO_AR Corriger l'accord si le refus est une erreur",
+      "DECLARER": "TODO_AR Ajouter à une déclaration"
     },
     "rolePrincipal": {
       "CONFIRMER": "TODO_AR confirmer la prise en charge",
       "APERCU_FACTURE": "TODO_AR voir l'aperçu et générer la facture",
       "IMPRIMER_FACTURE": "TODO_AR imprimer la facture",
-      "CORRIGER_ACCORD": "TODO_AR corriger l'accord si le refus est une erreur"
+      "CORRIGER_ACCORD": "TODO_AR corriger l'accord si le refus est une erreur",
+      "DECLARER": "TODO_AR ajouter la facture à une déclaration"
     },
     "depassement": {
       "une": "TODO_AR {{n}} séance faite au-delà de l'accord de la CNAM.",
@@ -1197,7 +1225,10 @@
     "utilisateurs": "TODO_AR Utilisateurs",
     "audit": "TODO_AR Journal d'accès",
     "ui": "TODO_AR Catalogue des composants",
-    "accesRefuse": "TODO_AR Accès réservé"
+    "accesRefuse": "TODO_AR Accès réservé",
+    "declarations": "TODO_AR Déclarations",
+    "aDeclarer": "TODO_AR À déclarer",
+    "declaration": "TODO_AR Déclaration"
   },
   "ui": {
     "autresActions": "TODO_AR Autres actions",
@@ -1624,7 +1655,86 @@
       "comment": "TODO_AR Réessayer. Si le problème continue, prévenir le support en notant l'heure.",
       "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
     },
-    "recharger": "TODO_AR Recharger"
+    "recharger": "TODO_AR Recharger",
+    "BUREAU_DIFFERENT": {
+      "quoi": "TODO_AR Cette facture est d'un autre bureau CNAM que la déclaration.",
+      "comment": "TODO_AR La mettre dans une déclaration de son bureau (le bureau d'une déclaration ne change plus dès qu'elle contient une facture).",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Créer une déclaration"
+    },
+    "FACTURE_DEJA_DECLAREE": {
+      "quoi": "TODO_AR Cette facture est déjà dans une déclaration confirmée, déposée ou terminée, qui ne peut plus être modifiée.",
+      "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+      "qui": "TODO_AR Personne ne peut la corriger pour l'instant.",
+      "BROUILLON": {
+        "quoi": "TODO_AR Cette facture est déjà dans une déclaration en préparation.",
+        "comment": "TODO_AR La retirer de cette déclaration (possible tant qu'elle est en préparation), puis l'ajouter ici.",
+        "qui": "TODO_AR À faire par le kiné.",
+        "lien": "TODO_AR Ouvrir la déclaration"
+      },
+      "FIGEE": {
+        "quoi": "TODO_AR Cette facture est déjà dans une déclaration confirmée, déposée ou terminée, qui ne peut plus être modifiée.",
+        "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+        "qui": "TODO_AR Personne ne peut la corriger pour l'instant."
+      }
+    },
+    "FACTURE_NON_DECLARABLE": {
+      "quoi": "TODO_AR Une facture annulée ou un avoir ne se déclare pas.",
+      "comment": "TODO_AR Déclarer la nouvelle facture émise après l'avoir.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "FACTURE_ESSAI_NON_DECLARABLE": {
+      "quoi": "TODO_AR Une facture d'essai n'a pas de valeur fiscale : elle ne se déclare pas.",
+      "comment": "TODO_AR Les factures réelles seront déclarables quand le cabinet aura passé la validation de facturation.",
+      "qui": "TODO_AR Personne ne peut le faire tant que le cabinet est en mode essai."
+    },
+    "FACTURE_HORS_CNAM": {
+      "quoi": "TODO_AR Cette facture n'est pas liée à une PEC : seules les factures CNAM se déclarent.",
+      "comment": "TODO_AR Rien à faire : une facture hors CNAM ne se déclare pas.",
+      "qui": "TODO_AR Aucune action n'est possible ici."
+    },
+    "FACTURE_DECLAREE": {
+      "quoi": "TODO_AR Cette facture est dans une déclaration confirmée ou déposée : elle ne peut plus être annulée.",
+      "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+      "qui": "TODO_AR Personne ne peut la corriger pour l'instant.",
+      "BROUILLON": {
+        "quoi": "TODO_AR Cette facture est dans une déclaration en préparation : on ne peut pas l'annuler tant qu'elle y est.",
+        "comment": "TODO_AR La retirer d'abord de la déclaration, puis émettre l'avoir.",
+        "qui": "TODO_AR À faire par le kiné.",
+        "lien": "TODO_AR Ouvrir la déclaration"
+      },
+      "FIGEE": {
+        "quoi": "TODO_AR Cette facture est dans une déclaration confirmée ou déposée : elle ne peut plus être annulée.",
+        "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+        "qui": "TODO_AR Personne ne peut la corriger pour l'instant."
+      }
+    },
+    "DECLARATION_FIGEE": {
+      "quoi": "TODO_AR Cette déclaration n'est plus un brouillon : elle ne peut plus être modifiée.",
+      "comment": "TODO_AR Recharger la page. Aucun retour en arrière n'existe pour l'instant.",
+      "qui": "TODO_AR Personne ne peut la modifier pour l'instant."
+    },
+    "DECLARATION_VIDE": {
+      "quoi": "TODO_AR Cette déclaration ne contient aucune facture.",
+      "comment": "TODO_AR Ajouter au moins une facture, puis confirmer.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Ajouter des factures"
+    },
+    "DECLARATION_NON_VIDE": {
+      "quoi": "TODO_AR Le bureau ne peut plus changer : la déclaration contient des factures.",
+      "comment": "TODO_AR Retirer toutes les factures, ou créer une autre déclaration.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "DECLARATION_INCOMPLETE": {
+      "quoi": "TODO_AR Certaines factures ne peuvent plus être déclarées.",
+      "comment": "TODO_AR Les retirer de la déclaration, puis confirmer de nouveau.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "DECLARATION_PLEINE": {
+      "quoi": "TODO_AR Une déclaration ne peut pas dépasser 200 factures.",
+      "comment": "TODO_AR Créer une seconde déclaration pour le reste.",
+      "qui": "TODO_AR À faire par le kiné."
+    }
   },
   "acces": {
     "titre": "TODO_AR Cette partie est réservée au kiné",
@@ -1666,6 +1776,134 @@
         "libelle": "TODO_AR Encaisser une séance",
         "demande": "TODO_AR Demandez au kiné d'encaisser la première séance"
       }
+    }
+  },
+  "declaration": {
+    "videTitre": "TODO_AR Aucune déclaration pour le moment",
+    "videTexte": "TODO_AR Une déclaration regroupe les factures CNAM d'un même bureau avant le dépôt. Créez-en une, ou partez des factures à déclarer.",
+    "videAction": "TODO_AR Créer une déclaration",
+    "brouillonDu": "TODO_AR Brouillon du {{date}}",
+    "nbFactures": {
+      "une": "TODO_AR {{n}} facture",
+      "plusieurs": "TODO_AR {{n}} factures"
+    },
+    "bureau": "TODO_AR Bureau",
+    "creeePar": "TODO_AR Créée le {{date}} par {{nom}}",
+    "creeeLe": "TODO_AR Créée le {{date}}",
+    "chargement": "TODO_AR Chargement des déclarations",
+    "liste": {
+      "titre": "TODO_AR Déclarations",
+      "intro": "TODO_AR Les déclarations regroupent vos factures CNAM, un bureau par déclaration.",
+      "nouvelle": "TODO_AR Nouvelle déclaration",
+      "roleNouvelle": "TODO_AR créer une déclaration",
+      "aDeclarer": "TODO_AR Factures à déclarer",
+      "ouvrir": "TODO_AR Ouvrir",
+      "ouvrirLabel": "TODO_AR Ouvrir la déclaration : {{nom}}",
+      "total": "TODO_AR Total TTC"
+    },
+    "aDeclarer": {
+      "titre": "TODO_AR À déclarer",
+      "intro": "TODO_AR Vos factures CNAM émises, pas encore dans une déclaration, regroupées par bureau.",
+      "resume": "TODO_AR À déclarer : {{n}}. En alerte (dernière séance il y a plus de {{seuil}} jours) : {{alertes}}.",
+      "modeEssai": "TODO_AR Mode essai : les factures d'essai ne se déclarent pas. Les factures réelles seront déclarables quand le cabinet aura passé la validation de facturation.",
+      "essaiIgnorees": {
+        "une": "TODO_AR {{n}} facture d'essai n'est pas proposée.",
+        "plusieurs": "TODO_AR {{n}} factures d'essai ne sont pas proposées."
+      },
+      "preparer": "TODO_AR Préparer une déclaration",
+      "preparerLabel": "TODO_AR Préparer une déclaration pour le bureau {{bureau}}",
+      "rolePreparer": "TODO_AR préparer une déclaration pour ce bureau",
+      "alerte": "TODO_AR En alerte",
+      "anciennete": {
+        "aujourdhui": "TODO_AR Dernière séance aujourd'hui",
+        "une": "TODO_AR Dernière séance il y a {{n}} jour",
+        "plusieurs": "TODO_AR Dernière séance il y a {{n}} jours"
+      },
+      "tronque": "TODO_AR La liste est limitée à 500 factures : déclarez celles-ci d'abord.",
+      "videTitre": "TODO_AR Rien à déclarer",
+      "videTexte": "TODO_AR Les factures CNAM émises apparaissent ici tant qu'elles ne sont pas dans une déclaration.",
+      "videAction": "TODO_AR Voir les déclarations",
+      "groupe": "TODO_AR Factures du bureau {{bureau}}",
+      "seances": {
+        "une": "TODO_AR {{n}} séance",
+        "plusieurs": "TODO_AR {{n}} séances"
+      }
+    },
+    "detail": {
+      "retour": "TODO_AR Toutes les déclarations",
+      "resume": "TODO_AR Résumé",
+      "resumeAide": "TODO_AR Les totaux sont la somme des factures de la déclaration.",
+      "ttc": "TODO_AR Total TTC",
+      "ht": "TODO_AR Total HT",
+      "tva": "TODO_AR TVA",
+      "factures": "TODO_AR Factures",
+      "compteur": "TODO_AR {{n}} sur {{max}} factures",
+      "pleine": "TODO_AR Cette déclaration a atteint {{max}} factures : créez-en une seconde pour le reste.",
+      "tableau": "TODO_AR Factures de la déclaration",
+      "col": {
+        "patient": "TODO_AR Patient",
+        "pec": "TODO_AR Code PEC",
+        "numero": "TODO_AR Facture",
+        "date": "TODO_AR Date",
+        "premiere": "TODO_AR Première séance",
+        "derniere": "TODO_AR Dernière séance",
+        "seances": "TODO_AR Séances",
+        "frequence": "TODO_AR Fréquence",
+        "total": "TODO_AR Total TTC",
+        "action": "TODO_AR Action"
+      },
+      "lignesVide": "TODO_AR Cette déclaration est vide.",
+      "lignesVideTexte": "TODO_AR Ajoutez les factures à déclarer : seules les factures du bureau {{bureau}} sont proposées.",
+      "ajouter": "TODO_AR Ajouter des factures",
+      "roleAjouter": "TODO_AR ajouter des factures à la déclaration",
+      "changerBureau": "TODO_AR Changer le bureau",
+      "retirer": "TODO_AR Retirer",
+      "retirerLabel": "TODO_AR Retirer la facture {{numero}} de la déclaration",
+      "retiree": "TODO_AR La facture {{numero}} est retirée. Elle est de nouveau à déclarer.",
+      "ajoutees": {
+        "une": "TODO_AR {{n}} facture ajoutée.",
+        "plusieurs": "TODO_AR {{n}} factures ajoutées."
+      },
+      "bureauChange": "TODO_AR Le bureau est changé.",
+      "avertissementBureau": "TODO_AR Ce bureau n'est pas dans la liste (liste non officielle) : vérifiez le code.",
+      "figee": "TODO_AR Cette déclaration n'est plus un brouillon : on ne peut plus y ajouter ni en retirer de factures.",
+      "introuvableRetour": "TODO_AR Retour aux déclarations",
+      "pleineCourt": "TODO_AR Limite de factures atteinte"
+    },
+    "bureauDialog": {
+      "titreCreer": "TODO_AR Nouvelle déclaration",
+      "titreChanger": "TODO_AR Changer le bureau",
+      "aide": "TODO_AR Une déclaration est destinée à un seul bureau CNAM. Le bureau ne change plus dès qu'elle contient une facture.",
+      "creer": "TODO_AR Créer la déclaration",
+      "changer": "TODO_AR Changer le bureau",
+      "abandonner": "TODO_AR Annuler"
+    },
+    "ajout": {
+      "titre": "TODO_AR Ajouter des factures",
+      "aide": "TODO_AR Factures du bureau {{bureau}}, pas encore dans une déclaration.",
+      "toutSelectionner": "TODO_AR Tout sélectionner",
+      "toutDeselectionner": "TODO_AR Tout désélectionner",
+      "selection": {
+        "une": "TODO_AR {{n}} facture choisie",
+        "plusieurs": "TODO_AR {{n}} factures choisies"
+      },
+      "limite": "TODO_AR Au plus {{n}} factures à la fois.",
+      "capacite": "TODO_AR Cette déclaration peut encore recevoir {{n}} factures.",
+      "autreBureau": {
+        "une": "TODO_AR {{n}} autre facture est d'un autre bureau : elle se déclare dans une déclaration de son bureau.",
+        "plusieurs": "TODO_AR {{n}} autres factures sont d'un autre bureau : elles se déclarent dans une déclaration de leur bureau."
+      },
+      "voirADeclarer": "TODO_AR Voir « À déclarer »",
+      "vide": "TODO_AR Aucune facture à ajouter pour le bureau {{bureau}}.",
+      "videEssai": "TODO_AR Mode essai : les factures d'essai ne se déclarent pas.",
+      "confirmer": {
+        "une": "TODO_AR Ajouter {{n}} facture",
+        "plusieurs": "TODO_AR Ajouter {{n}} factures"
+      },
+      "choisir": "TODO_AR Choisissez au moins une facture.",
+      "abandonner": "TODO_AR Annuler",
+      "choisirLabel": "TODO_AR Choisir la facture {{numero}} de {{client}}",
+      "alerte": "TODO_AR En alerte"
     }
   }
 }

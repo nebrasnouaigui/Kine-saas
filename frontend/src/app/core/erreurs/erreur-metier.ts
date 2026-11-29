@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { problemeDe } from '../api/erreur.util';
+import { Probleme } from '../api/models';
 import { CODES_CATALOGUE, ContexteDeblocage } from './catalogue-deblocage';
 
 /**
@@ -24,6 +25,20 @@ export interface OptionsErreurMetier {
   contexte?: ContexteDeblocage;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * S7a : le moyen de se débloquer d'une facture déjà déclarée est la déclaration elle-même (`declarationId` du serveur, validé comme identifiant : jamais une chaîne libre
+ * dans un chemin) ; un bureau différent mène à la liste des déclarations pour en créer une. Le contexte fourni par l'écran prime.
+ */
+function contexteDeclaration(code: string, p: Probleme | null): ContexteDeblocage | undefined {
+  if (code === 'BUREAU_DIFFERENT') return { cheminLien: '/declarations' };
+  if ((code === 'FACTURE_DECLAREE' || code === 'FACTURE_DEJA_DECLAREE') && typeof p?.declarationId === 'string' && UUID.test(p.declarationId)) {
+    return { cheminLien: `/declarations/${p.declarationId}` };
+  }
+  return undefined;
+}
+
 /** Transforme l'erreur d'un appel HTTP en erreur de déblocage. Ne lève jamais : tout cas non prévu donne le message générique. */
 export function erreurMetierDe(err: unknown, options: OptionsErreurMetier = {}): ErreurMetier {
   const { raisons, contexte } = options;
@@ -32,7 +47,8 @@ export function erreurMetierDe(err: unknown, options: OptionsErreurMetier = {}):
   const code = p?.code;
   if (code && CODES_CATALOGUE.includes(code)) {
     const duServeur = typeof p?.raison === 'string' ? p.raison : undefined;
-    return { code, raison: duServeur ?? raisons?.[code], contexte };
+    const deduit = contexteDeclaration(code, p);
+    return { code, raison: duServeur ?? raisons?.[code], contexte: deduit ? { ...deduit, ...contexte } : contexte };
   }
   return { code: 'ERREUR_GENERIQUE', contexte, ...(code ? { codeBrut: code } : {}) };
 }

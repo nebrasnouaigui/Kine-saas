@@ -120,5 +120,11 @@ export const facturesPecMock: FacturePec[] = [];
 export const facturePecActive = (pecId: string): FacturePec | undefined =>
   facturesPecMock.find((f) => f.pecId === pecId && f.type === 'FACTURE' && f.statut === 'EMISE');
 
+/**
+ * S7a (H7a-8) : déclaration ACTIVE qui contient une facture (brouillon, confirmée ou plus) ; nulle sinon. Branché par le mock des déclarations (même technique que `gardeStatutSeance`,
+ * sans import circulaire) : l'avoir est refusé (FACTURE_DECLAREE) et `FactureRef.declaration` est renseigné tant que le lien n'est pas retiré.
+ */
+export const declarationDeFacture: { de: (factureId: string) => { id: string; statut: string; codeAffiche: string | null } | null } = { de: () => null };
+
 export const seanceSurFacturePec = (rdvId: string): boolean =>
   facturesPecMock.some((f) => f.type === 'FACTURE' && f.statut === 'EMISE' && f.lignes.some((l) => l.rendezVousId === rdvId));

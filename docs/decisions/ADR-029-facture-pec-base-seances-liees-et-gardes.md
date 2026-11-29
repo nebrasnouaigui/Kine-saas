@@ -34,3 +34,7 @@ Routes : (a) `/factures/{id}` polymorphe (séance ou PEC), contrôle de permissi
 
 ## Tests exigés (avant code)
 Sélection pure (hors accord, dépassement, encaissée hors CNAM, ordre, vide) ; base PART_CNAM et défaut figé ; idempotence sans numéro consommé ; continuité sur 20 threads mêlant factures séance, factures PEC et avoirs ; unicité des séances facturées (SQL) et libération par l'avoir ; chaque garde (`SEANCE_FACTUREE` sortie et détachement, `PEC_FACTUREE`) ; permissions des cinq routes (secrétaire 403, KINE 200) ; 404 de `/factures/{id}` pour une facture PEC ; isolation des deux cabinets ; migration (contraintes nommées, droits : aucun DELETE, UPDATE de `statut` et `liberee` seulement). Détail : plan S6b v0.1 section 7.
+
+## Amendement v0.5 (2026-11-29, plan S7a, ADR-031 points 7 et 8) : deux ports pour la déclaration
+- La facturation et la PEC ne connaissent PAS la déclaration : elles définissent des ports que la déclaration implémente ou consomme (règle ArchUnit). `facturation.service.FacturesPourDeclaration` (lecture et propositions, sans verrou) et `priseencharge.service.PecPourDeclaration` (lecture par lot et verrou trié des PEC, seul point d'accès de la déclaration à une PEC). Le port de garde d'avoir `DeclarationDeFacture` est défini dans `facturation`, implémenté par `declaration` (UNE implémentation).
+- `FacturePecService` consulte ce port avant un avoir : une facture dans une déclaration active n'est pas annulable (409 `FACTURE_DECLAREE`).

@@ -44,15 +44,17 @@ class VueurEncaissement {
     private final FactureSeanceRepository lignesFacture;
     private final RendezVousLecture seances;
     private final PatientResumeLecture patients;
+    private final DeclarationDeFacture declarations;
 
     VueurEncaissement(PaiementPatientRepository paiements, RecuRepository recus, FactureRepository factures, FactureSeanceRepository lignesFacture,
-                      RendezVousLecture seances, PatientResumeLecture patients) {
+                      RendezVousLecture seances, PatientResumeLecture patients, DeclarationDeFacture declarations) {
         this.paiements = paiements;
         this.recus = recus;
         this.factures = factures;
         this.lignesFacture = lignesFacture;
         this.seances = seances;
         this.patients = patients;
+        this.declarations = declarations;
     }
 
     /** Patient d'une créance, ou 404 si la fiche est archivée ou indisponible (jamais 200 avec un nom vide : minimisation). */
@@ -105,10 +107,11 @@ class VueurEncaissement {
         if (actives.isEmpty()) return Map.of();
         Map<UUID, Facture> parId = new HashMap<>();
         factures.findActivesParIds(actives.stream().map(FactureSeance::getFactureId).distinct().toList(), cabinetId).forEach(f -> parId.put(f.getId(), f));
+        Map<UUID, DeclarationDeFacture.RefDeclaration> declarees = declarations.actuelles(parId.keySet()); // S7a : UNE requête de liens, quel que soit le nombre de factures
         Map<UUID, FactureRefVue> resultat = new HashMap<>();
         for (FactureSeance l : actives) {
             Facture f = parId.get(l.getFactureId());
-            if (f != null) resultat.put(l.getRendezVousId(), ref(f));
+            if (f != null) resultat.put(l.getRendezVousId(), ref(f).avecDeclaration(declarees.get(f.getId())));
         }
         return resultat;
     }

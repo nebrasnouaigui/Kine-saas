@@ -33,6 +33,8 @@ export interface ParametresCabinet {
   adresse?: string | null;
   /** Lecture seule : faux = mode essai (factures sans valeur fiscale, numéros E-0001/2026). Seul l'exploitant peut le lever. */
   facturationReelle?: boolean;
+  /** S7a : seuil d'alerte « à déclarer » en jours (1 à 365, défaut 30). Absent d'un serveur plus ancien. */
+  seuilAlerteDeclarationJours?: number;
 }
 
 /** Champs absents ou nuls = inchangés (contrat). */
@@ -42,6 +44,7 @@ export interface ModifierParametresCabinet {
   tarifSeanceDefautMillimes?: number | null;
   identifiantFiscal?: string | null;
   adresse?: string | null;
+  seuilAlerteDeclarationJours?: number | null;
 }
 
 /** Référence minimale d'un patient (D-26) : ni téléphone ni date de naissance. Nom et prénom vides = patient archivé ou indisponible. */

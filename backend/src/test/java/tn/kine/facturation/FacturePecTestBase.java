@@ -14,7 +14,7 @@ import tn.kine.utilisateur.domain.Role;
  * Outils communs des tests de la facture CNAM d'une PEC et du mémoire de séances (S6b). Données FICTIVES : patients « Fictif », PEC 13/2026/000n au tarif
  * CNAM 11 500 (affiliation fictive 99000001), séances à partir du lundi 2026-12-07 (lundi, mercredi, vendredi à 09:00 locale = 08:00Z).
  */
-abstract class FacturePecTestBase extends FacturationTestBase {
+public abstract class FacturePecTestBase extends FacturationTestBase {
 
     protected static final String PEC_API = "/api/v1/pec";
 

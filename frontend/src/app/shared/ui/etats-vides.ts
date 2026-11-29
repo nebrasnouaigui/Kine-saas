@@ -1,9 +1,9 @@
 /**
  * Table des états vides (S-UI-4a, U4a.5) : UNE ligne par liste. Chaque écran appelle `<app-etat-vide-liste code="...">` ; aucun écran n'écrit son propre texte vide.
  * Un titre, une à deux phrases qui expliquent à quoi sert la liste, une action principale (bouton si le droit est là, « À faire par le kiné » sinon) ;
- * variante positive sans bouton pour les impayés. Les déclarations s'ajouteront avec S7a (une ligne ici).
+ * variante positive sans bouton pour les impayés. S7a : les déclarations et les factures à déclarer (une ligne chacune).
  */
-export const CODES_ETATS_VIDES = ['PATIENTS', 'AGENDA_SEMAINE', 'PEC_PATIENT', 'CAISSE_JOUR', 'IMPAYES'] as const;
+export const CODES_ETATS_VIDES = ['PATIENTS', 'AGENDA_SEMAINE', 'PEC_PATIENT', 'CAISSE_JOUR', 'IMPAYES', 'DECLARATIONS', 'A_DECLARER'] as const;
 export type CodeEtatVide = (typeof CODES_ETATS_VIDES)[number];
 
 export interface DefEtatVide {
@@ -41,4 +41,12 @@ export const ETATS_VIDES: Record<CodeEtatVide, DefEtatVide> = {
     action: { libelleCle: 'caisse.videAction', testid: 'caisse-vide-agenda', permission: 'ENCAISSER', chemin: '/agenda' },
   },
   IMPAYES: { testid: 'impayes-vide', titreCle: 'impayes.vide', texteCle: 'impayes.videTexte', positif: true },
+  DECLARATIONS: {
+    testid: 'declarations-vide', titreCle: 'declaration.videTitre', texteCle: 'declaration.videTexte',
+    action: { libelleCle: 'declaration.videAction', testid: 'declarations-vide-creer', permission: 'DECLARATION_GERER' },
+  },
+  A_DECLARER: {
+    testid: 'a-declarer-vide', titreCle: 'declaration.aDeclarer.videTitre', texteCle: 'declaration.aDeclarer.videTexte',
+    action: { libelleCle: 'declaration.aDeclarer.videAction', testid: 'a-declarer-vide-declarations', permission: 'DECLARATION_GERER', chemin: '/declarations' },
+  },
 };

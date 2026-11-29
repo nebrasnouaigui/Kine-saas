@@ -33,6 +33,9 @@ const ATTENDU: Record<CodeEtatVide, { testid: string; wrapper: string; chemin: s
   PEC_PATIENT: { wrapper: 'pec-aucune', testid: 'pec-vide-creer', chemin: null, roles: { KINE: 'bouton', SECRETAIRE: 'reserve', LECTEUR: 'reserve' } },
   CAISSE_JOUR: { wrapper: 'caisse-vide', testid: 'caisse-vide-agenda', chemin: '/agenda', roles: { KINE: 'bouton', SECRETAIRE: 'bouton', LECTEUR: 'reserve' } },
   IMPAYES: { wrapper: 'impayes-vide', testid: '', chemin: null, roles: { KINE: 'aucun', SECRETAIRE: 'aucun', LECTEUR: 'aucun' } },
+  // S7a : les déclarations (DECLARATION_GERER, kiné seulement) ; sans le droit « À faire par le kiné ».
+  DECLARATIONS: { wrapper: 'declarations-vide', testid: 'declarations-vide-creer', chemin: null, roles: { KINE: 'bouton', SECRETAIRE: 'reserve', LECTEUR: 'reserve' } },
+  A_DECLARER: { wrapper: 'a-declarer-vide', testid: 'a-declarer-vide-declarations', chemin: '/declarations', roles: { KINE: 'bouton', SECRETAIRE: 'reserve', LECTEUR: 'reserve' } },
 };
 const ROLES: Record<'KINE' | 'SECRETAIRE' | 'LECTEUR', Moi> = { KINE, SECRETAIRE, LECTEUR };
 /** Écran qui porte chaque liste (le fichier doit appeler la table, pas écrire son propre texte vide). */
@@ -42,11 +45,13 @@ const ECRANS: Record<CodeEtatVide, string> = {
   PEC_PATIENT: 'app/features/prise-en-charge/pec-liste.component.ts',
   CAISSE_JOUR: 'app/features/encaissement/caisse-jour.component.ts',
   IMPAYES: 'app/features/encaissement/impayes-liste.component.ts',
+  DECLARATIONS: 'app/features/declaration/declarations-liste.component.ts',
+  A_DECLARER: 'app/features/declaration/a-declarer-page.component.ts',
 };
 
 describe('états vides pilotés par table (U4a.5, F2)', () => {
-  it('la table couvre exactement les cinq listes de la story (les déclarations s’ajouteront avec S7a)', () => {
-    expect([...CODES_ETATS_VIDES]).toEqual(['PATIENTS', 'AGENDA_SEMAINE', 'PEC_PATIENT', 'CAISSE_JOUR', 'IMPAYES']);
+  it('la table couvre les cinq listes de la story S-UI-4a plus les deux listes de la déclaration (S7a)', () => {
+    expect([...CODES_ETATS_VIDES]).toEqual(['PATIENTS', 'AGENDA_SEMAINE', 'PEC_PATIENT', 'CAISSE_JOUR', 'IMPAYES', 'DECLARATIONS', 'A_DECLARER']);
     expect(Object.keys(ETATS_VIDES).sort()).toEqual([...CODES_ETATS_VIDES].sort());
   });
 
@@ -149,7 +154,7 @@ describe('états vides pilotés par table (U4a.5, F2)', () => {
     });
   });
 
-  describe('les cinq écrans passent par la table (aucun texte vide écrit à la main)', () => {
+  describe('les sept écrans passent par la table (aucun texte vide écrit à la main)', () => {
     it.each(CODES_ETATS_VIDES)('%s : l’écran appelle <app-etat-vide-liste> avec son code et n’écrit pas à la main le titre ni le texte de la table', (code) => {
       const source = lire(ECRANS[code]);
       expect(source).toContain(`<app-etat-vide-liste code="${code}"`);

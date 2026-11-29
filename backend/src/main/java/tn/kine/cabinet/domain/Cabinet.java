@@ -15,6 +15,9 @@ public class Cabinet {
     /** Taux de TVA par défaut en points de base (700 = 7 %), le MÊME que le DEFAULT de la colonne (V5) ; un test compare les deux. NON validé par un comptable. */
     public static final int TVA_DEFAUT_BP = 700;
 
+    /** Seuil d'alerte « à déclarer » par défaut, en jours : le MÊME que le DEFAULT de la colonne (V8) ; un test compare les deux (H7a-9, à confirmer). */
+    public static final int SEUIL_DECLARATION_DEFAUT_JOURS = 30;
+
     @Id private UUID id;
     @Column(nullable = false) private String nom;
     @Column(nullable = false) private String fuseau;
@@ -24,6 +27,7 @@ public class Cabinet {
     @Column(name = "tarif_seance_defaut_millimes") private Long tarifSeanceDefautMillimes;
     @Column(name = "identifiant_fiscal", length = 40) private String identifiantFiscal;
     @Column(length = 200) private String adresse;
+    @Column(name = "seuil_alerte_declaration_jours", nullable = false) private int seuilAlerteDeclarationJours = SEUIL_DECLARATION_DEFAUT_JOURS;
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
 
     protected Cabinet() {}
@@ -45,12 +49,15 @@ public class Cabinet {
     public Long getTarifSeanceDefautMillimes() { return tarifSeanceDefautMillimes; }
     public String getIdentifiantFiscal() { return identifiantFiscal; }
     public String getAdresse() { return adresse; }
+    public int getSeuilAlerteDeclarationJours() { return seuilAlerteDeclarationJours; }
 
     /** Les bornes (0 à 10000) sont vérifiées par le service ; le CHECK de la base est le filet. N'affecte aucun document déjà émis (le taux est copié sur chaque facture). */
     public void definirTauxTvaBp(int taux) { this.tauxTvaBp = taux; }
     public void definirTarifSeanceDefautMillimes(Long millimes) { this.tarifSeanceDefautMillimes = millimes; }
     public void definirIdentifiantFiscal(String valeur) { this.identifiantFiscal = valeur; }
     public void definirAdresse(String valeur) { this.adresse = valeur; }
+    /** Les bornes (1 à 365) sont vérifiées par le service ; le CHECK de la base est le filet. N'affecte aucune facture (l'alerte est calculée à la lecture). */
+    public void definirSeuilAlerteDeclarationJours(int jours) { this.seuilAlerteDeclarationJours = jours; }
 
     /** La validation des bornes est faite par le service (ReglesDuree) ; le CHECK de la base est le filet. */
     public void definirDureeSeanceDefautMinutes(int minutes) { this.dureeSeanceDefautMinutes = minutes; }

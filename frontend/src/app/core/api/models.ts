@@ -1,10 +1,11 @@
 // Types alignés à la main sur docs/architecture/openapi.yaml (partie S1), ADR-011.
+import type { AUDIT_ACTIONS_DECLARATION, TYPES_RESSOURCE_DECLARATION } from './audit-declaration';
 export type Role = 'KINE' | 'SECRETAIRE';
 
 export const PERMISSIONS = [
   'UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'CABINET_PARAMETRER',
   'PRISE_EN_CHARGE_LIRE', 'PRISE_EN_CHARGE_ECRIRE', 'CLINIQUE_LIRE', 'CLINIQUE_ECRIRE', 'ENCAISSER', 'ENCAISSEMENT_ANNULER', 'BORDEREAU_GERER',
-  'FACTURE_PEC_GERER', 'MEMOIRE_SEANCES_LIRE',
+  'FACTURE_PEC_GERER', 'MEMOIRE_SEANCES_LIRE', 'DECLARATION_GERER',
 ] as const;
 /** Une permission inconnue (futur serveur) doit être ignorée par le client (contrat v0.2). */
 export type Permission = (typeof PERMISSIONS)[number];
@@ -72,10 +73,11 @@ export const AUDIT_ACTIONS = [
   'LIST_IMPAYES', 'CREATE_PAIEMENT', 'CANCEL_PAIEMENT', 'READ_RECU', 'READ_CAISSE', 'UPDATE_ENCAISSEMENT',
   'READ_FACTURATION_PEC', 'READ_MEMOIRE_SEANCES',
 ] as const;
-export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+/** S7a : les actions et la ressource de la déclaration sont dans `audit-declaration.ts` (type seulement ici : le bundle initial est à marge nulle, D-153). */
+export type AuditAction = (typeof AUDIT_ACTIONS)[number] | (typeof AUDIT_ACTIONS_DECLARATION)[number];
 
 export const TYPES_RESSOURCE = ['UTILISATEUR', 'AUDIT', 'PATIENT', 'CONSENTEMENT', 'SERIE', 'RENDEZ_VOUS', 'PEC', 'JOUR_FERIE', 'CABINET', 'ENCAISSEMENT', 'FACTURE', 'PAIEMENT', 'RECU', 'CAISSE'] as const;
-export type TypeRessource = (typeof TYPES_RESSOURCE)[number];
+export type TypeRessource = (typeof TYPES_RESSOURCE)[number] | (typeof TYPES_RESSOURCE_DECLARATION)[number];
 
 export interface AuditLog {
   id: string;
@@ -145,5 +147,11 @@ export interface Probleme {
   code: string;
   /** Extension de certains 409 (ENCAISSEMENT_NON_CORRIGEABLE, ACCORD_REQUIS) : choisit la variante du message de déblocage. */
   raison?: string;
+  /** Extensions des 409 de la déclaration (S7a) : la déclaration en cause, son code, les deux bureaux, l'état. */
+  declarationId?: string;
+  codeAffiche?: string;
+  bureauDeclaration?: string;
+  bureauFacture?: string;
+  statut?: string;
   errors?: ProblemeErreurChamp[];
 }

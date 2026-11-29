@@ -8,6 +8,8 @@ import { FUSEAU_PAR_DEFAUT } from '../i18n/dates-cabinet';
 export const DUREE_DEFAUT_INITIALE = 30;
 /** 7 % : défaut à la création d'un cabinet (points de base). */
 export const TVA_DEFAUT_BP = 700;
+/** Défaut du seuil « à déclarer » (le serveur est l'autorité : même valeur que `Cabinet.SEUIL_DECLARATION_DEFAUT_JOURS`). */
+export const SEUIL_DECLARATION_DEFAUT_JOURS = 30;
 
 /**
  * Paramètres du cabinet utiles à l'affichage (E-7) : fuseau (lecture seule), durée de séance par défaut et, depuis S6a, paramètres de facturation
@@ -27,6 +29,8 @@ export class CabinetStore {
   readonly adresse = signal('');
   /** Faux = mode essai : le bandeau l'affiche et les documents émis sont sans valeur fiscale. */
   readonly facturationReelle = signal(false);
+  /** S7a : seuil d'alerte « à déclarer » en jours (1 à 365). */
+  readonly seuilAlerteDeclarationJours = signal(SEUIL_DECLARATION_DEFAUT_JOURS);
   readonly charge = signal(false);
 
   /** Idempotent : sans effet si déjà chargé ou en cours de chargement ; une erreur autorise un nouvel essai. */
@@ -47,6 +51,7 @@ export class CabinetStore {
     this.identifiantFiscal.set(p.identifiantFiscal ?? '');
     this.adresse.set(p.adresse ?? '');
     this.facturationReelle.set(p.facturationReelle ?? false);
+    this.seuilAlerteDeclarationJours.set(p.seuilAlerteDeclarationJours ?? SEUIL_DECLARATION_DEFAUT_JOURS);
     this.charge.set(true);
   }
 

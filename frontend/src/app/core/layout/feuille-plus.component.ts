@@ -8,6 +8,8 @@ import { EntreeMenu } from './menu';
 export interface DonneesFeuillePlus {
   /** Entrées de la zone « plus » que les permissions autorisent (même filtre que la barre haute). */
   entrees: EntreeMenu[];
+  /** Comptages des pastilles (S7a) au moment de l'ouverture. */
+  pastilles?: { aDeclarer: number };
   deconnecter: () => void;
   /** « Aide » : réaffiche les premiers pas (S-UI-4a). */
   aide: () => void;
@@ -25,7 +27,7 @@ export interface DonneesFeuillePlus {
     <ul class="liste" data-testid="feuille-plus">
       @for (e of data.entrees; track e.chemin) {
         <li>
-          <a class="entree" [routerLink]="e.chemin" (click)="fermer()" [attr.data-testid]="e.testid"><app-icone [nom]="e.icone" /><span>{{ e.cle | translate }}</span></a>
+          <a class="entree" [routerLink]="e.chemin" (click)="fermer()" [attr.data-testid]="e.testid"><app-icone [nom]="e.icone" /><span>{{ e.cle | translate }}</span>@if (nbPastille(e); as n) {<span class="pastille" [attr.data-testid]="e.testid + '-pastille'" [attr.aria-label]="'menu.declarationsPastille' | translate: { n: n }">{{ n }}</span>}</a>
         </li>
       }
       <li>
@@ -43,11 +45,16 @@ export interface DonneesFeuillePlus {
       font: inherit; font-weight: 600; color: var(--kine-texte); text-decoration: none; background: none; border: 0;
       border-block-end: 1px solid var(--kine-separateur); cursor: pointer; text-align: start;
     }
+    .pastille { margin-inline-start: auto; display: inline-flex; align-items: center; justify-content: center; min-inline-size: 1.5rem; block-size: 1.5rem; padding-inline: 0.4rem; border-radius: var(--kine-rayon-pastille); background: var(--kine-attention-fond); color: var(--kine-attention-texte); border: 1px solid var(--kine-attention-bord); font-size: var(--kine-texte-petit); font-weight: 700; }
     li:last-child .entree { border-block-end: 0; }
   `,
 })
 export class FeuillePlusComponent {
   protected readonly data = inject<DonneesFeuillePlus>(MAT_BOTTOM_SHEET_DATA);
+
+  protected nbPastille(e: EntreeMenu): number {
+    return e.pastille === 'aDeclarer' ? (this.data.pastilles?.aDeclarer ?? 0) : 0;
+  }
   private readonly ref = inject(MatBottomSheetRef<FeuillePlusComponent>);
 
   protected fermer(): void {

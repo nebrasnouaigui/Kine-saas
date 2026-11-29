@@ -30,10 +30,11 @@ public class CabinetController {
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "1", maximum = "" + Millimes.MAX_TARIF, description = "Tarif total d'une séance proposé à l'encaissement ; nul = saisi à chaque encaissement") Long tarifSeanceDefautMillimes,
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, maxLength = 40) String identifiantFiscal,
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, maxLength = 200) String adresse,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Lecture seule : faux = MODE ESSAI (aucune confirmation écrite du comptable)") boolean facturationReelle) {
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Lecture seule : faux = MODE ESSAI (aucune confirmation écrite du comptable)") boolean facturationReelle,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, minimum = "1", maximum = "365", example = "30", description = "Une facture est « en alerte » quand sa dernière séance date de plus de ce nombre de jours (S7a, 30 par défaut) ; ne modifie aucune facture") int seuilAlerteDeclarationJours) {
         static ParametresCabinetDto de(ParametresCabinet p) {
             return new ParametresCabinetDto(p.fuseau(), p.dureeSeanceDefautMinutes(), p.tauxTvaBp(), p.tarifSeanceDefautMillimes(), p.identifiantFiscal(),
-                    p.adresse(), p.facturationReelle());
+                    p.adresse(), p.facturationReelle(), p.seuilAlerteDeclarationJours());
         }
     }
 
@@ -43,9 +44,10 @@ public class CabinetController {
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "0", maximum = "10000") Integer tauxTvaBp,
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "1", maximum = "" + Millimes.MAX_TARIF) Long tarifSeanceDefautMillimes,
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, maxLength = 40) String identifiantFiscal,
-            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, maxLength = 200) String adresse) {
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, maxLength = 200) String adresse,
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "1", maximum = "365") Integer seuilAlerteDeclarationJours) {
         ModificationParametres modification() {
-            return new ModificationParametres(dureeSeanceDefautMinutes, tauxTvaBp, tarifSeanceDefautMillimes, identifiantFiscal, adresse);
+            return new ModificationParametres(dureeSeanceDefautMinutes, tauxTvaBp, tarifSeanceDefautMillimes, identifiantFiscal, adresse, seuilAlerteDeclarationJours);
         }
 
         /** Ni identifiant fiscal ni adresse dans une trace : ces valeurs sont saisies par le cabinet. */

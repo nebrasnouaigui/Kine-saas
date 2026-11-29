@@ -26,10 +26,15 @@ const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 const parametresInitiaux = (): ParametresCabinet => ({
   fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30, tauxTvaBp: 700, tarifSeanceDefautMillimes: 26500,
   identifiantFiscal: '0000000/X/A/M/000', adresse: '1 rue Fictive, 1000 Tunis', facturationReelle: false,
+  seuilAlerteDeclarationJours: 30,
 });
 let parametres: ParametresCabinet = parametresInitiaux();
 /** Lecture seule pour le mock d'encaissement (tarif par défaut, taux de TVA, émetteur des factures). */
 export const parametresMock = (): ParametresCabinet => parametres;
+/** Simule le feu vert du comptable (seul l'exploitant le pose en réalité) : `?mock=reel` et les tests de la déclaration (S7a). */
+export const definirFacturationReelleMock = (reelle: boolean): void => {
+  parametres = { ...parametres, facturationReelle: reelle };
+};
 /** Jours fériés du cabinet (S3b) : aucun préchargé (ADR-027 D7). */
 /** Cabinet vide (S-UI-4a) : ni série, ni rendez-vous, ni tarif par défaut. */
 export function viderAgenda(): void {
@@ -296,6 +301,8 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
       if (present(tva) && !(Number.isInteger(tva) && (tva as number) >= 0 && (tva as number) <= 10000)) erreurs.push(e('tauxTvaBp', 'OUT_OF_RANGE'));
       const tarif = b['tarifSeanceDefautMillimes'];
       if (present(tarif) && !(Number.isInteger(tarif) && (tarif as number) >= 1 && (tarif as number) <= TARIF_MAX_MILLIMES)) erreurs.push(e('tarifSeanceDefautMillimes', 'OUT_OF_RANGE'));
+      const seuilJours = b['seuilAlerteDeclarationJours'];
+      if (present(seuilJours) && !(Number.isInteger(seuilJours) && (seuilJours as number) >= 1 && (seuilJours as number) <= 365)) erreurs.push(e('seuilAlerteDeclarationJours', 'OUT_OF_RANGE'));
       for (const [champ, max] of [['identifiantFiscal', 40], ['adresse', 200]] as const) {
         const v = b[champ];
         if (present(v) && (typeof v !== 'string' || v.length > max)) erreurs.push(e(champ, 'INVALID_LENGTH'));
@@ -309,6 +316,7 @@ export function traiterAgenda(ctx: ContexteMock): Observable<HttpEvent<unknown>>
         ...(present(tarif) ? { tarifSeanceDefautMillimes: tarif as number } : {}),
         ...(present(b['identifiantFiscal']) ? { identifiantFiscal: b['identifiantFiscal'] as string } : {}),
         ...(present(b['adresse']) ? { adresse: b['adresse'] as string } : {}),
+        ...(present(seuilJours) ? { seuilAlerteDeclarationJours: seuilJours as number } : {}),
       };
       return ok({ ...parametres });
     }

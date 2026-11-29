@@ -34,7 +34,7 @@ public final class ReglesArchitecture {
 
     /** Modules métier de l'ADR-001 (dont ceux à venir : les règles les couvrent dès leur création). */
     public static final Set<String> MODULES = Set.of("cabinet", "utilisateur", "audit", "patient", "rendezvous", "priseencharge",
-            "seance", "facturation", "referentiel", "premierspas");
+            "seance", "facturation", "referentiel", "premierspas", "declaration");
 
     private static final Set<String> SOUS_PAQUETS_INTERNES = Set.of("domain", "api");
 

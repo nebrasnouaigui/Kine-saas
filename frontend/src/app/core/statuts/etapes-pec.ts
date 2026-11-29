@@ -5,10 +5,10 @@ import { EtapeUi } from '../../shared/ui/etapes.component';
  * le front nomme les états que le serveur a déjà décidés (cycle, accord, compteurs, facture active).
  * Une étape qui attend un tiers (la réponse de la CNAM) est « en attente » avec un texte et ne porte JAMAIS le bouton principal.
  */
-export type CodeEtapePec = 'DOSSIER' | 'ACCORD' | 'SEANCES' | 'FACTURE';
+export type CodeEtapePec = 'DOSSIER' | 'ACCORD' | 'SEANCES' | 'FACTURE' | 'DECLARATION';
 
 /** Action recommandée : le SEUL bouton principal de la fiche. `AUCUNE` = rien à faire maintenant. */
-export type ActionPec = 'CONFIRMER' | 'APERCU_FACTURE' | 'IMPRIMER_FACTURE' | 'CORRIGER_ACCORD' | 'AUCUNE';
+export type ActionPec = 'CONFIRMER' | 'APERCU_FACTURE' | 'IMPRIMER_FACTURE' | 'DECLARER' | 'CORRIGER_ACCORD' | 'AUCUNE';
 
 export interface EntreeEtapesPec {
   cycle: string;
@@ -21,6 +21,11 @@ export interface EntreeEtapesPec {
   /** `INCONNUE` : l'écran ne lit pas la facture (la secrétaire n'a pas `FACTURE_PEC_GERER`, ou la lecture n'est pas finie). */
   facture: 'ACTIVE' | 'AUCUNE' | 'INCONNUE';
   numeroFacture?: string;
+  /**
+   * S7a (D14) : PRÉSENT seulement pour un compte qui a `DECLARATION_GERER` (le kiné) ; la secrétaire garde ses 4 étapes. `essai` et `declaree` décrivent la facture
+   * ACTIVE (`FactureRef`) : `declaree` est la déclaration active qui la contient, nulle sinon.
+   */
+  declaration?: { essai: boolean; declaree: { statut: string; codeAffiche?: string | null } | null };
 }
 
 export interface VueEtapesPec {
@@ -62,11 +67,35 @@ export function etapesPec(e: EntreeEtapesPec): VueEtapesPec {
     ...(factureActive ? { detailCle: 'pec.etapes.factureNumero', parametres: { numero: e.numeroFacture ?? '' } } : e.facture === 'INCONNUE' ? { detailCle: 'pec.etapes.factureReservee' } : {}),
   };
 
+  const declaration = e.declaration ? etapeDeclaration(e.declaration, factureActive) : null;
+
   let action: ActionPec = 'AUCUNE';
   if (refuse) action = 'CORRIGER_ACCORD';
   else if (!dossierFait) action = 'CONFIRMER';
-  else if (factureActive) action = 'IMPRIMER_FACTURE';
+  else if (factureActive) action = declaration?.aAjouter ? 'DECLARER' : 'IMPRIMER_FACTURE';
   else if (factureEnCours) action = 'APERCU_FACTURE';
 
-  return { etapes: [dossier, accord, seances, facture], action, texteAttenteCle: enAttente ? 'pec.etapes.texteAttente' : null };
+  return { etapes: declaration ? [dossier, accord, seances, facture, declaration.etape] : [dossier, accord, seances, facture], action, texteAttenteCle: enAttente ? 'pec.etapes.texteAttente' : null };
+}
+
+/**
+ * Étape « Déclaration » (S7a, kiné seul). `aAjouter` = facture RÉELLE active hors déclaration : seul cas où « Ajouter à une déclaration » devient le bouton principal
+ * (une facture d'essai, déjà déclarée ou d'un statut inconnu ne le propose JAMAIS ; le serveur reste l'autorité).
+ */
+function etapeDeclaration(d: NonNullable<EntreeEtapesPec['declaration']>, factureActive: boolean): { etape: EtapeUi; aAjouter: boolean } {
+  const base = { code: 'DECLARATION', libelleCle: 'pec.etapes.DECLARATION' };
+  if (!factureActive) return { etape: { ...base, etat: 'a_venir' }, aAjouter: false };
+  if (d.essai) return { etape: { ...base, etat: 'a_venir', detailCle: 'pec.etapes.declarationEssai' }, aAjouter: false };
+  if (!d.declaree) return { etape: { ...base, etat: 'en_cours', detailCle: 'pec.etapes.declarationAAjouter' }, aAjouter: true };
+  switch (d.declaree.statut) {
+    case 'BROUILLON':
+      return { etape: { ...base, etat: 'en_cours', detailCle: 'pec.etapes.declarationBrouillon' }, aAjouter: false };
+    case 'CONFIRMEE':
+      return { etape: { ...base, etat: 'en_cours', detailCle: 'pec.etapes.declarationConfirmee' }, aAjouter: false };
+    case 'DEPOSEE':
+    case 'TERMINEE':
+      return { etape: { ...base, etat: 'fait', detailCle: 'pec.etapes.declarationDeposee', parametres: { code: d.declaree.codeAffiche ?? '' } }, aAjouter: false };
+    default:
+      return { etape: { ...base, etat: 'a_venir' }, aAjouter: false };
+  }
 }

@@ -34,7 +34,10 @@ class PermissionsTest {
                 // S6b (ADR-005 v0.5, ADR-029 point 7, S6b-7) : documents CNAM et mémoire de séances = KINE seulement. Pour ouvrir ces routes à une secrétaire
                 // (cabinet avec secrétaire qui prépare les dossiers CNAM), changer UNE ligne de Permissions et la ligne correspondante de ce tableau.
                 Arguments.of(FACTURE_PEC_GERER, true, false),
-                Arguments.of(MEMOIRE_SEANCES_LIRE, true, false));
+                Arguments.of(MEMOIRE_SEANCES_LIRE, true, false),
+                // S7a (ADR-005 v0.6, ADR-031 point 10, L1.14) : la déclaration CNAM = KINE seulement. Ouvrir ces routes à une secrétaire = UNE ligne de Permissions et cette ligne,
+                // sans accorder FACTURE_PEC_GERER ni MEMOIRE_SEANCES_LIRE (les impressions en lot du lot 2 exigent les deux permissions).
+                Arguments.of(DECLARATION_GERER, true, false));
     }
 
     @ParameterizedTest(name = "{0} : kine={1}, secretaire={2}")

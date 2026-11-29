@@ -32,7 +32,7 @@ describe('mock S3 : agenda, séries et paramètres du cabinet (contrat v0.5.0)',
     const p = await firstValueFrom(http.get<ParametresCabinet>(`${API}/cabinet/parametres`));
     expect(p).toEqual({
       fuseau: 'Africa/Tunis', dureeSeanceDefautMinutes: 30, tauxTvaBp: 700, tarifSeanceDefautMillimes: 26500,
-      identifiantFiscal: '0000000/X/A/M/000', adresse: '1 rue Fictive, 1000 Tunis', facturationReelle: false,
+      identifiantFiscal: '0000000/X/A/M/000', adresse: '1 rue Fictive, 1000 Tunis', facturationReelle: false, seuilAlerteDeclarationJours: 30,
     });
   });
 

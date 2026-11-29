@@ -5,7 +5,7 @@ import { FacturePec } from './facture-pec.models';
 import { MOTIFS_AVOIR, MotifAvoir } from './facture.models';
 import { parametresMock } from './mock-agenda';
 import { allouer, calculerHt, numeroAffiche } from './mock-encaissement';
-import { facturePecActive, facturesPecMock, gardeStatutSeance, pecParId, praticiens, PRATICIEN_UNIQUE, seanceSurFacturePec } from './mock-etat';
+import { declarationDeFacture, facturePecActive, facturesPecMock, gardeStatutSeance, pecParId, praticiens, PRATICIEN_UNIQUE, seanceSurFacturePec } from './mock-etat';
 import { ok, probleme } from './mock-http';
 import { ContexteMock, resumePatient } from './mock-patients';
 import { apercuFacturation } from './mock-pec';
@@ -87,6 +87,11 @@ function avoir(ctx: ContexteMock, origine: FacturePec): Observable<HttpEvent<unk
   if (origine.type !== 'FACTURE' || origine.statut !== 'EMISE') return probleme(409, 'FACTURE_DEJA_ANNULEE');
   const pec = pecParId(origine.pecId);
   if (pec && verrouillee(pec.statutCycle)) return probleme(409, 'PEC_VERROUILLEE');
+  // S7a (H7a-8), APRÈS PEC_VERROUILLEE : une facture qui est dans une déclaration ne s'annule pas tant qu'elle n'en est pas retirée.
+  const declaree = declarationDeFacture.de(origine.id);
+  if (declaree) {
+    return probleme(409, 'FACTURE_DECLAREE', undefined, { raison: declaree.statut === 'BROUILLON' ? 'BROUILLON' : 'FIGEE', declarationId: declaree.id, ...(declaree.codeAffiche ? { codeAffiche: declaree.codeAffiche } : {}) });
+  }
   const numero = allouer(origine.essai, origine.annee);
   const a: FacturePec = {
     ...origine, id: idFacturePec(++seqFacturePec), type: 'AVOIR', statut: 'EMISE', numero, numeroAffiche: numeroAffiche(origine.essai, numero, origine.annee),

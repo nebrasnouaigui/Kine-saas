@@ -2,6 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { reinitialiserAgenda, traiterAgenda } from './mock-agenda';
 import { CABINET_ID, CompteMock, creerDonneesMock } from './mock-data';
 import { ok, probleme } from './mock-http';
+import { reinitialiserDeclaration, semerFacturesReellesMock, traiterDeclaration } from './mock-declaration';
 import { reinitialiserEncaissement, traiterEncaissement } from './mock-encaissement';
 import { reinitialiserFacturePec, traiterFacturePec } from './mock-facture-pec';
 import { reinitialiserPec, traiterPec } from './mock-pec';
@@ -10,7 +11,7 @@ import { libellePatient, reinitialiserPatients, traiterPatients } from './mock-p
 import { AuditLog, ConfigPublique, Moi, Permission, Utilisateur } from './models';
 
 // Mock du contrat S1 pour développer sans back (ng serve --configuration mock). Données fictives uniquement (mock-data.ts).
-const PERMISSIONS_KINE: Permission[] = ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'CABINET_PARAMETRER', 'PRISE_EN_CHARGE_LIRE', 'PRISE_EN_CHARGE_ECRIRE', 'ENCAISSER', 'ENCAISSEMENT_ANNULER', 'FACTURE_PEC_GERER', 'MEMOIRE_SEANCES_LIRE'];
+const PERMISSIONS_KINE: Permission[] = ['UTILISATEUR_GERER', 'AUDIT_LIRE', 'PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'CABINET_PARAMETRER', 'PRISE_EN_CHARGE_LIRE', 'PRISE_EN_CHARGE_ECRIRE', 'ENCAISSER', 'ENCAISSEMENT_ANNULER', 'FACTURE_PEC_GERER', 'MEMOIRE_SEANCES_LIRE', 'DECLARATION_GERER'];
 const PERMISSIONS_SECRETAIRE: Permission[] = ['PATIENT_LIRE', 'PATIENT_ECRIRE', 'CONSENTEMENT_ECRIRE', 'AGENDA_LIRE', 'AGENDA_ECRIRE', 'PRISE_EN_CHARGE_LIRE', 'ENCAISSER'];
 
 let comptes: CompteMock[] = [];
@@ -20,7 +21,7 @@ let echecs = 0;
 let utilisateurs: Utilisateur[] = [];
 
 /** (Ré)initialise l'état du mock ; appelé au chargement et par les tests. */
-export const reinitialiserMock = (maintenant: Date = new Date(), options: { vide?: boolean } = {}) => {
+export const reinitialiserMock = (maintenant: Date = new Date(), options: { vide?: boolean; reel?: boolean } = {}) => {
   const d = creerDonneesMock(maintenant);
   comptes = d.comptes; journal = d.journal; utilisateurs = d.comptes.map((c) => c.utilisateur);
   courant = null; echecs = 0;
@@ -29,12 +30,15 @@ export const reinitialiserMock = (maintenant: Date = new Date(), options: { vide
   reinitialiserPec(maintenant);
   reinitialiserEncaissement();
   reinitialiserFacturePec();
+  reinitialiserDeclaration();
   reinitialiserPremiersPas();
   if (options.vide) viderCabinetMock();
+  if (options.reel) semerFacturesReellesMock();
 };
 /** Ouvrir l'application avec `?mock=vide` démarre sur un NOUVEAU cabinet vide (onboarding, états vides). Lu une fois au chargement ; jamais dans le build de production (mock seulement). */
-const demarrerVide = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('mock') === 'vide';
-reinitialiserMock(new Date(), { vide: demarrerVide() });
+const demarrerAvec = (mode: string): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('mock') === mode;
+/** `?mock=reel` (S7a) : cabinet en facturation RÉELLE avec quelques factures CNAM à déclarer (le cabinet de démonstration est en mode essai : rien à déclarer). */
+reinitialiserMock(new Date(), { vide: demarrerAvec('vide'), reel: demarrerAvec('reel') });
 
 const versMoi = (c: CompteMock): Moi => ({
   id: c.utilisateur.id, email: c.utilisateur.email, nom: c.utilisateur.nom, prenom: c.utilisateur.prenom,
@@ -125,6 +129,8 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   if (reponsePec) return reponsePec;
   const reponseFacturePec = traiterFacturePec({ req, path, moi: courant, auditer: logPatient });
   if (reponseFacturePec) return reponseFacturePec;
+  const reponseDeclaration = traiterDeclaration({ req, path, moi: courant, auditer: logPatient });
+  if (reponseDeclaration) return reponseDeclaration;
   const reponseEncaissement = traiterEncaissement({ req, path, moi: courant, auditer: logPatient });
   if (reponseEncaissement) return reponseEncaissement;
   const reponsePremiersPas = traiterPremiersPas({ req, path, moi: courant, auditer: logPatient });

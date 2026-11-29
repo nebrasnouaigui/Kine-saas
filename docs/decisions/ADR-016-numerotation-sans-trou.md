@@ -56,3 +56,6 @@ Le PRD exige une numérotation « allouée en transaction, sans trou, jamais ré
 ## Amendement v0.5 (2026-11-22, plan S6b v0.1, ADR-029) : facture CNAM d'une PEC
 - La facture d'une PEC partage la suite `FACTURE` (ou `FACTURE_ESSAI`) de la facture hors CNAM : UNE suite par cabinet et par année (S6b-11). Portée par cabinet inchangée ; QO-37 (par praticien) à trancher AVANT la première facture réelle ; `praticien_id` est déjà copié sur la facture.
 - UNE facture ACTIVE par PEC : index unique partiel `ux_facture_pec_active (pec_id) WHERE type = 'FACTURE' AND statut = 'EMISE'` (lot 2, migration `V6`). Génération idempotente : la facture active est relue AVANT d'allouer le numéro (200, aucun numéro consommé). Le numéro est alloué en DERNIER verrou, dans la transaction de l'INSERT.
+
+## Amendement v0.6 (2026-11-29, plan S7a, ADR-031 point 6) : suite DECLARATION
+- La suite `DECLARATION` (déjà dans le CHECK de V5) est ANNUELLE : clé de portée = `<annee>` (et non `<annee>-<mois>` comme le prévoyait le tableau des suites), par cabinet, sans trou ; le mois ne figure que dans le code affiché `DEC/MM/AAAA/NNN`. Année et mois = ceux du cabinet (fuseau du cabinet, jamais UTC) à l'instant de confirmation (lot 2). Numéro alloué en dernier verrou (compteur), dans la transaction de confirmation. Le lot 1 n'alloue aucun numéro DEC (brouillons : code NULL).

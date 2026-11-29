@@ -2,8 +2,9 @@ import { HttpEvent } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { jourDe } from '../i18n/dates-cabinet';
 import { PatientRef } from './agenda.models';
+import { RefDeclaration } from './declaration.models';
 import {
-  KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, PecMock, codePec, compteursDe, facturePecActive, pecParId, pecs, placesPec, praticiens, rdvs, series,
+  KINE_PRATICIEN_ID, PRATICIEN_UNIQUE, PecMock, codePec, compteursDe, declarationDeFacture, facturePecActive, pecParId, pecs, placesPec, praticiens, rdvs, series,
 } from './mock-etat';
 import { parametresMock } from './mock-agenda';
 import { ok, probleme } from './mock-http';
@@ -34,6 +35,12 @@ const BUREAUX: [string, string, string][] = [
 ];
 export const CENTRES_MOCK: CentreCnam[] = BUREAUX.map(([code, nom, codePostal]) => ({ code, nom, codePostal, actif: true }));
 const nomBureau = (code: string): string | null => CENTRES_MOCK.find((c) => c.code === code)?.nom ?? null;
+
+/** S7a : déclaration active d'une facture (contrat 0.12.0, `FactureRef.declaration`), nulle hors déclaration. */
+const refDeclaration = (factureId: string): RefDeclaration | null => {
+  const d = declarationDeFacture.de(factureId);
+  return d ? { id: d.id, codeAffiche: d.codeAffiche, statut: d.statut } : null;
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const pecIdDe = (n: number): string => `50000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -211,7 +218,7 @@ export function apercuFacturation(p: PecMock): FacturationPec {
   else if (!facturables.length) refus = 'AUCUNE_SEANCE_FACTURABLE';
   return {
     pecId: p.id, patient: patientNom(p.patientId), pecCode: codePec(p), praticienNom: nomDe(p.responsableId), base: 'PART_CNAM', essai: !parametresMock().facturationReelle, generable: refus === null, refus,
-    factureActive: active ? { id: active.id, numeroAffiche: active.numeroAffiche, statut: active.statut, type: active.type, essai: active.essai } : null, tarifCnamMillimes: tarif, seancesFacturables: facturables, seancesNonFacturables: non, totalTtcMillimes: total, totalHtMillimes: ht,
+    factureActive: active ? { id: active.id, numeroAffiche: active.numeroAffiche, statut: active.statut, type: active.type, essai: active.essai, declaration: refDeclaration(active.id) } : null, tarifCnamMillimes: tarif, seancesFacturables: facturables, seancesNonFacturables: non, totalTtcMillimes: total, totalHtMillimes: ht,
     totalTvaMillimes: total - ht, tauxTvaBp: TAUX_TVA_MOCK_BP, faites: c.faites, planifiees: c.planifiees, restantes: c.restantes ?? null, signaux,
   };
 }

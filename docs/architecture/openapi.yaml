@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
-  title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a livrée ; S6b livrée (facture PEC, mémoire de séances, avoir) ; S-UI-4a back livré (premiers pas) ; a-ouvrir P2 non livré)
-  version: 0.11.0
+  title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a livrée ; S6b livrée (facture PEC, mémoire de séances, avoir) ; S-UI-4a back livré (premiers pas) ; S7a lot 1 back livré (déclaration CNAM, brouillon, à déclarer, ajout et retrait de factures) ; S7a lot 2 au contrat, non livré ; a-ouvrir P2 non livré)
+  version: 0.12.1
   description: |
     Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
     S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). S6b (mémoire de séances, aperçu et facture PEC, avoir) est au contrat 0.9.0. Pas encore au contrat : S5 (proposée hors MVP), S7a et S7b
@@ -12,6 +12,29 @@ info:
     et lire un encaissement), T3 (facture d'une séance hors CNAM, avoir), T4 (paiements, reçu), T5 (annulation), T6 (caisse), T7 (impayés, solde), T8 (correction).
     Seul GET /encaissements/a-ouvrir (priorité P2) reste un contrat cible, hors du test de contrat.
     Aucune donnée réelle dans les exemples.
+
+    ## Changements de la v0.12.1 par rapport à la v0.12.0 (S7a lot 1, revue ; documentation seule, aucun changement de comportement)
+    - Réponses 400 documentées : `factureIds` INVALID (élément nul) à l'ajout ; UUID de chemin invalide (`id`, `factureId`, errors[] INVALID_FORMAT) sur le détail, le changement de bureau, les propositions, l'ajout et le retrait ; `bureauCnam` INVALID_LENGTH au changement de bureau.
+
+    ## Changements de la v0.12 par rapport à la v0.11.0 (S7a, déclaration CNAM, plan S7a, ADR-031 et ADR-032 ; additif)
+    - Nouveau tag `declaration`. LOT 1 (livré, back) : POST, GET /declarations, GET /declarations/{id}, PUT /declarations/{id}/bureau, GET /factures-a-declarer, GET /factures-a-declarer/resume,
+      GET /declarations/{id}/factures-proposees, POST /declarations/{id}/factures (ajout), POST /declarations/{id}/factures/{factureId}/retrait. LOT 2 (au contrat, NON livré, `x-livraison: S7a lot 2`) :
+      POST /declarations/{id}/confirmation, /depot, /cloture, GET /declarations/{id}/factures-imprimables, /memoires-seances, /fichier.
+    - Nouvelle permission `DECLARATION_GERER` (KINE seulement, ADR-005 v0.6). Aucune route DELETE : un lien facture-déclaration retiré est conservé (ajout seul), le retrait est un POST.
+    - `ParametresCabinet.seuilAlerteDeclarationJours` (1 à 365, défaut 30) et `ModifierParametresCabinet.seuilAlerteDeclarationJours` : la route de modification reste PATCH /cabinet/parametres
+      (le plan écrivait PUT : l'existant est PATCH), permission CABINET_PARAMETRER (écart avec stories L1.14, validé par le CEO).
+    - `FactureRef.declaration` (nullable, additif) : la déclaration ACTIVE qui contient la facture (brouillon, confirmée, déposée ou terminée) ; nulle sinon.
+    - Une réponse de déclaration ne contient NI téléphone, NI date de naissance, NI adresse, NI pièce d'identité, NI n° d'affiliation, NI nom de l'assuré : seulement le nom du client copié sur la facture (`clientNom`).
+      Réponses `Cache-Control: no-store`. Montants en millimes entiers ; les totaux d'une déclaration sont CALCULÉS (somme des factures liées non retirées, jamais stockés) : la TVA est la SOMME des TVA des factures (QO-66, hypothèse H7a-5).
+    - Borne : 200 factures au plus par déclaration ; ajout de 1 à 50 factures par appel, atomique (tout ou rien).
+    - Audit : actions CREATE_DECLARATION, LIST_DECLARATION, READ_DECLARATION, UPDATE_DECLARATION (details.operation BUREAU, AJOUT ou RETRAIT), TRANSITION_DECLARATION (lot 2), LIST_A_DECLARER ; ressource DECLARATION.
+      Une ligne par appel (pas une ligne par patient) ; `patient_id` nul ; jamais de nom dans `details`. GET /factures-a-declarer/resume n'est pas audité (comptes seuls).
+    - Nouveaux codes d'erreur (tous 409 sauf mention) : BUREAU_DIFFERENT, FACTURE_DEJA_DECLAREE (raison BROUILLON ou FIGEE), FACTURE_NON_DECLARABLE (raison ANNULEE ou AVOIR), FACTURE_ESSAI_NON_DECLARABLE,
+      FACTURE_HORS_CNAM, FACTURE_DECLAREE (sur l'avoir d'une facture déclarée ; raison BROUILLON ou FIGEE), DECLARATION_FIGEE, DECLARATION_VIDE (lot 2), DECLARATION_NON_VIDE, DECLARATION_INCOMPLETE (lot 2),
+      DECLARATION_PLEINE. Un identifiant de reçu, de facture inconnue ou d'un autre cabinet passé à l'ajout répond 404 RESSOURCE_INTROUVABLE.
+    - Ordre des refus d'un ajout (fixé par test) : 404, DECLARATION_FIGEE, puis pour chaque facture dans l'ordre de la requête FACTURE_HORS_CNAM, FACTURE_NON_DECLARABLE (AVOIR puis ANNULEE),
+      FACTURE_ESSAI_NON_DECLARABLE, FACTURE_DEJA_DECLAREE, BUREAU_DIFFERENT, enfin DECLARATION_PLEINE.
+    - Une facture d'essai (`E-`), un avoir ou une facture hors CNAM ne peut jamais être liée (refus par le service ET par la base). Aucun mode « démonstration » particulier : toutes les factures d'un cabinet en mode essai sont d'essai.
 
     ## Changements de la v0.11 par rapport à la v0.10.0 (S-UI-4a, premiers pas de l'utilisateur ; additif)
     - Nouveau tag `moi`. `GET /moi/premiers-pas` (schémas `PremiersPas`, `EtapePremiersPas`) : checklist de démarrage CALCULÉE à la lecture par des comptages filtrés par
@@ -158,6 +181,7 @@ tags:
   - name: encaissement
   - name: facturation-pec
   - name: moi
+  - name: declaration
 
 paths:
   /config:
@@ -1531,6 +1555,302 @@ paths:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
 
+  /declarations:
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T1
+      summary: Créer une déclaration en BROUILLON pour un bureau CNAM (permission DECLARATION_GERER ; audit CREATE_DECLARATION)
+      description: |
+        Le bureau (code de 1 à 10 caractères) est choisi à la création ; un code absent du référentiel n'est PAS une erreur : la déclaration est créée avec l'avertissement non bloquant
+        `BUREAU_CNAM_INCONNU`. Un brouillon n'a PAS de code (`code` et `codeAffiche` nuls) : le code DEC est attribué à la confirmation (lot 2). Aucune facture au départ.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BureauDeclarationRequest' }
+            example: { bureauCnam: "99" }
+      responses:
+        '201':
+          description: La déclaration créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `bureauCnam` REQUIRED (absent ou blanc), INVALID_LENGTH (plus de 10 caractères).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T1
+      summary: Lister les déclarations du cabinet, la plus récente d'abord (permission DECLARATION_GERER ; audit LIST_DECLARATION)
+      parameters:
+        - { name: statut, in: query, required: false, schema: { $ref: '#/components/schemas/StatutDeclaration' } }
+        - { $ref: '#/components/parameters/PageBornee' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: OK (nombre de factures et total TTC calculés)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageDeclarations' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /declarations/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T1
+      summary: Détail d'une déclaration, résumé et lignes triées par numéro de facture (permission DECLARATION_GERER ; audit READ_DECLARATION, une ligne par appel)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `id` INVALID_FORMAT (identifiant de chemin qui n'est pas un UUID).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /declarations/{id}/bureau:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    put:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T1
+      summary: Changer le bureau d'un brouillon VIDE (permission DECLARATION_GERER ; audit UPDATE_DECLARATION, details.operation BUREAU)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BureauDeclarationRequest' }
+      responses:
+        '200':
+          description: La déclaration à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `bureauCnam` REQUIRED (absent ou blanc), INVALID_LENGTH (plus de 10 caractères) ; `id` INVALID_FORMAT (identifiant de chemin qui n'est pas un UUID).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: DECLARATION_FIGEE (hors BROUILLON, extension `statut`), DECLARATION_NON_VIDE (le brouillon contient au moins une facture)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /factures-a-declarer:
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T2
+      summary: Factures CNAM à déclarer, triées par bureau puis numéro, au plus 500 (permission DECLARATION_GERER ; audit LIST_A_DECLARER)
+      description: |
+        Propose les factures de type FACTURE, statut EMISE, liées à une PEC, qui ne sont PAS d'essai et qui ne figurent dans aucune déclaration active (une facture retirée d'un brouillon redevient proposée,
+        avec le même numéro). Une facture d'essai, un avoir, une facture annulée ou hors CNAM n'est jamais proposée. `modeEssai` est vrai si le cabinet n'a pas de confirmation écrite du comptable
+        (alors aucune facture n'est déclarable) ; `nbEssaiIgnorees` compte les factures d'essai non proposées. `enAlerte` = `ancienneteJours` strictement supérieure au seuil du cabinet
+        (ancienneté = jours entre la dernière séance de la facture et le jour du cabinet). Aucune échéance légale n'est affichée.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ADeclarer' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /factures-a-declarer/resume:
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T2
+      summary: Comptes de la pastille du menu (permission DECLARATION_GERER ; non audité, aucun nom, des nombres seuls)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ADeclarerResume' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /declarations/{id}/factures-proposees:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T2
+      summary: Factures à déclarer du bureau du brouillon (permission DECLARATION_GERER ; audit LIST_A_DECLARER)
+      description: Même prédicat que GET /factures-a-declarer, filtré sur le bureau de la déclaration ; `nbAutreBureau` compte celles d'un autre bureau (non listées). 404 si la déclaration est inconnue ou d'un autre cabinet.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ADeclarer' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `id` INVALID_FORMAT (identifiant de chemin qui n'est pas un UUID).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /declarations/{id}/factures:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T3
+      summary: Ajouter de 1 à 50 factures à un brouillon, tout ou rien (permission DECLARATION_GERER ; audit UPDATE_DECLARATION, details.operation AJOUT)
+      description: |
+        Atomique : si une facture est refusée, rien n'est ajouté. Un identifiant inconnu, d'un autre cabinet ou qui n'est pas une facture (un reçu) répond 404. Ordre des refus : voir la description générale.
+        Verrous : les PEC des factures (triées), puis la déclaration. 400 `factureIds` REQUIRED (absent), OUT_OF_RANGE (vide ou plus de 50), INVALID (un élément nul) ; `id` INVALID_FORMAT (UUID de chemin invalide) ; un UUID invalide dans le corps est un 400 INVALID_FORMAT (champ désigné par le gestionnaire d'erreurs commun).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AjouterFacturesDeclaration' }
+      responses:
+        '200':
+          description: La déclaration à jour (lignes et résumé)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `factureIds` REQUIRED (absent), OUT_OF_RANGE (vide ou plus de 50), INVALID (élément nul) ; `id` INVALID_FORMAT (UUID de chemin invalide) ; un UUID invalide dans le corps donne INVALID_FORMAT (champ désigné par le gestionnaire d'erreurs commun).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: |
+            DECLARATION_FIGEE (extension `statut`) ; FACTURE_HORS_CNAM ; FACTURE_NON_DECLARABLE (`raison` ANNULEE ou AVOIR) ; FACTURE_ESSAI_NON_DECLARABLE ;
+            FACTURE_DEJA_DECLAREE (`raison` BROUILLON ou FIGEE, extensions `declarationId` et `codeAffiche` si la déclaration en a un) ; BUREAU_DIFFERENT (extensions `bureauDeclaration`, `bureauFacture`) ; DECLARATION_PLEINE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /declarations/{id}/factures/{factureId}/retrait:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - { name: factureId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T3
+      summary: Retirer une facture d'un brouillon (permission DECLARATION_GERER ; audit UPDATE_DECLARATION, details.operation RETRAIT)
+      description: |
+        Aucun verbe DELETE : le lien est CONSERVÉ (marqué retiré, avec date et auteur) ; la facture, son numéro, sa date, ses montants et ses lignes de séances ne changent pas ; aucun numéro n'est consommé.
+        La facture redevient « à déclarer ». 404 si la facture n'est pas dans cette déclaration (ou si l'une des deux ressources est inconnue ou d'un autre cabinet).
+      responses:
+        '200':
+          description: La déclaration à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `id` ou `factureId` INVALID_FORMAT (identifiant de chemin qui n'est pas un UUID).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: DECLARATION_FIGEE (hors BROUILLON, extension `statut`)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /declarations/{id}/confirmation:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T4 (NON livré)
+      summary: Confirmer un brouillon, code DEC attribué (permission DECLARATION_GERER ; audit TRANSITION_DECLARATION)
+      description: 409 DECLARATION_VIDE, DECLARATION_INCOMPLETE (extension `factures` [{factureId, raison}]), TRANSITION_INTERDITE.
+      responses:
+        '200':
+          description: La déclaration confirmée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: DECLARATION_VIDE, DECLARATION_INCOMPLETE, TRANSITION_INTERDITE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /declarations/{id}/depot:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T5 (NON livré)
+      summary: Déposer une déclaration confirmée ; les PEC passent à DEPOSEE (hypothèse H7a-2, irréversible) (permission DECLARATION_GERER ; audit TRANSITION_DECLARATION)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DepotDeclarationRequest' }
+      responses:
+        '200':
+          description: La déclaration déposée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: DECLARATION_INCOMPLETE, TRANSITION_INTERDITE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /declarations/{id}/cloture:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T5 (NON livré)
+      summary: Terminer (clôturer) une déclaration déposée, AUCUN effet sur les PEC (hypothèse H7a-3) (permission DECLARATION_GERER ; audit TRANSITION_DECLARATION)
+      responses:
+        '200':
+          description: La déclaration terminée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: TRANSITION_INTERDITE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /declarations/{id}/factures-imprimables:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T6 (NON livré)
+      summary: Données des factures de la déclaration à imprimer (permissions DECLARATION_GERER ET FACTURE_PEC_GERER ; audit READ_DECLARATION et READ_FACTURE par facture)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturesImprimablesDeclaration' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /declarations/{id}/memoires-seances:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T6 (NON livré)
+      summary: Mémoires de séances de la déclaration à imprimer (permissions DECLARATION_GERER ET MEMOIRE_SEANCES_LIRE ; audit READ_DECLARATION et READ_MEMOIRE_SEANCES par PEC)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemoiresImprimablesDeclaration' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /declarations/{id}/fichier:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T6 (NON livré)
+      summary: Fichier de déclaration (S7b), 404 tant que le drapeau `kine.declaration.fichier.actif` est faux (permission DECLARATION_GERER)
+      responses:
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+
 components:
   securitySchemes:
     cookieSession:
@@ -1592,7 +1912,9 @@ components:
              JOUR_FERIE_DEJA_EXISTANT, CODE_PEC_DEJA_UTILISE, PEC_INCOMPLETE, PEC_REFUSEE, PEC_FIGEE, PEC_VERROUILLEE, TRANSITION_INTERDITE,
              HORS_ACCORD_CONFIRMATION_REQUISE, RDV_DEJA_RATTACHE, SEANCE_NON_EFFECTUEE, SEANCE_ENCAISSEE, SEANCE_FACTUREE, PAIEMENT_DEJA_ANNULE,
              ENCAISSEMENT_ABANDONNE, DOCUMENT_NON_FACTURABLE, FACTURE_DEJA_ANNULEE, ENCAISSEMENT_NON_CORRIGEABLE,
-             PEC_NON_CONFIRMEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE, LISTE_SEANCES_CHANGEE, PEC_FACTUREE]
+             PEC_NON_CONFIRMEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE, LISTE_SEANCES_CHANGEE, PEC_FACTUREE,
+             BUREAU_DIFFERENT, FACTURE_DEJA_DECLAREE, FACTURE_NON_DECLARABLE, FACTURE_ESSAI_NON_DECLARABLE, FACTURE_HORS_CNAM, FACTURE_DECLAREE,
+             DECLARATION_FIGEE, DECLARATION_VIDE, DECLARATION_NON_VIDE, DECLARATION_INCOMPLETE, DECLARATION_PLEINE]
     CodeErreurChamp:
       type: string
       description: Catalogue des codes de champ (errors[].code ; documentation, extensible).
@@ -1666,7 +1988,7 @@ components:
       description: Permissions nommées (ADR-005). Une permission inconnue doit être ignorée par le client. CABINET_PARAMETRER est ajoutée par S3 (KINE seulement). ENCAISSEMENT_ANNULER (S6a, KINE seulement) pour annuler un paiement, émettre un avoir ou corriger un encaissement ; ENCAISSER (KINE et SECRETAIRE) pour encaisser, émettre et imprimer une facture ou un reçu.
       enum: [UTILISATEUR_GERER, AUDIT_LIRE, PATIENT_LIRE, PATIENT_ECRIRE, CONSENTEMENT_ECRIRE, AGENDA_LIRE, AGENDA_ECRIRE,
              PRISE_EN_CHARGE_LIRE, PRISE_EN_CHARGE_ECRIRE, CLINIQUE_LIRE, CLINIQUE_ECRIRE, ENCAISSER, BORDEREAU_GERER,
-             CABINET_PARAMETRER, ENCAISSEMENT_ANNULER, FACTURE_PEC_GERER, MEMOIRE_SEANCES_LIRE]
+             CABINET_PARAMETRER, ENCAISSEMENT_ANNULER, FACTURE_PEC_GERER, MEMOIRE_SEANCES_LIRE, DECLARATION_GERER]
     Moi:
       type: object
       required: [id, email, nom, role, cabinetId, permissions, doitChangerMotDePasse]
@@ -1739,7 +2061,7 @@ components:
       type: string
       description: Des valeurs seront ajoutées avec les stories suivantes (FACTURE, DECLARATION...) ; le client tolère une valeur inconnue.
       enum: [UTILISATEUR, AUDIT, PATIENT, CONSENTEMENT, SERIE, RENDEZ_VOUS,
-             PEC, ENCAISSEMENT, PAIEMENT, RECU, FACTURE, CAISSE, CABINET, JOUR_FERIE]
+             PEC, ENCAISSEMENT, PAIEMENT, RECU, FACTURE, CAISSE, CABINET, JOUR_FERIE, DECLARATION]
     AuditAction:
       type: string
       description: Catalogue extensible (les stories suivantes ajoutent leurs actions).
@@ -1749,7 +2071,8 @@ components:
              CREATE_PEC, READ_PEC, LIST_PEC, UPDATE_PEC,
              CREATE_ENCAISSEMENT, READ_ENCAISSEMENT, LIST_IMPAYES, CREATE_PAIEMENT, CANCEL_PAIEMENT, READ_RECU, READ_CAISSE,
              CREATE_FACTURE, READ_FACTURE, CREATE_AVOIR, UPDATE_ENCAISSEMENT,
-             UPDATE_CABINET_PARAMETRES, CREATE_JOUR_FERIE, DELETE_JOUR_FERIE, READ_FACTURATION_PEC, READ_MEMOIRE_SEANCES]
+             UPDATE_CABINET_PARAMETRES, CREATE_JOUR_FERIE, DELETE_JOUR_FERIE, READ_FACTURATION_PEC, READ_MEMOIRE_SEANCES,
+             CREATE_DECLARATION, LIST_DECLARATION, READ_DECLARATION, UPDATE_DECLARATION, TRANSITION_DECLARATION, LIST_A_DECLARER]
     AuditLog:
       type: object
       required: [id, occurredAt, action]
@@ -1783,7 +2106,7 @@ components:
         totalElements: { type: integer, format: int64 }
     ParametresCabinet:
       type: object
-      required: [fuseau, dureeSeanceDefautMinutes, tauxTvaBp, facturationReelle]
+      required: [fuseau, dureeSeanceDefautMinutes, tauxTvaBp, facturationReelle, seuilAlerteDeclarationJours]
       properties:
         fuseau: { type: string, example: "Africa/Tunis", description: Fuseau du cabinet (lecture seule) ; le front affiche les heures dans ce fuseau }
         dureeSeanceDefautMinutes: { type: integer, minimum: 5, maximum: 480, example: 30, description: S3 ; durée d'une nouvelle série sans durée explicite ; sans effet rétroactif }
@@ -1808,6 +2131,13 @@ components:
           type: boolean
           x-livraison: S6a T1
           description: Lecture seule. Faux = MODE ESSAI (toute facture est marquée essai, suite de numéros séparée, filigrane) ; vrai seulement quand l'exploitant a enregistré la confirmation écrite du comptable. Aucune route ne peut le modifier.
+        seuilAlerteDeclarationJours:
+          type: integer
+          minimum: 1
+          maximum: 365
+          example: 30
+          x-livraison: S7a lot 1 T2
+          description: Une facture est « en alerte » quand sa dernière séance date de plus de ce nombre de jours (30 par défaut). Se règle par PATCH /cabinet/parametres (CABINET_PARAMETRER) ; ne modifie aucune facture.
     ModifierParametresCabinet:
       type: object
       description: Champs absents ou nuls = inchangés. Une chaîne vide ou blanche pour `identifiantFiscal` ou `adresse` EFFACE la valeur (le tarif par défaut ne s'efface pas par l'API). `facturationReelle` n'est PAS modifiable par l'API.
@@ -1817,6 +2147,7 @@ components:
         tarifSeanceDefautMillimes: { type: integer, format: int64, minimum: 1, maximum: 100000000, nullable: true }
         identifiantFiscal: { type: string, maxLength: 40, nullable: true }
         adresse: { type: string, maxLength: 200, nullable: true }
+        seuilAlerteDeclarationJours: { type: integer, minimum: 1, maximum: 365, nullable: true, x-livraison: S7a lot 1 T2, description: Seuil d'alerte « à déclarer » en jours (400 OUT_OF_RANGE hors de 1 à 365) }
     TypeAssure:
       type: string
       enum: [ASSURE_PRINCIPAL, AYANT_DROIT]
@@ -2318,6 +2649,12 @@ components:
         statut: { type: string, enum: [EMISE, ANNULEE] }
         type: { type: string, enum: [FACTURE, AVOIR] }
         essai: { type: boolean }
+        declaration:
+          allOf:
+            - $ref: '#/components/schemas/RefDeclaration'
+          nullable: true
+          x-livraison: S7a lot 1 T3
+          description: Déclaration ACTIVE qui contient cette facture (S7a, additif) ; nulle sinon (y compris après un retrait).
     Paiement:
       type: object
       required: [id, type, montantMillimes, mode, datePaiement, createdAt]
@@ -2628,3 +2965,183 @@ components:
       required: [masquee]
       properties:
         masquee: { type: boolean }
+
+    StatutDeclaration:
+      type: string
+      x-livraison: S7a lot 1
+      description: BROUILLON, CONFIRMEE (code DEC attribué), DEPOSEE, TERMINEE (clôture manuelle, ne veut pas dire remboursée). Seul BROUILLON est atteint au lot 1.
+      enum: [BROUILLON, CONFIRMEE, DEPOSEE, TERMINEE]
+    AvertissementDeclaration:
+      type: string
+      x-livraison: S7a lot 1
+      description: Avertissement non bloquant d'une déclaration. BUREAU_CNAM_INCONNU = le code du bureau n'est pas dans le référentiel. Catalogue extensible.
+      enum: [BUREAU_CNAM_INCONNU]
+    BureauDeclarationRequest:
+      type: object
+      required: [bureauCnam]
+      x-livraison: S7a lot 1
+      properties:
+        bureauCnam: { type: string, minLength: 1, maxLength: 10, example: "99", description: Code du bureau CNAM (espaces de début et de fin ignorés) }
+    AjouterFacturesDeclaration:
+      type: object
+      required: [factureIds]
+      x-livraison: S7a lot 1
+      properties:
+        factureIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, format: uuid }
+          description: Identifiants de FACTURES (1 à 50, hors de cet intervalle 400 OUT_OF_RANGE) ; un doublon est compté une fois
+    DepotDeclarationRequest:
+      type: object
+      x-livraison: S7a lot 2 (NON livré)
+      properties:
+        dateDepot: { type: string, format: date, nullable: true, description: Jour du dépôt ; défaut le jour du cabinet ; ni dans le futur ni avant la confirmation (400 OUT_OF_RANGE, extensions min et max) }
+    CodeDeclaration:
+      type: object
+      required: [annee, mois, numero]
+      x-livraison: S7a lot 1
+      properties:
+        annee: { type: integer, example: 2026 }
+        mois: { type: integer, minimum: 1, maximum: 12 }
+        numero: { type: integer, minimum: 1, description: Suite annuelle du cabinet, sans trou }
+    ResumeDeclaration:
+      type: object
+      required: [nbFactures, totalTtcMillimes, totalHtMillimes, totalTvaMillimes]
+      x-livraison: S7a lot 1
+      description: Totaux CALCULÉS à chaque lecture (somme des factures liées non retirées). TTC = HT + TVA ; la TVA est la SOMME des TVA des factures (hypothèse H7a-5 à confirmer par le comptable).
+      properties:
+        nbFactures: { type: integer, minimum: 0 }
+        totalTtcMillimes: { type: integer, format: int64 }
+        totalHtMillimes: { type: integer, format: int64 }
+        totalTvaMillimes: { type: integer, format: int64 }
+    LigneDeclaration:
+      type: object
+      required: [factureId, numeroAffiche, dateEmission, clientNom, pecId, pecCode, bureauCnam, nbSeances, datePremiereSeance, dateDerniereSeance, totalTtcMillimes]
+      x-livraison: S7a lot 1
+      description: Une facture de la déclaration. `clientNom` est le nom copié sur la facture ; aucune autre donnée du patient.
+      properties:
+        factureId: { type: string, format: uuid }
+        numeroAffiche: { type: string, example: "0001/2026" }
+        dateEmission: { type: string, format: date }
+        clientNom: { type: string }
+        pecId: { type: string, format: uuid }
+        pecCode: { type: string, example: "99/2026/0001" }
+        bureauCnam: { type: string, description: Bureau de la PEC (valeur courante) }
+        nbSeances: { type: integer }
+        datePremiereSeance: { type: string, format: date }
+        dateDerniereSeance: { type: string, format: date }
+        frequenceParSemaine: { type: integer, nullable: true, description: Fréquence PRESCRITE de la PEC (valeur courante, 1 à 7) ; nulle si non renseignée }
+        totalTtcMillimes: { type: integer, format: int64 }
+    Declaration:
+      type: object
+      required: [id, statut, bureauCnam, avertissements, creeeLe, resume, lignes]
+      x-livraison: S7a lot 1
+      properties:
+        id: { type: string, format: uuid }
+        code:
+          allOf:
+            - $ref: '#/components/schemas/CodeDeclaration'
+          nullable: true
+          description: Nul tant que la déclaration est BROUILLON (attribué à la confirmation, lot 2)
+        codeAffiche: { type: string, nullable: true, example: "DEC/11/2026/001", description: "DEC/MM/AAAA/NNN ; nul pour un brouillon" }
+        statut: { $ref: '#/components/schemas/StatutDeclaration' }
+        bureauCnam: { type: string }
+        avertissements: { type: array, items: { $ref: '#/components/schemas/AvertissementDeclaration' } }
+        creeeLe: { type: string, format: date-time }
+        creeParNom: { type: string, nullable: true, description: Nom de l'utilisateur qui a créé la déclaration (nul s'il n'est plus résolu) }
+        confirmeeLe: { type: string, format: date-time, nullable: true }
+        dateDepot: { type: string, format: date, nullable: true }
+        termineeLe: { type: string, format: date-time, nullable: true }
+        resume: { $ref: '#/components/schemas/ResumeDeclaration' }
+        lignes: { type: array, items: { $ref: '#/components/schemas/LigneDeclaration' }, description: Triées par numéro de facture (année puis numéro) }
+    DeclarationResume:
+      type: object
+      required: [id, statut, bureauCnam, creeeLe, nbFactures, totalTtcMillimes]
+      x-livraison: S7a lot 1
+      properties:
+        id: { type: string, format: uuid }
+        code:
+          allOf:
+            - $ref: '#/components/schemas/CodeDeclaration'
+          nullable: true
+        codeAffiche: { type: string, nullable: true }
+        statut: { $ref: '#/components/schemas/StatutDeclaration' }
+        bureauCnam: { type: string }
+        creeeLe: { type: string, format: date-time }
+        nbFactures: { type: integer, minimum: 0 }
+        totalTtcMillimes: { type: integer, format: int64 }
+    PageDeclarations:
+      type: object
+      required: [content, page, size, totalElements]
+      x-livraison: S7a lot 1
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/DeclarationResume' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+    ADeclarerItem:
+      type: object
+      required: [factureId, numeroAffiche, dateEmission, clientNom, pecId, pecCode, bureauCnam, nbSeances, datePremiereSeance, dateDerniereSeance, totalTtcMillimes, ancienneteJours, enAlerte, autreBureau]
+      x-livraison: S7a lot 1
+      description: Une ligne de LigneDeclaration plus l'ancienneté. `autreBureau` est toujours faux (les propositions d'un brouillon ne listent que son bureau ; le nombre des autres est `nbAutreBureau`).
+      properties:
+        factureId: { type: string, format: uuid }
+        numeroAffiche: { type: string }
+        dateEmission: { type: string, format: date }
+        clientNom: { type: string }
+        pecId: { type: string, format: uuid }
+        pecCode: { type: string }
+        bureauCnam: { type: string }
+        nbSeances: { type: integer }
+        datePremiereSeance: { type: string, format: date }
+        dateDerniereSeance: { type: string, format: date }
+        frequenceParSemaine: { type: integer, nullable: true }
+        totalTtcMillimes: { type: integer, format: int64 }
+        ancienneteJours: { type: integer, description: Jours entre la dernière séance de la facture et le jour du cabinet (négatif si la dernière séance est dans le futur) }
+        enAlerte: { type: boolean, description: Vrai si ancienneteJours est STRICTEMENT supérieure au seuil du cabinet }
+        autreBureau: { type: boolean }
+    ADeclarer:
+      type: object
+      required: [seuilJours, modeEssai, nbEssaiIgnorees, tronque, items]
+      x-livraison: S7a lot 1
+      properties:
+        seuilJours: { type: integer, minimum: 1, maximum: 365 }
+        modeEssai: { type: boolean, description: Vrai si le cabinet n'a pas de confirmation écrite du comptable (aucune facture n'est alors déclarable) }
+        nbEssaiIgnorees: { type: integer, minimum: 0, description: Factures d'essai non proposées }
+        tronque: { type: boolean, description: Vrai si la liste est limitée à 500 éléments }
+        nbAutreBureau: { type: integer, minimum: 0, nullable: true, description: "Présent (entier) seulement pour GET /declarations/{id}/factures-proposees ; nul pour GET /factures-a-declarer" }
+        items: { type: array, items: { $ref: '#/components/schemas/ADeclarerItem' }, description: Triés par bureau puis par numéro de facture }
+    ADeclarerResume:
+      type: object
+      required: [seuilJours, nbADeclarer, nbEnAlerte, modeEssai]
+      x-livraison: S7a lot 1
+      properties:
+        seuilJours: { type: integer }
+        nbADeclarer: { type: integer, minimum: 0 }
+        nbEnAlerte: { type: integer, minimum: 0 }
+        modeEssai: { type: boolean }
+    RefDeclaration:
+      type: object
+      required: [id, statut]
+      x-livraison: S7a lot 1 T3
+      description: La déclaration active qui contient la facture.
+      properties:
+        id: { type: string, format: uuid }
+        codeAffiche: { type: string, nullable: true, description: Nul pour un brouillon }
+        statut: { $ref: '#/components/schemas/StatutDeclaration' }
+    FacturesImprimablesDeclaration:
+      type: object
+      x-livraison: S7a lot 2 (NON livré)
+      required: [declaration, factures]
+      properties:
+        declaration: { $ref: '#/components/schemas/Declaration' }
+        factures: { type: array, items: { $ref: '#/components/schemas/FacturePec' } }
+    MemoiresImprimablesDeclaration:
+      type: object
+      x-livraison: S7a lot 2 (NON livré)
+      required: [declaration, memoires]
+      properties:
+        declaration: { $ref: '#/components/schemas/Declaration' }
+        memoires: { type: array, items: { $ref: '#/components/schemas/MemoireSeances' } }

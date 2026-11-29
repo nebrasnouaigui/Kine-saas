@@ -71,10 +71,11 @@ public class FacturePecService {
     private final EmissionNumerotee emission;
     private final Clock clock;
     private final TransactionTemplate transaction;
+    private final DeclarationDeFacture declarations;
 
     public FacturePecService(PecLecture pecs, CabinetService cabinets, BaseFacturePec base, AuditService audit, FactureRepository factures,
                              FactureSeanceRepository lignes, ContextePec contexte, CalculFacturePec calcul, EmissionNumerotee emission, Clock clock,
-                             TransactionTemplate transaction) {
+                             TransactionTemplate transaction, DeclarationDeFacture declarations) {
         this.pecs = pecs;
         this.cabinets = cabinets;
         this.base = base;
@@ -86,6 +87,7 @@ public class FacturePecService {
         this.emission = emission;
         this.clock = clock;
         this.transaction = transaction;
+        this.declarations = declarations;
     }
 
     private static UtilisateurCourant acteur() {
@@ -105,7 +107,7 @@ public class FacturePecService {
         Optional<Facture> active = factures.findActivePec(pecId, cabinetId);
         FacturationPecVue vue = new FacturationPecVue(pecId, new PatientNomVue(ctx.patient().id(), ctx.patient().nom(), ctx.patient().prenom()), pec.code(),
                 ctx.praticienNom(), base.code(), !parametres.facturationReelle(), pec.tarifCnam().map(m -> m.valeur()).orElse(null), refus.isEmpty(), refus.orElse(null),
-                active.map(FacturePecService::ref).orElse(null), c.lignes(), c.exclues(), v.ttc().valeur(), v.ht().valeur(), v.tva().valeur(),
+                active.map(f -> ref(f).avecDeclaration(declarations.actuelle(f.getId()).orElse(null))).orElse(null), c.lignes(), c.exclues(), v.ttc().valeur(), v.ht().valeur(), v.tva().valeur(),
                 parametres.tauxTvaBp(), pec.compteurs().faites(), pec.compteurs().planifiees(), pec.compteurs().restantes(),
                 active.map(f -> signaux(f, pec, c)).orElse(List.of()));
         Map<String, Object> details = new LinkedHashMap<>();
@@ -204,10 +206,11 @@ public class FacturePecService {
     /**
      * Annule une facture CNAM par un AVOIR : montants opposés (reprise sans recalcul), SON PROPRE numéro dans la suite de la facture d'origine (essai ou réelle),
      * origine passée à ANNULEE (son numéro reste utilisé), lignes LIBÉRÉES (les séances peuvent figurer sur une nouvelle facture, avec un nouveau numéro), même
-     * transaction. Ordre des verrous : la PEC, puis le compteur. Refusé si la PEC est déposée ou remboursée (le rejet et la correction après dépôt relèvent de S7a).
+     * transaction. Ordre des verrous : la PEC, puis le compteur. Refusé si la PEC est déposée ou remboursée (le rejet et la correction après dépôt relèvent de S7a), puis si la
+     * facture est dans une déclaration (S7a, ADR-032).
      *
      * @throws RessourceIntrouvable 404 : facture CNAM absente du cabinet (une facture de séance : 404 aussi)
-     * @throws Conflit              409 FACTURE_DEJA_ANNULEE (déjà annulée, ou la ligne visée est un avoir) ; 409 PEC_VERROUILLEE
+     * @throws Conflit              409 FACTURE_DEJA_ANNULEE (déjà annulée, ou la ligne visée est un avoir) ; 409 PEC_VERROUILLEE ; 409 FACTURE_DECLAREE (raison BROUILLON ou FIGEE)
      */
     public FacturePecVue avoir(UUID factureId, MotifAvoir motif) {
         try {
@@ -225,6 +228,14 @@ public class FacturePecService {
         Facture origine = factures.findPecByIdAndCabinetId(factureId, cabinetId).orElseThrow(RessourceIntrouvable::new); // relue APRÈS le verrou
         if (origine.getType() == TypeFacture.AVOIR || origine.getStatut() == StatutFacture.ANNULEE) throw new Conflit("FACTURE_DEJA_ANNULEE");
         if (pec.cycle() == CyclePec.DEPOSEE || pec.cycle() == CyclePec.REMBOURSEE) throw new Conflit("PEC_VERROUILLEE");
+        // S7a (ADR-032, H7a-8) : une facture qui est dans une déclaration ne s'annule pas tant qu'elle n'en est pas retirée ; lue sous le verrou de la PEC (l'ajout le prend aussi)
+        declarations.actuelle(factureId).ifPresent(d -> {
+            Map<String, Object> ext = new LinkedHashMap<>();
+            ext.put("raison", d.figee() ? "FIGEE" : "BROUILLON");
+            ext.put("declarationId", d.id().toString());
+            if (d.codeAffiche() != null) ext.put("codeAffiche", d.codeAffiche());
+            throw new ConflitAvecDetails("FACTURE_DECLAREE", ext);
+        });
 
         ZoneId fuseau = cabinets.fuseau(cabinetId);
         Instant maintenant = clock.instant();

@@ -319,7 +319,7 @@ class ContratOpenApiTest extends AbstractApiTest {
         assertThat(valeurs(schemas.get("CodeErreurChamp").get("enum"))).contains("TROP_DE_JOURS_FERIES");
         assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_JOUR_FERIE", "DELETE_JOUR_FERIE");
         assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("JOUR_FERIE");
-        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.11.0");
+        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.12.1");
     }
 
     @Test
@@ -523,5 +523,98 @@ class ContratOpenApiTest extends AbstractApiTest {
         assertThat(valeurs(doublon.get("champsEnDoublon").get("items").get("enum"))).isEqualTo(noms(ChampEnDoublon.values()));
         assertThat(doublon.get("patientsExistants").get("items").get("$ref").asText()).endsWith("/PatientResume");
         assertThat(schemas.get("CodeErreur").get("enum").toString()).contains("DOUBLON_PATIENT", "VERSION_CONFLICT");
+    }
+
+    /** S7a lot 1 (contrat 0.12.0) : chemins et méthodes livrés ; le lot 2 (confirmation, dépôt, clôture, impressions, fichier) est au contrat mais pas au code. */
+    static final Map<String, Set<String>> CHEMINS_S7A_LOT1 = Map.ofEntries(
+            Map.entry("/declarations", Set.of("post", "get")),
+            Map.entry("/declarations/{id}", Set.of("get")),
+            Map.entry("/declarations/{id}/bureau", Set.of("put")),
+            Map.entry("/factures-a-declarer", Set.of("get")),
+            Map.entry("/factures-a-declarer/resume", Set.of("get")),
+            Map.entry("/declarations/{id}/factures-proposees", Set.of("get")),
+            Map.entry("/declarations/{id}/factures", Set.of("post")),
+            Map.entry("/declarations/{id}/factures/{factureId}/retrait", Set.of("post")));
+
+    static final Set<String> CHEMINS_S7A_LOT2 = Set.of("/declarations/{id}/confirmation", "/declarations/{id}/depot", "/declarations/{id}/cloture",
+            "/declarations/{id}/factures-imprimables", "/declarations/{id}/memoires-seances", "/declarations/{id}/fichier");
+
+    static final List<String> SCHEMAS_S7A_LOT1 = List.of("Declaration", "DeclarationResume", "PageDeclarations", "LigneDeclaration", "ADeclarerItem", "ADeclarer",
+            "ADeclarerResume", "BureauDeclarationRequest", "AjouterFacturesDeclaration", "ResumeDeclaration", "CodeDeclaration", "RefDeclaration", "FactureRef",
+            "ParametresCabinet", "ModifierParametresCabinet");
+
+    @Test
+    void chemins_methodes_parametres_et_schemas_S7a_lot1_conformes_au_contrat() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere();
+        List<String> ecarts = new ArrayList<>();
+        comparerChemins(contrat, genere, CHEMINS_S7A_LOT1::containsKey, CHEMINS_S7A_LOT1, true, ecarts);
+        comparerSchemas(contrat, genere, SCHEMAS_S7A_LOT1, ecarts);
+        assertThat(ecarts).as("écarts avec openapi.yaml").isEmpty();
+    }
+
+    @Test
+    void s7a_le_lot2_est_au_contrat_marque_non_livre_et_absent_du_code() throws Exception {
+        JsonNode contrat = contrat();
+        JsonNode genere = genere();
+        for (String chemin : CHEMINS_S7A_LOT2) {
+            JsonNode attendu = contrat.get("paths").get(chemin);
+            assertThat(attendu).as("contrat " + chemin).isNotNull();
+            for (String methode : noms(attendu)) {
+                if (methode.equals("parameters")) continue;
+                assertThat(attendu.get(methode).get("x-livraison").asText()).as(chemin).contains("lot 2").contains("NON livré");
+            }
+            assertThat(genere.get("paths").get("/api/v1" + chemin)).as("le lot 2 n'est pas codé : " + chemin).isNull();
+        }
+    }
+
+    @Test
+    void s7a_aucune_route_delete_et_les_enumerations_et_codes_d_erreur_correspondent_au_code() throws Exception {
+        JsonNode contrat = contrat();
+        for (String chemin : noms(contrat.get("paths"))) {
+            if (chemin.startsWith("/declarations") || chemin.startsWith("/factures-a-declarer")) {
+                assertThat(noms(contrat.get("paths").get(chemin))).as("contrat " + chemin).doesNotContain("delete", "patch");
+            }
+        }
+        for (var e : genere().get("paths").properties()) {
+            if (e.getKey().startsWith("/api/v1/declarations") || e.getKey().startsWith("/api/v1/factures-a-declarer")) {
+                assertThat(noms(e.getValue())).as("code " + e.getKey()).doesNotContain("delete", "patch");
+            }
+        }
+        JsonNode schemas = contrat.get("components").get("schemas");
+        assertThat(valeurs(schemas.get("StatutDeclaration").get("enum"))).isEqualTo(noms(tn.kine.declaration.domain.StatutDeclaration.values()));
+        assertThat(valeurs(schemas.get("Permission").get("enum"))).contains("DECLARATION_GERER");
+        assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_DECLARATION", "LIST_DECLARATION", "READ_DECLARATION", "UPDATE_DECLARATION",
+                "TRANSITION_DECLARATION", "LIST_A_DECLARER");
+        assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("DECLARATION");
+        assertThat(valeurs(schemas.get("CodeErreur").get("enum"))).contains("BUREAU_DIFFERENT", "FACTURE_DEJA_DECLAREE", "FACTURE_NON_DECLARABLE",
+                "FACTURE_ESSAI_NON_DECLARABLE", "FACTURE_HORS_CNAM", "FACTURE_DECLAREE", "DECLARATION_FIGEE", "DECLARATION_VIDE", "DECLARATION_NON_VIDE",
+                "DECLARATION_INCOMPLETE", "DECLARATION_PLEINE");
+        assertThat(valeurs(schemas.get("AvertissementDeclaration").get("enum"))).containsExactly("BUREAU_CNAM_INCONNU");
+    }
+
+    /** L1.16 : aucune donnée de santé inutile dans le contrat d'une déclaration (téléphone, naissance, adresse, pièce, affiliation, assuré). */
+    @Test
+    void s7a_aucun_schema_de_declaration_ne_porte_une_donnee_de_sante_inutile() throws Exception {
+        JsonNode schemas = contrat().get("components").get("schemas");
+        List<String> interdits = List.of("telephone", "dateNaissance", "adresse", "typePiece", "numeroPiece", "numeroAffiliation", "affiliationRacine",
+                "affiliationCle", "nomAssure", "qualite", "patientId", "prenom");
+        for (String schema : List.of("Declaration", "DeclarationResume", "LigneDeclaration", "ADeclarerItem", "ADeclarer", "ADeclarerResume", "ResumeDeclaration")) {
+            assertThat(noms(schemas.get(schema).get("properties"))).as(schema).doesNotContainAnyElementsOf(interdits);
+        }
+        JsonNode genere = genere().get("components").get("schemas");
+        for (String schema : List.of("Declaration", "DeclarationResume", "LigneDeclaration", "ADeclarerItem", "ADeclarer", "ADeclarerResume")) {
+            assertThat(noms(genere.get(schema).get("properties"))).as("code " + schema).doesNotContainAnyElementsOf(interdits);
+        }
+    }
+
+    @Test
+    void s7a_la_version_du_contrat_est_0_12_1_et_le_seuil_par_defaut_du_contrat_est_la_constante_du_code() throws Exception {
+        JsonNode contrat = contrat();
+        assertThat(contrat.get("info").get("version").asText()).isEqualTo("0.12.1");
+        JsonNode seuil = contrat.get("components").get("schemas").get("ParametresCabinet").get("properties").get("seuilAlerteDeclarationJours");
+        assertThat(seuil.get("example").asInt()).isEqualTo(tn.kine.cabinet.domain.Cabinet.SEUIL_DECLARATION_DEFAUT_JOURS);
+        assertThat(seuil.get("minimum").asInt()).isEqualTo(1);
+        assertThat(seuil.get("maximum").asInt()).isEqualTo(365);
     }
 }

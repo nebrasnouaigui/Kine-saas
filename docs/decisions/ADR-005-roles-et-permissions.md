@@ -55,3 +55,7 @@ Deux rôles dans le PRD : KINE (propriétaire du cabinet) et SECRETAIRE. Les dro
 - Deux permissions nommées, KINE seulement par défaut (H11, S6b-7) : `FACTURE_PEC_GERER` (état de facturation, génération, lecture et impression d'une facture CNAM) et `MEMOIRE_SEANCES_LIRE` (mémoire de séances). L'avoir d'une facture CNAM exige `ENCAISSEMENT_ANNULER` ET `FACTURE_PEC_GERER`. La facture hors CNAM d'une séance reste accessible à `ENCAISSER` (S6a).
 - La matrice vit dans UN fichier (`Permissions`) : ouvrir ces routes à la SECRETAIRE (cabinet où elle prépare les dossiers CNAM) ou à un rôle futur est UNE ligne et sa ligne de test. Aucune règle ne suppose « une seule personne » : kiné seul, avec secrétaire(s), plusieurs kinés. Permissions modulables par cabinet : hors S6b (dette D-72).
 - Tests : `PermissionsTest` (2 lignes), un test de principe par route (ajouter la permission à la SECRETAIRE ouvre la route).
+
+## Amendement v0.6 (2026-11-29, plan S7a, ADR-031 point 10) : déclaration CNAM
+- Une permission nommée de plus, KINE seulement par défaut : `DECLARATION_GERER` (créer, lire, modifier une déclaration CNAM, lister les factures à déclarer). La SECRETAIRE ne l'a pas ; l'ouvrir à un rôle est UNE ligne de `Permissions` et sa ligne de test (principe inchangé : aucune règle ne suppose « une seule personne »).
+- Les impressions en lot (lot 2) exigeront en plus la permission du document (`FACTURE_PEC_GERER` ou `MEMOIRE_SEANCES_LIRE`). Tests : `PermissionsTest`, `DeclarationPermissionsTest`.

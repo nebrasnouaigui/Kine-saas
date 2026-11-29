@@ -1,6 +1,7 @@
 // Types alignés à la main sur docs/architecture/openapi.yaml (tag encaissement, contrat S6a), ADR-011.
 // Montants : entiers de millimes (int64). Taux : points de base. Aucune décimale côté API.
 
+import type { RefDeclaration } from './declaration.models';
 import type { Facture } from './facture.models';
 
 export const MODES_PAIEMENT = ['ESPECES', 'CHEQUE', 'VIREMENT'] as const;
@@ -39,6 +40,8 @@ export interface FactureRef {
   type: TypeFacture;
   /** Vrai tant que le cabinet est en mode essai : document sans valeur fiscale. */
   essai: boolean;
+  /** S7a (contrat 0.12.0, additif) : déclaration ACTIVE qui contient la facture ; nulle sinon (y compris après un retrait). */
+  declaration?: RefDeclaration | null;
 }
 
 export type StatutDocument = 'EMISE' | 'ANNULEE';

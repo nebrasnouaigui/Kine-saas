@@ -15,6 +15,7 @@ import { JoursFeriesComponent } from './jours-feries.component';
 
 const CHAMPS_SERVEUR: Record<string, string> = {
   dureeSeanceDefautMinutes: 'duree', tauxTvaBp: 'tva', tarifSeanceDefautMillimes: 'tarif', identifiantFiscal: 'identifiantFiscal', adresse: 'adresse',
+  seuilAlerteDeclarationJours: 'seuilDeclaration',
 };
 
 /**
@@ -76,6 +77,15 @@ const CHAMPS_SERVEUR: Record<string, string> = {
         <p class="erreur" role="alert" data-testid="parametres-adresse-erreur">{{ k | translate }}</p>
       }
 
+      <mat-form-field appearance="outline" class="champ" subscriptSizing="dynamic" floatLabel="always">
+        <mat-label>{{ 'parametres.seuilDeclaration.label' | translate }}</mat-label>
+        <input matInput type="number" inputmode="numeric" [formControl]="seuilDeclaration" min="1" max="365" data-testid="parametres-seuil-declaration" />
+        <mat-hint data-testid="parametres-seuil-declaration-aide">{{ 'parametres.seuilDeclaration.aide' | translate }}</mat-hint>
+      </mat-form-field>
+      @if (seuilDeclaration.touched && cle(seuilDeclaration); as k) {
+        <p class="erreur" role="alert" data-testid="parametres-seuil-declaration-erreur">{{ k | translate }}</p>
+      }
+
       <div aria-live="polite">
         @if (message()) {
           <p class="ok" role="status" data-testid="parametres-message">{{ 'parametres.enregistre' | translate }}</p>
@@ -108,10 +118,12 @@ export class ParametresComponent {
   protected readonly tva = new FormControl('', { nonNullable: true, validators: [nombreSaisi(parserPourcent, (bp) => bp <= 10000, true)] });
   protected readonly tarif = new FormControl('', { nonNullable: true, validators: [tarifSaisi(parserDt, TARIF_MAX_MILLIMES, () => this.cabinet.tarifSeanceDefautMillimes() !== null)],
   });
+  /** S7a : seuil d'alerte « à déclarer » en jours, entier de 1 à 365 (le serveur re-valide). */
+  protected readonly seuilDeclaration = new FormControl<number | null>(this.cabinet.seuilAlerteDeclarationJours(), [Validators.required, Validators.min(1), Validators.max(365), entier]);
   protected readonly identifiantFiscal = new FormControl('', { nonNullable: true });
   protected readonly adresse = new FormControl('', { nonNullable: true });
   private readonly form = new FormGroup({
-    duree: this.duree, tva: this.tva, tarif: this.tarif, identifiantFiscal: this.identifiantFiscal, adresse: this.adresse,
+    duree: this.duree, tva: this.tva, tarif: this.tarif, identifiantFiscal: this.identifiantFiscal, adresse: this.adresse, seuilDeclaration: this.seuilDeclaration,
   });
   protected readonly enCours = signal(false);
   protected readonly message = signal(false);
@@ -126,6 +138,7 @@ export class ParametresComponent {
       this.cabinet.tarifSeanceDefautMillimes();
       this.cabinet.identifiantFiscal();
       this.cabinet.adresse();
+      this.cabinet.seuilAlerteDeclarationJours();
       untracked(() => this.synchroniser(false));
     });
   }
@@ -141,6 +154,7 @@ export class ParametresComponent {
     maj(this.tarif, c.tarifSeanceDefautMillimes() === null ? '' : formaterMillimes(c.tarifSeanceDefautMillimes()!));
     maj(this.identifiantFiscal, c.identifiantFiscal());
     maj(this.adresse, c.adresse());
+    maj(this.seuilDeclaration, c.seuilAlerteDeclarationJours());
     if (forcer) this.form.markAsPristine();
   }
 
@@ -159,6 +173,7 @@ export class ParametresComponent {
     if (fiscal !== this.cabinet.identifiantFiscal()) c.identifiantFiscal = fiscal;
     const adr = this.adresse.value.trim();
     if (adr !== this.cabinet.adresse()) c.adresse = adr;
+    if (this.seuilDeclaration.value !== this.cabinet.seuilAlerteDeclarationJours()) c.seuilAlerteDeclarationJours = this.seuilDeclaration.value!;
     return c;
   }
 

@@ -71,15 +71,26 @@ public class EncaissementController {
         }
     }
 
+    @Schema(name = "RefDeclaration", description = "La déclaration active qui contient la facture.")
+    public record RefDeclarationDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Nul pour un brouillon") String codeAffiche,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"BROUILLON", "CONFIRMEE", "DEPOSEE", "TERMINEE"}) String statut) {
+        static RefDeclarationDto de(tn.kine.facturation.service.DeclarationDeFacture.RefDeclaration r) {
+            return r == null ? null : new RefDeclarationDto(r.id(), r.codeAffiche(), r.statut());
+        }
+    }
+
     @Schema(name = "FactureRef")
     public record FactureRefDto(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "E-0001/2026") String numeroAffiche,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"EMISE", "ANNULEE"}) String statut,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"FACTURE", "AVOIR"}) String type,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean essai) {
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean essai,
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Déclaration ACTIVE qui contient cette facture (S7a, additif) ; nulle sinon, y compris après un retrait") RefDeclarationDto declaration) {
         static FactureRefDto de(FactureRefVue v) {
-            return v == null ? null : new FactureRefDto(v.id(), v.numeroAffiche(), v.statut(), v.type(), v.essai());
+            return v == null ? null : new FactureRefDto(v.id(), v.numeroAffiche(), v.statut(), v.type(), v.essai(), RefDeclarationDto.de(v.declaration()));
         }
     }
 

@@ -18,6 +18,8 @@ const IMPORTS_ATTENDUS: [string, string][] = [
   ['app/core/layout/accueil.component.ts', 'core/statuts/statut-seance'],
   ['app/features/prise-en-charge/pec-statuts.component.ts', 'core/statuts/statut-pec'],
   ['app/features/prise-en-charge/pec-detail.component.ts', 'core/statuts/etapes-pec'],
+  ['app/features/declaration/declaration-detail.component.ts', 'core/statuts/statut-declaration'],
+  ['app/features/declaration/declarations-liste.component.ts', 'core/statuts/statut-declaration'],
   ['app/features/encaissement/encaissement-detail.component.ts', 'core/statuts/etapes-encaissement'],
   ['app/features/encaissement/encaissement-dialog.component.ts', 'core/statuts/etapes-encaissement'],
   ['app/features/encaissement/paiement-form.component.ts', 'core/statuts/etapes-encaissement'],
@@ -41,8 +43,8 @@ describe('table unique des statuts : aucun écran ne recalcule un état dérivé
     expect(ailleurs, `${code} nommé hors de core/statuts : ${ailleurs.join(', ')}`).toEqual([]);
   });
 
-  it('aucun écran ne lit directement un libellé statut.seance.*, statut.encaissement.* ou statut.pec.* : seul le module de statuts les nomme', () => {
-    const fautifs = ECRANS.filter((f) => /['"`]statut\.(seance|encaissement|pec)\./.test(lire(f)));
+  it('aucun écran ne lit directement un libellé statut.seance.*, statut.encaissement.*, statut.pec.* ou statut.declaration.* : seul le module de statuts les nomme', () => {
+    const fautifs = ECRANS.filter((f) => /['"`]statut\.(seance|encaissement|pec|declaration)\./.test(lire(f)));
     expect(fautifs, `libellés de statut lus hors de core/statuts : ${fautifs.join(', ')}`).toEqual([]);
   });
 

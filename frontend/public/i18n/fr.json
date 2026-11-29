@@ -27,7 +27,9 @@
     "plus": "Plus",
     "principal": "Navigation principale",
     "aide": "Aide",
-    "aideLabel": "Aide : revoir les premiers pas"
+    "aideLabel": "Aide : revoir les premiers pas",
+    "declarations": "Déclarations",
+    "declarationsPastille": "En alerte : {{n}}"
   },
   "accueil": {
     "bienvenue": "Bonjour {{nom}}",
@@ -171,7 +173,13 @@
       "READ_CAISSE": "Consultation de la caisse",
       "UPDATE_ENCAISSEMENT": "Correction d'un encaissement",
       "READ_FACTURATION_PEC": "Consultation de la facturation d'une PEC",
-      "READ_MEMOIRE_SEANCES": "Consultation d'un mémoire de séances"
+      "READ_MEMOIRE_SEANCES": "Consultation d'un mémoire de séances",
+      "CREATE_DECLARATION": "Création d'une déclaration",
+      "LIST_DECLARATION": "Liste des déclarations",
+      "READ_DECLARATION": "Consultation d'une déclaration",
+      "UPDATE_DECLARATION": "Modification d'une déclaration",
+      "TRANSITION_DECLARATION": "Changement d'état d'une déclaration",
+      "LIST_A_DECLARER": "Consultation des factures à déclarer"
     },
     "ressource": {
       "UTILISATEUR": "Utilisateur",
@@ -187,7 +195,8 @@
       "FACTURE": "Facture",
       "PAIEMENT": "Paiement",
       "RECU": "Reçu",
-      "CAISSE": "Caisse"
+      "CAISSE": "Caisse",
+      "DECLARATION": "Déclaration"
     },
     "patient_indisponible": "patient indisponible",
     "filtrePatient": "Filtre : un seul patient",
@@ -506,6 +515,13 @@
         "REMBOURSEE": "Remboursée",
         "INCONNU": "Statut inconnu"
       }
+    },
+    "declaration": {
+      "BROUILLON": "Brouillon",
+      "CONFIRMEE": "Confirmée (prête à déposer)",
+      "DEPOSEE": "Déposée",
+      "TERMINEE": "Terminée (clôturée par vous)",
+      "INCONNU": "Statut inconnu"
     }
   },
   "praticien": {
@@ -592,6 +608,10 @@
     },
     "adresse": {
       "label": "Adresse du cabinet (imprimée sur les factures)"
+    },
+    "seuilDeclaration": {
+      "label": "Alerte « à déclarer » (en jours)",
+      "aide": "Une facture est signalée quand sa dernière séance date de plus de ce nombre de jours (1 à 365). Réglage de confort, sans portée légale."
     }
   },
   "joursFeries": {
@@ -723,19 +743,27 @@
       "seancesDetail": "{{faites}} sur {{total}}",
       "factureNumero": "Facture n° {{numero}}",
       "factureReservee": "La facture CNAM est gérée par le kiné.",
-      "texteAttente": "Rien à faire pour le moment. L'accord ne dépend pas du cabinet."
+      "texteAttente": "Rien à faire pour le moment. L'accord ne dépend pas du cabinet.",
+      "DECLARATION": "Déclaration",
+      "declarationEssai": "Une facture d'essai ne se déclare pas",
+      "declarationAAjouter": "À ajouter à une déclaration",
+      "declarationBrouillon": "Dans la déclaration en préparation",
+      "declarationConfirmee": "Déclaration prête, pas encore déposée",
+      "declarationDeposee": "Déclaration {{code}} déposée"
     },
     "principal": {
       "CONFIRMER": "Confirmer",
       "APERCU_FACTURE": "Voir l'aperçu et générer la facture",
       "IMPRIMER_FACTURE": "Imprimer la facture",
-      "CORRIGER_ACCORD": "Corriger l'accord si le refus est une erreur"
+      "CORRIGER_ACCORD": "Corriger l'accord si le refus est une erreur",
+      "DECLARER": "Ajouter à une déclaration"
     },
     "rolePrincipal": {
       "CONFIRMER": "confirmer la prise en charge",
       "APERCU_FACTURE": "voir l'aperçu et générer la facture",
       "IMPRIMER_FACTURE": "imprimer la facture",
-      "CORRIGER_ACCORD": "corriger l'accord si le refus est une erreur"
+      "CORRIGER_ACCORD": "corriger l'accord si le refus est une erreur",
+      "DECLARER": "ajouter la facture à une déclaration"
     },
     "depassement": {
       "une": "{{n}} séance faite au-delà de l'accord de la CNAM.",
@@ -1197,7 +1225,10 @@
     "utilisateurs": "Utilisateurs",
     "audit": "Journal d'accès",
     "ui": "Catalogue des composants",
-    "accesRefuse": "Accès réservé"
+    "accesRefuse": "Accès réservé",
+    "declarations": "Déclarations",
+    "aDeclarer": "À déclarer",
+    "declaration": "Déclaration"
   },
   "ui": {
     "autresActions": "Autres actions",
@@ -1624,7 +1655,86 @@
       "comment": "Réessayer. Si le problème continue, prévenir le support en notant l'heure.",
       "qui": "Le kiné ou la secrétaire peut le faire."
     },
-    "recharger": "Recharger"
+    "recharger": "Recharger",
+    "BUREAU_DIFFERENT": {
+      "quoi": "Cette facture est d'un autre bureau CNAM que la déclaration.",
+      "comment": "La mettre dans une déclaration de son bureau (le bureau d'une déclaration ne change plus dès qu'elle contient une facture).",
+      "qui": "À faire par le kiné.",
+      "lien": "Créer une déclaration"
+    },
+    "FACTURE_DEJA_DECLAREE": {
+      "quoi": "Cette facture est déjà dans une déclaration confirmée, déposée ou terminée, qui ne peut plus être modifiée.",
+      "comment": "Aucune correction n'est possible pour l'instant.",
+      "qui": "Personne ne peut la corriger pour l'instant.",
+      "BROUILLON": {
+        "quoi": "Cette facture est déjà dans une déclaration en préparation.",
+        "comment": "La retirer de cette déclaration (possible tant qu'elle est en préparation), puis l'ajouter ici.",
+        "qui": "À faire par le kiné.",
+        "lien": "Ouvrir la déclaration"
+      },
+      "FIGEE": {
+        "quoi": "Cette facture est déjà dans une déclaration confirmée, déposée ou terminée, qui ne peut plus être modifiée.",
+        "comment": "Aucune correction n'est possible pour l'instant.",
+        "qui": "Personne ne peut la corriger pour l'instant."
+      }
+    },
+    "FACTURE_NON_DECLARABLE": {
+      "quoi": "Une facture annulée ou un avoir ne se déclare pas.",
+      "comment": "Déclarer la nouvelle facture émise après l'avoir.",
+      "qui": "À faire par le kiné."
+    },
+    "FACTURE_ESSAI_NON_DECLARABLE": {
+      "quoi": "Une facture d'essai n'a pas de valeur fiscale : elle ne se déclare pas.",
+      "comment": "Les factures réelles seront déclarables quand le cabinet aura passé la validation de facturation.",
+      "qui": "Personne ne peut le faire tant que le cabinet est en mode essai."
+    },
+    "FACTURE_HORS_CNAM": {
+      "quoi": "Cette facture n'est pas liée à une PEC : seules les factures CNAM se déclarent.",
+      "comment": "Rien à faire : une facture hors CNAM ne se déclare pas.",
+      "qui": "Aucune action n'est possible ici."
+    },
+    "FACTURE_DECLAREE": {
+      "quoi": "Cette facture est dans une déclaration confirmée ou déposée : elle ne peut plus être annulée.",
+      "comment": "Aucune correction n'est possible pour l'instant.",
+      "qui": "Personne ne peut la corriger pour l'instant.",
+      "BROUILLON": {
+        "quoi": "Cette facture est dans une déclaration en préparation : on ne peut pas l'annuler tant qu'elle y est.",
+        "comment": "La retirer d'abord de la déclaration, puis émettre l'avoir.",
+        "qui": "À faire par le kiné.",
+        "lien": "Ouvrir la déclaration"
+      },
+      "FIGEE": {
+        "quoi": "Cette facture est dans une déclaration confirmée ou déposée : elle ne peut plus être annulée.",
+        "comment": "Aucune correction n'est possible pour l'instant.",
+        "qui": "Personne ne peut la corriger pour l'instant."
+      }
+    },
+    "DECLARATION_FIGEE": {
+      "quoi": "Cette déclaration n'est plus un brouillon : elle ne peut plus être modifiée.",
+      "comment": "Recharger la page. Aucun retour en arrière n'existe pour l'instant.",
+      "qui": "Personne ne peut la modifier pour l'instant."
+    },
+    "DECLARATION_VIDE": {
+      "quoi": "Cette déclaration ne contient aucune facture.",
+      "comment": "Ajouter au moins une facture, puis confirmer.",
+      "qui": "À faire par le kiné.",
+      "lien": "Ajouter des factures"
+    },
+    "DECLARATION_NON_VIDE": {
+      "quoi": "Le bureau ne peut plus changer : la déclaration contient des factures.",
+      "comment": "Retirer toutes les factures, ou créer une autre déclaration.",
+      "qui": "À faire par le kiné."
+    },
+    "DECLARATION_INCOMPLETE": {
+      "quoi": "Certaines factures ne peuvent plus être déclarées.",
+      "comment": "Les retirer de la déclaration, puis confirmer de nouveau.",
+      "qui": "À faire par le kiné."
+    },
+    "DECLARATION_PLEINE": {
+      "quoi": "Une déclaration ne peut pas dépasser 200 factures.",
+      "comment": "Créer une seconde déclaration pour le reste.",
+      "qui": "À faire par le kiné."
+    }
   },
   "acces": {
     "titre": "Cette partie est réservée au kiné",
@@ -1666,6 +1776,134 @@
         "libelle": "Encaisser une séance",
         "demande": "Demandez au kiné d'encaisser la première séance"
       }
+    }
+  },
+  "declaration": {
+    "videTitre": "Aucune déclaration pour le moment",
+    "videTexte": "Une déclaration regroupe les factures CNAM d'un même bureau avant le dépôt. Créez-en une, ou partez des factures à déclarer.",
+    "videAction": "Créer une déclaration",
+    "brouillonDu": "Brouillon du {{date}}",
+    "nbFactures": {
+      "une": "{{n}} facture",
+      "plusieurs": "{{n}} factures"
+    },
+    "bureau": "Bureau",
+    "creeePar": "Créée le {{date}} par {{nom}}",
+    "creeeLe": "Créée le {{date}}",
+    "chargement": "Chargement des déclarations",
+    "liste": {
+      "titre": "Déclarations",
+      "intro": "Les déclarations regroupent vos factures CNAM, un bureau par déclaration.",
+      "nouvelle": "Nouvelle déclaration",
+      "roleNouvelle": "créer une déclaration",
+      "aDeclarer": "Factures à déclarer",
+      "ouvrir": "Ouvrir",
+      "ouvrirLabel": "Ouvrir la déclaration : {{nom}}",
+      "total": "Total TTC"
+    },
+    "aDeclarer": {
+      "titre": "À déclarer",
+      "intro": "Vos factures CNAM émises, pas encore dans une déclaration, regroupées par bureau.",
+      "resume": "À déclarer : {{n}}. En alerte (dernière séance il y a plus de {{seuil}} jours) : {{alertes}}.",
+      "modeEssai": "Mode essai : les factures d'essai ne se déclarent pas. Les factures réelles seront déclarables quand le cabinet aura passé la validation de facturation.",
+      "essaiIgnorees": {
+        "une": "{{n}} facture d'essai n'est pas proposée.",
+        "plusieurs": "{{n}} factures d'essai ne sont pas proposées."
+      },
+      "preparer": "Préparer une déclaration",
+      "preparerLabel": "Préparer une déclaration pour le bureau {{bureau}}",
+      "rolePreparer": "préparer une déclaration pour ce bureau",
+      "alerte": "En alerte",
+      "anciennete": {
+        "aujourdhui": "Dernière séance aujourd'hui",
+        "une": "Dernière séance il y a {{n}} jour",
+        "plusieurs": "Dernière séance il y a {{n}} jours"
+      },
+      "tronque": "La liste est limitée à 500 factures : déclarez celles-ci d'abord.",
+      "videTitre": "Rien à déclarer",
+      "videTexte": "Les factures CNAM émises apparaissent ici tant qu'elles ne sont pas dans une déclaration.",
+      "videAction": "Voir les déclarations",
+      "groupe": "Factures du bureau {{bureau}}",
+      "seances": {
+        "une": "{{n}} séance",
+        "plusieurs": "{{n}} séances"
+      }
+    },
+    "detail": {
+      "retour": "Toutes les déclarations",
+      "resume": "Résumé",
+      "resumeAide": "Les totaux sont la somme des factures de la déclaration.",
+      "ttc": "Total TTC",
+      "ht": "Total HT",
+      "tva": "TVA",
+      "factures": "Factures",
+      "compteur": "{{n}} sur {{max}} factures",
+      "pleine": "Cette déclaration a atteint {{max}} factures : créez-en une seconde pour le reste.",
+      "tableau": "Factures de la déclaration",
+      "col": {
+        "patient": "Patient",
+        "pec": "Code PEC",
+        "numero": "Facture",
+        "date": "Date",
+        "premiere": "Première séance",
+        "derniere": "Dernière séance",
+        "seances": "Séances",
+        "frequence": "Fréquence",
+        "total": "Total TTC",
+        "action": "Action"
+      },
+      "lignesVide": "Cette déclaration est vide.",
+      "lignesVideTexte": "Ajoutez les factures à déclarer : seules les factures du bureau {{bureau}} sont proposées.",
+      "ajouter": "Ajouter des factures",
+      "roleAjouter": "ajouter des factures à la déclaration",
+      "changerBureau": "Changer le bureau",
+      "retirer": "Retirer",
+      "retirerLabel": "Retirer la facture {{numero}} de la déclaration",
+      "retiree": "La facture {{numero}} est retirée. Elle est de nouveau à déclarer.",
+      "ajoutees": {
+        "une": "{{n}} facture ajoutée.",
+        "plusieurs": "{{n}} factures ajoutées."
+      },
+      "bureauChange": "Le bureau est changé.",
+      "avertissementBureau": "Ce bureau n'est pas dans la liste (liste non officielle) : vérifiez le code.",
+      "figee": "Cette déclaration n'est plus un brouillon : on ne peut plus y ajouter ni en retirer de factures.",
+      "introuvableRetour": "Retour aux déclarations",
+      "pleineCourt": "Limite de factures atteinte"
+    },
+    "bureauDialog": {
+      "titreCreer": "Nouvelle déclaration",
+      "titreChanger": "Changer le bureau",
+      "aide": "Une déclaration est destinée à un seul bureau CNAM. Le bureau ne change plus dès qu'elle contient une facture.",
+      "creer": "Créer la déclaration",
+      "changer": "Changer le bureau",
+      "abandonner": "Annuler"
+    },
+    "ajout": {
+      "titre": "Ajouter des factures",
+      "aide": "Factures du bureau {{bureau}}, pas encore dans une déclaration.",
+      "toutSelectionner": "Tout sélectionner",
+      "toutDeselectionner": "Tout désélectionner",
+      "selection": {
+        "une": "{{n}} facture choisie",
+        "plusieurs": "{{n}} factures choisies"
+      },
+      "limite": "Au plus {{n}} factures à la fois.",
+      "capacite": "Cette déclaration peut encore recevoir {{n}} factures.",
+      "autreBureau": {
+        "une": "{{n}} autre facture est d'un autre bureau : elle se déclare dans une déclaration de son bureau.",
+        "plusieurs": "{{n}} autres factures sont d'un autre bureau : elles se déclarent dans une déclaration de leur bureau."
+      },
+      "voirADeclarer": "Voir « À déclarer »",
+      "vide": "Aucune facture à ajouter pour le bureau {{bureau}}.",
+      "videEssai": "Mode essai : les factures d'essai ne se déclarent pas.",
+      "confirmer": {
+        "une": "Ajouter {{n}} facture",
+        "plusieurs": "Ajouter {{n}} factures"
+      },
+      "choisir": "Choisissez au moins une facture.",
+      "abandonner": "Annuler",
+      "choisirLabel": "Choisir la facture {{numero}} de {{client}}",
+      "alerte": "En alerte"
     }
   }
 }

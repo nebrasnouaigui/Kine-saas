@@ -11,6 +11,7 @@ import { FormatDatePipe } from '../../core/i18n/format-date.pipe';
 import { PaginatorIntlI18n } from '../../core/i18n/paginator-intl';
 import { TranslatePipe } from '@ngx-translate/core';
 import { cleErreur } from '../../core/api/erreur.util';
+import { AUDIT_ACTIONS_DECLARATION, TYPES_RESSOURCE_DECLARATION } from '../../core/api/audit-declaration';
 import { AUDIT_ACTIONS, AuditAction, AuditLog, TYPES_RESSOURCE } from '../../core/api/models';
 import { AuditService } from './audit.service';
 
@@ -113,7 +114,7 @@ export class AuditJournalComponent {
   private readonly service = inject(AuditService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
-  protected readonly actions = AUDIT_ACTIONS;
+  protected readonly actions: readonly AuditAction[] = [...AUDIT_ACTIONS, ...AUDIT_ACTIONS_DECLARATION];
   protected readonly colonnes = ['date', 'utilisateur', 'action', 'ressource', 'ip'];
   protected readonly filtres = this.fb.group({ from: '', to: '', action: '' });
   protected readonly lignes = signal<AuditLog[]>([]);
@@ -140,7 +141,7 @@ export class AuditJournalComponent {
 
   /** Clé i18n du type de ressource ; un type inconnu (futur) s'affiche tel quel. */
   protected libelleType(type: string): string {
-    return (TYPES_RESSOURCE as readonly string[]).includes(type) ? `audit.ressource.${type}` : type;
+    return ([...TYPES_RESSOURCE, ...TYPES_RESSOURCE_DECLARATION] as readonly string[]).includes(type) ? `audit.ressource.${type}` : type;
   }
 
   protected appliquer(): void {
