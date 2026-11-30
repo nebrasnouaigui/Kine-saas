@@ -49,7 +49,7 @@ public class DeclarationDeFactureImpl implements DeclarationDeFacture {
                 .forEach(d -> parId.put(d.getId(), d));
         for (DeclarationFacture l : actifs) {
             Declaration d = parId.get(l.getDeclarationId());
-            if (d != null) resultat.put(l.getFactureId(), new RefDeclaration(d.getId(), DeclarationService.codeAffiche(d), d.getStatut().name()));
+            if (d != null) resultat.put(l.getFactureId(), new RefDeclaration(d.getId(), DeclarationService.codeAffiche(d), d.getStatut().name(), d.getDateDepot()));
         }
         return resultat;
     }

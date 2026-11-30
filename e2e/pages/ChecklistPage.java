@@ -108,6 +108,7 @@ public class ChecklistPage extends BasePage {
     public void aideMobileFeuillePlus() {
         cliquer("menu-plus");
         visible("feuille-plus");
+        new ShellPage(driver).attendreFeuillePlusEntierementDansLaFenetre(); // la feuille glisse : ne pas cliquer avant son arrivée (clic intercepté)
         cliquer("menu-aide");
     }
 

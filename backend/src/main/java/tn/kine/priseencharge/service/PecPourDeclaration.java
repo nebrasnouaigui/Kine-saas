@@ -1,7 +1,10 @@
 package tn.kine.priseencharge.service;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -55,5 +58,32 @@ public class PecPourDeclaration {
                     p.getFrequenceParSemaine() == null ? null : p.getFrequenceParSemaine().intValue()));
         }
         return resultat;
+    }
+
+    /**
+     * Dépose ces PEC (CONFIRMEE vers DEPOSEE), TOUT OU RIEN : chaque PEC est relue sous son verrou (déjà pris par {@link #verrouiller} dans la même transaction, triées), et si UNE
+     * SEULE n'est pas déposable ({@code ReglesPec.deposable}) AUCUNE n'est écrite et la liste des PEC refusées est rendue (vide = tout est déposé). La même transaction que la
+     * déclaration : si la suite échoue, les PEC sont annulées avec elle. Aucun audit : l'appelant audite la transition. Seul {@code TransitionsDeclarationService} l'appelle
+     * (règle ArchUnit).
+     *
+     * @return les PEC non déposables, triées ; vide si toutes ont été déposées
+     * @throws RessourceIntrouvable 404 : une PEC absente du cabinet courant
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<UUID> marquerDeposees(Collection<UUID> pecIds, Instant maintenant) {
+        UUID cabinetId = TenantContext.courant();
+        List<PriseEnCharge> lues = new ArrayList<>();
+        List<UUID> refusees = new ArrayList<>();
+        for (UUID id : new TreeSet<>(pecIds)) {
+            PriseEnCharge p = pecs.findByIdForUpdate(id, cabinetId).orElseThrow(RessourceIntrouvable::new);
+            lues.add(p);
+            if (!ReglesPec.deposable(p.getStatutCycle())) refusees.add(id);
+        }
+        if (!refusees.isEmpty()) return refusees;
+        for (PriseEnCharge p : lues) {
+            p.deposer(maintenant);
+            pecs.saveAndFlush(p);
+        }
+        return List.of();
     }
 }

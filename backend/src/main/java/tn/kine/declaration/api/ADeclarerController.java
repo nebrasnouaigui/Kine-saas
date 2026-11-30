@@ -25,7 +25,7 @@ import tn.kine.declaration.service.VuesDeclaration.LigneVue;
 @RequestMapping("/api/v1")
 public class ADeclarerController {
 
-    @Schema(name = "ADeclarerItem", description = "Une ligne de LigneDeclaration plus l'ancienneté. `autreBureau` est toujours faux (les propositions d'un brouillon ne listent que son bureau).")
+    @Schema(name = "ADeclarerItem", description = "Une ligne de LigneDeclaration plus l'ancienneté (le champ `autreBureau`, toujours faux, est supprimé : D-161 ; le nombre des autres bureaux est `nbAutreBureau` de ADeclarer).")
     public record ADeclarerItemDto(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID factureId,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String numeroAffiche,
@@ -40,12 +40,11 @@ public class ADeclarerController {
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) Integer frequenceParSemaine,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalTtcMillimes,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Jours entre la dernière séance de la facture et le jour du cabinet (négatif si la dernière séance est dans le futur)") long ancienneteJours,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Vrai si ancienneteJours est STRICTEMENT supérieure au seuil du cabinet") boolean enAlerte,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean autreBureau) {
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Vrai si ancienneteJours est STRICTEMENT supérieure au seuil du cabinet") boolean enAlerte) {
         static ADeclarerItemDto de(ADeclarerItemVue v) {
             LigneVue l = v.ligne();
             return new ADeclarerItemDto(l.factureId(), l.numeroAffiche(), l.dateEmission(), l.clientNom(), l.pecId(), l.pecCode(), l.bureauCnam(), l.nbSeances(),
-                    l.datePremiereSeance(), l.dateDerniereSeance(), l.frequenceParSemaine(), l.totalTtcMillimes(), v.ancienneteJours(), v.enAlerte(), v.autreBureau());
+                    l.datePremiereSeance(), l.dateDerniereSeance(), l.frequenceParSemaine(), l.totalTtcMillimes(), v.ancienneteJours(), v.enAlerte());
         }
 
         @Override public String toString() { return "ADeclarerItemDto[" + factureId + "]"; }

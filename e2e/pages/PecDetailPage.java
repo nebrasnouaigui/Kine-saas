@@ -122,4 +122,23 @@ public class PecDetailPage extends BasePage {
         attente.until(d -> present("pec-faites") && faites().equals(String.valueOf(n)));
         return this;
     }
+
+    // ---- S7a lot 2 : étape « Déclaration » du stepper (kiné seulement) ---------------------------------------------------------------------
+
+    public boolean etapeDeclarationPresente() { return present("etape-DECLARATION"); }
+    public String texteEtapeDeclaration() { return texte("etape-DECLARATION"); }
+    /** data-etat de l'étape : fait, en_cours, attente, bloque, a_venir. */
+    public String etatEtapeDeclaration() { return visible("etape-DECLARATION").getDomAttribute("data-etat"); }
+
+    /** Attend que le cycle de la PEC (texte du badge) soit celui voulu, relu depuis le serveur (rechargement de la page). */
+    public PecDetailPage rechargerEtAttendreCycle(String texte) {
+        driver.navigate().refresh();
+        attendreCharge();
+        return attendreCycle(texte);
+    }
+
+    /** Texte entier de la page (EXCEPTION de forme : la balise body) pour vérifier l'absence d'un mot interdit. */
+    public String texteDeLaPage() {
+        return driver.findElement(org.openqa.selenium.By.tagName("body")).getText();
+    }
 }

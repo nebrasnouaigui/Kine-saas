@@ -165,6 +165,28 @@ class ReglesArchitectureNegativesTest {
     }
 
     @Test
+    void r4b_tolere_seulement_les_classes_nommees_et_toujours_pas_les_autres_internes() {
+        String entite = archfictif.mod.beta.domain.BetaEntite.class.getName();
+        ArchRule avecException = ReglesArchitecture.modulesSansAccesAuxInternesDesAutres("archfictif.mod", Set.of("alpha", "beta"), Set.of(entite));
+        doitPasser(avecException, importer(AlphaServiceFautif.class, archfictif.mod.beta.domain.BetaEntite.class));
+        ArchRule autreException = ReglesArchitecture.modulesSansAccesAuxInternesDesAutres("archfictif.mod", Set.of("alpha", "beta"), Set.of("archfictif.mod.beta.domain.Autre"));
+        doitEchouer(autreException, importer(AlphaServiceFautif.class, archfictif.mod.beta.domain.BetaEntite.class), "AlphaServiceFautif", "BetaEntite");
+    }
+
+    @Test
+    void r4b_la_tolerance_est_limitee_a_l_origine_nommee_un_autre_module_qui_utilise_la_meme_classe_est_refuse() {
+        String entite = archfictif.mod.beta.domain.BetaEntite.class.getName();
+        JavaClasses classes = importer(AlphaServiceFautif.class, archfictif.mod.beta.domain.BetaEntite.class);
+        // origine nommée = le paquet de la classe fautive : toléré
+        doitPasser(ReglesArchitecture.modulesSansAccesAuxInternesDesAutres("archfictif.mod", Set.of("alpha", "beta"), Set.of(entite), "archfictif.mod.alpha.service"), classes);
+        // même classe cible, autre origine nommée (comme tn.kine.declaration.api face à un autre module) : refusé
+        doitEchouer(ReglesArchitecture.modulesSansAccesAuxInternesDesAutres("archfictif.mod", Set.of("alpha", "beta"), Set.of(entite), "archfictif.mod.gamma.api"), classes,
+                "AlphaServiceFautif", "BetaEntite");
+        // un préfixe de nom de paquet n'est pas un sous-paquet
+        doitEchouer(ReglesArchitecture.modulesSansAccesAuxInternesDesAutres("archfictif.mod", Set.of("alpha", "beta"), Set.of(entite), "archfictif.mod.alpha.serv"), classes, "BetaEntite");
+    }
+
+    @Test
     void r4a_detecte_une_dependance_de_commun_vers_un_module() {
         ArchRule regle = ReglesArchitecture.communIndependantDesModules("archfictif.mod", Set.of("alpha", "beta"));
         doitEchouer(regle, importer(CommunFautif.class, AlphaServiceConforme.class), "CommunFautif");
@@ -256,6 +278,25 @@ class ReglesArchitectureNegativesTest {
         ArchRule regle = ReglesArchitecture.constantesReservees(Etat.class.getName(), Set.of("B"));
         doitEchouer(regle, importer(archfictif.enumres.UsageFautif.class, Etat.class), "UsageFautif", "constante réservée");
         doitPasser(regle, importer(archfictif.enumres.UsageConforme.class, Etat.class));
+    }
+
+    // S7a : seule une méthode pose DEPOSEE, seul un appelant déclenche le dépôt
+
+    @Test
+    void constantes_reservees_avec_origines_detecte_une_origine_non_autorisee_et_accepte_l_origine_autorisee() {
+        ArchRule regle = ReglesArchitecture.constantesReservees(archfictif.depot.Cible.Etat.class.getName(), Set.of("DEPOSEE"), Set.of(archfictif.depot.Cible.class.getName() + ".poser"));
+        doitEchouer(regle, importer(archfictif.depot.AppelantFautif.class, archfictif.depot.Cible.Etat.class, archfictif.depot.Cible.class), "AppelantFautif", "origine non autorisée");
+        doitPasser(regle, importer(archfictif.depot.Cible.class, archfictif.depot.Cible.Etat.class, archfictif.depot.AppelantAutorise.class));
+        // sans origine autorisée, la méthode « poser » elle-même est une violation
+        doitEchouer(ReglesArchitecture.constantesReservees(archfictif.depot.Cible.Etat.class.getName(), Set.of("DEPOSEE"), Set.of()),
+                importer(archfictif.depot.Cible.class, archfictif.depot.Cible.Etat.class), "poser");
+    }
+
+    @Test
+    void seuls_appelants_detecte_un_appel_hors_liste_et_accepte_l_appelant_autorise() {
+        ArchRule regle = ReglesArchitecture.seulsAppelants(archfictif.depot.Cible.class.getName(), "deposer", Set.of(archfictif.depot.AppelantAutorise.class.getName()));
+        doitEchouer(regle, importer(archfictif.depot.AppelantFautif.class, archfictif.depot.Cible.class), "AppelantFautif", "appel non autorisé");
+        doitPasser(regle, importer(archfictif.depot.AppelantAutorise.class, archfictif.depot.Cible.class));
     }
 
     // Ordre des verrous : la PEC ne prend jamais le verrou praticien

@@ -33,9 +33,31 @@ public class FacturesPourDeclaration {
     }
 
     private final FactureRepository factures;
+    private final FacturePecService facturesPec;
+    private final MemoireSeancesService memoires;
 
-    public FacturesPourDeclaration(FactureRepository factures) {
+    public FacturesPourDeclaration(FactureRepository factures, FacturePecService facturesPec, MemoireSeancesService memoires) {
         this.factures = factures;
+        this.facturesPec = facturesPec;
+        this.memoires = memoires;
+    }
+
+    /**
+     * Les factures à IMPRIMER, dans l'ordre des identifiants reçus (S7a T6) : les mêmes données que la lecture individuelle d'une facture CNAM, par un nombre constant de lectures ;
+     * UNE ligne d'audit READ_FACTURE par facture (avec le patient), dans la transaction de l'appelant. La permission du document (FACTURE_PEC_GERER) est exigée par la route.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<VuesFacturePec.FacturePecVue> facturesImprimables(List<UUID> ids) {
+        return facturesPec.lireLot(ids);
+    }
+
+    /**
+     * Les mémoires de séances à IMPRIMER (un par PEC), dans l'ordre des identifiants reçus : mêmes données que la lecture individuelle, nombre constant de lectures ; UNE ligne
+     * d'audit READ_MEMOIRE_SEANCES par PEC (avec le patient). La permission du document (MEMOIRE_SEANCES_LIRE) est exigée par la route.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<VuesFacturePec.MemoireVue> memoiresImprimables(List<UUID> pecIds) {
+        return memoires.lireLot(pecIds);
     }
 
     /** Les factures du cabinet qu'on peut proposer (voir {@code FactureRepository.PROPOSABLE}), par année puis numéro. */

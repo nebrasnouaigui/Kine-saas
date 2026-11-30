@@ -749,7 +749,8 @@
       "declarationAAjouter": "À ajouter à une déclaration",
       "declarationBrouillon": "Dans la déclaration en préparation",
       "declarationConfirmee": "Déclaration prête, pas encore déposée",
-      "declarationDeposee": "Déclaration {{code}} déposée"
+      "declarationDeposeeLe": "Déposée le {{date}}",
+      "declarationDeposeeSansDate": "Déclaration {{code}} déposée"
     },
     "principal": {
       "CONFIRMER": "Confirmer",
@@ -1228,7 +1229,10 @@
     "accesRefuse": "Accès réservé",
     "declarations": "Déclarations",
     "aDeclarer": "À déclarer",
-    "declaration": "Déclaration"
+    "declaration": "Déclaration",
+    "declarationImprimer": "Déclaration récapitulative",
+    "facturesDeclaration": "Factures de la déclaration",
+    "memoiresDeclaration": "Mémoires de séances de la déclaration"
   },
   "ui": {
     "autresActions": "Autres actions",
@@ -1504,7 +1508,12 @@
     "TRANSITION_INTERDITE": {
       "quoi": "L'état de la PEC a changé : cette action n'est plus possible.",
       "comment": "Recharger la page pour voir l'état actuel de la PEC.",
-      "qui": "Le kiné ou la secrétaire peut le faire."
+      "qui": "Le kiné ou la secrétaire peut le faire.",
+      "DECLARATION": {
+        "quoi": "L'état de la déclaration a changé : cette action n'est plus possible.",
+        "comment": "Recharger la page pour voir l'état actuel de la déclaration.",
+        "qui": "Seul le kiné peut le faire."
+      }
     },
     "CRENEAU_OCCUPE": {
       "quoi": "Ce créneau est déjà occupé chez ce praticien.",
@@ -1728,7 +1737,12 @@
     "DECLARATION_INCOMPLETE": {
       "quoi": "Certaines factures ne peuvent plus être déclarées.",
       "comment": "Les retirer de la déclaration, puis confirmer de nouveau.",
-      "qui": "À faire par le kiné."
+      "qui": "À faire par le kiné.",
+      "DEPOT": {
+        "quoi": "Une prise en charge de cette déclaration ne peut plus être déposée.",
+        "comment": "Aucune correction n'est possible pour l'instant.",
+        "qui": "Personne ne peut la corriger pour l'instant."
+      }
     },
     "DECLARATION_PLEINE": {
       "quoi": "Une déclaration ne peut pas dépasser 200 factures.",
@@ -1868,7 +1882,24 @@
       "avertissementBureau": "Ce bureau n'est pas dans la liste (liste non officielle) : vérifiez le code.",
       "figee": "Cette déclaration n'est plus un brouillon : on ne peut plus y ajouter ni en retirer de factures.",
       "introuvableRetour": "Retour aux déclarations",
-      "pleineCourt": "Limite de factures atteinte"
+      "pleineCourt": "Limite de factures atteinte",
+      "confirmer": "Confirmer la déclaration",
+      "deposer": "Déposer la déclaration",
+      "terminer": "Terminer la déclaration",
+      "role": {
+        "confirmer": "confirmer la déclaration",
+        "deposer": "déposer la déclaration",
+        "terminer": "terminer la déclaration"
+      },
+      "confirmee": "Déclaration confirmée. Son code est",
+      "deposee": "Déclaration déposée le {{date}}.",
+      "terminee": "Déclaration terminée (clôturée par vous).",
+      "documents": "Documents à imprimer",
+      "imprimerRecap": "Déclaration récapitulative",
+      "imprimerFactures": "Factures",
+      "imprimerMemoires": "Mémoires de séances",
+      "fichier": "Générer fichier",
+      "fichierRaison": "Pas encore disponible : le fichier de déclaration n'est pas encore généré par l'outil."
     },
     "bureauDialog": {
       "titreCreer": "Nouvelle déclaration",
@@ -1904,6 +1935,84 @@
       "abandonner": "Annuler",
       "choisirLabel": "Choisir la facture {{numero}} de {{client}}",
       "alerte": "En alerte"
+    },
+    "etapes": {
+      "BROUILLON": "Brouillon",
+      "CONFIRMEE": "Confirmée",
+      "DEPOSEE": "Déposée",
+      "TERMINEE": "Terminée",
+      "brouillonVide": "Aucune facture pour le moment",
+      "brouillonPret": "Prête à confirmer",
+      "confirmeePrete": "Prête, pas encore déposée",
+      "deposeeLe": "Déposée le {{date}}",
+      "deposeeSansDate": "Déposée",
+      "terminee": "Terminée (clôturée par vous)"
+    },
+    "geste": {
+      "annuler": "Annuler",
+      "incompleteTitre": "Factures concernées :",
+      "incomplete": "({{client}}) : {{raison}}",
+      "incompleteInconnue": "(facture) : {{raison}}",
+      "confirmer": {
+        "titre": "Confirmer la déclaration ?",
+        "explication": "Vous allez confirmer cette déclaration du bureau {{bureau}} : {{nb}}, {{total}} TTC. Un code DEC lui sera attribué.",
+        "irreversible": "La confirmation ne peut pas être annulée : ensuite, on ne peut plus ajouter ni retirer de facture.",
+        "action": "Confirmer la déclaration"
+      },
+      "deposer": {
+        "titre": "Déposer la déclaration ?",
+        "explication": "Vous enregistrez le dépôt de cette déclaration auprès de la CNAM : {{nb}}, {{total}} TTC. Les prises en charge concernées passent à « Déposée à la CNAM ».",
+        "irreversible": "Le dépôt est définitif : il ne peut pas être annulé. Les prises en charge concernées ne pourront plus être modifiées (accord, séances, avoir). Aucune correction n'est possible pour l'instant.",
+        "action": "Déposer définitivement",
+        "jour": "Jour du dépôt",
+        "jourAide": "Aujourd'hui par défaut. Entre le {{min}} et le {{max}}.",
+        "jourAideSansMin": "Aujourd'hui par défaut. Jamais dans le futur.",
+        "jourRequis": "Indiquez le jour du dépôt.",
+        "jourHorsPlage": "Le jour du dépôt doit être entre le {{min}} et le {{max}}.",
+        "jourInvalide": "Ce jour n'est pas valide."
+      },
+      "terminer": {
+        "titre": "Terminer la déclaration ?",
+        "explication": "Vous clôturez cette déclaration, déposée le {{date}} : {{nb}}, {{total}} TTC. C'est une clôture manuelle, de votre part.",
+        "irreversible": "La clôture ne peut pas être annulée. Elle ne change rien à vos prises en charge ni à vos factures.",
+        "action": "Terminer la déclaration"
+      }
+    },
+    "raisonIncomplete": {
+      "HORS_CNAM": "n'est plus liée à une prise en charge",
+      "AVOIR": "est un avoir",
+      "ANNULEE": "a été annulée",
+      "ESSAI": "est une facture d'essai",
+      "BUREAU_DIFFERENT": "n'est pas du bureau de la déclaration",
+      "PEC_NON_DEPOSABLE": "sa prise en charge ne peut pas être déposée",
+      "INCONNUE": "ne peut plus être déclarée"
+    },
+    "doc": {
+      "actions": "Actions du document",
+      "retour": "Retour à la déclaration",
+      "imprimer": "Imprimer",
+      "titre": "Déclaration récapitulative",
+      "code": "Code",
+      "deposeeLe": "Déposée le",
+      "editeeLe": "Éditée le",
+      "col": {
+        "periode": "Période"
+      },
+      "notice": "Document récapitulatif établi par le cabinet à partir des factures de la déclaration."
+    },
+    "lot": {
+      "imprimer": "Imprimer",
+      "totalTtc": "Total TTC de la déclaration",
+      "facturesVide": "Cette déclaration ne contient aucune facture à imprimer.",
+      "facturesPretes": {
+        "une": "{{n}} facture prête à imprimer, une par page.",
+        "plusieurs": "{{n}} factures prêtes à imprimer, une par page."
+      },
+      "memoiresVide": "Aucune mémoire de séances à imprimer.",
+      "memoiresPretes": {
+        "une": "{{n}} mémoire de séances prête à imprimer, une par page.",
+        "plusieurs": "{{n}} mémoires de séances prêtes à imprimer, une par page."
+      }
     }
   }
 }

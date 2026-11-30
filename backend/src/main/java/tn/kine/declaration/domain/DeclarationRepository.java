@@ -30,6 +30,13 @@ public interface DeclarationRepository extends Repository<Declaration, UUID> {
     @Query("select d from Declaration d where d.id = :id and d.cabinetId = :cabinetId")
     Optional<Declaration> findByIdForUpdate(@Param("id") UUID id, @Param("cabinetId") UUID cabinetId);
 
+    /**
+     * Le statut SEUL (projection : aucune entité n'entre dans la session, donc un {@code FOR UPDATE} ultérieur relit l'état validé, jamais une copie périmée). Sert au dépôt, qui
+     * doit connaître l'ensemble des PEC AVANT de prendre le verrou de la déclaration (ordre global : PEC puis déclaration).
+     */
+    @Query("select d.statut from Declaration d where d.id = :id and d.cabinetId = :cabinetId")
+    Optional<StatutDeclaration> statutDe(@Param("id") UUID id, @Param("cabinetId") UUID cabinetId);
+
     List<Declaration> findByCabinetIdAndIdIn(UUID cabinetId, Collection<UUID> ids);
 
     Page<Declaration> findByCabinetId(UUID cabinetId, Pageable page);

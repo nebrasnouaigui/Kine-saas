@@ -153,5 +153,7 @@ export interface Probleme {
   bureauDeclaration?: string;
   bureauFacture?: string;
   statut?: string;
+  /** 409 DECLARATION_INCOMPLETE (confirmation ou dépôt) : les factures qui ne sont plus conformes et pourquoi (S7a lot 2). */
+  factures?: { factureId: string; raison: string }[];
   errors?: ProblemeErreurChamp[];
 }

@@ -473,6 +473,14 @@ describe('PecDetailComponent', () => {
         expect(libelles()).toEqual([['pec-imprimer-facture', 'Imprimer la facture']]);
       });
 
+      it('facture dans une déclaration déposée : l’étape Déclaration affiche « Déposée le jj/mm/aaaa » (dateDepot du serveur)', async () => {
+        await monter(confirmeeToutFait());
+        avecFacture({ ...REELLE, declaration: { id: '81000000-0000-4000-8000-000000000001', codeAffiche: 'DEC/11/2026/001', statut: 'DEPOSEE', dateDepot: '2026-11-27' } });
+        await maj();
+        expect(etat('DECLARATION')).toBe('fait');
+        expect(q('etape-DECLARATION')?.textContent).toContain('27/11/2026');
+      });
+
       it('secrétaire : 4 étapes, pas d’étape Déclaration, pas de bouton « Ajouter à une déclaration » (stepper INCHANGÉ)', async () => {
         await monter(confirmeeToutFait(), SECRETAIRE);
         expect(Array.from(el.querySelectorAll('[data-testid="etapes"] > li')).map((li) => li.getAttribute('data-code'))).toEqual(['DOSSIER', 'ACCORD', 'SEANCES', 'FACTURE']);

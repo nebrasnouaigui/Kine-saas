@@ -193,6 +193,16 @@ class DeclarationConcurrenceTest extends DeclarationTestBase {
         }
     }
 
+    /** Sessions bloquées par un verrou de ligne dont la requête en cours est un SELECT ... FOR [NO KEY] UPDATE sur la table declaration (lu par le superutilisateur du conteneur). */
+    private static int sessionsEnAttenteSurLectureVerrouillanteDeDeclaration() throws Exception {
+        try (Connection c = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             PreparedStatement s = c.prepareStatement("select count(*) from pg_stat_activity where wait_event_type = 'Lock' and query ~* '^\\s*select' and query ~* 'from declaration ' and query ~* 'for (no key )?update'")) {
+            var r = s.executeQuery();
+            r.next();
+            return r.getInt(1);
+        }
+    }
+
     /** Tient {@code select ... from declaration where id = ? for update} (connexion owner), lance l'opération, vérifie qu'elle ATTEND, relâche, vérifie qu'elle aboutit (200). Tue le retrait de {@code @Lock(PESSIMISTIC_WRITE)}. */
     private void attendLeVerrouDeLaDeclaration(UUID d, java.util.function.Function<ClientHttp, java.util.concurrent.Callable<ResultActions>> operation) throws Exception {
         try (Connection tenue = DriverManager.getConnection(POSTGRES.getJdbcUrl(), "kine_owner", "owner-test")) {
@@ -207,6 +217,8 @@ class DeclarationConcurrenceTest extends DeclarationTestBase {
             depart.countDown();
             Thread.sleep(1500);
             assertThat(tache.isDone()).as("l'opération attend le verrou de la déclaration (SELECT ... FOR UPDATE)").isFalse();
+            // ... et elle attend sur la LECTURE verrouillante, pas plus tard sur un UPDATE (une lecture sans verrou suivie d'un UPDATE attendrait aussi, mais après avoir lu un état périmé)
+            assertThat(sessionsEnAttenteSurLectureVerrouillanteDeDeclaration()).as("une session attend sur SELECT ... FOR UPDATE de la déclaration").isGreaterThanOrEqualTo(1);
             tenue.rollback();
             assertThat(code(tache)).as("une fois le verrou relâché, l'opération aboutit").isEqualTo(200);
         }
@@ -234,5 +246,31 @@ class DeclarationConcurrenceTest extends DeclarationTestBase {
         UUID d = declarationCreee(kine, "13");
         attendLeVerrouDeLaDeclaration(d, a -> () -> changerBureau(a, d, "99"));
         assertThat(sql("select bureau_cnam from declaration where id = ?", d).strip()).isEqualTo("99");
+    }
+
+    @Test
+    void un_depot_attend_le_verrou_de_la_declaration_puis_aboutit() throws Exception {
+        FactureSql f = factureReelle(cabinetA.id(), kineA.id(), patient, "Amel", "13", LocalDate.parse("2026-12-01"));
+        UUID d = declarationConfirmee(kine, "13", f);
+        attendLeVerrouDeLaDeclaration(d, a -> () -> deposer(a, d, "2026-12-07")); // tue LK-3 : lecture de la déclaration sans FOR UPDATE dans deposer
+        assertThat(sql("select statut from declaration where id = ?", d)).isEqualTo("DEPOSEE");
+    }
+
+    @Test
+    void une_confirmation_attend_le_verrou_de_la_declaration_puis_aboutit() throws Exception {
+        FactureSql f = factureReelle(cabinetA.id(), kineA.id(), patient, "Amel", "13", LocalDate.parse("2026-12-01"));
+        UUID d = declarationCreee(kine, "13");
+        ajouter(kine, d, f.id()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+        attendLeVerrouDeLaDeclaration(d, a -> () -> confirmerDeclaration(a, d));
+        assertThat(sql("select statut from declaration where id = ?", d)).isEqualTo("CONFIRMEE");
+    }
+
+    @Test
+    void une_cloture_attend_le_verrou_de_la_declaration_puis_aboutit() throws Exception {
+        FactureSql f = factureReelle(cabinetA.id(), kineA.id(), patient, "Amel", "13", LocalDate.parse("2026-12-01"));
+        UUID d = declarationConfirmee(kine, "13", f);
+        deposer(kine, d, "2026-12-07").andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+        attendLeVerrouDeLaDeclaration(d, a -> () -> cloturer(a, d));
+        assertThat(sql("select statut from declaration where id = ?", d)).isEqualTo("TERMINEE");
     }
 }

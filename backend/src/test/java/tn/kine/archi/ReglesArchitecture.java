@@ -239,6 +239,22 @@ public final class ReglesArchitecture {
      * ne sont pas des modules.
      */
     public static ArchRule modulesSansAccesAuxInternesDesAutres(String racine, Set<String> modules) {
+        return modulesSansAccesAuxInternesDesAutres(racine, modules, Set.of());
+    }
+
+    /**
+     * Idem avec une liste NOMMÉE de classes cibles tolérées (nom complet, classes imbriquées comprises) : chaque exception est une décision écrite (ADR-031, amendement v0.3 :
+     * la déclaration réutilise TELS QUELS les DTO de document de la facturation pour que l'impression en lot soit identique à la lecture individuelle).
+     */
+    public static ArchRule modulesSansAccesAuxInternesDesAutres(String racine, Set<String> modules, Set<String> classesTolerees) {
+        return modulesSansAccesAuxInternesDesAutres(racine, modules, classesTolerees, null);
+    }
+
+    /**
+     * Idem, la tolérance n'étant accordée que si la classe ORIGINE réside dans {@code paquetOrigineTolere} (ce paquet et ses sous-paquets ; {@code null} = origine quelconque) :
+     * un autre module qui utiliserait la même classe cible reste refusé.
+     */
+    public static ArchRule modulesSansAccesAuxInternesDesAutres(String racine, Set<String> modules, Set<String> classesTolerees, String paquetOrigineTolere) {
         Pattern p = Pattern.compile("^" + Pattern.quote(racine) + "\\.([a-z]+)(?:\\.([a-z]+))?.*$");
         return classes().that(new DescribedPredicate<JavaClass>("appartiennent à un module") {
                     @Override public boolean test(JavaClass c) {
@@ -252,6 +268,8 @@ public final class ReglesArchitecture {
                         for (Dependency d : c.getDirectDependenciesFromSelf()) {
                             var m = p.matcher(d.getTargetClass().getPackageName());
                             if (!m.matches() || !modules.contains(m.group(1)) || m.group(1).equals(origine)) continue;
+                            if (classesTolerees.contains(d.getTargetClass().getName().split("[$]")[0])
+                                    && (paquetOrigineTolere == null || c.getPackageName().equals(paquetOrigineTolere) || c.getPackageName().startsWith(paquetOrigineTolere + "."))) continue;
                             if (m.group(2) != null && SOUS_PAQUETS_INTERNES.contains(m.group(2))) {
                                 ev.add(violated(d, d.getDescription() + " : accès aux internes d'un autre module (passer par son service)"));
                             }
@@ -376,6 +394,41 @@ public final class ReglesArchitecture {
                         c.getFieldAccessesFromSelf().forEach(a -> {
                             if (a.getTargetOwner().getName().equals(enumeration) && constantes.contains(a.getTarget().getName())) {
                                 ev.add(violated(a, a.getDescription() + " : constante réservée"));
+                            }
+                        });
+                    }
+                })
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * Comme {@link #constantesReservees(String, Set)}, avec des ORIGINES autorisées (« classe.méthode ») : seules ces méthodes peuvent référencer les constantes
+     * (S7a : {@code PriseEnCharge.deposer} est la seule à poser {@code StatutCycle.DEPOSEE}).
+     */
+    public static ArchRule constantesReservees(String enumeration, Set<String> constantes, Set<String> originesAutorisees) {
+        return classes().that().doNotHaveFullyQualifiedName(enumeration)
+                .should(new ArchCondition<JavaClass>("ne référencer " + constantes + " de " + enumeration + " que depuis " + originesAutorisees) {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        c.getFieldAccessesFromSelf().forEach(a -> {
+                            String origine = a.getOrigin().getOwner().getName() + "." + a.getOrigin().getName();
+                            if (a.getTargetOwner().getName().equals(enumeration) && constantes.contains(a.getTarget().getName()) && !originesAutorisees.contains(origine)) {
+                                ev.add(violated(a, a.getDescription() + " : constante réservée, origine non autorisée"));
+                            }
+                        });
+                    }
+                })
+                .allowEmptyShould(true);
+    }
+
+    /** Seules les classes autorisées appellent {@code classeCible.methode} (n'importe quels paramètres) : la violation nomme l'appelant. */
+    public static ArchRule seulsAppelants(String classeCible, String methode, Set<String> classesAutorisees) {
+        return classes().that().doNotHaveFullyQualifiedName(classeCible)
+                .should(new ArchCondition<JavaClass>("n'appeler " + classeCible + "." + methode + " que depuis " + classesAutorisees) {
+                    @Override public void check(JavaClass c, ConditionEvents ev) {
+                        if (classesAutorisees.contains(c.getName())) return;
+                        c.getMethodCallsFromSelf().forEach(a -> {
+                            if (a.getTargetOwner().getName().equals(classeCible) && a.getTarget().getName().equals(methode)) {
+                                ev.add(violated(a, a.getDescription() + " : appel non autorisé"));
                             }
                         });
                     }

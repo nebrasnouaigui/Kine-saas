@@ -33,9 +33,21 @@ describe('statut-declaration : libellé, nuance, modifiable (une ligne par statu
   });
 });
 
-describe('statut-declaration : prochaine action (un seul principal)', () => {
-  it('brouillon : « Ajouter des factures » ; les autres statuts : aucune action au lot 1 (Confirmer, Déposer, Terminer sont du lot 2)', () => {
+describe('statut-declaration : prochaine action (un seul principal, une ligne par cas)', () => {
+  it.each([
+    ['BROUILLON', 0, 'AJOUTER_FACTURES'],
+    ['BROUILLON', 1, 'CONFIRMER'],
+    ['BROUILLON', 200, 'CONFIRMER'],
+    ['CONFIRMEE', 2, 'DEPOSER'],
+    ['DEPOSEE', 2, 'TERMINER'],
+    ['TERMINEE', 2, 'AUCUNE'],
+    ['INCONNU', 2, 'AUCUNE'],
+    ['', 2, 'AUCUNE'],
+  ])('%s avec %s facture(s) : %s', (statut, nb, action) => {
+    expect(actionDeclaration(statut, nb)).toBe(action);
+  });
+
+  it('sans nombre de factures, un brouillon est traité comme vide (« Ajouter des factures »)', () => {
     expect(actionDeclaration('BROUILLON')).toBe('AJOUTER_FACTURES');
-    for (const s of ['CONFIRMEE', 'DEPOSEE', 'TERMINEE', 'INCONNU']) expect(actionDeclaration(s), s).toBe('AUCUNE');
   });
 });

@@ -56,6 +56,16 @@ public class RendezVousLecture {
         return rendezVous.effectuesDeLaPec(TenantContext.courant(), pecId).stream().map(l -> new SeanceEffectuee(l.id(), l.debut(), l.horsAccord())).toList();
     }
 
+    /** Séances EFFECTUE de PLUSIEURS PEC du cabinet courant (UNE requête), groupées par PEC, chacune par début puis identifiant ; une PEC sans séance est absente. Sans audit. */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<SeanceEffectuee>> effectuesDesPec(Collection<UUID> pecIds) {
+        Map<UUID, List<SeanceEffectuee>> resultat = new HashMap<>();
+        if (pecIds.isEmpty()) return resultat;
+        rendezVous.effectuesDesPec(TenantContext.courant(), pecIds).forEach(l -> resultat.computeIfAbsent(l.pecId(), k -> new java.util.ArrayList<>())
+                .add(new SeanceEffectuee(l.id(), l.debut(), l.horsAccord())));
+        return resultat;
+    }
+
     /** Valeurs COURANTES de séances du cabinet courant, par lot (UNE requête) ; les identifiants inconnus ou d'un autre cabinet sont absents. Sans audit. */
     @Transactional(readOnly = true)
     public Map<UUID, SeancePourEncaissement> pourEncaissement(Collection<UUID> ids) {

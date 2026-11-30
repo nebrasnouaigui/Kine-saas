@@ -12,7 +12,7 @@ const valeurs = (o: Json, prefixe = ''): [string, string][] => Object.entries(o)
 
 /** Sources de l'écran de déclaration (composants, routes, services) et les fichiers S7a des autres modules. */
 const SOURCES = fichiers(join(SRC, 'app', 'features', 'declaration'), (n) => n.endsWith('.ts') && !n.endsWith('.spec.ts')).map((f) => `app/features/declaration/${f.split('/').pop()}`);
-const AUTRES = ['app/core/layout/menu.ts', 'app/core/statuts/statut-declaration.ts', 'app/core/statuts/etapes-pec.ts', 'app/shared/ui/etats-vides.ts', 'app/core/erreurs/catalogue-deblocage.ts'];
+const AUTRES = ['app/core/layout/menu.ts', 'app/core/statuts/statut-declaration.ts', 'app/core/statuts/etapes-pec.ts', 'app/core/statuts/etapes-declaration.ts', 'app/shared/ui/etats-vides.ts', 'app/core/erreurs/catalogue-deblocage.ts'];
 
 describe('S7a : i18n de la déclaration (FR d’abord, AR en TODO_AR, aucune chaîne en dur)', () => {
   it('toutes les clés i18n LITTÉRALES des écrans de déclaration et des modules S7a existent en fr ET en TODO_AR en ar', () => {

@@ -39,6 +39,11 @@ public class PecLecture {
         @Override public String toString() { return "PecPourFacturation[" + id + "]"; }
     }
 
+    /** Ce que le mémoire de séances lit d'une PEC (S7a, lot) : jamais d'affiliation ni de nom d'assuré. {@code toString()} ne révèle rien. */
+    public record PecPourMemoire(UUID id, UUID patientId, UUID responsableId, String code, Integer frequenceParSemaine) {
+        @Override public String toString() { return "PecPourMemoire[" + id + "]"; }
+    }
+
     private final PriseEnChargeRepository pecs;
     private final CompteursPecService compteurs;
 
@@ -56,6 +61,23 @@ public class PecLecture {
     public PecPourFacturation lireFacturation(UUID pecId) {
         UUID cabinetId = TenantContext.courant();
         return pourFacturation(cabinetId, pecs.findByIdAndCabinetId(pecId, cabinetId).orElseThrow(RessourceIntrouvable::new));
+    }
+
+    /**
+     * Lit PLUSIEURS PEC du cabinet courant pour les mémoires de séances en lot (UNE requête, SANS verrou, sans les compteurs) : patient, responsable, code, fréquence prescrite.
+     *
+     * @throws RessourceIntrouvable 404 : une PEC absente du cabinet courant (identique à un identifiant inconnu)
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public java.util.Map<UUID, PecPourMemoire> lirePourMemoires(java.util.Collection<UUID> pecIds) {
+        java.util.Map<UUID, PecPourMemoire> resultat = new java.util.HashMap<>();
+        if (pecIds.isEmpty()) return resultat;
+        for (PriseEnCharge p : pecs.findByCabinetIdAndIdIn(TenantContext.courant(), pecIds)) {
+            resultat.put(p.getId(), new PecPourMemoire(p.getId(), p.getPatientId(), p.getResponsableId(), CodePec.formater(p.getBureauCnam(), p.getAnnee(), p.getNumeroOrdre()),
+                    p.getFrequenceParSemaine() == null ? null : p.getFrequenceParSemaine().intValue()));
+        }
+        if (resultat.size() != new java.util.HashSet<>(pecIds).size()) throw new RessourceIntrouvable();
+        return resultat;
     }
 
     /**

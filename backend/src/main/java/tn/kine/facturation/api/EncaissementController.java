@@ -75,9 +75,10 @@ public class EncaissementController {
     public record RefDeclarationDto(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
             @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Nul pour un brouillon") String codeAffiche,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"BROUILLON", "CONFIRMEE", "DEPOSEE", "TERMINEE"}) String statut) {
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"BROUILLON", "CONFIRMEE", "DEPOSEE", "TERMINEE"}) String statut,
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Jour de dépôt de la déclaration ; nul tant qu'elle n'est ni DEPOSEE ni TERMINEE (D-168)") java.time.LocalDate dateDepot) {
         static RefDeclarationDto de(tn.kine.facturation.service.DeclarationDeFacture.RefDeclaration r) {
-            return r == null ? null : new RefDeclarationDto(r.id(), r.codeAffiche(), r.statut());
+            return r == null ? null : new RefDeclarationDto(r.id(), r.codeAffiche(), r.statut(), r.dateDepot());
         }
     }
 

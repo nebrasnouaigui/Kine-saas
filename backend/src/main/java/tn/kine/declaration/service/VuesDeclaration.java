@@ -31,8 +31,8 @@ public final class VuesDeclaration {
         @Override public String toString() { return "LigneVue[" + factureId + "]"; }
     }
 
-    /** Une facture à déclarer : sa ligne et son ancienneté (jours depuis la dernière séance, jour du cabinet) ; {@code autreBureau} est toujours faux (voir le contrat). */
-    public record ADeclarerItemVue(LigneVue ligne, long ancienneteJours, boolean enAlerte, boolean autreBureau) {
+    /** Une facture à déclarer : sa ligne et son ancienneté (jours depuis la dernière séance, jour du cabinet). Le champ {@code autreBureau}, toujours faux, est retiré (D-161). */
+    public record ADeclarerItemVue(LigneVue ligne, long ancienneteJours, boolean enAlerte) {
         @Override public String toString() { return "ADeclarerItemVue[" + ligne.factureId() + "]"; }
     }
 

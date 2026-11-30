@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  ID_DECLARATION, URL_A_DECLARER, URL_A_DECLARER_RESUME, URL_AJOUT, URL_DECLARATION, URL_DECLARATIONS, URL_PROPOSEES, URL_RETRAIT, aDeclarer, declaration, declarationDeuxFactures, idFacture, page, resumeDeclaration,
+  ID_DECLARATION, URL_CLOTURE, URL_CONFIRMATION, URL_DEPOT, URL_FACTURES_IMPRIMABLES, URL_MEMOIRES, declarationConfirmee, declarationDeposee, declarationTerminee, URL_A_DECLARER, URL_A_DECLARER_RESUME, URL_AJOUT, URL_DECLARATION, URL_DECLARATIONS, URL_PROPOSEES, URL_RETRAIT, aDeclarer, declaration, declarationDeuxFactures, idFacture, page, resumeDeclaration,
 } from '../../testing/declaration.fixtures';
 import { providersTest } from '../../testing/fixtures';
 import { DeclarationService } from './declaration.service';
 
-describe('DeclarationService (contrat 0.12.0, lot 1 : exactement les routes du contrat)', () => {
+describe('DeclarationService (contrat 0.13.0, lots 1 et 2 : exactement les routes du contrat)', () => {
   let http: HttpTestingController;
   beforeEach(() => {
     localStorage.clear();
@@ -103,9 +103,57 @@ describe('DeclarationService (contrat 0.12.0, lot 1 : exactement les routes du c
     r.flush(declaration());
   });
 
-  it('aucune méthode de suppression : le lot 1 n’a que ces neuf méthodes (pas de confirmation, dépôt ni clôture : lot 2)', () => {
-    expect(Object.getOwnPropertyNames(DeclarationService.prototype).sort()).toEqual(['aDeclarer', 'ajouter', 'changerBureau', 'constructor', 'creer', 'lire', 'lister', 'proposees', 'resume', 'retirer']);
+  it('POST …/confirmation : un POST sans corps ; la déclaration confirmée revient avec son code DEC', () => {
+    let reçu: unknown;
+    TestBed.inject(DeclarationService).confirmer(ID_DECLARATION).subscribe((d) => (reçu = d));
+    const r = http.expectOne(URL_CONFIRMATION());
+    expect(r.request.method).toBe('POST');
+    expect(r.request.body).toBeNull();
+    r.flush(declarationConfirmee());
+    expect((reçu as { codeAffiche: string }).codeAffiche).toBe('DEC/11/2026/001');
+  });
+
+  it('POST …/depot : corps {dateDepot} quand le kiné choisit un jour ; {} sinon (le serveur prend le jour du cabinet)', () => {
+    const service = TestBed.inject(DeclarationService);
+    service.deposer(ID_DECLARATION, '2026-11-27').subscribe();
+    const a = http.expectOne(URL_DEPOT());
+    expect(a.request.method).toBe('POST');
+    expect(a.request.body).toEqual({ dateDepot: '2026-11-27' });
+    a.flush(declarationDeposee());
+    service.deposer(ID_DECLARATION).subscribe();
+    const b = http.expectOne(URL_DEPOT());
+    expect(b.request.body).toEqual({});
+    b.flush(declarationDeposee());
+  });
+
+  it('POST …/cloture : un POST sans corps (la route est « cloture », pas « terminer »)', () => {
+    TestBed.inject(DeclarationService).terminer(ID_DECLARATION).subscribe();
+    const r = http.expectOne(URL_CLOTURE());
+    expect(r.request.method).toBe('POST');
+    expect(r.request.body).toBeNull();
+    r.flush(declarationTerminee());
+  });
+
+  it('GET …/factures-imprimables et …/memoires-seances : lectures seules, aucun paramètre', () => {
+    const service = TestBed.inject(DeclarationService);
+    let f: unknown;
+    let m: unknown;
+    service.facturesImprimables(ID_DECLARATION).subscribe((x) => (f = x));
+    service.memoires(ID_DECLARATION).subscribe((x) => (m = x));
+    const a = http.expectOne(URL_FACTURES_IMPRIMABLES());
+    const b = http.expectOne(URL_MEMOIRES());
+    expect([a.request.method, b.request.method]).toEqual(['GET', 'GET']);
+    a.flush({ declaration: declarationConfirmee(), factures: [] });
+    b.flush({ declaration: declarationConfirmee(), memoires: [] });
+    expect(f).toEqual({ declaration: declarationConfirmee(), factures: [] });
+    expect(m).toEqual({ declaration: declarationConfirmee(), memoires: [] });
+  });
+
+  it('aucune méthode de suppression ni de fichier : les routes du contrat 0.13.0 seulement (« Générer fichier » n’a AUCUN appel, S7b)', () => {
+    expect(Object.getOwnPropertyNames(DeclarationService.prototype).sort()).toEqual([
+      'aDeclarer', 'ajouter', 'changerBureau', 'confirmer', 'constructor', 'creer', 'deposer', 'facturesImprimables', 'lire', 'lister', 'memoires', 'proposees', 'resume', 'retirer', 'terminer',
+    ]);
     const source = readFileSync(join(process.cwd(), 'src/app/features/declaration/declaration.service.ts'), 'utf8');
-    expect(source).not.toMatch(/\.delete\(|\.patch\(/);
+    expect(source).not.toMatch(/\.delete\(|\.patch\(|\/fichier/);
   });
 });

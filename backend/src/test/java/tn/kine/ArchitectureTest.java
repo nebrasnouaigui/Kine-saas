@@ -52,7 +52,12 @@ class ArchitectureTest {
             ReglesArchitecture.communIndependantDesModules("tn.kine", ReglesArchitecture.MODULES);
 
     @ArchTest static final ArchRule r4b_un_module_n_utilise_que_le_service_des_autres =
-            ReglesArchitecture.modulesSansAccesAuxInternesDesAutres("tn.kine", ReglesArchitecture.MODULES);
+            ReglesArchitecture.modulesSansAccesAuxInternesDesAutres("tn.kine", ReglesArchitecture.MODULES,
+                    // ADR-031 amendement v0.3 (S7a T6) : la déclaration réutilise TELS QUELS les deux DTO de document de la facturation (facture CNAM et mémoire de séances) : l'impression
+                    // en lot est ainsi identique, champ pour champ, à la lecture individuelle. Aucune autre classe interne d'un autre module n'est tolérée.
+                    Set.of("tn.kine.facturation.api.FacturePecDto", "tn.kine.facturation.api.MemoireSeancesDto"),
+                    // la tolérance ne vaut QUE pour l'origine nommée : un autre module qui utilise ces DTO reste refusé
+                    "tn.kine.declaration.api");
 
     @ArchTest static final ArchRule r4c_pas_de_cycle_entre_paquets = ReglesArchitecture.paquetsSansCycle("tn.kine");
 
@@ -129,9 +134,23 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAnyPackage("tn.kine.rendezvous.domain..", "tn.kine.patient.domain..", "tn.kine.referentiel.domain..",
                     "tn.kine.utilisateur.domain..", "tn.kine.audit.domain..", "tn.kine.cabinet.domain..");
 
-    /** S4-17 : DEPOSEE et REMBOURSEE ne sont référencés que par l'énumération StatutCycle elle-même (la migration SQL mise à part ; S7a viendra). */
-    @ArchTest static final ArchRule deposee_et_remboursee_ne_sont_references_que_par_statutcycle =
-            ReglesArchitecture.constantesReservees("tn.kine.priseencharge.domain.StatutCycle", Set.of("DEPOSEE", "REMBOURSEE"));
+    /**
+     * S4-17 (amendé par S7a T5, ADR-032 H7a-2) : REMBOURSEE n'est référencé que par l'énumération StatutCycle elle-même (S7a ne marque JAMAIS REMBOURSEE : H7a-3, lot 3) ; DEPOSEE n'est
+     * référencé que par StatutCycle et par la méthode de domaine {@code PriseEnCharge.deposer}, la SEULE qui le pose (la migration SQL mise à part).
+     */
+    @ArchTest static final ArchRule remboursee_n_est_reference_que_par_statutcycle =
+            ReglesArchitecture.constantesReservees("tn.kine.priseencharge.domain.StatutCycle", Set.of("REMBOURSEE"));
+
+    @ArchTest static final ArchRule deposee_n_est_reference_que_par_statutcycle_et_priseencharge_deposer =
+            ReglesArchitecture.constantesReservees("tn.kine.priseencharge.domain.StatutCycle", Set.of("DEPOSEE"), Set.of("tn.kine.priseencharge.domain.PriseEnCharge.deposer"));
+
+    /** S7a T5 : {@code PriseEnCharge.deposer} n'est appelée que par {@code PecPourDeclaration} ; {@code marquerDeposees} que par le service des transitions de la déclaration. */
+    @ArchTest static final ArchRule s7a_priseencharge_deposer_n_est_appelee_que_par_pecpourdeclaration =
+            ReglesArchitecture.seulsAppelants("tn.kine.priseencharge.domain.PriseEnCharge", "deposer", Set.of("tn.kine.priseencharge.service.PecPourDeclaration"));
+
+    @ArchTest static final ArchRule s7a_marquerdeposees_n_est_appelee_que_par_transitionsdeclarationservice =
+            ReglesArchitecture.seulsAppelants("tn.kine.priseencharge.service.PecPourDeclaration", "marquerDeposees",
+                    Set.of("tn.kine.declaration.service.TransitionsDeclarationService"));
 
     /** Ordre des verrous (ADR-024 amendé) : praticien, PEC, rendez-vous. La PEC ne prend JAMAIS le verrou praticien. Règle directe, NON transitive (voir jamaisAppeler) : VerrouPecPraticienTest la complète. */
     @ArchTest static final ArchRule priseencharge_n_appelle_jamais_praticiens_verrouiller = ReglesArchitecture.jamaisAppeler("tn.kine.priseencharge..",
@@ -179,7 +198,9 @@ class ArchitectureTest {
 
     /** S7a (plan 6) : la déclaration n'utilise de la facturation que ses deux ports (lecture et garde), de la PEC que son port de lecture et de verrou. */
     @ArchTest static final ArchRule s7a_declaration_n_utilise_de_facturation_que_ses_deux_ports = ReglesArchitecture.uniquementCesClassesDuPaquet(
-            "tn.kine.declaration..", "tn.kine.facturation..", "tn.kine.facturation.service.FacturesPourDeclaration", "tn.kine.facturation.service.DeclarationDeFacture");
+            "tn.kine.declaration..", "tn.kine.facturation..", "tn.kine.facturation.service.FacturesPourDeclaration", "tn.kine.facturation.service.DeclarationDeFacture",
+            // T6 : les types de DOCUMENT (vues publiques et DTO de la facture CNAM et du mémoire) que les ports rendent et que la route d'impression en lot réutilise tels quels
+            "tn.kine.facturation.service.VuesFacturePec", "tn.kine.facturation.api.FacturePecDto", "tn.kine.facturation.api.MemoireSeancesDto");
 
     @ArchTest static final ArchRule s7a_declaration_n_utilise_de_priseencharge_que_pecpourdeclaration = ReglesArchitecture.uniquementCesClassesDuPaquet(
             "tn.kine.declaration..", "tn.kine.priseencharge..", "tn.kine.priseencharge.service.PecPourDeclaration");

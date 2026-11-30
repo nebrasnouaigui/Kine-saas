@@ -138,3 +138,72 @@ describe('liens de déblocage de la déclaration (erreurMetierDe)', () => {
     expect(erreurMetierDe(http(409, { status: 409, code: 'SEANCE_FACTUREE', declarationId: UUID })).contexte?.['cheminLien']).toBeUndefined();
   });
 });
+
+/** Lot 2 : les gestes IRRÉVERSIBLES (confirmer, déposer, terminer) ont leurs messages de déblocage (plan 7.1) ; une variante par contexte, jamais le texte de la PEC pour une déclaration. */
+describe('catalogue de déblocage : gestes de la déclaration (S7a lot 2)', () => {
+  it('DECLARATION_VIDE : KINE, avec le lien « Ajouter des factures » seulement si l’écran fournit l’action', () => {
+    const entree = resoudreEntree('DECLARATION_VIDE', undefined)!.entree;
+    expect(entree.roleQuiPeut).toBe('KINE');
+    expect(entree.lien?.({})).toBeNull();
+    const declencher = () => undefined;
+    expect(entree.lien?.({ actionLien: declencher })?.declencher).toBe(declencher);
+  });
+
+  it('DECLARATION_INCOMPLETE à la confirmation : KINE (retirer les factures, confirmer de nouveau)', () => {
+    const entree = resoudreEntree('DECLARATION_INCOMPLETE', undefined)!;
+    expect(entree.entree.roleQuiPeut).toBe('KINE');
+    expect(chemin(lire('fr'), cleDeblocage(entree.cle, 'comment'))).toMatch(/retirer/i);
+  });
+
+  it('DECLARATION_INCOMPLETE au DÉPÔT (raison DEPOT, déduite par l’écran) : variante SANS ISSUE, aucun « retirer » possible une fois confirmée', () => {
+    const entree = resoudreEntree('DECLARATION_INCOMPLETE', 'DEPOT')!;
+    expect(entree.cle).toBe('DECLARATION_INCOMPLETE.DEPOT');
+    expect(entree.entree.roleQuiPeut).toBe('PERSONNE');
+    expect(entree.entree.lien).toBeUndefined();
+    const fr = lire('fr');
+    expect(chemin(fr, cleDeblocage('DECLARATION_INCOMPLETE.DEPOT', 'comment'))).toBe(chemin(fr, 'deblocage.PEC_VERROUILLEE.comment'));
+    expect(chemin(fr, cleDeblocage('DECLARATION_INCOMPLETE.DEPOT', 'quoi'))).not.toEqual(chemin(fr, cleDeblocage('DECLARATION_INCOMPLETE', 'quoi')));
+  });
+
+  it('TRANSITION_INTERDITE pour une DÉCLARATION (raison DECLARATION) : « recharger », texte propre à la déclaration, distinct de celui de la PEC', () => {
+    const entree = resoudreEntree('TRANSITION_INTERDITE', 'DECLARATION')!;
+    expect(entree.cle).toBe('TRANSITION_INTERDITE.DECLARATION');
+    expect(entree.entree.roleQuiPeut).toBe('TOUS');
+    expect(entree.entree.lien?.({ recharger: () => undefined })?.declencher).toBeTypeOf('function');
+    expect(entree.entree.lien?.({})).toBeNull();
+    const fr = lire('fr');
+    const quoi = String(chemin(fr, cleDeblocage('TRANSITION_INTERDITE.DECLARATION', 'quoi')));
+    expect(quoi).toMatch(/déclaration/i);
+    expect(quoi).not.toBe(chemin(fr, cleDeblocage('TRANSITION_INTERDITE', 'quoi')));
+    // La déclaration est réservée au kiné : le texte « qui » ne doit pas promettre l'action à la secrétaire.
+    const qui = String(chemin(fr, cleDeblocage('TRANSITION_INTERDITE.DECLARATION', 'qui')));
+    expect(qui).toMatch(/kiné/);
+    expect(qui).not.toMatch(/secrétaire/i);
+    expect(String(chemin(lire('ar'), cleDeblocage('TRANSITION_INTERDITE.DECLARATION', 'qui')))).not.toMatch(/secrétaire/i);
+  });
+
+  it('l’écran déduit la raison par code : le 409 TRANSITION_INTERDITE du serveur (sans raison) devient la variante DECLARATION', () => {
+    const e = erreurMetierDe(http(409, { status: 409, code: 'TRANSITION_INTERDITE' }), { raisons: { TRANSITION_INTERDITE: 'DECLARATION' } });
+    expect(e).toMatchObject({ code: 'TRANSITION_INTERDITE', raison: 'DECLARATION' });
+    const d = erreurMetierDe(http(409, { status: 409, code: 'DECLARATION_INCOMPLETE', factures: [] }), { raisons: { DECLARATION_INCOMPLETE: 'DEPOT' } });
+    expect(d).toMatchObject({ code: 'DECLARATION_INCOMPLETE', raison: 'DEPOT' });
+  });
+
+  it('les nouvelles variantes ont quoi, comment, qui en fr et en TODO_AR ; le lien de DECLARATION_VIDE aussi', () => {
+    const fr = lire('fr');
+    const ar = lire('ar');
+    for (const cle of ['DECLARATION_INCOMPLETE.DEPOT', 'TRANSITION_INTERDITE.DECLARATION']) {
+      for (const partie of ['quoi', 'comment', 'qui'] as const) {
+        expect(String(chemin(fr, cleDeblocage(cle, partie))).length, `${cle}.${partie} fr`).toBeGreaterThan(5);
+        expect(String(chemin(ar, cleDeblocage(cle, partie))).startsWith('TODO_AR'), `${cle}.${partie} ar`).toBe(true);
+      }
+    }
+  });
+
+  it('aucun texte de déblocage du lot 2 ne dit « remboursée » ni « acceptée »', () => {
+    const fr = lire('fr');
+    for (const cle of ['DECLARATION_VIDE', 'DECLARATION_INCOMPLETE', 'DECLARATION_INCOMPLETE.DEPOT', 'TRANSITION_INTERDITE.DECLARATION']) {
+      for (const partie of ['quoi', 'comment', 'qui'] as const) expect(String(chemin(fr, cleDeblocage(cle, partie))), `${cle}.${partie}`).not.toMatch(/rembours|accept/i);
+    }
+  });
+});

@@ -14,14 +14,17 @@ export interface LigneStatutDeclaration {
   nuance: Nuance;
 }
 
-/** Action recommandée (le SEUL bouton principal du détail). Confirmer, Déposer et Terminer arrivent avec le lot 2. */
-export type ActionDeclaration = 'AJOUTER_FACTURES' | 'AUCUNE';
+/**
+ * Action recommandée (le SEUL bouton principal du détail). Confirmer, Déposer et Terminer sont IRRÉVERSIBLES : chacun passe par un dialogue aux libellés d'action.
+ * Un brouillon vide propose d'ajouter des factures ; dès qu'il en contient, « Confirmer » devient l'action principale et « Ajouter » passe en secondaire.
+ */
+export type ActionDeclaration = 'AJOUTER_FACTURES' | 'CONFIRMER' | 'DEPOSER' | 'TERMINER' | 'AUCUNE';
 
-const TABLE: Record<Exclude<CodeStatutDeclaration, 'INCONNU'>, { nuance: Nuance; modifiable: boolean; action: ActionDeclaration }> = {
-  BROUILLON: { nuance: 'neutre', modifiable: true, action: 'AJOUTER_FACTURES' },
-  CONFIRMEE: { nuance: 'cours', modifiable: false, action: 'AUCUNE' },
-  DEPOSEE: { nuance: 'cours', modifiable: false, action: 'AUCUNE' },
-  TERMINEE: { nuance: 'succes', modifiable: false, action: 'AUCUNE' },
+const TABLE: Record<Exclude<CodeStatutDeclaration, 'INCONNU'>, { nuance: Nuance; modifiable: boolean; action: (nbFactures: number) => ActionDeclaration }> = {
+  BROUILLON: { nuance: 'neutre', modifiable: true, action: (n) => (n > 0 ? 'CONFIRMER' : 'AJOUTER_FACTURES') },
+  CONFIRMEE: { nuance: 'cours', modifiable: false, action: () => 'DEPOSER' },
+  DEPOSEE: { nuance: 'cours', modifiable: false, action: () => 'TERMINER' },
+  TERMINEE: { nuance: 'succes', modifiable: false, action: () => 'AUCUNE' },
 };
 
 const connu = (statut: string): statut is Exclude<CodeStatutDeclaration, 'INCONNU'> => Object.prototype.hasOwnProperty.call(TABLE, statut);
@@ -42,6 +45,6 @@ export function bureauModifiable(statut: string, nbFactures: number): boolean {
   return declarationModifiable(statut) && nbFactures === 0;
 }
 
-export function actionDeclaration(statut: string): ActionDeclaration {
-  return connu(statut) ? TABLE[statut].action : 'AUCUNE';
+export function actionDeclaration(statut: string, nbFactures = 0): ActionDeclaration {
+  return connu(statut) ? TABLE[statut].action(nbFactures) : 'AUCUNE';
 }

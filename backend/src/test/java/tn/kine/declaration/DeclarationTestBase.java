@@ -69,6 +69,61 @@ public abstract class DeclarationTestBase extends FacturePecTestBase {
         return c.post(DECLARATIONS + "/" + declaration + "/factures/" + facture + "/retrait", Map.of());
     }
 
+    protected ResultActions confirmerDeclaration(ClientHttp c, UUID declaration) throws Exception {
+        return c.post(DECLARATIONS + "/" + declaration + "/confirmation", Map.of());
+    }
+
+    /** Dépôt ; {@code dateDepot} nul = corps vide (défaut : le jour du cabinet). */
+    protected ResultActions deposer(ClientHttp c, UUID declaration, String dateDepot) throws Exception {
+        return c.post(DECLARATIONS + "/" + declaration + "/depot", dateDepot == null ? Map.of() : Map.of("dateDepot", dateDepot));
+    }
+
+    protected ResultActions cloturer(ClientHttp c, UUID declaration) throws Exception {
+        return c.post(DECLARATIONS + "/" + declaration + "/cloture", Map.of());
+    }
+
+    protected ResultActions facturesImprimables(ClientHttp c, UUID declaration) throws Exception {
+        return c.get(DECLARATIONS + "/" + declaration + "/factures-imprimables");
+    }
+
+    protected ResultActions memoiresSeances(ClientHttp c, UUID declaration) throws Exception {
+        return c.get(DECLARATIONS + "/" + declaration + "/memoires-seances");
+    }
+
+    protected ResultActions fichier(ClientHttp c, UUID declaration) throws Exception {
+        return c.get(DECLARATIONS + "/" + declaration + "/fichier");
+    }
+
+    /** Une déclaration du bureau, avec ces factures, confirmée par l'API (le code DEC est alloué). */
+    protected UUID declarationConfirmee(ClientHttp c, String bureau, FactureSql... factures) throws Exception {
+        UUID d = declarationCreee(c, bureau);
+        List<UUID> ids = new ArrayList<>();
+        for (FactureSql f : factures) ids.add(f.id());
+        ajouter(c, d, ids).andExpect(status().isOk());
+        confirmerDeclaration(c, d).andExpect(status().isOk());
+        return d;
+    }
+
+    /**
+     * Empreinte de TOUT ce qu'un geste pourrait écrire : déclarations, liens, PEC (statut, version, mise à jour), factures, lignes d'audit métier (hors connexions), compteurs.
+     * Deux empreintes égales = rien n'a été écrit entre les deux (ne pas lire par l'API entre les deux : une lecture écrit une ligne d'audit).
+     */
+    protected String empreinte() {
+        return proprietaire().queryForObject("select md5(concat_ws('|',"
+                + " (select coalesce(string_agg(d::text, ',' order by d.id), '') from declaration d),"
+                + " (select coalesce(string_agg(l::text, ',' order by l.id), '') from declaration_facture l),"
+                + " (select coalesce(string_agg(p.id || p.statut_cycle || p.version || p.updated_at, ',' order by p.id), '') from prise_en_charge p),"
+                + " (select coalesce(string_agg(f::text, ',' order by f.id), '') from facture f),"
+                + " (select count(*) from audit_log a where a.action not in ('LOGIN', 'LOGOUT')),"
+                + " (select coalesce(string_agg(c::text, ',' order by c.cabinet_id, c.type, c.cle), '') from compteur_numerotation c)))", String.class);
+    }
+
+    /** Les colonnes d'une PEC que le dépôt NE DOIT PAS changer (tout sauf statut_cycle, mise à jour et version). */
+    protected String pecSaufCycle(UUID pec) {
+        return proprietaire().queryForObject("select concat_ws('|', patient_id, responsable_id, bureau_cnam, annee, numero_ordre, nb_prescrites, nb_autorisees, statut_accord,"
+                + " tarif_cnam_millimes, frequence_par_semaine, confirmee_le, confirmee_par, created_at) from prise_en_charge where id = ?", String.class, pec);
+    }
+
     protected ResultActions proposees(ClientHttp c, UUID declaration) throws Exception {
         return c.get(DECLARATIONS + "/" + declaration + "/factures-proposees");
     }

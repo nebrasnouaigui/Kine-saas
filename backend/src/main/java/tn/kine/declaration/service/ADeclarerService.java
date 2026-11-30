@@ -118,7 +118,7 @@ public class ADeclarerService {
                 continue;
             }
             long anciennete = AlerteADeclarer.ancienneteJours(f.dateDerniereSeance(), jour);
-            items.add(new ADeclarerItemVue(ligne(f, pec), anciennete, AlerteADeclarer.enAlerte(anciennete, seuil), false));
+            items.add(new ADeclarerItemVue(ligne(f, pec), anciennete, AlerteADeclarer.enAlerte(anciennete, seuil)));
         }
         // tri STABLE par bureau : l'ordre de départ (année puis numéro, par la requête) est conservé à l'intérieur de chaque bureau
         items.sort(Comparator.comparing((ADeclarerItemVue i) -> i.ligne().bureauCnam()));

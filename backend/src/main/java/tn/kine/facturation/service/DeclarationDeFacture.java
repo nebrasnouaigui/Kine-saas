@@ -1,5 +1,6 @@
 package tn.kine.facturation.service;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -13,8 +14,8 @@ import java.util.UUID;
  */
 public interface DeclarationDeFacture {
 
-    /** La déclaration ACTIVE qui contient la facture : {@code codeAffiche} est nul pour un brouillon, {@code statut} est le nom du statut de la déclaration. */
-    record RefDeclaration(UUID id, String codeAffiche, String statut) {
+    /** La déclaration ACTIVE qui contient la facture : {@code codeAffiche} est nul pour un brouillon, {@code statut} est le nom du statut de la déclaration, {@code dateDepot} le jour de dépôt (nul tant qu'elle n'est ni DEPOSEE ni TERMINEE, D-168). */
+    record RefDeclaration(UUID id, String codeAffiche, String statut, LocalDate dateDepot) {
         /** Un brouillon se débloque en retirant la facture ; toute autre déclaration est figée (aucun chemin dans S7a). */
         public boolean figee() { return !"BROUILLON".equals(statut); }
 

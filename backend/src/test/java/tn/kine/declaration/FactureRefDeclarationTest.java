@@ -72,4 +72,21 @@ class FactureRefDeclarationTest extends DeclarationTestBase {
         facturation(kine, dossier.pec()).andExpect(status().isOk());
         org.assertj.core.api.Assertions.assertThat(proprietaire().queryForObject("select md5(f::text) from facture f where f.id = ?", String.class, facture)).isEqualTo(avant);
     }
+
+    /** D-168 : l'étape « Déclaration » du stepper de la PEC dit « Déposée le jj/mm/aaaa » : la référence porte {@code dateDepot} (nul tant que la déclaration n'est pas déposée). */
+    @Test
+    void la_reference_porte_la_date_de_depot_une_fois_la_declaration_deposee_et_terminee_d168() throws Exception {
+        ajouter(kine, declaration, facture).andExpect(status().isOk());
+        facturation(kine, dossier.pec()).andExpect(status().isOk()).andExpect(jsonPath("$.factureActive.declaration.dateDepot").value(nullValue()));
+        confirmerDeclaration(kine, declaration).andExpect(status().isOk());
+        facturation(kine, dossier.pec()).andExpect(status().isOk()).andExpect(jsonPath("$.factureActive.declaration.statut").value("CONFIRMEE"))
+                .andExpect(jsonPath("$.factureActive.declaration.dateDepot").value(nullValue()))
+                .andExpect(jsonPath("$.factureActive.declaration.codeAffiche").value("DEC/12/2026/001"));
+        deposer(kine, declaration, "2026-12-07").andExpect(status().isOk());
+        facturation(kine, dossier.pec()).andExpect(status().isOk()).andExpect(jsonPath("$.factureActive.declaration.statut").value("DEPOSEE"))
+                .andExpect(jsonPath("$.factureActive.declaration.dateDepot").value("2026-12-07"));
+        cloturer(kine, declaration).andExpect(status().isOk());
+        facturation(kine, dossier.pec()).andExpect(status().isOk()).andExpect(jsonPath("$.factureActive.declaration.statut").value("TERMINEE"))
+                .andExpect(jsonPath("$.factureActive.declaration.dateDepot").value("2026-12-07"));
+    }
 }

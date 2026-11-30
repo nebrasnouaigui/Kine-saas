@@ -128,6 +128,18 @@ public class PriseEnCharge {
         this.updatedAt = maintenant;
     }
 
+    /**
+     * CONFIRMEE vers DEPOSEE (ADR-032 H7a-2) : la SEULE méthode qui pose DEPOSEE (règle ArchUnit), appelée par {@code PecPourDeclaration} au dépôt d'une déclaration. Le dépôt est
+     * définitif : la PEC est ensuite verrouillée ({@link StatutCycle#verrouille()}). L'accord, la confirmation et le reste ne changent pas.
+     *
+     * @throws IllegalStateException si le cycle n'est pas CONFIRMEE (le service a déjà vérifié {@code ReglesPec.deposable} : filet)
+     */
+    public void deposer(Instant maintenant) {
+        if (!statutCycle.peutPasserA(StatutCycle.DEPOSEE)) throw new IllegalStateException("PEC non déposable");
+        this.statutCycle = StatutCycle.DEPOSEE;
+        this.updatedAt = maintenant;
+    }
+
     public void rouvrir(Instant maintenant) {
         this.statutCycle = StatutCycle.BROUILLON;
         this.confirmeeLe = null;

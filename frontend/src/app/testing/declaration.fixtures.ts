@@ -11,6 +11,12 @@ export const URL_A_DECLARER_RESUME = '/api/v1/factures-a-declarer/resume';
 export const URL_PROPOSEES = (id: string = ID_DECLARATION) => `/api/v1/declarations/${id}/factures-proposees`;
 export const URL_AJOUT = (id: string = ID_DECLARATION) => `/api/v1/declarations/${id}/factures`;
 export const URL_RETRAIT = (factureId: string, id: string = ID_DECLARATION) => `/api/v1/declarations/${id}/factures/${factureId}/retrait`;
+export const URL_CONFIRMATION = (id: string = ID_DECLARATION) => `/api/v1/declarations/${id}/confirmation`;
+export const URL_DEPOT = (id: string = ID_DECLARATION) => `/api/v1/declarations/${id}/depot`;
+export const URL_CLOTURE = (id: string = ID_DECLARATION) => `/api/v1/declarations/${id}/cloture`;
+export const URL_FACTURES_IMPRIMABLES = (id: string = ID_DECLARATION) => `/api/v1/declarations/${id}/factures-imprimables`;
+export const URL_MEMOIRES = (id: string = ID_DECLARATION) => `/api/v1/declarations/${id}/memoires-seances`;
+export const URL_FICHIER = (id: string = ID_DECLARATION) => `/api/v1/declarations/${id}/fichier`;
 export const idFacture = (n: number): string => `82000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 export const ligne = (n: number, o: Partial<LigneDeclaration> = {}): LigneDeclaration => ({
@@ -18,7 +24,7 @@ export const ligne = (n: number, o: Partial<LigneDeclaration> = {}): LigneDeclar
   pecCode: `99/2026/${String(n).padStart(4, '0')}`, bureauCnam: '99', nbSeances: 10, datePremiereSeance: '2026-10-01', dateDerniereSeance: '2026-10-28', frequenceParSemaine: 3, totalTtcMillimes: 115000, ...o,
 });
 
-export const item = (n: number, o: Partial<ADeclarerItem> = {}): ADeclarerItem => ({ ...ligne(n), ancienneteJours: 12, enAlerte: false, autreBureau: false, ...o });
+export const item = (n: number, o: Partial<ADeclarerItem> = {}): ADeclarerItem => ({ ...ligne(n), ancienneteJours: 12, enAlerte: false, ...o });
 
 /** Brouillon du bureau 99, vide par défaut. */
 export const declaration = (o: Partial<Declaration> = {}): Declaration => ({
@@ -37,3 +43,9 @@ export const resumeDeclaration = (o: Partial<DeclarationResume> = {}): Declarati
 export const page = (content: DeclarationResume[]): PageDeclarations => ({ content, page: 0, size: 20, totalElements: content.length });
 
 export const aDeclarer = (o: Partial<ADeclarer> = {}): ADeclarer => ({ seuilJours: 30, modeEssai: false, nbEssaiIgnorees: 0, tronque: false, nbAutreBureau: null, items: [], ...o });
+
+/** Déclaration CONFIRMÉE : code DEC attribué (DEC/11/2026/001), deux factures, 230,000 TTC. */
+export const declarationConfirmee = (o: Partial<Declaration> = {}): Declaration =>
+  declarationDeuxFactures({ statut: 'CONFIRMEE', code: { annee: 2026, mois: 11, numero: 1 }, codeAffiche: 'DEC/11/2026/001', confirmeeLe: '2026-11-26T10:00:00Z', ...o });
+export const declarationDeposee = (o: Partial<Declaration> = {}): Declaration => declarationConfirmee({ statut: 'DEPOSEE', dateDepot: '2026-11-27', ...o });
+export const declarationTerminee = (o: Partial<Declaration> = {}): Declaration => declarationDeposee({ statut: 'TERMINEE', termineeLe: '2026-12-02T09:00:00Z', ...o });

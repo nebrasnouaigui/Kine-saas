@@ -6,6 +6,8 @@ import { FacturationPec, FacturePec } from './facture-pec.models';
 import { mockBackendInterceptor, reinitialiserMock } from './mock-backend.interceptor';
 import { ajouterFactureReelleMock, semerFacturesReellesMock } from './mock-declaration';
 import { ParametresCabinet } from './agenda.models';
+import { aujourdhuiCabinet } from '../i18n/dates-cabinet';
+import { parametresMock } from './mock-agenda';
 
 const API = '/api/v1';
 
@@ -111,7 +113,7 @@ describe('mock S7a lot 1 : déclarations et « à déclarer »', () => {
       expect(a.items.every((i) => !i.numeroAffiche.startsWith('E-'))).toBe(true);
       expect(a.items.filter((i) => i.enAlerte).map((i) => i.numeroAffiche)).toEqual(['0001/2026']);
       expect(a.items.find((i) => i.numeroAffiche === '0001/2026')!.ancienneteJours).toBeGreaterThan(30);
-      expect(a.items.every((i) => i.autreBureau === false)).toBe(true);
+      expect(a.items.every((i) => Object.keys(i).every((k) => !/^autre/.test(k)))).toBe(true); // champ supprimé du contrat 0.13.0 (D-161, D-186)
       expect(await get<ADeclarerResume>('/factures-a-declarer/resume')).toEqual({ seuilJours: 30, nbADeclarer: 3, nbEnAlerte: 1, modeEssai: false });
     });
 
@@ -259,7 +261,198 @@ describe('mock S7a lot 1 : déclarations et « à déclarer »', () => {
       expect(avant.factureActive?.declaration ?? null).toBeNull();
       await post(`/declarations/${d.id}/factures`, { factureIds: [f.factureId] });
       const apres = await get<FacturationPec>(`/pec/${f.pecId}/facturation`);
-      expect(apres.factureActive?.declaration).toEqual({ id: d.id, codeAffiche: null, statut: 'BROUILLON' });
+      expect(apres.factureActive?.declaration).toEqual({ id: d.id, codeAffiche: null, statut: 'BROUILLON', dateDepot: null }); // dateDepot : contrat 0.13.0 (D-168)
+    });
+  });
+
+  describe('lot 2 (0.13.0) : confirmer, déposer, terminer, impressions, fichier', () => {
+    const aujourdhui = () => aujourdhuiCabinet(parametresMock().fuseau);
+    /** Brouillon du bureau 99 contenant les factures 0001 et 0003 (la 0001 est celle de la PEC de démonstration 50…04). */
+    async function brouillonRempli() {
+      semerFacturesReellesMock();
+      const d = await creer('99');
+      const ids = (await proposees()).filter((i) => i.bureauCnam === '99').map((i) => i.factureId);
+      await post(`/declarations/${d.id}/factures`, { factureIds: ids });
+      return { d, ids };
+    }
+    const confirmer = (id: string) => post<Declaration>(`/declarations/${id}/confirmation`);
+    const deposer = (id: string, corps: unknown = {}) => post<Declaration>(`/declarations/${id}/depot`, corps);
+    const cloturer = (id: string) => post<Declaration>(`/declarations/${id}/cloture`);
+    const jourDecale = (n: number) => new Date(Date.parse(`${aujourdhui()}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+    it('confirmer : CONFIRMEE, code DEC/MM/AAAA/NNN attribué (suite annuelle sans trou), résumé inchangé, confirmeeLe posé', async () => {
+      const { d } = await brouillonRempli();
+      const avant = await get<Declaration>(`/declarations/${d.id}`);
+      const c = await confirmer(d.id);
+      const [a, m] = aujourdhui().split('-').map(Number);
+      expect(c.statut).toBe('CONFIRMEE');
+      expect(c.code).toEqual({ annee: a, mois: m, numero: 1 });
+      expect(c.codeAffiche).toBe(`DEC/${String(m).padStart(2, '0')}/${a}/001`);
+      expect(c.confirmeeLe).toBeTruthy();
+      expect(c.resume).toEqual(avant.resume);
+      expect(c.lignes).toEqual(avant.lignes);
+      const d2 = await creer('13');
+      await post(`/declarations/${d2.id}/factures`, { factureIds: [(await proposees())[0].factureId] });
+      expect((await confirmer(d2.id)).codeAffiche).toMatch(/\/002$/);
+    });
+
+    it('confirmer : 409 DECLARATION_VIDE sans facture, AUCUN numéro consommé (la suivante reçoit 001)', async () => {
+      const { d } = await brouillonRempli();
+      const vide = await creer('13');
+      const r = await echec(confirmer(vide.id));
+      expect([r.status, r.error['code']]).toEqual([409, 'DECLARATION_VIDE']);
+      expect((await confirmer(d.id)).codeAffiche).toMatch(/\/001$/);
+    });
+
+    it('confirmer : 409 DECLARATION_INCOMPLETE avec la liste {factureId, raison} (facture annulée depuis l’ajout), RIEN d’écrit, aucun numéro consommé', async () => {
+      const { d, ids } = await brouillonRempli();
+      const { facturesPecMock } = await import('./mock-etat');
+      facturesPecMock.find((f) => f.id === ids[0])!.statut = 'ANNULEE';
+      const r = await echec(confirmer(d.id));
+      expect([r.status, r.error['code']]).toEqual([409, 'DECLARATION_INCOMPLETE']);
+      expect(r.error['factures']).toEqual([{ factureId: ids[0], raison: 'ANNULEE' }]);
+      expect((await get<Declaration>(`/declarations/${d.id}`)).statut).toBe('BROUILLON');
+      facturesPecMock.find((f) => f.id === ids[0])!.statut = 'EMISE';
+      expect((await confirmer(d.id)).codeAffiche).toMatch(/\/001$/);
+    });
+
+    it('après la confirmation : ajout, retrait et bureau refusés (409 DECLARATION_FIGEE, statut en extension) ; confirmer deux fois : TRANSITION_INTERDITE', async () => {
+      const { d, ids } = await brouillonRempli();
+      await confirmer(d.id);
+      for (const r of [await echec(post(`/declarations/${d.id}/factures`, { factureIds: ids })), await echec(post(`/declarations/${d.id}/factures/${ids[0]}/retrait`)), await echec(put(`/declarations/${d.id}/bureau`, { bureauCnam: '13' }))]) {
+        expect([r.status, r.error['code'], r.error['statut']]).toEqual([409, 'DECLARATION_FIGEE', 'CONFIRMEE']);
+      }
+      const t = await echec(confirmer(d.id));
+      expect([t.status, t.error['code']]).toEqual([409, 'TRANSITION_INTERDITE']);
+    });
+
+    it('déposer : DEPOSEE, dateDepot = le jour du cabinet par défaut, la PEC passe à « Déposée » (cycle), les factures ne changent pas', async () => {
+      const { d, ids } = await brouillonRempli();
+      const { pecs } = await import('./mock-etat');
+      const pecId = (await get<Declaration>(`/declarations/${d.id}`)).lignes[0].pecId;
+      const pec = pecs.find((p) => p.id === pecId)!;
+      expect(pec.statutCycle).not.toBe('DEPOSEE');
+      await confirmer(d.id);
+      const dep = await deposer(d.id);
+      expect(dep.statut).toBe('DEPOSEE');
+      expect(dep.dateDepot).toBe(aujourdhui());
+      expect(dep.resume.nbFactures).toBe(ids.length);
+      expect(pec.statutCycle).toBe('DEPOSEE');
+    });
+
+    it('déposer : un jour choisi est conservé ; le futur et un jour avant la confirmation : 400 VALIDATION_ERROR dateDepot OUT_OF_RANGE avec params min et max', async () => {
+      const { d } = await brouillonRempli();
+      await confirmer(d.id);
+      for (const jour of [jourDecale(1), jourDecale(-1)]) {
+        const r = await echec(deposer(d.id, { dateDepot: jour }));
+        expect([r.status, r.error['code']]).toEqual([400, 'VALIDATION_ERROR']);
+        expect(r.error['errors']).toEqual([{ field: 'dateDepot', code: 'OUT_OF_RANGE', params: { min: aujourdhui(), max: aujourdhui() } }]);
+      }
+      expect((await get<Declaration>(`/declarations/${d.id}`)).statut).toBe('CONFIRMEE');
+      expect((await deposer(d.id, { dateDepot: aujourdhui() })).dateDepot).toBe(aujourdhui());
+    });
+
+    it('déposer : un jour mal formé est refusé (INVALID_FORMAT) ; hors CONFIRMEE : TRANSITION_INTERDITE, rien d’écrit', async () => {
+      const { d } = await brouillonRempli();
+      const t = await echec(deposer(d.id));
+      expect([t.status, t.error['code']]).toEqual([409, 'TRANSITION_INTERDITE']);
+      await confirmer(d.id);
+      const r = await echec(deposer(d.id, { dateDepot: '27/11/2026' }));
+      expect([r.status, r.error['code'], (r.error['errors'] as { code: string }[])[0].code]).toEqual([400, 'VALIDATION_ERROR', 'INVALID_FORMAT']);
+    });
+
+    it('déposer : une PEC non déposable : 409 DECLARATION_INCOMPLETE raison PEC_NON_DEPOSABLE, rien d’écrit', async () => {
+      const { d } = await brouillonRempli();
+      await confirmer(d.id);
+      const { pecs } = await import('./mock-etat');
+      const l = (await get<Declaration>(`/declarations/${d.id}`)).lignes[0];
+      const pec = pecs.find((p) => p.id === l.pecId)!;
+      pec.statutCycle = 'BROUILLON';
+      const r = await echec(deposer(d.id));
+      expect([r.status, r.error['code']]).toEqual([409, 'DECLARATION_INCOMPLETE']);
+      expect(r.error['factures']).toEqual([{ factureId: l.factureId, raison: 'PEC_NON_DEPOSABLE' }]);
+      expect((await get<Declaration>(`/declarations/${d.id}`)).statut).toBe('CONFIRMEE');
+      expect(pec.statutCycle).toBe('BROUILLON');
+    });
+
+    it('terminer : TERMINEE seulement depuis DEPOSEE ; AUCUN effet sur les PEC (jamais « remboursée ») ; ensuite plus aucune transition', async () => {
+      const { d } = await brouillonRempli();
+      expect((await echec(cloturer(d.id))).error['code']).toBe('TRANSITION_INTERDITE');
+      await confirmer(d.id);
+      expect((await echec(cloturer(d.id))).error['code']).toBe('TRANSITION_INTERDITE');
+      await deposer(d.id);
+      const { pecs } = await import('./mock-etat');
+      const cyclesAvant = pecs.map((p) => p.statutCycle);
+      const t = await cloturer(d.id);
+      expect(t.statut).toBe('TERMINEE');
+      expect(t.termineeLe).toBeTruthy();
+      expect(pecs.map((p) => p.statutCycle)).toEqual(cyclesAvant);
+      expect(pecs.some((p) => p.statutCycle === 'REMBOURSEE')).toBe(false);
+      for (const f of [() => confirmer(d.id), () => deposer(d.id), () => cloturer(d.id)]) expect((await echec(f())).error['code']).toBe('TRANSITION_INTERDITE');
+    });
+
+    it('la machine d’états refuse tout autre couple : 3 gestes valides, les autres TRANSITION_INTERDITE, rien d’écrit', async () => {
+      const { d } = await brouillonRempli();
+      const gestes = { confirmer, deposer, cloturer };
+      const etat = async () => (await get<Declaration>(`/declarations/${d.id}`)).statut;
+      const valide: Record<string, keyof typeof gestes> = { BROUILLON: 'confirmer', CONFIRMEE: 'deposer', DEPOSEE: 'cloturer' };
+      for (let i = 0; i < 3; i++) {
+        const statut = await etat();
+        for (const [nom, g] of Object.entries(gestes)) {
+          if (valide[statut] === nom) continue;
+          const r = await echec(g(d.id));
+          expect([statut, r.status, r.error['code']]).toEqual([statut, 409, 'TRANSITION_INTERDITE']);
+          expect(await etat()).toBe(statut);
+        }
+        await gestes[valide[statut]](d.id);
+      }
+      expect(await etat()).toBe('TERMINEE');
+    });
+
+    it('FactureRef.declaration porte dateDepot : nulle avant le dépôt, le jour de dépôt ensuite (D-168)', async () => {
+      const { d } = await brouillonRempli();
+      const l = (await get<Declaration>(`/declarations/${d.id}`)).lignes[0];
+      await confirmer(d.id);
+      expect((await get<FacturationPec>(`/pec/${l.pecId}/facturation`)).factureActive?.declaration).toMatchObject({ id: d.id, statut: 'CONFIRMEE', dateDepot: null });
+      await deposer(d.id);
+      expect((await get<FacturationPec>(`/pec/${l.pecId}/facturation`)).factureActive?.declaration).toMatchObject({ statut: 'DEPOSEE', dateDepot: aujourdhui() });
+    });
+
+    it('factures-imprimables : la déclaration (mêmes totaux) et ses factures dans l’ordre des numéros ; mémoires : un par PEC', async () => {
+      const { d, ids } = await brouillonRempli();
+      await confirmer(d.id);
+      const f = await get<{ declaration: Declaration; factures: FacturePec[] }>(`/declarations/${d.id}/factures-imprimables`);
+      expect(f.declaration.resume.totalTtcMillimes).toBe(230000);
+      expect(f.factures.map((x) => x.id).sort()).toEqual([...ids].sort());
+      expect(f.factures.map((x) => x.numeroAffiche)).toEqual([...f.factures.map((x) => x.numeroAffiche)].sort());
+      const m = await get<{ declaration: Declaration; memoires: { pecCode: string }[] }>(`/declarations/${d.id}/memoires-seances`);
+      expect(m.memoires).toHaveLength(new Set(f.factures.map((x) => x.pecId)).size);
+      expect(new Set(m.memoires.map((x) => x.pecCode)).size).toBe(m.memoires.length);
+    });
+
+    it('impressions et gestes : 404 uniforme, secrétaire en 403 (la permission DECLARATION_GERER manque)', async () => {
+      const { d } = await brouillonRempli();
+      const r = await echec(get('/declarations/81000000-0000-4000-8000-0000000fffff/factures-imprimables'));
+      expect([r.status, r.error['code']]).toEqual([404, 'RESSOURCE_INTROUVABLE']);
+      const m = await echec(get('/declarations/pas-un-uuid/memoires-seances'));
+      expect([m.status, m.error['code']]).toEqual([404, 'RESSOURCE_INTROUVABLE']);
+      await connecter('secretaire@example.test');
+      for (const u of ['factures-imprimables', 'memoires-seances', 'fichier']) expect((await echec(get(`/declarations/${d.id}/${u}`))).status, u).toBe(403);
+      for (const u of ['confirmation', 'depot', 'cloture']) expect((await echec(post(`/declarations/${d.id}/${u}`))).status, u).toBe(403);
+    });
+
+    it('fichier : 404 RESSOURCE_INTROUVABLE (le drapeau est faux, S7b), même pour une déclaration déposée', async () => {
+      const { d } = await brouillonRempli();
+      await confirmer(d.id);
+      await deposer(d.id);
+      const r = await echec(get(`/declarations/${d.id}/fichier`));
+      expect([r.status, r.error['code']]).toEqual([404, 'RESSOURCE_INTROUVABLE']);
+    });
+
+    it('les brouillons vides ne consomment aucun code DEC : la première confirmation reçoit 001', async () => {
+      for (let i = 0; i < 3; i++) await creer('99');
+      const { d } = await brouillonRempli();
+      expect((await confirmer(d.id)).codeAffiche).toMatch(/\/001$/);
     });
   });
 

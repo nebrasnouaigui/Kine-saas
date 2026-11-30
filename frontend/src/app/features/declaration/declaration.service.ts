@@ -1,14 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ADeclarer, ADeclarerResume, AjouterFacturesDeclaration, BureauDeclarationRequest, Declaration, PageDeclarations } from '../../core/api/declaration.models';
+import { ADeclarer, ADeclarerResume, AjouterFacturesDeclaration, BureauDeclarationRequest, Declaration, DepotDeclarationRequest, FacturesImprimablesDeclaration, MemoiresImprimablesDeclaration, PageDeclarations } from '../../core/api/declaration.models';
 import { API } from '../../core/auth/auth.service';
 
 const enc = encodeURIComponent;
 
 /**
- * Client HTTP du contrat 0.12.0, lot 1 (tag declaration), permission DECLARATION_GERER (kiné). Il n'existe AUCUNE route de suppression : le retrait d'une facture est un
- * POST (le lien retiré est conservé côté serveur, ADR-031). Confirmer, déposer et terminer sont du lot 2 : leurs méthodes n'existent pas encore.
+ * Client HTTP du contrat 0.13.0, lots 1 et 2 (tag declaration), permission DECLARATION_GERER (kiné). Il n'existe AUCUNE route de suppression : le retrait d'une facture est un
+ * POST (le lien retiré est conservé côté serveur, ADR-031). La route du fichier de déclaration (404 tant que S7b n'existe pas) n'a volontairement AUCUNE méthode ici : le bouton « Générer fichier » n'appelle rien.
  * Si le serveur réel dévie du contrat, ce fichier et `core/api/declaration.models.ts` sont les seuls à changer.
  */
 @Injectable({ providedIn: 'root' })
@@ -62,5 +62,34 @@ export class DeclarationService {
   /** Retire une facture d'un BROUILLON : un POST, jamais un DELETE ; la facture redevient « à déclarer » avec le même numéro. */
   retirer(id: string, factureId: string): Observable<Declaration> {
     return this.http.post<Declaration>(`${API}/declarations/${enc(id)}/factures/${enc(factureId)}/retrait`, null);
+  }
+
+  /** Confirme un BROUILLON : le code `DEC/MM/AAAA/NNN` est attribué (409 DECLARATION_VIDE, DECLARATION_INCOMPLETE avec la liste des factures, TRANSITION_INTERDITE). IRRÉVERSIBLE. */
+  confirmer(id: string): Observable<Declaration> {
+    return this.http.post<Declaration>(`${API}/declarations/${enc(id)}/confirmation`, null);
+  }
+
+  /**
+   * Dépose une déclaration CONFIRMÉE : les PEC passent à « Déposée à la CNAM » (H7a-2). IRRÉVERSIBLE. `dateDepot` (yyyy-MM-dd) : absent = le jour du cabinet ;
+   * 400 `dateDepot` OUT_OF_RANGE (params min et max) s'il est futur ou avant la confirmation.
+   */
+  deposer(id: string, dateDepot?: string): Observable<Declaration> {
+    const corps: DepotDeclarationRequest = dateDepot ? { dateDepot } : {};
+    return this.http.post<Declaration>(`${API}/declarations/${enc(id)}/depot`, corps);
+  }
+
+  /** Clôture manuelle d'une déclaration DÉPOSÉE (route `cloture`) : AUCUN effet sur les PEC, jamais « remboursée » (H7a-3). IRRÉVERSIBLE. */
+  terminer(id: string): Observable<Declaration> {
+    return this.http.post<Declaration>(`${API}/declarations/${enc(id)}/cloture`, null);
+  }
+
+  /** Factures de la déclaration à imprimer, dans l'ordre des numéros (permissions DECLARATION_GERER ET FACTURE_PEC_GERER). */
+  facturesImprimables(id: string): Observable<FacturesImprimablesDeclaration> {
+    return this.http.get<FacturesImprimablesDeclaration>(`${API}/declarations/${enc(id)}/factures-imprimables`);
+  }
+
+  /** Mémoires de séances, un par PEC (permissions DECLARATION_GERER ET MEMOIRE_SEANCES_LIRE). */
+  memoires(id: string): Observable<MemoiresImprimablesDeclaration> {
+    return this.http.get<MemoiresImprimablesDeclaration>(`${API}/declarations/${enc(id)}/memoires-seances`);
   }
 }

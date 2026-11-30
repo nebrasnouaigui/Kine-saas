@@ -9,7 +9,7 @@ import { SRC } from '../../../scripts/garde-fous-lib.mjs';
  */
 const DOCUMENTS = [
   'app/features/facture/facture-imprimable.component.ts',
-  'app/features/facture-pec/facture-pec-imprimable.component.ts',
+  'app/features/facture-pec/facture-pec-document.component.ts', // le document (extrait de la facture imprimable en S7a lot 2, partagé avec l'impression en lot)
   'app/features/encaissement/recu-imprimable.component.ts',
 ];
 

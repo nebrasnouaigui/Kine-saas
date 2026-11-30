@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
-  title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a livrée ; S6b livrée (facture PEC, mémoire de séances, avoir) ; S-UI-4a back livré (premiers pas) ; S7a lot 1 back livré (déclaration CNAM, brouillon, à déclarer, ajout et retrait de factures) ; S7a lot 2 au contrat, non livré ; a-ouvrir P2 non livré)
-  version: 0.12.1
+  title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a livrée ; S6b livrée (facture PEC, mémoire de séances, avoir) ; S-UI-4a back livré (premiers pas) ; S7a lots 1 et 2 back livrés (déclaration CNAM, brouillon, à déclarer, ajout et retrait, confirmation, dépôt, clôture, impressions en lot) ; a-ouvrir P2 non livré)
+  version: 0.13.0
   description: |
     Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
     S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). S6b (mémoire de séances, aperçu et facture PEC, avoir) est au contrat 0.9.0. Pas encore au contrat : S5 (proposée hors MVP), S7a et S7b
@@ -12,6 +12,24 @@ info:
     et lire un encaissement), T3 (facture d'une séance hors CNAM, avoir), T4 (paiements, reçu), T5 (annulation), T6 (caisse), T7 (impayés, solde), T8 (correction).
     Seul GET /encaissements/a-ouvrir (priorité P2) reste un contrat cible, hors du test de contrat.
     Aucune donnée réelle dans les exemples.
+
+    ## Changements de la v0.13.0 par rapport à la v0.12.1 (S7a lot 2, back : confirmer, déposer, terminer, impressions en lot ; additif SAUF un retrait annoncé)
+    - Livrés (ils étaient au contrat 0.12 sous `x-livraison: ... NON livré`) : POST /declarations/{id}/confirmation (T4), POST /declarations/{id}/depot et /cloture (T5), GET /declarations/{id}/factures-imprimables,
+      /memoires-seances et /fichier (T6). Permission `DECLARATION_GERER` ; les deux impressions exigent EN PLUS `FACTURE_PEC_GERER` (factures) ou `MEMOIRE_SEANCES_LIRE` (mémoires) : 403 ACCES_REFUSE sinon.
+    - RETRAIT (D-161, ROMPT l'écran qui lisait le champ) : `ADeclarerItem.autreBureau` est SUPPRIMÉ (il était toujours faux). Le front qui le référençait est à retirer en parallèle (`declaration.models.ts`,
+      `mock-declaration.ts`, `declaration.fixtures.ts`) ; les propositions d'un brouillon donnent toujours `nbAutreBureau` au niveau de `ADeclarer`.
+    - `RefDeclaration.dateDepot` (nullable, D-168) : jour de dépôt de la déclaration active d'une facture (nul tant qu'elle n'est pas DEPOSEE ni TERMINEE) : donc `FactureRef.declaration.dateDepot`.
+    - Machine d'états (seuls gestes) : BROUILLON vers CONFIRMEE (confirmation), CONFIRMEE vers DEPOSEE (dépôt), DEPOSEE vers TERMINEE (clôture). Tout autre couple : 409 TRANSITION_INTERDITE, rien n'est écrit ni audité.
+      Hors BROUILLON : ajout, retrait et changement de bureau répondent 409 DECLARATION_FIGEE (inchangé).
+    - Confirmation : code DEC attribué (`DEC/MM/AAAA/NNN`, mois et année du cabinet, suite annuelle sans trou) ; 409 DECLARATION_VIDE (aucune facture) ; 409 DECLARATION_INCOMPLETE (extension `factures` : [{factureId, raison}],
+      raison parmi HORS_CNAM, AVOIR, ANNULEE, ESSAI, BUREAU_DIFFERENT) : aucun numéro n'est consommé.
+    - Dépôt (hypothèse H7a-2, DÉFINITIF) : toutes les PEC liées passent à DEPOSEE dans la même transaction, ou aucune ; 409 DECLARATION_INCOMPLETE (raison PEC_NON_DEPOSABLE) sans rien écrire. `dateDepot` optionnelle : défaut le jour du
+      cabinet ; refusée dans le futur ou avant le jour de la confirmation (400 VALIDATION_ERROR, errors[] `dateDepot` OUT_OF_RANGE, `params` {min, max} en dates ISO).
+    - Clôture (hypothèse H7a-3) : DEPOSEE vers TERMINEE, aucune écriture sur les PEC (elles restent DEPOSEE, jamais REMBOURSEE).
+    - Impressions : un seul appel pour toute la déclaration ; nombre de lectures SQL constant (1, 20 ou 200 factures). Audit : une ligne READ_DECLARATION, plus une ligne READ_FACTURE par facture (avec le patient) ou une ligne
+      READ_MEMOIRE_SEANCES par PEC (avec le patient). Un mémoire par PEC, dans l'ordre des numéros de facture. 404 si la fiche d'un patient est archivée ou indisponible.
+    - /fichier : 404 RESSOURCE_INTROUVABLE tant que `kine.declaration.fichier.actif` est faux (valeur par défaut) ; aucun fichier n'existe dans S7a (S7b).
+    - Audit : TRANSITION_DECLARATION (`details` : de, vers, nbFactures, totalTtcMillimes, code ou dateDepot, `pecIds` au dépôt ; jamais de nom).
 
     ## Changements de la v0.12.1 par rapport à la v0.12.0 (S7a lot 1, revue ; documentation seule, aucun changement de comportement)
     - Réponses 400 documentées : `factureIds` INVALID (élément nul) à l'ajout ; UUID de chemin invalide (`id`, `factureId`, errors[] INVALID_FORMAT) sur le détail, le changement de bureau, les propositions, l'ajout et le retrait ; `bureauCnam` INVALID_LENGTH au changement de bureau.
@@ -1752,9 +1770,11 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     post:
       tags: [declaration]
-      x-livraison: S7a lot 2 T4 (NON livré)
+      x-livraison: S7a lot 2 T4 (livré)
       summary: Confirmer un brouillon, code DEC attribué (permission DECLARATION_GERER ; audit TRANSITION_DECLARATION)
-      description: 409 DECLARATION_VIDE, DECLARATION_INCOMPLETE (extension `factures` [{factureId, raison}]), TRANSITION_INTERDITE.
+      description: |
+        Ordre des refus : 404, 409 TRANSITION_INTERDITE (statut différent de BROUILLON), DECLARATION_VIDE, DECLARATION_INCOMPLETE (extension `factures` : [{factureId, raison}], raison parmi HORS_CNAM, AVOIR, ANNULEE, ESSAI, BUREAU_DIFFERENT).
+        Le numéro DEC est alloué en DERNIER : aucun numéro n'est consommé par un refus. Verrous : la déclaration, puis le compteur.
       responses:
         '200':
           description: La déclaration confirmée
@@ -1765,14 +1785,17 @@ paths:
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
         '409':
-          description: DECLARATION_VIDE, DECLARATION_INCOMPLETE, TRANSITION_INTERDITE
+          description: TRANSITION_INTERDITE, DECLARATION_VIDE, DECLARATION_INCOMPLETE (extension `factures`)
           content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
   /declarations/{id}/depot:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     post:
       tags: [declaration]
-      x-livraison: S7a lot 2 T5 (NON livré)
+      x-livraison: S7a lot 2 T5 (livré)
       summary: Déposer une déclaration confirmée ; les PEC passent à DEPOSEE (hypothèse H7a-2, irréversible) (permission DECLARATION_GERER ; audit TRANSITION_DECLARATION)
+      description: |
+        Ordre des refus : 404, 409 TRANSITION_INTERDITE (statut différent de CONFIRMEE), 400 `dateDepot` OUT_OF_RANGE (params {min, max}), 409 DECLARATION_INCOMPLETE (une PEC n'est pas déposable : raison PEC_NON_DEPOSABLE ; rien n'est écrit).
+        Verrous : les PEC liées (triées), puis la déclaration.
       requestBody:
         required: false
         content:
@@ -1789,13 +1812,13 @@ paths:
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
         '409':
-          description: DECLARATION_INCOMPLETE, TRANSITION_INTERDITE
+          description: TRANSITION_INTERDITE, DECLARATION_INCOMPLETE (extension `factures`)
           content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
   /declarations/{id}/cloture:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     post:
       tags: [declaration]
-      x-livraison: S7a lot 2 T5 (NON livré)
+      x-livraison: S7a lot 2 T5 (livré)
       summary: Terminer (clôturer) une déclaration déposée, AUCUN effet sur les PEC (hypothèse H7a-3) (permission DECLARATION_GERER ; audit TRANSITION_DECLARATION)
       responses:
         '200':
@@ -1813,7 +1836,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     get:
       tags: [declaration]
-      x-livraison: S7a lot 2 T6 (NON livré)
+      x-livraison: S7a lot 2 T6 (livré)
       summary: Données des factures de la déclaration à imprimer (permissions DECLARATION_GERER ET FACTURE_PEC_GERER ; audit READ_DECLARATION et READ_FACTURE par facture)
       responses:
         '200':
@@ -1828,7 +1851,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     get:
       tags: [declaration]
-      x-livraison: S7a lot 2 T6 (NON livré)
+      x-livraison: S7a lot 2 T6 (livré)
       summary: Mémoires de séances de la déclaration à imprimer (permissions DECLARATION_GERER ET MEMOIRE_SEANCES_LIRE ; audit READ_DECLARATION et READ_MEMOIRE_SEANCES par PEC)
       responses:
         '200':
@@ -1843,8 +1866,8 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     get:
       tags: [declaration]
-      x-livraison: S7a lot 2 T6 (NON livré)
-      summary: Fichier de déclaration (S7b), 404 tant que le drapeau `kine.declaration.fichier.actif` est faux (permission DECLARATION_GERER)
+      x-livraison: S7a lot 2 T6 (livré)
+      summary: Fichier de déclaration (S7b), 404 tant que le drapeau `kine.declaration.fichier.actif` est faux, et il l'est (permission DECLARATION_GERER)
       responses:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
@@ -1921,6 +1944,22 @@ components:
       enum: [REQUIRED, INVALID_LENGTH, INVALID_FORMAT, OUT_OF_RANGE, INVALID,
              TROP_COURT, EGAL_EMAIL, MOT_DE_PASSE_INCORRECT, IDENTIQUE_ANCIEN, AUTO_DESACTIVATION_INTERDITE,
              DATE_FUTURE, PRATICIEN_INVALIDE, TROP_DE_JOURS_FERIES]
+    ProblemeDeclarationIncomplete:
+      x-livraison: S7a lot 2 (livré)
+      description: 409 DECLARATION_INCOMPLETE (confirmation ou dépôt) ; aucun numéro consommé, rien d'écrit.
+      allOf:
+        - $ref: '#/components/schemas/Probleme'
+        - type: object
+          required: [factures]
+          properties:
+            factures:
+              type: array
+              items:
+                type: object
+                required: [factureId, raison]
+                properties:
+                  factureId: { type: string, format: uuid }
+                  raison: { type: string, enum: [HORS_CNAM, AVOIR, ANNULEE, ESSAI, BUREAU_DIFFERENT, PEC_NON_DEPOSABLE] }
     ProblemeDoublon:
       allOf:
         - $ref: '#/components/schemas/Probleme'
@@ -2969,7 +3008,7 @@ components:
     StatutDeclaration:
       type: string
       x-livraison: S7a lot 1
-      description: BROUILLON, CONFIRMEE (code DEC attribué), DEPOSEE, TERMINEE (clôture manuelle, ne veut pas dire remboursée). Seul BROUILLON est atteint au lot 1.
+      description: BROUILLON, CONFIRMEE (code DEC attribué), DEPOSEE, TERMINEE (clôture manuelle, ne veut pas dire remboursée). Transitions BROUILLON vers CONFIRMEE vers DEPOSEE vers TERMINEE, sans retour (lot 2).
       enum: [BROUILLON, CONFIRMEE, DEPOSEE, TERMINEE]
     AvertissementDeclaration:
       type: string
@@ -2995,9 +3034,9 @@ components:
           description: Identifiants de FACTURES (1 à 50, hors de cet intervalle 400 OUT_OF_RANGE) ; un doublon est compté une fois
     DepotDeclarationRequest:
       type: object
-      x-livraison: S7a lot 2 (NON livré)
+      x-livraison: S7a lot 2 (livré)
       properties:
-        dateDepot: { type: string, format: date, nullable: true, description: Jour du dépôt ; défaut le jour du cabinet ; ni dans le futur ni avant la confirmation (400 OUT_OF_RANGE, extensions min et max) }
+        dateDepot: { type: string, format: date, nullable: true, description: "Jour du dépôt ; défaut le jour du cabinet ; ni dans le futur ni avant le jour de la confirmation (400 VALIDATION_ERROR, errors[] dateDepot OUT_OF_RANGE, params min et max en dates ISO)" }
     CodeDeclaration:
       type: object
       required: [annee, mois, numero]
@@ -3083,9 +3122,9 @@ components:
         totalElements: { type: integer, format: int64 }
     ADeclarerItem:
       type: object
-      required: [factureId, numeroAffiche, dateEmission, clientNom, pecId, pecCode, bureauCnam, nbSeances, datePremiereSeance, dateDerniereSeance, totalTtcMillimes, ancienneteJours, enAlerte, autreBureau]
+      required: [factureId, numeroAffiche, dateEmission, clientNom, pecId, pecCode, bureauCnam, nbSeances, datePremiereSeance, dateDerniereSeance, totalTtcMillimes, ancienneteJours, enAlerte]
       x-livraison: S7a lot 1
-      description: Une ligne de LigneDeclaration plus l'ancienneté. `autreBureau` est toujours faux (les propositions d'un brouillon ne listent que son bureau ; le nombre des autres est `nbAutreBureau`).
+      description: Une ligne de LigneDeclaration plus l'ancienneté. (Le champ `autreBureau`, toujours faux, est supprimé en 0.13.0, D-161 ; les propositions d'un brouillon ne listent que son bureau, le nombre des autres est `nbAutreBureau` de ADeclarer.)
       properties:
         factureId: { type: string, format: uuid }
         numeroAffiche: { type: string }
@@ -3101,7 +3140,6 @@ components:
         totalTtcMillimes: { type: integer, format: int64 }
         ancienneteJours: { type: integer, description: Jours entre la dernière séance de la facture et le jour du cabinet (négatif si la dernière séance est dans le futur) }
         enAlerte: { type: boolean, description: Vrai si ancienneteJours est STRICTEMENT supérieure au seuil du cabinet }
-        autreBureau: { type: boolean }
     ADeclarer:
       type: object
       required: [seuilJours, modeEssai, nbEssaiIgnorees, tronque, items]
@@ -3131,16 +3169,17 @@ components:
         id: { type: string, format: uuid }
         codeAffiche: { type: string, nullable: true, description: Nul pour un brouillon }
         statut: { $ref: '#/components/schemas/StatutDeclaration' }
+        dateDepot: { type: string, format: date, nullable: true, x-livraison: S7a lot 2 (D-168), description: Jour de dépôt de la déclaration ; nul tant qu'elle n'est ni DEPOSEE ni TERMINEE }
     FacturesImprimablesDeclaration:
       type: object
-      x-livraison: S7a lot 2 (NON livré)
+      x-livraison: S7a lot 2 (livré)
       required: [declaration, factures]
       properties:
         declaration: { $ref: '#/components/schemas/Declaration' }
         factures: { type: array, items: { $ref: '#/components/schemas/FacturePec' } }
     MemoiresImprimablesDeclaration:
       type: object
-      x-livraison: S7a lot 2 (NON livré)
+      x-livraison: S7a lot 2 (livré)
       required: [declaration, memoires]
       properties:
         declaration: { $ref: '#/components/schemas/Declaration' }

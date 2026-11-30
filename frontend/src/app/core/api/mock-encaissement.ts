@@ -116,7 +116,7 @@ const factureDe = (enc: EncaissementMock): Facture | undefined => {
 const versRef = (f: Facture): FactureRef => ({ id: f.id, numeroAffiche: f.numeroAffiche, statut: f.statut, type: f.type, essai: f.essai });
 const refDeclaration = (factureId: string): RefDeclaration | null => {
   const d = declarationDeFacture.de(factureId);
-  return d ? { id: d.id, codeAffiche: d.codeAffiche, statut: d.statut } : null;
+  return d ? { id: d.id, codeAffiche: d.codeAffiche, statut: d.statut, dateDepot: d.dateDepot ?? null } : null;
 };
 
 /** Signal calculé à la lecture (jamais stocké) : l'instantané (PEC, hors accord) diffère de l'état courant de la séance. */

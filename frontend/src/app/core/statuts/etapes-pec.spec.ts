@@ -141,10 +141,15 @@ describe('etapes-pec : étape « Déclaration » (S7a, kiné seul)', () => {
     expect(v.action).toBe('IMPRIMER_FACTURE');
   });
 
-  it.each(['DEPOSEE', 'TERMINEE'])('déclaration %s : étape faite, le code est donné (jamais « acceptée »)', (statut) => {
-    const v = kine({ essai: false, declaree: { statut, codeAffiche: 'DEC/11/2026/001' } }, { cycle: 'DEPOSEE' });
-    expect(derniere(v)).toMatchObject({ etat: 'fait', detailCle: 'pec.etapes.declarationDeposee', parametres: { code: 'DEC/11/2026/001' } });
+  it.each(['DEPOSEE', 'TERMINEE'])('déclaration %s : étape faite, « Déposée le jj/mm/aaaa » grâce à dateDepot (jamais « acceptée »)', (statut) => {
+    const v = kine({ essai: false, declaree: { statut, codeAffiche: 'DEC/11/2026/001', dateDepot: '2026-11-27' } }, { cycle: 'DEPOSEE' });
+    expect(derniere(v)).toMatchObject({ etat: 'fait', detailCle: 'pec.etapes.declarationDeposeeLe', parametres: { date: '27/11/2026', code: 'DEC/11/2026/001' } });
     expect(v.action).toBe('IMPRIMER_FACTURE');
+  });
+
+  it('déclaration déposée sans date (serveur ancien) : étape faite, texte sans date, jamais une date inventée', () => {
+    const v = kine({ essai: false, declaree: { statut: 'DEPOSEE', codeAffiche: 'DEC/11/2026/001', dateDepot: null } }, { cycle: 'DEPOSEE' });
+    expect(derniere(v)).toMatchObject({ etat: 'fait', detailCle: 'pec.etapes.declarationDeposeeSansDate' });
   });
 
   it('statut de déclaration inconnu (futur serveur) : étape « à venir » sans texte inventé, jamais « Ajouter »', () => {

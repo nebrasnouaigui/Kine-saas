@@ -1,4 +1,5 @@
 import { EtapeUi } from '../../shared/ui/etapes.component';
+import { jourFr } from './etapes-declaration';
 
 /**
  * Stepper de la PEC (U3b.1) : « Dossier », « Accord CNAM », « Séances faites », « Facture CNAM ». UNE table de décision, aucune règle métier ajoutée :
@@ -25,7 +26,7 @@ export interface EntreeEtapesPec {
    * S7a (D14) : PRÉSENT seulement pour un compte qui a `DECLARATION_GERER` (le kiné) ; la secrétaire garde ses 4 étapes. `essai` et `declaree` décrivent la facture
    * ACTIVE (`FactureRef`) : `declaree` est la déclaration active qui la contient, nulle sinon.
    */
-  declaration?: { essai: boolean; declaree: { statut: string; codeAffiche?: string | null } | null };
+  declaration?: { essai: boolean; declaree: { statut: string; codeAffiche?: string | null; dateDepot?: string | null } | null };
 }
 
 export interface VueEtapesPec {
@@ -94,7 +95,12 @@ function etapeDeclaration(d: NonNullable<EntreeEtapesPec['declaration']>, factur
       return { etape: { ...base, etat: 'en_cours', detailCle: 'pec.etapes.declarationConfirmee' }, aAjouter: false };
     case 'DEPOSEE':
     case 'TERMINEE':
-      return { etape: { ...base, etat: 'fait', detailCle: 'pec.etapes.declarationDeposee', parametres: { code: d.declaree.codeAffiche ?? '' } }, aAjouter: false };
+      return {
+        etape: d.declaree.dateDepot
+          ? { ...base, etat: 'fait', detailCle: 'pec.etapes.declarationDeposeeLe', parametres: { date: jourFr(d.declaree.dateDepot), code: d.declaree.codeAffiche ?? '' } }
+          : { ...base, etat: 'fait', detailCle: 'pec.etapes.declarationDeposeeSansDate', parametres: { code: d.declaree.codeAffiche ?? '' } },
+        aAjouter: false,
+      };
     default:
       return { etape: { ...base, etat: 'a_venir' }, aAjouter: false };
   }

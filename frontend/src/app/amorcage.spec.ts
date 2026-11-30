@@ -196,6 +196,9 @@ describe('amorçage de l’application (app.config.ts réel)', () => {
     ['/declarations', 'declarations-titre'],
     ['/declarations/a-declarer', 'a-declarer-titre'],
     ['/declarations/81000000-0000-4000-8000-000000000001', 'declaration-introuvable'],
+    ['/declarations/81000000-0000-4000-8000-000000000001/imprimer', 'decl-doc-erreur'],
+    ['/declarations/81000000-0000-4000-8000-000000000001/factures-imprimables', 'lot-factures-erreur'],
+    ['/declarations/81000000-0000-4000-8000-000000000001/memoires-imprimables', 'lot-memoires-erreur'],
     ['/caisse', 'caisse-titre'],
     ['/impayes', 'impayes-titre'],
   ])('S7a : %s s’affiche avec les providers réels (kiné), sans NG0200 ni erreur console', async (url, testid) => {

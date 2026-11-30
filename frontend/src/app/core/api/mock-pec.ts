@@ -39,7 +39,7 @@ const nomBureau = (code: string): string | null => CENTRES_MOCK.find((c) => c.co
 /** S7a : déclaration active d'une facture (contrat 0.12.0, `FactureRef.declaration`), nulle hors déclaration. */
 const refDeclaration = (factureId: string): RefDeclaration | null => {
   const d = declarationDeFacture.de(factureId);
-  return d ? { id: d.id, codeAffiche: d.codeAffiche, statut: d.statut } : null;
+  return d ? { id: d.id, codeAffiche: d.codeAffiche, statut: d.statut, dateDepot: d.dateDepot ?? null } : null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -183,7 +183,7 @@ const effectuees = (p: PecMock) =>
   rdvs.filter((r) => r.pecId === p.id && r.statut === 'EFFECTUE').sort((a, b) => a.debut - b.debut || a.id.localeCompare(b.id));
 const jourLocal = (ms: number): string => jourDe(new Date(ms), 'Africa/Tunis');
 
-function memoireDe(p: PecMock): MemoireSeances {
+export function memoireDe(p: PecMock): MemoireSeances {
   const jours = effectuees(p).filter((r) => !r.horsAccord).map((r) => jourLocal(r.debut));
   return {
     patient: patientNom(p.patientId), pecCode: codePec(p), praticienNom: nomDe(p.responsableId), cabinetNom: 'Cabinet Démo (fictif)',

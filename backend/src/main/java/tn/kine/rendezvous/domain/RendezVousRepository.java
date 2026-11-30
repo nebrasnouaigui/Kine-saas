@@ -41,6 +41,11 @@ public interface RendezVousRepository extends Repository<RendezVous, UUID>, Rend
             + " where r.cabinetId = :cabinetId and r.pecId = :pecId and r.statut = tn.kine.rendezvous.domain.StatutRendezVous.EFFECTUE order by r.debut, r.id")
     List<SeanceLigne> effectuesDeLaPec(@Param("cabinetId") UUID cabinetId, @Param("pecId") UUID pecId);
 
+    /** Séances EFFECTUE de PLUSIEURS PEC (projection, UNE requête, impression en lot), par PEC puis début puis identifiant. */
+    @Query("select new tn.kine.rendezvous.domain.SeanceLigne(r.id, r.patientId, r.statut, r.pecId, r.horsAccord, r.debut) from RendezVous r"
+            + " where r.cabinetId = :cabinetId and r.pecId in :pecIds and r.statut = tn.kine.rendezvous.domain.StatutRendezVous.EFFECTUE order by r.pecId, r.debut, r.id")
+    List<SeanceLigne> effectuesDesPec(@Param("cabinetId") UUID cabinetId, @Param("pecIds") java.util.Collection<UUID> pecIds);
+
     /** Le cabinet a-t-il déjà un rendez-vous ? Sert à l'idempotence du jeu de démonstration. */
     boolean existsByCabinetId(UUID cabinetId);
 

@@ -84,6 +84,10 @@ public interface FactureRepository extends Repository<Facture, UUID> {
     /** Factures OU avoirs de CES identifiants dans le cabinet (UNE requête) : toute autre facture est absente (404 uniforme). */
     java.util.List<Facture> findByCabinetIdAndIdIn(UUID cabinetId, java.util.Collection<UUID> ids);
 
+    /** Factures OU avoirs CNAM (pec_id non nul) de CES identifiants dans le cabinet (UNE requête, impression en lot) : toute autre facture est absente. */
+    @Query("select f from Facture f where f.id in :ids and f.cabinetId = :cabinetId and f.pecId is not null")
+    java.util.List<Facture> findPecByIdInAndCabinetId(@Param("ids") java.util.Collection<UUID> ids, @Param("cabinetId") UUID cabinetId);
+
     /** Les PEC de ces factures, TRIÉES (projection : AUCUNE entité chargée ; le tri rend la lecture déterministe, le verrou retrie de toute façon), pour verrouiller les PEC AVANT de relire les factures (ordre global des verrous). */
     @Query("select distinct f.pecId from Facture f where f.cabinetId = :cabinetId and f.id in :ids and f.pecId is not null order by f.pecId")
     java.util.List<UUID> findPecIds(@Param("ids") java.util.Collection<UUID> ids, @Param("cabinetId") UUID cabinetId);

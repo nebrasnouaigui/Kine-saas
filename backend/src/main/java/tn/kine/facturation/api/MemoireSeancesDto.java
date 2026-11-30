@@ -23,7 +23,7 @@ public record MemoireSeancesDto(
         @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Fréquence PRESCRITE de la PEC (1 à 7)") Integer frequenceParSemaine,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Séances EFFECTUE hors accord non listées (information d'écran)") int nbHorsAccordNonInclues) {
 
-    static MemoireSeancesDto de(MemoireVue v) {
+    public static MemoireSeancesDto de(MemoireVue v) {
         return new MemoireSeancesDto(PatientNomDto.de(v.patient()), v.pecCode(), v.praticienNom(), v.cabinetNom(), v.dateEdition(), v.seances(), v.nbSeances(),
                 v.premiereSeance(), v.derniereSeance(), v.frequenceParSemaine(), v.nbHorsAccordNonInclues());
     }

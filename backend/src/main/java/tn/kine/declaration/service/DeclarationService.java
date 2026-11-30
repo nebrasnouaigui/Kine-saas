@@ -321,7 +321,7 @@ public class DeclarationService {
     }
 
     /** La déclaration complète : un nombre CONSTANT de requêtes (déclaration, liens, factures, PEC, auteur, bureau) quel que soit le nombre de factures. */
-    private DeclarationVue vue(Declaration d) {
+    DeclarationVue vue(Declaration d) {
         UUID cabinetId = TenantContext.courant();
         List<UUID> factureIds = liens.liensActifs(d.getId(), cabinetId).stream().map(DeclarationFacture::getFactureId).toList();
         List<FactureDeclarable> lues = new ArrayList<>(factures.lire(factureIds));

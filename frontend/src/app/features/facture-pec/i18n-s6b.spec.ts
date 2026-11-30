@@ -72,9 +72,10 @@ describe('hygiène S6b : aucune chaîne en dur, CSS logique, aucun accès Node n
       .replace(/[{}]/g, ' ');
   };
 
-  it('les composants S6b existent (panneau, dialogue de génération, facture imprimable, mémoire)', () => {
+  it('les composants S6b existent (panneau, dialogue de génération, facture imprimable et son document, mémoire et son document)', () => {
     expect(composants.map((f) => f.split(/[\\/]/).pop()).sort()).toEqual([
-      'facturation-pec-panneau.component.ts', 'facture-pec-imprimable.component.ts', 'generer-facture-pec-dialog.component.ts', 'memoire-seances-imprimable.component.ts', 'seances-exclues.component.ts',
+      'facturation-pec-panneau.component.ts', 'facture-pec-document.component.ts', 'facture-pec-imprimable.component.ts', 'generer-facture-pec-dialog.component.ts',
+      'memoire-seances-document.component.ts', 'memoire-seances-imprimable.component.ts', 'seances-exclues.component.ts',
     ]);
   });
 

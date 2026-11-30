@@ -20,6 +20,16 @@ public final class PorteeNumerotation {
         return Integer.toString(annee(instant, fuseau));
     }
 
+    /** Suite des codes DEC (ADR-016 amendé) : par cabinet et par ANNÉE civile du fuseau du cabinet (la suite NNN est annuelle, pas mensuelle). */
+    public static String cleDeclaration(Instant instant, ZoneId fuseau) {
+        return cle(instant, fuseau);
+    }
+
+    /** Mois (1 à 12) du fuseau du cabinet, affiché dans le code DEC (jamais le mois d'UTC). */
+    public static int mois(Instant instant, ZoneId fuseau) {
+        return instant.atZone(fuseau).getMonthValue();
+    }
+
     /** Suite d'un avoir : la MÊME que celle de sa facture (ADR-028 point 3, à confirmer par écrit QO-29 point 2). */
     public static TypeNumero suiteAvoir(TypeNumero suiteDeLaFacture) {
         return suiteDeLaFacture;

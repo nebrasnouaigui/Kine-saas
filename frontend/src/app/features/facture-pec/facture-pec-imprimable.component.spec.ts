@@ -292,4 +292,13 @@ describe('FacturePecImprimableComponent (S6b-1, 3, 4 : facture CNAM et avoir, im
     const ids = Array.from(el.querySelectorAll('[data-testid]')).map((n) => n.getAttribute('data-testid')!);
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  it("style : à l'écran la marge de 1rem est conservée (aucun :host { padding: 0 } hors @media print) ; elle ne saute qu'à l'impression", () => {
+    const styles = (FacturePecImprimableComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
+    const enImpression = /@media print\s*\{[\s\S]*\}\s*$/.exec(styles)![0];
+    const ecran = styles.replace(enImpression, '');
+    expect(ecran).toMatch(/(?::host|\[_nghost-%COMP%\])[^{]*\{[^}]*padding: 1rem/);
+    expect(ecran).not.toMatch(/(?::host|\[_nghost-%COMP%\])[^{]*\{[^}]*padding: 0\s*[;}]/);
+    expect(enImpression).toMatch(/(?::host|\[_nghost-%COMP%\])\s*\{\s*padding: 0\s*[;}]/);
+  });
 });

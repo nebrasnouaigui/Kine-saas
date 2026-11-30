@@ -88,5 +88,8 @@ public class FacturePecPage extends BasePage {
         return attendreCharge();
     }
 
+    /** Texte du seul document facture (cadre {@code facture-pec-document}), sans les actions ni le menu : comparable à la même facture dans un lot. */
+    public String texteDocument() { return visible("facture-pec-document").getText(); }
+
     public String texteComplet() { return driver.findElement(By.tagName("body")).getText(); }
 }

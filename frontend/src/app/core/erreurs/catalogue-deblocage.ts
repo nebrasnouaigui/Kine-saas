@@ -46,6 +46,8 @@ const lienRecharger = (ctx: ContexteDeblocage): LienDeblocage | null => {
 
 const KINE: EntreeDeblocage = { roleQuiPeut: 'KINE' };
 const LIEN_ACCORD: EntreeDeblocage = { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.ACCORD_REQUIS.lien', testid: 'deblocage-lien-accord' }) };
+/** Variante « sans issue » : aucun chemin inventé (une constante partagée : le catalogue est dans le bundle initial, marge nulle, D-153). */
+const PERSONNE: EntreeDeblocage = { roleQuiPeut: 'PERSONNE' };
 const TOUS: EntreeDeblocage = { roleQuiPeut: 'TOUS' };
 const RECHARGER: EntreeDeblocage = { roleQuiPeut: 'TOUS', lien: lienRecharger };
 
@@ -59,7 +61,7 @@ export const CATALOGUE_DEBLOCAGE: Record<string, EntreeDeblocage> = {
   SEANCE_ENCAISSEE: { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.SEANCE_ENCAISSEE.lien', testid: 'deblocage-lien-encaissement' }) },
   HORS_ACCORD_CONFIRMATION_REQUISE: KINE,
   // Trou 7 : aucune correction possible pour l'instant. Variante « sans issue » : aucun chemin inventé (U3a.6).
-  PEC_VERROUILLEE: { roleQuiPeut: 'PERSONNE' },
+  PEC_VERROUILLEE: PERSONNE,
   RDV_DEJA_RATTACHE: TOUS,
   CRENEAU_OCCUPE: TOUS,
   VERSION_CONFLICT: RECHARGER,
@@ -67,6 +69,8 @@ export const CATALOGUE_DEBLOCAGE: Record<string, EntreeDeblocage> = {
   'VERSION_CONFLICT.RENDEZ_VOUS': RECHARGER,
   'VERSION_CONFLICT.ENCAISSEMENT': RECHARGER,
   TRANSITION_INTERDITE: RECHARGER,
+  // S7a lot 2 : le même 409 pour une DÉCLARATION (raison déduite par l'écran) parle de la déclaration, pas de la PEC.
+  'TRANSITION_INTERDITE.DECLARATION': RECHARGER,
   // Encaissement (2.4)
   SEANCE_NON_EFFECTUEE: TOUS,
   ENCAISSEMENT_ABANDONNE: TOUS,
@@ -98,19 +102,21 @@ export const CATALOGUE_DEBLOCAGE: Record<string, EntreeDeblocage> = {
   // Déclaration CNAM (S7a, plan 7.1). Les variantes `.BROUILLON` (le kiné peut retirer la facture) et `.FIGEE` (sans issue, comme PEC_VERROUILLEE) sont choisies par la `raison` du serveur ;
   // sans raison (serveur ancien) on se replie sur la variante SANS ISSUE : jamais un chemin inventé. Le lien vers la déclaration vient de `declarationId` (erreur-metier.ts).
   BUREAU_DIFFERENT: { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.BUREAU_DIFFERENT.lien', testid: 'deblocage-lien-declaration-nouvelle' }) },
-  FACTURE_DEJA_DECLAREE: { roleQuiPeut: 'PERSONNE' },
+  FACTURE_DEJA_DECLAREE: PERSONNE,
   'FACTURE_DEJA_DECLAREE.BROUILLON': { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.FACTURE_DEJA_DECLAREE.BROUILLON.lien', testid: 'deblocage-lien-declaration' }) },
-  'FACTURE_DEJA_DECLAREE.FIGEE': { roleQuiPeut: 'PERSONNE' },
+  'FACTURE_DEJA_DECLAREE.FIGEE': PERSONNE,
   FACTURE_NON_DECLARABLE: KINE,
-  FACTURE_ESSAI_NON_DECLARABLE: { roleQuiPeut: 'PERSONNE' },
-  FACTURE_HORS_CNAM: { roleQuiPeut: 'PERSONNE' },
-  FACTURE_DECLAREE: { roleQuiPeut: 'PERSONNE' },
+  FACTURE_ESSAI_NON_DECLARABLE: PERSONNE,
+  FACTURE_HORS_CNAM: PERSONNE,
+  FACTURE_DECLAREE: PERSONNE,
   'FACTURE_DECLAREE.BROUILLON': { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.FACTURE_DECLAREE.BROUILLON.lien', testid: 'deblocage-lien-declaration' }) },
-  'FACTURE_DECLAREE.FIGEE': { roleQuiPeut: 'PERSONNE' },
-  DECLARATION_FIGEE: { roleQuiPeut: 'PERSONNE' },
+  'FACTURE_DECLAREE.FIGEE': PERSONNE,
+  DECLARATION_FIGEE: PERSONNE,
   DECLARATION_VIDE: { roleQuiPeut: 'KINE', lien: lienVers({ libelleCle: 'deblocage.DECLARATION_VIDE.lien', testid: 'deblocage-lien-ajouter-factures' }) },
   DECLARATION_NON_VIDE: KINE,
   DECLARATION_INCOMPLETE: KINE,
+  // Au DÉPÔT (raison déduite par l'écran) : la déclaration est déjà confirmée, on ne peut plus retirer de facture (D-179) : variante SANS ISSUE, aucun chemin inventé.
+  'DECLARATION_INCOMPLETE.DEPOT': PERSONNE,
   DECLARATION_PLEINE: KINE,
   // Accès, réseau, inconnu (U3a.7, trou 24, D-116)
   ACCES_REFUSE: KINE,

@@ -130,6 +130,24 @@ public class ShellPage extends BasePage {
     public ShellPage ouvrirPlus() {
         cliquer("menu-plus");
         visible("feuille-plus");
+        return attendreFeuillePlusEntierementDansLaFenetre();
+    }
+
+    /**
+     * Mobile : la feuille « Plus » GLISSE depuis le bas de la fenêtre ; « visible » ne dit pas qu'elle est arrivée, et un clic sur une de ses entrées
+     * pendant le glissement est intercepté (D-199b : {@code PremiersPasMobileE2E}, clic sur « Aide » à 872 px sous une fenêtre de 844). On attend donc que
+     * son bord bas soit DANS la fenêtre et que son haut ne bouge plus entre deux images.
+     */
+    public ShellPage attendreFeuillePlusEntierementDansLaFenetre() {
+        attente.until(d -> Boolean.TRUE.equals(((org.openqa.selenium.JavascriptExecutor) d).executeAsyncScript(
+                "const fin = arguments[arguments.length - 1];"
+                        + "const f = document.querySelector(\"[data-testid='feuille-plus']\");"
+                        + "if (!f) { fin(false); return; }"
+                        + "const haut1 = f.getBoundingClientRect().top;"
+                        + "requestAnimationFrame(() => requestAnimationFrame(() => {"
+                        + "  const r = f.getBoundingClientRect();"
+                        + "  fin(Math.abs(r.top - haut1) < 0.5 && r.bottom <= window.innerHeight + 0.5 && r.top >= 0);"
+                        + "}));")));
         return this;
     }
 

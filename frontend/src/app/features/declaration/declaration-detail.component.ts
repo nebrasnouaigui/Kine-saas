@@ -13,28 +13,34 @@ import { ComptagePipe } from '../../core/i18n/comptage.pipe';
 import { FormatJourPipe, formaterDate } from '../../core/i18n/format-date.pipe';
 import { ECRAN_MOBILE } from '../../core/layout/utilisation-mobile';
 import { ReferentielStore } from '../../core/referentiel/referentiel.store';
+import { etapesDeclaration, jourFr } from '../../core/statuts/etapes-declaration';
 import { actionDeclaration, bureauModifiable, declarationModifiable, statutDeclaration } from '../../core/statuts/statut-declaration';
 import { BureauCnamPipe } from '../../shared/bureau-cnam/bureau-cnam.pipe';
 import { DtPipe } from '../../shared/montant/dt.pipe';
 import { NumeroDocumentComponent } from '../../shared/numero-document/numero-document.component';
 import { ActionUi } from '../../shared/ui/action-ui';
 import { ErreurMetierComponent } from '../../shared/ui/erreur-metier.component';
+import { EtapesComponent } from '../../shared/ui/etapes.component';
 import { ProchaineActionComponent } from '../../shared/ui/prochaine-action.component';
 import { optionsDialogue } from '../../shared/ui/options-dialogue';
 import { StatutBadgeComponent } from '../../shared/ui/statut-badge.component';
 import { AjouterFacturesDialogComponent, AjouterFacturesDialogData } from './ajouter-factures-dialog.component';
 import { BureauDeclarationDialogComponent, BureauDeclarationDialogData } from './bureau-declaration-dialog.component';
 import { DeclarationService } from './declaration.service';
+import { GesteDeclaration, GesteDeclarationDialogComponent, GesteDeclarationDialogData, ResultatGesteDeclaration } from './geste-declaration-dialog.component';
 
 /**
  * Détail d'une déclaration (L1.3, L1.6, L1.12) : titre (code DEC ou « Brouillon du jj/mm/aaaa »), statut en mots (`core/statuts/statut-declaration`), bureau, résumé (nombre,
  * TTC, HT, TVA : TOUJOURS les valeurs du serveur, jamais recalculées ici) et tableau des factures triées par numéro. Sous 768 px le tableau devient une liste de cartes.
- * Brouillon : UN bouton principal « Ajouter des factures » (désactivé avec sa raison à 200 factures), « Changer le bureau » tant qu'il est vide, « Retirer » par facture
- * (réversible : la facture redevient « à déclarer », pas de boîte de confirmation). Confirmée ou plus : aucune écriture proposée, une phrase le dit. Le serveur reste l'autorité (409).
+ * Brouillon : « Retirer » par facture (réversible : la facture redevient « à déclarer », pas de boîte de confirmation), « Changer le bureau » tant qu'il est vide.
+ * Lot 2 : un stepper (Brouillon, Confirmée, Déposée, Terminée) et UN SEUL bouton principal choisi par `etapesDeclaration` : Ajouter des factures (brouillon vide), Confirmer (brouillon
+ * rempli, « Ajouter » passe en secondaire), Déposer (confirmée), Terminer (déposée), rien (terminée). Les trois gestes sont IRRÉVERSIBLES : chacun ouvre `GesteDeclarationDialog`
+ * (libellés d'action, jamais « OK »). Confirmée ou plus : aucune écriture sur les factures, une phrase le dit. Trois documents à imprimer et « Générer fichier » DÉSACTIVÉ (S7b :
+ * aucune requête, aucune méthode de service). Le serveur reste l'autorité (409).
  */
 @Component({
   selector: 'app-declaration-detail',
-  imports: [BureauCnamPipe, ComptagePipe, DtPipe, ErreurMetierComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, ProchaineActionComponent, RouterLink, StatutBadgeComponent, TranslatePipe],
+  imports: [BureauCnamPipe, ComptagePipe, DtPipe, ErreurMetierComponent, EtapesComponent, FormatJourPipe, MatButtonModule, MatProgressBarModule, NumeroDocumentComponent, ProchaineActionComponent, RouterLink, StatutBadgeComponent, TranslatePipe],
   template: `
     @if (chargement()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.chargement' | translate" data-testid="declaration-chargement" />
@@ -66,6 +72,8 @@ import { DeclarationService } from './declaration.service';
         <p class="bandeau attention" data-nuance="attention" role="status" data-testid="declaration-avertissement-bureau">{{ 'avertissement.BUREAU_CNAM_INCONNU' | translate }}</p>
       }
 
+      <app-etapes [etapes]="vueEtapes().etapes" />
+
       <section class="carte" [attr.aria-label]="'declaration.detail.resume' | translate">
         <h2>{{ 'declaration.detail.resume' | translate }}</h2>
         <dl class="resume">
@@ -80,20 +88,42 @@ import { DeclarationService } from './declaration.service';
 
       <div aria-live="polite">
         @if (message(); as m) {
-          <p class="bandeau info" role="status" data-testid="declaration-message">{{ m.cle | translate: m.parametres }}</p>
+          <p class="bandeau info" role="status" data-testid="declaration-message">{{ m.cle | translate: m.parametres }}@if (m.code) {
+              {{ ' ' }}<bdi dir="ltr" class="code" data-testid="declaration-message-code">{{ m.code }}</bdi>
+            }</p>
         }
         @if (erreur(); as e) {
           <app-erreur-metier [erreur]="e" testid="declaration-erreur" />
         }
       </div>
 
-      @if (modifiable()) {
-        @if (pleine()) {
-          <p class="bandeau attention" data-nuance="attention" data-testid="declaration-pleine">{{ 'declaration.detail.pleine' | translate: { max: max } }}</p>
-        }
-        <app-prochaine-action class="principal" [principale]="principale()" [secondaires]="secondaires()" />
-      } @else {
+      @if (modifiable() && pleine()) {
+        <p class="bandeau attention" data-nuance="attention" data-testid="declaration-pleine">{{ 'declaration.detail.pleine' | translate: { max: max } }}</p>
+      }
+      @if (!modifiable()) {
         <p class="bandeau neutre" data-testid="declaration-figee">{{ 'declaration.detail.figee' | translate }}</p>
+      }
+      @if (principale() || secondaires().length > 0) {
+        <app-prochaine-action class="principal" [principale]="principale()" [secondaires]="secondaires()" />
+      }
+
+      @if (d.resume.nbFactures > 0 && peutEcrire()) {
+        <section class="carte documents" data-testid="declaration-documents" [attr.aria-label]="'declaration.detail.documents' | translate">
+          <h2>{{ 'declaration.detail.documents' | translate }}</h2>
+          <div class="rangee">
+            <a mat-stroked-button [routerLink]="['/declarations', d.id, 'imprimer']" data-testid="declaration-imprimer">{{ 'declaration.detail.imprimerRecap' | translate }}</a>
+            @if (peutFactures()) {
+              <a mat-stroked-button [routerLink]="['/declarations', d.id, 'factures-imprimables']" data-testid="declaration-factures-imprimables">{{ 'declaration.detail.imprimerFactures' | translate }}</a>
+            }
+            @if (peutMemoires()) {
+              <a mat-stroked-button [routerLink]="['/declarations', d.id, 'memoires-imprimables']" data-testid="declaration-memoires-imprimables">{{ 'declaration.detail.imprimerMemoires' | translate }}</a>
+            }
+          </div>
+          <div class="rangee fichier">
+            <button mat-stroked-button type="button" disabled aria-describedby="declaration-fichier-raison" data-testid="declaration-fichier">{{ 'declaration.detail.fichier' | translate }}</button>
+            <span class="aide" id="declaration-fichier-raison" data-testid="declaration-fichier-raison">{{ 'declaration.detail.fichierRaison' | translate }}</span>
+          </div>
+        </section>
       }
 
       @if (d.lignes.length === 0) {
@@ -186,6 +216,10 @@ import { DeclarationService } from './declaration.service';
     .attention { background: var(--kine-attention-fond); color: var(--kine-attention-texte); }
     .neutre { background: var(--kine-neutre-fond); color: var(--kine-neutre-texte); border-color: var(--kine-neutre-bord); }
     .principal { margin-block-end: var(--kine-espace-3); }
+    .rangee { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kine-espace-2); }
+    .rangee a, .rangee button { min-block-size: var(--kine-cible); }
+    .fichier { margin-block-start: var(--kine-espace-2); }
+    .code { font-weight: 700; }
     app-erreur-metier { margin-block-end: var(--kine-espace-3); }
     .vide { padding: var(--kine-espace-4); border: 1px dashed var(--kine-neutre-bord); border-radius: var(--kine-rayon); background: var(--kine-neutre-fond); text-align: center; }
     .vide p { margin: 0; color: var(--kine-texte-secondaire); }
@@ -222,7 +256,7 @@ export class DeclarationDetailComponent {
   protected readonly introuvable = signal(false);
   protected readonly erreurChargement = signal<ErreurMetier | null>(null);
   protected readonly erreur = signal<ErreurMetier | null>(null);
-  protected readonly message = signal<{ cle: string; parametres?: Record<string, unknown> } | null>(null);
+  protected readonly message = signal<{ cle: string; parametres?: Record<string, unknown>; code?: string | null } | null>(null);
   protected readonly occupe = signal(false);
   private sequence = 0;
 
@@ -230,21 +264,57 @@ export class DeclarationDetailComponent {
   protected readonly modifiable = computed(() => declarationModifiable(this.declaration()?.statut ?? ''));
   protected readonly pleine = computed(() => (this.declaration()?.resume.nbFactures ?? 0) >= MAX_FACTURES_PAR_DECLARATION);
   protected readonly peutEcrire = computed(() => this.auth.a('DECLARATION_GERER'));
+  /** Les lots d'impression exigent AUSSI la permission du document (le serveur répond 403 sinon) : le lien n'est proposé qu'avec les deux. */
+  protected readonly peutFactures = computed(() => this.auth.a('FACTURE_PEC_GERER'));
+  protected readonly peutMemoires = computed(() => this.auth.a('MEMOIRE_SEANCES_LIRE'));
 
-  /** UN seul bouton principal (statut-declaration) ; « Changer le bureau » seulement pour un brouillon vide. Le droit manquant est géré par `ProchaineAction` (D-128). */
+  /** Stepper et action recommandée : UNE table (`etapesDeclaration`), aucune règle ici. */
+  protected readonly vueEtapes = computed(() => {
+    const d = this.declaration();
+    return etapesDeclaration({ statut: d?.statut ?? '', nbFactures: d?.resume.nbFactures ?? 0, dateDepot: d?.dateDepot });
+  });
+
+  /**
+   * UN seul bouton principal (`vueEtapes().action`). Confirmer, Déposer et Terminer sont irréversibles : ils ouvrent un dialogue à libellés d'action. Le droit manquant est géré par
+   * `ProchaineAction` (« À faire par le kiné : ... », D-128) ; le serveur reste l'autorité.
+   */
   protected readonly principale = computed<ActionUi | null>(() => {
     const d = this.declaration();
-    if (!d || actionDeclaration(d.statut) !== 'AJOUTER_FACTURES') return null;
-    return {
-      id: 'ajouter', libelleCle: 'declaration.detail.ajouter', roleLibelleCle: 'declaration.detail.roleAjouter', testid: 'declaration-ajouter', permission: 'DECLARATION_GERER',
-      desactivee: this.pleine(), raisonCle: 'declaration.detail.pleineCourt', declencher: () => this.ouvrirAjout(),
-    };
+    if (!d) return null;
+    const geste = (id: GesteDeclaration, cle: string): ActionUi => ({
+      id, libelleCle: `declaration.detail.${cle}`, roleLibelleCle: `declaration.detail.role.${cle}`, testid: `declaration-${id}`, permission: 'DECLARATION_GERER', declencher: () => this.ouvrirGeste(id),
+    });
+    switch (this.vueEtapes().action) {
+      case 'AJOUTER_FACTURES':
+        return this.actionAjouter(d);
+      case 'CONFIRMER':
+        return geste('confirmer', 'confirmer');
+      case 'DEPOSER':
+        return geste('deposer', 'deposer');
+      case 'TERMINER':
+        return geste('terminer', 'terminer');
+      default:
+        return null;
+    }
   });
   protected readonly secondaires = computed<ActionUi[]>(() => {
     const d = this.declaration();
-    if (!d || !bureauModifiable(d.statut, d.resume.nbFactures)) return [];
-    return [{ id: 'changer-bureau', libelleCle: 'declaration.detail.changerBureau', testid: 'declaration-changer-bureau', permission: 'DECLARATION_GERER', declencher: () => this.ouvrirBureau() }];
+    if (!d) return [];
+    const liste: ActionUi[] = [];
+    // Brouillon rempli : « Confirmer » est principal, « Ajouter des factures » devient une action secondaire.
+    if (declarationModifiable(d.statut) && d.resume.nbFactures > 0) liste.push(this.actionAjouter(d));
+    if (bureauModifiable(d.statut, d.resume.nbFactures)) {
+      liste.push({ id: 'changer-bureau', libelleCle: 'declaration.detail.changerBureau', testid: 'declaration-changer-bureau', permission: 'DECLARATION_GERER', declencher: () => this.ouvrirBureau() });
+    }
+    return liste;
   });
+
+  private actionAjouter(d: Declaration): ActionUi {
+    return {
+      id: 'ajouter', libelleCle: 'declaration.detail.ajouter', roleLibelleCle: 'declaration.detail.roleAjouter', testid: 'declaration-ajouter', permission: 'DECLARATION_GERER',
+      desactivee: d.resume.nbFactures >= MAX_FACTURES_PAR_DECLARATION, raisonCle: 'declaration.detail.pleineCourt', declencher: () => this.ouvrirAjout(),
+    };
+  }
 
   constructor() {
     this.referentiel.charger();
@@ -254,7 +324,7 @@ export class DeclarationDetailComponent {
     });
   }
 
-  protected charger(): void {
+  protected charger(apres?: () => void): void {
     const numero = ++this.sequence;
     this.chargement.set(true);
     this.introuvable.set(false);
@@ -265,6 +335,7 @@ export class DeclarationDetailComponent {
         if (numero !== this.sequence) return;
         this.chargement.set(false);
         this.declaration.set(d);
+        apres?.();
       },
       error: (e: unknown) => {
         if (numero !== this.sequence) return;
@@ -325,6 +396,37 @@ export class DeclarationDetailComponent {
         this.erreur.set(null);
         this.message.set({ cle: ajoutees >= 2 ? 'declaration.detail.ajoutees.plusieurs' : 'declaration.detail.ajoutees.une', parametres: { n: ajoutees } });
       });
+  }
+
+  /** Ouvre le dialogue d'un geste irréversible. Réussi : la déclaration à jour remplace l'ancienne et un message l'annonce (code DEC à la confirmation). Suite demandée : recharger, ou ajouter. */
+  protected ouvrirGeste(geste: GesteDeclaration): void {
+    const d = this.declaration();
+    if (!d) return;
+    const data: GesteDeclarationDialogData = { geste, declaration: d };
+    this.dialog
+      .open<GesteDeclarationDialogComponent, GesteDeclarationDialogData, ResultatGesteDeclaration>(GesteDeclarationDialogComponent, { ...optionsDialogue(this.mobile()), data })
+      .afterClosed()
+      .subscribe((r) => {
+        if (!r) return;
+        if ('suite' in r) {
+          this.charger(r.suite === 'ajouter' ? () => this.ouvrirAjout() : undefined);
+          return;
+        }
+        this.declaration.set(r.declaration);
+        this.erreur.set(null);
+        this.message.set(this.messageDuGeste(geste, r.declaration));
+      });
+  }
+
+  private messageDuGeste(geste: GesteDeclaration, d: Declaration): { cle: string; parametres?: Record<string, unknown>; code?: string | null } {
+    switch (geste) {
+      case 'confirmer':
+        return { cle: 'declaration.detail.confirmee', code: d.codeAffiche };
+      case 'deposer':
+        return { cle: 'declaration.detail.deposee', parametres: { date: d.dateDepot ? jourFr(d.dateDepot) : '' } };
+      case 'terminer':
+        return { cle: 'declaration.detail.terminee' };
+    }
   }
 
   protected ouvrirBureau(): void {

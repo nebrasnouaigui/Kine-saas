@@ -129,6 +129,32 @@ public final class CabinetReel {
         return r;
     }
 
+    /**
+     * Facture « devenue non déclarable » (annulée hors du chemin normal : l'avoir est refusé dans un brouillon), pour provoquer 409 DECLARATION_INCOMPLETE
+     * à la confirmation ; même geste que les tests du back (SQL propriétaire).
+     */
+    public void annulerParSql(String factureId) {
+        executer("update facture set statut = 'ANNULEE' where id = ?::uuid", factureId);
+    }
+
+    /**
+     * Recule d'{@code jours} jours le moment de la confirmation d'une déclaration (SQL propriétaire) : la fenêtre du jour de dépôt (de la confirmation à
+     * aujourd'hui) s'ouvre alors, sans quoi le seul jour permis est aujourd'hui.
+     */
+    public void reculerConfirmation(String declarationId, int jours) {
+        executer("update declaration set confirmee_le = confirmee_le - make_interval(days => ?::int) where id = ?::uuid", jours, declarationId);
+    }
+
+    /** Statut de cycle CNAM de la PEC, lu par l'API de l'application. */
+    public String cycleDeLaPec(String pecId) {
+        return PecApi.lire(kine, pecId).path("statutCycle").asText();
+    }
+
+    /** Racine du numéro d'affiliation de la PEC (donnée qui ne doit figurer sur aucun document de la déclaration). */
+    public String affiliationDeLaPec(String pecId) {
+        return PecApi.lire(kine, pecId).path("affiliationRacine").asText();
+    }
+
     public long compterDeclarations() {
         return Long.parseLong(texte("select count(*) from declaration where cabinet_id = ?::uuid", id.toString()));
     }

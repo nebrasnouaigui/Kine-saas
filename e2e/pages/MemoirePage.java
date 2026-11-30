@@ -22,6 +22,9 @@ public class MemoirePage extends BasePage {
         return this;
     }
 
+    /** Texte du seul document mémoire (cadre {@code memoire-document}) : comparable au même mémoire dans un lot. */
+    public String texteDocument() { return visible("memoire-document").getText(); }
+
     public boolean documentAffiche() { return present("memoire-document"); }
     public boolean erreurAffichee() { return present("memoire-erreur"); }
     public String erreur() { return texte("memoire-erreur"); }

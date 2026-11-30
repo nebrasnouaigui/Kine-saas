@@ -319,7 +319,7 @@ class ContratOpenApiTest extends AbstractApiTest {
         assertThat(valeurs(schemas.get("CodeErreurChamp").get("enum"))).contains("TROP_DE_JOURS_FERIES");
         assertThat(valeurs(schemas.get("AuditAction").get("enum"))).contains("CREATE_JOUR_FERIE", "DELETE_JOUR_FERIE");
         assertThat(valeurs(schemas.get("TypeRessource").get("enum"))).contains("JOUR_FERIE");
-        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.12.1");
+        assertThat(contrat().get("info").get("version").asText()).isEqualTo("0.13.0");
     }
 
     @Test
@@ -525,7 +525,7 @@ class ContratOpenApiTest extends AbstractApiTest {
         assertThat(schemas.get("CodeErreur").get("enum").toString()).contains("DOUBLON_PATIENT", "VERSION_CONFLICT");
     }
 
-    /** S7a lot 1 (contrat 0.12.0) : chemins et méthodes livrés ; le lot 2 (confirmation, dépôt, clôture, impressions, fichier) est au contrat mais pas au code. */
+    /** S7a lots 1 et 2 (contrat 0.13.0) : chemins et méthodes livrés (le lot 2 : confirmation, dépôt, clôture, impressions en lot, fichier). */
     static final Map<String, Set<String>> CHEMINS_S7A_LOT1 = Map.ofEntries(
             Map.entry("/declarations", Set.of("post", "get")),
             Map.entry("/declarations/{id}", Set.of("get")),
@@ -534,14 +534,20 @@ class ContratOpenApiTest extends AbstractApiTest {
             Map.entry("/factures-a-declarer/resume", Set.of("get")),
             Map.entry("/declarations/{id}/factures-proposees", Set.of("get")),
             Map.entry("/declarations/{id}/factures", Set.of("post")),
-            Map.entry("/declarations/{id}/factures/{factureId}/retrait", Set.of("post")));
+            Map.entry("/declarations/{id}/factures/{factureId}/retrait", Set.of("post")),
+            Map.entry("/declarations/{id}/confirmation", Set.of("post")),
+            Map.entry("/declarations/{id}/depot", Set.of("post")),
+            Map.entry("/declarations/{id}/cloture", Set.of("post")),
+            Map.entry("/declarations/{id}/factures-imprimables", Set.of("get")),
+            Map.entry("/declarations/{id}/memoires-seances", Set.of("get")),
+            Map.entry("/declarations/{id}/fichier", Set.of("get")));
 
     static final Set<String> CHEMINS_S7A_LOT2 = Set.of("/declarations/{id}/confirmation", "/declarations/{id}/depot", "/declarations/{id}/cloture",
             "/declarations/{id}/factures-imprimables", "/declarations/{id}/memoires-seances", "/declarations/{id}/fichier");
 
     static final List<String> SCHEMAS_S7A_LOT1 = List.of("Declaration", "DeclarationResume", "PageDeclarations", "LigneDeclaration", "ADeclarerItem", "ADeclarer",
             "ADeclarerResume", "BureauDeclarationRequest", "AjouterFacturesDeclaration", "ResumeDeclaration", "CodeDeclaration", "RefDeclaration", "FactureRef",
-            "ParametresCabinet", "ModifierParametresCabinet");
+            "ParametresCabinet", "ModifierParametresCabinet", "DepotDeclarationRequest", "FacturesImprimablesDeclaration", "MemoiresImprimablesDeclaration");
 
     @Test
     void chemins_methodes_parametres_et_schemas_S7a_lot1_conformes_au_contrat() throws Exception {
@@ -554,7 +560,7 @@ class ContratOpenApiTest extends AbstractApiTest {
     }
 
     @Test
-    void s7a_le_lot2_est_au_contrat_marque_non_livre_et_absent_du_code() throws Exception {
+    void s7a_le_lot2_est_au_contrat_marque_livre_et_present_dans_le_code() throws Exception {
         JsonNode contrat = contrat();
         JsonNode genere = genere();
         for (String chemin : CHEMINS_S7A_LOT2) {
@@ -562,10 +568,27 @@ class ContratOpenApiTest extends AbstractApiTest {
             assertThat(attendu).as("contrat " + chemin).isNotNull();
             for (String methode : noms(attendu)) {
                 if (methode.equals("parameters")) continue;
-                assertThat(attendu.get(methode).get("x-livraison").asText()).as(chemin).contains("lot 2").contains("NON livré");
+                assertThat(attendu.get(methode).get("x-livraison").asText()).as(chemin).contains("lot 2").contains("(livré)").doesNotContain("NON livré");
             }
-            assertThat(genere.get("paths").get("/api/v1" + chemin)).as("le lot 2 n'est pas codé : " + chemin).isNull();
+            assertThat(genere.get("paths").get("/api/v1" + chemin)).as("le lot 2 est codé : " + chemin).isNotNull();
         }
+    }
+
+    /** D-161 : `autreBureau` (toujours faux) est retiré du contrat ET du code ; D-168 : `RefDeclaration.dateDepot` est au contrat et dans le code. */
+    @Test
+    void s7a_autre_bureau_est_retire_et_la_date_de_depot_est_exposee_d161_d168() throws Exception {
+        JsonNode contrat = contrat().get("components").get("schemas");
+        JsonNode genere = genere().get("components").get("schemas");
+        assertThat(noms(contrat.get("ADeclarerItem").get("properties"))).doesNotContain("autreBureau");
+        assertThat(valeurs(contrat.get("ADeclarerItem").get("required"))).doesNotContain("autreBureau");
+        assertThat(noms(genere.get("ADeclarerItem").get("properties"))).doesNotContain("autreBureau");
+        assertThat(noms(contrat.get("RefDeclaration").get("properties"))).contains("dateDepot");
+        assertThat(noms(genere.get("RefDeclaration").get("properties"))).contains("dateDepot");
+        assertThat(contrat.get("RefDeclaration").get("properties").get("dateDepot").get("nullable").asBoolean()).isTrue();
+        assertThat(valeurs(contrat.get("RefDeclaration").get("required"))).doesNotContain("dateDepot");
+        assertThat(noms(contrat.get("ProblemeDeclarationIncomplete").get("allOf").get(1).get("properties"))).containsExactly("factures");
+        assertThat(valeurs(contrat.get("ProblemeDeclarationIncomplete").get("allOf").get(1).get("properties").get("factures").get("items").get("properties").get("raison").get("enum")))
+                .containsExactlyInAnyOrder("HORS_CNAM", "AVOIR", "ANNULEE", "ESSAI", "BUREAU_DIFFERENT", "PEC_NON_DEPOSABLE");
     }
 
     @Test
@@ -611,7 +634,7 @@ class ContratOpenApiTest extends AbstractApiTest {
     @Test
     void s7a_la_version_du_contrat_est_0_12_1_et_le_seuil_par_defaut_du_contrat_est_la_constante_du_code() throws Exception {
         JsonNode contrat = contrat();
-        assertThat(contrat.get("info").get("version").asText()).isEqualTo("0.12.1");
+        assertThat(contrat.get("info").get("version").asText()).isEqualTo("0.13.0");
         JsonNode seuil = contrat.get("components").get("schemas").get("ParametresCabinet").get("properties").get("seuilAlerteDeclarationJours");
         assertThat(seuil.get("example").asInt()).isEqualTo(tn.kine.cabinet.domain.Cabinet.SEUIL_DECLARATION_DEFAUT_JOURS);
         assertThat(seuil.get("minimum").asInt()).isEqualTo(1);

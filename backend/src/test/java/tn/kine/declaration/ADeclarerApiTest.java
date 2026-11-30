@@ -60,7 +60,7 @@ class ADeclarerApiTest extends DeclarationTestBase {
                 .andExpect(jsonPath("$.items[0].datePremiereSeance").value("2026-10-12")).andExpect(jsonPath("$.items[0].dateDerniereSeance").value("2026-11-01"))
                 .andExpect(jsonPath("$.items[0].frequenceParSemaine").value(3)).andExpect(jsonPath("$.items[0].totalTtcMillimes").value(115_000))
                 .andExpect(jsonPath("$.items[0].ancienneteJours").value(36)).andExpect(jsonPath("$.items[0].enAlerte").value(true))
-                .andExpect(jsonPath("$.items[0].autreBureau").value(false))
+                .andExpect(jsonPath("$.items[0].autreBureau").doesNotExist())
                 .andExpect(jsonPath("$.items[1].factureId").value(recente.id().toString())).andExpect(jsonPath("$.items[1].ancienneteJours").value(6))
                 .andExpect(jsonPath("$.items[1].enAlerte").value(false))
                 .andExpect(jsonPath("$.items[2].factureId").value(autreBureau.id().toString())).andExpect(jsonPath("$.items[2].bureauCnam").value("99"));
@@ -159,7 +159,7 @@ class ADeclarerApiTest extends DeclarationTestBase {
         proposees(kine, d13).andExpect(status().isOk()).andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
                 .andExpect(jsonPath("$.items", hasSize(2))).andExpect(jsonPath("$.items[0].factureId").value(ancienne.id().toString()))
                 .andExpect(jsonPath("$.items[1].factureId").value(recente.id().toString())).andExpect(jsonPath("$.nbAutreBureau").value(1))
-                .andExpect(jsonPath("$.items[0].autreBureau").value(false)).andExpect(jsonPath("$.seuilJours").value(30)).andExpect(jsonPath("$.modeEssai").value(false));
+                .andExpect(jsonPath("$.items[0].autreBureau").doesNotExist()).andExpect(jsonPath("$.seuilJours").value(30)).andExpect(jsonPath("$.modeEssai").value(false));
         UUID d99 = declarationCreee(kine, "99");
         proposees(kine, d99).andExpect(status().isOk()).andExpect(jsonPath("$.items", hasSize(1))).andExpect(jsonPath("$.nbAutreBureau").value(2));
         assertThat(compterAudit(cabinetA.id(), "LIST_A_DECLARER")).isEqualTo(2);

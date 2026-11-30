@@ -749,7 +749,8 @@
       "declarationAAjouter": "TODO_AR À ajouter à une déclaration",
       "declarationBrouillon": "TODO_AR Dans la déclaration en préparation",
       "declarationConfirmee": "TODO_AR Déclaration prête, pas encore déposée",
-      "declarationDeposee": "TODO_AR Déclaration {{code}} déposée"
+      "declarationDeposeeLe": "TODO_AR Déposée le {{date}}",
+      "declarationDeposeeSansDate": "TODO_AR Déclaration {{code}} déposée"
     },
     "principal": {
       "CONFIRMER": "TODO_AR Confirmer",
@@ -1228,7 +1229,10 @@
     "accesRefuse": "TODO_AR Accès réservé",
     "declarations": "TODO_AR Déclarations",
     "aDeclarer": "TODO_AR À déclarer",
-    "declaration": "TODO_AR Déclaration"
+    "declaration": "TODO_AR Déclaration",
+    "declarationImprimer": "TODO_AR Déclaration récapitulative",
+    "facturesDeclaration": "TODO_AR Factures de la déclaration",
+    "memoiresDeclaration": "TODO_AR Mémoires de séances de la déclaration"
   },
   "ui": {
     "autresActions": "TODO_AR Autres actions",
@@ -1504,7 +1508,12 @@
     "TRANSITION_INTERDITE": {
       "quoi": "TODO_AR L'état de la PEC a changé : cette action n'est plus possible.",
       "comment": "TODO_AR Recharger la page pour voir l'état actuel de la PEC.",
-      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire.",
+      "DECLARATION": {
+        "quoi": "TODO_AR L'état de la déclaration a changé : cette action n'est plus possible.",
+        "comment": "TODO_AR Recharger la page pour voir l'état actuel de la déclaration.",
+        "qui": "TODO_AR Seul le kiné peut le faire."
+      }
     },
     "CRENEAU_OCCUPE": {
       "quoi": "TODO_AR Ce créneau est déjà occupé chez ce praticien.",
@@ -1728,7 +1737,12 @@
     "DECLARATION_INCOMPLETE": {
       "quoi": "TODO_AR Certaines factures ne peuvent plus être déclarées.",
       "comment": "TODO_AR Les retirer de la déclaration, puis confirmer de nouveau.",
-      "qui": "TODO_AR À faire par le kiné."
+      "qui": "TODO_AR À faire par le kiné.",
+      "DEPOT": {
+        "quoi": "TODO_AR Une prise en charge de cette déclaration ne peut plus être déposée.",
+        "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+        "qui": "TODO_AR Personne ne peut la corriger pour l'instant."
+      }
     },
     "DECLARATION_PLEINE": {
       "quoi": "TODO_AR Une déclaration ne peut pas dépasser 200 factures.",
@@ -1868,7 +1882,24 @@
       "avertissementBureau": "TODO_AR Ce bureau n'est pas dans la liste (liste non officielle) : vérifiez le code.",
       "figee": "TODO_AR Cette déclaration n'est plus un brouillon : on ne peut plus y ajouter ni en retirer de factures.",
       "introuvableRetour": "TODO_AR Retour aux déclarations",
-      "pleineCourt": "TODO_AR Limite de factures atteinte"
+      "pleineCourt": "TODO_AR Limite de factures atteinte",
+      "confirmer": "TODO_AR Confirmer la déclaration",
+      "deposer": "TODO_AR Déposer la déclaration",
+      "terminer": "TODO_AR Terminer la déclaration",
+      "role": {
+        "confirmer": "TODO_AR confirmer la déclaration",
+        "deposer": "TODO_AR déposer la déclaration",
+        "terminer": "TODO_AR terminer la déclaration"
+      },
+      "confirmee": "TODO_AR Déclaration confirmée. Son code est",
+      "deposee": "TODO_AR Déclaration déposée le {{date}}.",
+      "terminee": "TODO_AR Déclaration terminée (clôturée par vous).",
+      "documents": "TODO_AR Documents à imprimer",
+      "imprimerRecap": "TODO_AR Déclaration récapitulative",
+      "imprimerFactures": "TODO_AR Factures",
+      "imprimerMemoires": "TODO_AR Mémoires de séances",
+      "fichier": "TODO_AR Générer fichier",
+      "fichierRaison": "TODO_AR Pas encore disponible : le fichier de déclaration n'est pas encore généré par l'outil."
     },
     "bureauDialog": {
       "titreCreer": "TODO_AR Nouvelle déclaration",
@@ -1904,6 +1935,84 @@
       "abandonner": "TODO_AR Annuler",
       "choisirLabel": "TODO_AR Choisir la facture {{numero}} de {{client}}",
       "alerte": "TODO_AR En alerte"
+    },
+    "etapes": {
+      "BROUILLON": "TODO_AR Brouillon",
+      "CONFIRMEE": "TODO_AR Confirmée",
+      "DEPOSEE": "TODO_AR Déposée",
+      "TERMINEE": "TODO_AR Terminée",
+      "brouillonVide": "TODO_AR Aucune facture pour le moment",
+      "brouillonPret": "TODO_AR Prête à confirmer",
+      "confirmeePrete": "TODO_AR Prête, pas encore déposée",
+      "deposeeLe": "TODO_AR Déposée le {{date}}",
+      "deposeeSansDate": "TODO_AR Déposée",
+      "terminee": "TODO_AR Terminée (clôturée par vous)"
+    },
+    "geste": {
+      "annuler": "TODO_AR Annuler",
+      "incompleteTitre": "TODO_AR Factures concernées :",
+      "incomplete": "TODO_AR ({{client}}) : {{raison}}",
+      "incompleteInconnue": "TODO_AR (facture) : {{raison}}",
+      "confirmer": {
+        "titre": "TODO_AR Confirmer la déclaration ?",
+        "explication": "TODO_AR Vous allez confirmer cette déclaration du bureau {{bureau}} : {{nb}}, {{total}} TTC. Un code DEC lui sera attribué.",
+        "irreversible": "TODO_AR La confirmation ne peut pas être annulée : ensuite, on ne peut plus ajouter ni retirer de facture.",
+        "action": "TODO_AR Confirmer la déclaration"
+      },
+      "deposer": {
+        "titre": "TODO_AR Déposer la déclaration ?",
+        "explication": "TODO_AR Vous enregistrez le dépôt de cette déclaration auprès de la CNAM : {{nb}}, {{total}} TTC. Les prises en charge concernées passent à « Déposée à la CNAM ».",
+        "irreversible": "TODO_AR Le dépôt est définitif : il ne peut pas être annulé. Les prises en charge concernées ne pourront plus être modifiées (accord, séances, avoir). Aucune correction n'est possible pour l'instant.",
+        "action": "TODO_AR Déposer définitivement",
+        "jour": "TODO_AR Jour du dépôt",
+        "jourAide": "TODO_AR Aujourd'hui par défaut. Entre le {{min}} et le {{max}}.",
+        "jourAideSansMin": "TODO_AR Aujourd'hui par défaut. Jamais dans le futur.",
+        "jourRequis": "TODO_AR Indiquez le jour du dépôt.",
+        "jourHorsPlage": "TODO_AR Le jour du dépôt doit être entre le {{min}} et le {{max}}.",
+        "jourInvalide": "TODO_AR Ce jour n'est pas valide."
+      },
+      "terminer": {
+        "titre": "TODO_AR Terminer la déclaration ?",
+        "explication": "TODO_AR Vous clôturez cette déclaration, déposée le {{date}} : {{nb}}, {{total}} TTC. C'est une clôture manuelle, de votre part.",
+        "irreversible": "TODO_AR La clôture ne peut pas être annulée. Elle ne change rien à vos prises en charge ni à vos factures.",
+        "action": "TODO_AR Terminer la déclaration"
+      }
+    },
+    "raisonIncomplete": {
+      "HORS_CNAM": "TODO_AR n'est plus liée à une prise en charge",
+      "AVOIR": "TODO_AR est un avoir",
+      "ANNULEE": "TODO_AR a été annulée",
+      "ESSAI": "TODO_AR est une facture d'essai",
+      "BUREAU_DIFFERENT": "TODO_AR n'est pas du bureau de la déclaration",
+      "PEC_NON_DEPOSABLE": "TODO_AR sa prise en charge ne peut pas être déposée",
+      "INCONNUE": "TODO_AR ne peut plus être déclarée"
+    },
+    "doc": {
+      "actions": "TODO_AR Actions du document",
+      "retour": "TODO_AR Retour à la déclaration",
+      "imprimer": "TODO_AR Imprimer",
+      "titre": "TODO_AR Déclaration récapitulative",
+      "code": "TODO_AR Code",
+      "deposeeLe": "TODO_AR Déposée le",
+      "editeeLe": "TODO_AR Éditée le",
+      "col": {
+        "periode": "TODO_AR Période"
+      },
+      "notice": "TODO_AR Document récapitulatif établi par le cabinet à partir des factures de la déclaration."
+    },
+    "lot": {
+      "imprimer": "TODO_AR Imprimer",
+      "totalTtc": "TODO_AR Total TTC de la déclaration",
+      "facturesVide": "TODO_AR Cette déclaration ne contient aucune facture à imprimer.",
+      "facturesPretes": {
+        "une": "TODO_AR {{n}} facture prête à imprimer, une par page.",
+        "plusieurs": "TODO_AR {{n}} factures prêtes à imprimer, une par page."
+      },
+      "memoiresVide": "TODO_AR Aucune mémoire de séances à imprimer.",
+      "memoiresPretes": {
+        "une": "TODO_AR {{n}} mémoire de séances prête à imprimer, une par page.",
+        "plusieurs": "TODO_AR {{n}} mémoires de séances prêtes à imprimer, une par page."
+      }
     }
   }
 }

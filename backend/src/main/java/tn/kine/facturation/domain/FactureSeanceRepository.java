@@ -22,6 +22,10 @@ public interface FactureSeanceRepository extends Repository<FactureSeance, UUID>
     @Query("select count(l) > 0 from FactureSeance l where l.rendezVousId = :rendezVousId and l.cabinetId = :cabinetId and l.liberee = false")
     boolean existeActive(@Param("rendezVousId") UUID rendezVousId, @Param("cabinetId") UUID cabinetId);
 
+    /** Les lignes de PLUSIEURS factures (UNE requête, impression en lot), par facture puis dans l'ordre d'impression (rang). */
+    @Query("select l from FactureSeance l where l.factureId in :factureIds and l.cabinetId = :cabinetId order by l.factureId, l.rang")
+    List<FactureSeance> findParFactures(@Param("factureIds") Collection<UUID> factureIds, @Param("cabinetId") UUID cabinetId);
+
     /** Les séances de la liste qui figurent sur une facture active, avec la facture (UNE requête, pour les listes et les signaux). */
     @Query("select l from FactureSeance l where l.rendezVousId in :ids and l.cabinetId = :cabinetId and l.liberee = false")
     List<FactureSeance> findActivesParRendezVous(@Param("ids") Collection<UUID> rendezVousIds, @Param("cabinetId") UUID cabinetId);

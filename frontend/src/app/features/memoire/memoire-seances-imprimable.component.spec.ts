@@ -135,4 +135,13 @@ describe('MemoireSeancesImprimableComponent (S6b-6, S6b-7 : mémoire de séances
     const ids = Array.from(el.querySelectorAll('[data-testid]')).map((n) => n.getAttribute('data-testid')!).filter((i) => i !== 'memoire-seance');
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  it("style : à l'écran la marge de 1rem est conservée (aucun :host { padding: 0 } hors @media print) ; elle ne saute qu'à l'impression", () => {
+    const styles = (MemoireSeancesImprimableComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
+    const enImpression = /@media print\s*\{[\s\S]*\}\s*$/.exec(styles)![0];
+    const ecran = styles.replace(enImpression, '');
+    expect(ecran).toMatch(/(?::host|\[_nghost-%COMP%\])[^{]*\{[^}]*padding: 1rem/);
+    expect(ecran).not.toMatch(/(?::host|\[_nghost-%COMP%\])[^{]*\{[^}]*padding: 0\s*[;}]/);
+    expect(enImpression).toMatch(/(?::host|\[_nghost-%COMP%\])\s*\{\s*padding: 0\s*[;}]/);
+  });
 });

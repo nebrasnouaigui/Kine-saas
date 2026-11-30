@@ -6,7 +6,9 @@ import { of } from 'rxjs';
 import { afterEach, vi } from 'vitest';
 import { Declaration } from '../../core/api/declaration.models';
 import { ECRAN_MOBILE } from '../../core/layout/utilisation-mobile';
-import { ID_DECLARATION, URL_DECLARATION, URL_RETRAIT, declaration, declarationDeuxFactures, idFacture, ligne } from '../../testing/declaration.fixtures';
+import {
+  ID_DECLARATION, URL_DECLARATION, URL_FICHIER, URL_RETRAIT, declaration, declarationConfirmee, declarationDeposee, declarationDeuxFactures, declarationTerminee, idFacture, ligne,
+} from '../../testing/declaration.fixtures';
 import { chargerTraductionsFr, connecterEn, KINE, SECRETAIRE, providersTest } from '../../testing/fixtures';
 import { CENTRES, URL_CENTRES } from '../../testing/pec.fixtures';
 import { Moi } from '../../core/api/models';
@@ -55,6 +57,8 @@ describe('DeclarationDetailComponent (L1.3 totaux, L1.6 retrait, L1.12 détail, 
       expect(texte('declaration-bureau')).toContain('99 (bureau inconnu)');
       expect(texte('declaration-resume-nb')).toContain('0 facture');
       expect(texte('declaration-resume-ttc')).toContain('0,000 DT');
+      // Montants en LTR isolé (lisibles dans une phrase arabe).
+      for (const id of ['declaration-resume-ttc', 'declaration-resume-ht', 'declaration-resume-tva']) expect(q(id)!.querySelector('bdi')!.getAttribute('dir')).toBe('ltr');
       expect(texte('declaration-creee')).toContain('Kiné Démo');
       expect(el.textContent).not.toMatch(/\b(declaration|statut|common|error|deblocage)\.[A-Za-z]/);
     });
@@ -249,6 +253,162 @@ describe('DeclarationDetailComponent (L1.3 totaux, L1.6 retrait, L1.12 détail, 
     it('lien de retour vers la liste des déclarations', async () => {
       await monter();
       expect(q<HTMLAnchorElement>('declaration-retour')!.getAttribute('href')).toBe('/declarations');
+    });
+  });
+  describe('lot 2 : stepper, UN seul bouton principal, gestes irréversibles, documents, bouton fichier', () => {
+    const principaux = () => [...el.querySelectorAll('button.principal, a.principal')];
+    const ouvrirAvec = (resultat: unknown) => dialogOpen.mockReturnValue({ afterClosed: () => of(resultat) });
+    const etat = (code: string) => q(`etape-${code}`)!.getAttribute('data-etat');
+    const etapes = () => ['BROUILLON', 'CONFIRMEE', 'DEPOSEE', 'TERMINEE'].map((c) => `${c}:${etat(c)}`);
+
+    it.each([
+      ['brouillon vide', () => declaration(), ['BROUILLON:en_cours', 'CONFIRMEE:a_venir', 'DEPOSEE:a_venir', 'TERMINEE:a_venir'], 'declaration-ajouter'],
+      ['brouillon rempli', () => declarationDeuxFactures(), ['BROUILLON:en_cours', 'CONFIRMEE:a_venir', 'DEPOSEE:a_venir', 'TERMINEE:a_venir'], 'declaration-confirmer'],
+      ['confirmée', () => declarationConfirmee(), ['BROUILLON:fait', 'CONFIRMEE:en_cours', 'DEPOSEE:a_venir', 'TERMINEE:a_venir'], 'declaration-deposer'],
+      ['déposée', () => declarationDeposee(), ['BROUILLON:fait', 'CONFIRMEE:fait', 'DEPOSEE:fait', 'TERMINEE:en_cours'], 'declaration-terminer'],
+      ['terminée', () => declarationTerminee(), ['BROUILLON:fait', 'CONFIRMEE:fait', 'DEPOSEE:fait', 'TERMINEE:fait'], null],
+    ] as const)('%s : stepper à quatre étapes et UN SEUL bouton principal', async (_nom, d, attendu, principal) => {
+      await monter(d());
+      expect(etapes()).toEqual(attendu);
+      expect(principaux()).toHaveLength(principal ? 1 : 0);
+      if (principal) expect(principaux()[0].getAttribute('data-testid')).toBe(principal);
+    });
+
+    it('brouillon rempli : « Confirmer la déclaration » est principal, « Ajouter des factures » passe en secondaire (un seul principal)', async () => {
+      await monter(declarationDeuxFactures());
+      expect(texte('declaration-confirmer')).toBe('Confirmer la déclaration');
+      expect(q('declaration-ajouter')!.classList.contains('secondaire')).toBe(true);
+      expect(principaux()).toHaveLength(1);
+    });
+
+    it('confirmer : ouvre le dialogue avec le geste et la déclaration ; le résultat remplace la déclaration, le code DEC est affiché en LTR avec un message', async () => {
+      await monter(declarationDeuxFactures());
+      ouvrirAvec({ declaration: declarationConfirmee() });
+      q<HTMLButtonElement>('declaration-confirmer')!.click();
+      await maj();
+      expect(dialogOpen).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { geste: 'confirmer', declaration: declarationDeuxFactures() } }));
+      expect(texte('declaration-titre')).toBe('DEC/11/2026/001');
+      expect(q('declaration-titre')!.querySelector('bdi[dir="ltr"]')).toBeTruthy();
+      expect(texte('declaration-message')).toContain('Déclaration confirmée');
+      expect(q('declaration-message-code')!.getAttribute('dir')).toBe('ltr');
+      expect(texte('declaration-message-code')).toBe('DEC/11/2026/001');
+      expect(texte('declaration-statut')).toContain('Confirmée');
+      expect(q('declaration-confirmer')).toBeNull();
+      expect(texte('declaration-deposer')).toBe('Déposer la déclaration');
+    });
+
+    it('déposer : ouvre le dialogue « deposer » ; ensuite « Déposée le jj/mm/aaaa » (étape) ; le statut ne dit JAMAIS « acceptée »', async () => {
+      await monter(declarationConfirmee());
+      ouvrirAvec({ declaration: declarationDeposee() });
+      q<HTMLButtonElement>('declaration-deposer')!.click();
+      await maj();
+      expect(dialogOpen).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { geste: 'deposer', declaration: declarationConfirmee() } }));
+      expect(texte('etape-DEPOSEE')).toContain('Déposée le 27/11/2026');
+      expect(texte('declaration-message')).toContain('Déclaration déposée le 27/11/2026');
+      expect(texte('declaration-statut')).toContain('Déposée');
+      expect(el.textContent).not.toMatch(/accept/i);
+      expect(texte('declaration-terminer')).toBe('Terminer la déclaration');
+    });
+
+    it('terminer : ouvre le dialogue « terminer » ; ensuite « Terminée (clôturée par vous) », jamais « remboursée », plus aucun bouton principal', async () => {
+      await monter(declarationDeposee());
+      ouvrirAvec({ declaration: declarationTerminee() });
+      q<HTMLButtonElement>('declaration-terminer')!.click();
+      await maj();
+      expect(dialogOpen).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { geste: 'terminer', declaration: declarationDeposee() } }));
+      expect(texte('etape-TERMINEE')).toContain('Terminée (clôturée par vous)');
+      expect(texte('declaration-statut')).toContain('Terminée');
+      expect(el.textContent).not.toMatch(/rembours/i);
+      expect(principaux()).toHaveLength(0);
+      expect(texte('declaration-message')).toContain('Déclaration terminée');
+    });
+
+    it('dialogue fermé sans valeur (abandon) : rien ne change, aucun message', async () => {
+      await monter(declarationConfirmee());
+      ouvrirAvec(undefined);
+      q<HTMLButtonElement>('declaration-deposer')!.click();
+      await maj();
+      expect(q('declaration-message')).toBeNull();
+      expect(q('declaration-deposer')).toBeTruthy();
+    });
+
+    it('suite « recharger » (état périmé) : la déclaration est relue, sans quitter la page', async () => {
+      await monter(declarationConfirmee());
+      ouvrirAvec({ suite: 'recharger' });
+      q<HTMLButtonElement>('declaration-deposer')!.click();
+      http.expectOne(URL_DECLARATION()).flush(declarationDeposee());
+      await maj();
+      expect(texte('declaration-statut')).toContain('Déposée');
+    });
+
+    it('suite « ajouter » (confirmation d’un brouillon devenu vide) : la déclaration est relue puis la boîte d’ajout s’ouvre', async () => {
+      await monter(declarationDeuxFactures());
+      dialogOpen.mockReturnValueOnce({ afterClosed: () => of({ suite: 'ajouter' }) }).mockReturnValue({ afterClosed: () => of(undefined) });
+      q<HTMLButtonElement>('declaration-confirmer')!.click();
+      http.expectOne(URL_DECLARATION()).flush(declaration());
+      await maj();
+      expect(dialogOpen).toHaveBeenCalledTimes(2);
+      expect(dialogOpen.mock.calls[1][1]).toMatchObject({ data: { declaration: declaration() } });
+    });
+
+    it('secrétaire : aucun geste irréversible, « À faire par le kiné : ... » à la place', async () => {
+      await monter(declarationConfirmee(), { moi: SECRETAIRE });
+      expect(q('declaration-deposer')).toBeNull();
+      expect(q('action-reservee')?.textContent).toContain('À faire par le kiné');
+      expect(q('declaration-fichier')).toBeNull();
+    });
+
+    it('les boutons des gestes ne sont jamais libellés « OK »', async () => {
+      await monter(declarationDeuxFactures());
+      for (const b of el.querySelectorAll('button')) expect(b.textContent!.trim()).not.toMatch(/^(ok|oui|valider)$/i);
+      expect(texte('declaration-confirmer')).toBe('Confirmer la déclaration');
+    });
+
+    it('documents (T6) : récapitulative, factures, mémoires ; liens vers les trois routes, « Générer fichier » désactivé avec sa raison', async () => {
+      await monter(declarationConfirmee());
+      expect(q<HTMLAnchorElement>('declaration-imprimer')!.getAttribute('href')).toBe(`/declarations/${ID_DECLARATION}/imprimer`);
+      expect(q<HTMLAnchorElement>('declaration-factures-imprimables')!.getAttribute('href')).toBe(`/declarations/${ID_DECLARATION}/factures-imprimables`);
+      expect(q<HTMLAnchorElement>('declaration-memoires-imprimables')!.getAttribute('href')).toBe(`/declarations/${ID_DECLARATION}/memoires-imprimables`);
+      expect(texte('declaration-imprimer')).toContain('Déclaration récapitulative');
+      expect(texte('declaration-factures-imprimables')).toContain('Factures');
+      expect(texte('declaration-memoires-imprimables')).toContain('Mémoires de séances');
+      const f = q<HTMLButtonElement>('declaration-fichier')!;
+      expect(f.disabled).toBe(true);
+      expect(f.textContent!.trim()).toBe('Générer fichier');
+      expect(texte('declaration-fichier-raison')).toMatch(/pas encore disponible/i);
+      expect(f.getAttribute('aria-describedby')).toBe(q('declaration-fichier-raison')!.id);
+    });
+
+    it('« Générer fichier » : AUCUNE requête au clic (même forcé), ni à l’affichage', async () => {
+      await monter(declarationDeposee());
+      const f = q<HTMLButtonElement>('declaration-fichier')!;
+      f.click();
+      f.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await maj();
+      http.expectNone(URL_FICHIER());
+      expect(dialogOpen).not.toHaveBeenCalled();
+    });
+
+    it('un brouillon vide n’a rien à imprimer : aucun document, aucun bouton de fichier', async () => {
+      await monter(declaration());
+      expect(q('declaration-documents')).toBeNull();
+      expect(q('declaration-fichier')).toBeNull();
+    });
+
+    it('les liens des factures et des mémoires dépendent de leur permission propre (le serveur exige les deux) ; la récapitulative reste', async () => {
+      await monter(declarationConfirmee(), { moi: { ...KINE, permissions: KINE.permissions.filter((p) => p !== 'FACTURE_PEC_GERER' && p !== 'MEMOIRE_SEANCES_LIRE') } });
+      expect(q('declaration-imprimer')).toBeTruthy();
+      expect(q('declaration-factures-imprimables')).toBeNull();
+      expect(q('declaration-memoires-imprimables')).toBeNull();
+    });
+
+    it('mobile 390 px : stepper, gestes et documents présents, tableau en cartes, aucun libellé brut', async () => {
+      await monter(declarationConfirmee(), { mobile: true });
+      expect(q('etapes')).toBeTruthy();
+      expect(q('declaration-deposer')).toBeTruthy();
+      expect(q('declaration-imprimer')).toBeTruthy();
+      expect(q('declaration-cartes')).toBeTruthy();
+      expect(el.textContent).not.toMatch(/\b(declaration|statut|common|error|deblocage)\.[A-Za-z]/);
     });
   });
 });

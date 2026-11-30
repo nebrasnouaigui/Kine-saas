@@ -69,4 +69,49 @@ class PecPourDeclarationTest {
         when(repo.findByIdForUpdate(any(), any())).thenReturn(Optional.empty());
         assertThatThrownBy(() -> TenantContext.executerPour(CABINET, () -> { port.verrouiller(List.of(P1)); return null; })).isInstanceOf(RessourceIntrouvable.class);
     }
+
+    // ------------------------------------------------------------------------------------------------------------------------------- marquerDeposees (T5, H7a-2)
+
+    private static final java.time.Instant MAINTENANT = java.time.Instant.parse("2026-12-07T10:00:00Z");
+
+    private PriseEnCharge pec(UUID id, tn.kine.priseencharge.domain.StatutCycle cycle) {
+        PriseEnCharge p = mock(PriseEnCharge.class);
+        when(p.getId()).thenReturn(id);
+        when(p.getStatutCycle()).thenReturn(cycle);
+        when(repo.findByIdForUpdate(id, CABINET)).thenReturn(Optional.of(p));
+        return p;
+    }
+
+    @Test
+    void marquerDeposees_depose_chaque_pec_confirmee_et_n_en_rend_aucune_refusee() {
+        PriseEnCharge p1 = pec(P1, tn.kine.priseencharge.domain.StatutCycle.CONFIRMEE);
+        PriseEnCharge p2 = pec(P2, tn.kine.priseencharge.domain.StatutCycle.CONFIRMEE);
+        List<UUID> refusees = TenantContext.executerPour(CABINET, () -> port.marquerDeposees(List.of(P2, P1), MAINTENANT));
+        assertThat(refusees).isEmpty();
+        verify(p1).deposer(MAINTENANT);
+        verify(p2).deposer(MAINTENANT);
+        verify(repo).saveAndFlush(p1);
+        verify(repo).saveAndFlush(p2);
+    }
+
+    @Test
+    void marquerDeposees_est_tout_ou_rien_une_pec_non_deposable_empeche_toutes_les_ecritures() {
+        PriseEnCharge p1 = pec(P1, tn.kine.priseencharge.domain.StatutCycle.CONFIRMEE);
+        PriseEnCharge p2 = pec(P2, tn.kine.priseencharge.domain.StatutCycle.BROUILLON);
+        PriseEnCharge p3 = pec(P3, tn.kine.priseencharge.domain.StatutCycle.DEPOSEE);
+        List<UUID> refusees = TenantContext.executerPour(CABINET, () -> port.marquerDeposees(List.of(P1, P2, P3), MAINTENANT));
+        assertThat(refusees).containsExactly(P2, P3);
+        verify(p1, Mockito.never()).deposer(any());
+        verify(p2, Mockito.never()).deposer(any());
+        verify(p3, Mockito.never()).deposer(any());
+        verify(repo, Mockito.never()).saveAndFlush(any());
+    }
+
+    @Test
+    void marquerDeposees_sur_une_pec_absente_du_cabinet_donne_404_sans_ecriture() {
+        PriseEnCharge p1 = pec(P1, tn.kine.priseencharge.domain.StatutCycle.CONFIRMEE);
+        when(repo.findByIdForUpdate(P2, CABINET)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> TenantContext.executerPour(CABINET, () -> port.marquerDeposees(List.of(P1, P2), MAINTENANT))).isInstanceOf(RessourceIntrouvable.class);
+        verify(p1, Mockito.never()).deposer(any());
+    }
 }

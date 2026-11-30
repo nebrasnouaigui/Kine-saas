@@ -272,6 +272,38 @@ public class FacturePecService {
         return vue;
     }
 
+    /**
+     * Les factures CNAM d'une déclaration à imprimer, DANS L'ORDRE DES IDENTIFIANTS reçus (S7a T6) : mêmes données que {@link #lire}, un nombre CONSTANT de lectures (factures,
+     * lignes, factures d'origine des avoirs : une requête chacune, quel que soit le nombre de factures). Audit READ_FACTURE par facture (avec le patient), dans la transaction de
+     * l'appelant : échec d'audit = échec de la lecture. 404 si un identifiant est inconnu, d'un autre cabinet, ou n'est pas une facture CNAM.
+     */
+    @Transactional
+    public List<FacturePecVue> lireLot(List<UUID> ids) {
+        if (ids.isEmpty()) return List.of();
+        UUID cabinetId = TenantContext.courant();
+        Map<UUID, Facture> parId = new java.util.HashMap<>();
+        factures.findPecByIdInAndCabinetId(ids, cabinetId).forEach(f -> parId.put(f.getId(), f));
+        if (parId.size() != new HashSet<>(ids).size()) throw new RessourceIntrouvable();
+        Map<UUID, List<FactureSeance>> lignesParFacture = new java.util.HashMap<>();
+        lignes.findParFactures(parId.keySet(), cabinetId).forEach(l -> lignesParFacture.computeIfAbsent(l.getFactureId(), k -> new ArrayList<>()).add(l));
+        Set<UUID> origines = new HashSet<>();
+        parId.values().forEach(f -> {
+            if (f.getFactureOrigineId() != null) origines.add(f.getFactureOrigineId());
+        });
+        Map<UUID, String> numerosOrigine = new java.util.HashMap<>();
+        if (!origines.isEmpty()) {
+            factures.findPecByIdInAndCabinetId(origines, cabinetId).forEach(o -> numerosOrigine.put(o.getId(), FormatNumeroDocument.facture(o.getAnnee(), o.getNumero(), o.isEssai())));
+        }
+        List<FacturePecVue> vues = new ArrayList<>();
+        for (UUID id : ids) {
+            Facture f = parId.get(id);
+            List<FactureSeance> ls = f.getType() == TypeFacture.AVOIR ? List.of() : lignesParFacture.getOrDefault(id, List.of());
+            vues.add(vue(f, ls, f.getFactureOrigineId() == null ? null : numerosOrigine.get(f.getFactureOrigineId())));
+            audit.enregistrer(AuditAction.READ_FACTURE, TypeRessource.FACTURE, f.getId(), f.getPatientId(), Map.of("pecId", f.getPecId().toString()));
+        }
+        return vues;
+    }
+
     private List<FactureSeance> lignesDe(Facture f) {
         if (f.getType() == TypeFacture.AVOIR) return List.of(); // les lignes sont celles de l'origine
         return lignes.findByFactureIdAndCabinetIdOrderByRangAsc(f.getId(), TenantContext.courant());

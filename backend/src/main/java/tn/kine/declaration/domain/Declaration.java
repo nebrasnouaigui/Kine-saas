@@ -16,7 +16,7 @@ import org.hibernate.annotations.TenantId;
  * Déclaration CNAM (S7a, ADR-031) : un bureau, un statut, un code DEC attribué à la confirmation (lot 2), des dates. {@code @TenantId} : le cabinet est posé et filtré par
  * Hibernate (ADR-002). Aucun montant n'est stocké : les totaux sont la somme des factures liées, calculée à la lecture. Seules les colonnes que le rôle SQL a le droit de
  * modifier sont {@code updatable} (bureau, statut, code, dates, version) : l'identifiant, le cabinet, le créateur et la date de création sont immuables. Aucune suppression
- * (droit retiré, aucune route). Pas de setter public : le lot 1 ne change que le bureau d'un brouillon. Aucune donnée dans {@code toString()}.
+ * (droit retiré, aucune route). Pas de setter public : une méthode par geste (bureau, confirmer, déposer, terminer). Aucune donnée dans {@code toString()}.
  */
 @Entity
 @Table(name = "declaration")
@@ -59,6 +59,31 @@ public class Declaration {
         this.bureauCnam = nouveau;
     }
 
+    /**
+     * BROUILLON vers CONFIRMEE : pose le code DEC (année et mois du cabinet, numéro de la suite annuelle) et l'instant. Le service a vérifié la transition
+     * ({@code ReglesDeclaration}) sous le verrou de la déclaration.
+     */
+    public void confirmer(int annee, int mois, int numero, Instant maintenant) {
+        this.statut = StatutDeclaration.CONFIRMEE;
+        this.codeAnnee = (short) annee;
+        this.codeMois = (short) mois;
+        this.codeNumero = numero;
+        this.confirmeeLe = maintenant;
+    }
+
+    /** CONFIRMEE vers DEPOSEE : le jour de dépôt (jour du cabinet) et l'instant du geste. */
+    public void deposer(LocalDate jourDepot, Instant maintenant) {
+        this.statut = StatutDeclaration.DEPOSEE;
+        this.dateDepot = jourDepot;
+        this.deposeeLe = maintenant;
+    }
+
+    /** DEPOSEE vers TERMINEE : clôture manuelle, l'instant du geste. */
+    public void terminer(Instant maintenant) {
+        this.statut = StatutDeclaration.TERMINEE;
+        this.termineeLe = maintenant;
+    }
+
     @Override public String toString() { return "Declaration[" + id + "]"; }
 
     public UUID getId() { return id; }
@@ -72,6 +97,7 @@ public class Declaration {
     public UUID getCreePar() { return creePar; }
     public Instant getConfirmeeLe() { return confirmeeLe; }
     public LocalDate getDateDepot() { return dateDepot; }
+    public Instant getDeposeeLe() { return deposeeLe; }
     public Instant getTermineeLe() { return termineeLe; }
     public Long getVersion() { return version; }
 }

@@ -57,6 +57,14 @@ public final class ReglesPec {
         return !cycle.verrouille();
     }
 
+    /**
+     * Une PEC est déposable si et seulement si son cycle est CONFIRMEE (ADR-032 H7a-2) : validation interne faite, pas encore déposée. Aucune autre classe ne décide du dépôt
+     * (la méthode de domaine {@code PriseEnCharge.deposer} le refuse aussi depuis tout autre cycle).
+     */
+    public static boolean deposable(StatutCycle cycle) {
+        return cycle == StatutCycle.CONFIRMEE;
+    }
+
     public static boolean reouverturePossible(StatutCycle cycle) {
         return transitionAutorisee(cycle, StatutCycle.BROUILLON);
     }

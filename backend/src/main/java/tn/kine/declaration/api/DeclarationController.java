@@ -26,7 +26,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.kine.declaration.domain.StatutDeclaration;
+import tn.kine.facturation.api.FacturePecDto;
+import tn.kine.facturation.api.MemoireSeancesDto;
+import tn.kine.commun.erreur.Exceptions.RessourceIntrouvable;
+import tn.kine.declaration.service.ImpressionsDeclarationService;
 import tn.kine.declaration.service.DeclarationService;
+import tn.kine.declaration.service.TransitionsDeclarationService;
 import tn.kine.declaration.service.VuesDeclaration.AvertissementDeclaration;
 import tn.kine.declaration.service.VuesDeclaration.CodeVue;
 import tn.kine.declaration.service.VuesDeclaration.DeclarationResumeVue;
@@ -57,6 +62,13 @@ public class DeclarationController {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Identifiants de FACTURES (1 à 50, hors de cet intervalle 400 OUT_OF_RANGE) ; un doublon est compté une fois")
             @NotNull List<UUID> factureIds) {
         @Override public String toString() { return "AjouterFacturesDeclaration[]"; }
+    }
+
+    @Schema(name = "DepotDeclarationRequest")
+    public record DepotDeclarationRequest(
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Jour du dépôt ; défaut le jour du cabinet ; ni dans le futur ni avant le jour de la confirmation (400 OUT_OF_RANGE, params min et max)")
+            LocalDate dateDepot) {
+        @Override public String toString() { return "DepotDeclarationRequest[]"; }
     }
 
     @Schema(name = "CodeDeclaration")
@@ -155,10 +167,36 @@ public class DeclarationController {
         }
     }
 
-    private final DeclarationService service;
+    @Schema(name = "FacturesImprimablesDeclaration", description = "La déclaration (identique à l'écran) et les données de ses factures à imprimer, dans l'ordre des numéros.")
+    public record FacturesImprimablesDeclarationDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) DeclarationDto declaration,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<FacturePecDto> factures) {
+        static FacturesImprimablesDeclarationDto de(ImpressionsDeclarationService.FacturesImprimablesVue v) {
+            return new FacturesImprimablesDeclarationDto(DeclarationDto.de(v.declaration()), v.factures().stream().map(FacturePecDto::de).toList());
+        }
 
-    public DeclarationController(DeclarationService service) {
+        @Override public String toString() { return "FacturesImprimablesDeclarationDto[" + declaration.id() + "]"; }
+    }
+
+    @Schema(name = "MemoiresImprimablesDeclaration", description = "La déclaration (identique à l'écran) et un mémoire de séances par PEC, dans l'ordre des numéros de facture.")
+    public record MemoiresImprimablesDeclarationDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) DeclarationDto declaration,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<MemoireSeancesDto> memoires) {
+        static MemoiresImprimablesDeclarationDto de(ImpressionsDeclarationService.MemoiresImprimablesVue v) {
+            return new MemoiresImprimablesDeclarationDto(DeclarationDto.de(v.declaration()), v.memoires().stream().map(MemoireSeancesDto::de).toList());
+        }
+
+        @Override public String toString() { return "MemoiresImprimablesDeclarationDto[" + declaration.id() + "]"; }
+    }
+
+    private final DeclarationService service;
+    private final TransitionsDeclarationService transitions;
+    private final ImpressionsDeclarationService impressions;
+
+    public DeclarationController(DeclarationService service, TransitionsDeclarationService transitions, ImpressionsDeclarationService impressions) {
         this.service = service;
+        this.transitions = transitions;
+        this.impressions = impressions;
     }
 
     private static <T> ResponseEntity<T> ok(T corps) {
@@ -203,5 +241,51 @@ public class DeclarationController {
     @PreAuthorize("hasAuthority('DECLARATION_GERER')")
     public ResponseEntity<DeclarationDto> changerBureau(@PathVariable UUID id, @Valid @RequestBody BureauDeclarationRequest corps) {
         return ok(DeclarationDto.de(service.changerBureau(id, corps.bureauCnam())));
+    }
+
+    /** BROUILLON vers CONFIRMEE : le code DEC est attribué. Corps vide. */
+    @PostMapping("/declarations/{id}/confirmation")
+    @PreAuthorize("hasAuthority('DECLARATION_GERER')")
+    public ResponseEntity<DeclarationDto> confirmer(@PathVariable UUID id) {
+        return ok(DeclarationDto.de(transitions.confirmer(id)));
+    }
+
+    /** CONFIRMEE vers DEPOSEE (hypothèse H7a-2, DÉFINITIF) : les PEC liées passent à DEPOSEE dans la même transaction. Corps facultatif. */
+    @PostMapping("/declarations/{id}/depot")
+    @PreAuthorize("hasAuthority('DECLARATION_GERER')")
+    public ResponseEntity<DeclarationDto> deposer(@PathVariable UUID id, @RequestBody(required = false) DepotDeclarationRequest corps) {
+        return ok(DeclarationDto.de(transitions.deposer(id, corps == null ? null : corps.dateDepot())));
+    }
+
+    /** DEPOSEE vers TERMINEE : clôture manuelle (hypothèse H7a-3), aucun effet sur les PEC. */
+    @PostMapping("/declarations/{id}/cloture")
+    @PreAuthorize("hasAuthority('DECLARATION_GERER')")
+    public ResponseEntity<DeclarationDto> cloturer(@PathVariable UUID id) {
+        return ok(DeclarationDto.de(transitions.terminer(id)));
+    }
+
+    /** Impression en lot des factures : permissions DOUBLES (la déclaration ne donne pas un accès que le rôle n'a pas au document). */
+    @GetMapping("/declarations/{id}/factures-imprimables")
+    @PreAuthorize("hasAuthority('DECLARATION_GERER') and hasAuthority('FACTURE_PEC_GERER')")
+    public ResponseEntity<FacturesImprimablesDeclarationDto> facturesImprimables(@PathVariable UUID id) {
+        return ok(FacturesImprimablesDeclarationDto.de(impressions.factures(id)));
+    }
+
+    /** Impression en lot des mémoires de séances : permissions DOUBLES. */
+    @GetMapping("/declarations/{id}/memoires-seances")
+    @PreAuthorize("hasAuthority('DECLARATION_GERER') and hasAuthority('MEMOIRE_SEANCES_LIRE')")
+    public ResponseEntity<MemoiresImprimablesDeclarationDto> memoiresSeances(@PathVariable UUID id) {
+        return ok(MemoiresImprimablesDeclarationDto.de(impressions.memoires(id)));
+    }
+
+    /**
+     * Fichier de déclaration (S7b) : TOUJOURS 404 dans S7a. Aucun générateur ni port (ADR-019) n'existe ; le drapeau {@code kine.declaration.fichier.actif} a été retiré (il n'avait
+     * aucun effet) et S7b le réintroduira avec le port. Ne lit rien, n'écrit rien, n'audite rien : un 404 identique pour toute déclaration.
+     */
+    @GetMapping("/declarations/{id}/fichier")
+    @PreAuthorize("hasAuthority('DECLARATION_GERER')")
+    @ApiResponse(responseCode = "404", description = "Toujours dans S7a (aucun générateur de fichier)")
+    public ResponseEntity<Void> fichier(@PathVariable UUID id) {
+        throw new RessourceIntrouvable(); // S7b : le port du générateur (ADR-019) remplacera cette ligne
     }
 }
