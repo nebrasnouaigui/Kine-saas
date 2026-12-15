@@ -98,6 +98,8 @@ class DeclarationApiTest extends DeclarationTestBase {
         fixer(Instant.parse("2026-12-07T11:00:00Z"));
         UUID seconde = declarationCreee(kine, "99");
         UUID confirmee = declarationSql(cabinetA.id(), kineA.id(), "13", "CONFIRMEE");
+        // antérieure à l'horloge fixée quelle que soit la date réelle du jour (sinon le test dépend du calendrier)
+        proprietaire().update("update declaration set creee_le = '2026-01-01T00:00:00Z' where id = ?", confirmee);
         kine.get(DECLARATIONS).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
                 .andExpect(jsonPath("$.totalElements").value(3)).andExpect(jsonPath("$.page").value(0)).andExpect(jsonPath("$.size").value(20))
