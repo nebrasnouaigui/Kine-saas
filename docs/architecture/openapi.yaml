@@ -1,12 +1,161 @@
 openapi: 3.0.3
 info:
-  title: API SaaS Kiné Tunisie (S1 livrée ; S2 et S3 planifiées)
-  version: 0.2.0
+  title: API SaaS Kiné Tunisie (S1, S2, S3, S3b et S4 livrées ; S6a livrée ; S6b livrée (facture PEC, mémoire de séances, avoir) ; S-UI-4a back livré (premiers pas) ; S7a lots 1 et 2 back livrés (déclaration CNAM, brouillon, à déclarer, ajout et retrait, confirmation, dépôt, clôture, impressions en lot) ; a-ouvrir P2 non livré)
+  version: 0.13.0
   description: |
-    Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens).
+    Contrat des stories S1 (auth, rôles, audit, config), S2 (patients, consentement), S3 (agenda, séries, praticiens, paramètres du cabinet),
+    S4 (prises en charge CNAM, référentiel des bureaux CNAM) et S6a (encaissement, reçu, caisse). S6b (mémoire de séances, aperçu et facture PEC, avoir) est au contrat 0.9.0. Pas encore au contrat : S5 (proposée hors MVP), S7a et S7b
+    (déclaration et fichier), toutes bloquées ou en attente de décision (voir les plans et `docs/produit/stories.md`).
     Conventions : docs/decisions/ADR-008 (et son amendement v0.2). Erreurs en application/problem+json.
-    Statut : la partie S1 décrit le back RÉELLEMENT livré (v0.2, alignée sur le code) plus les ajouts marqués `x-livraison`.
-    Les parties S2 et S3 sont un contrat cible : le back correspondant n'existe pas encore dans le dépôt.
+    Statut : les parties S1, S2, S3, S3b et S4 décrivent le back RÉELLEMENT livré (alignées sur le code) plus les ajouts marqués `x-livraison`.
+    Les parties S6a sont livrées par tranches (plan S6a v0.2) ; chaque chemin ou champ porte `x-livraison: S6a Tn`. Livrés : T1 (paramètres), T2 (ouvrir
+    et lire un encaissement), T3 (facture d'une séance hors CNAM, avoir), T4 (paiements, reçu), T5 (annulation), T6 (caisse), T7 (impayés, solde), T8 (correction).
+    Seul GET /encaissements/a-ouvrir (priorité P2) reste un contrat cible, hors du test de contrat.
+    Aucune donnée réelle dans les exemples.
+
+    ## Changements de la v0.13.0 par rapport à la v0.12.1 (S7a lot 2, back : confirmer, déposer, terminer, impressions en lot ; additif SAUF un retrait annoncé)
+    - Livrés (ils étaient au contrat 0.12 sous `x-livraison: ... NON livré`) : POST /declarations/{id}/confirmation (T4), POST /declarations/{id}/depot et /cloture (T5), GET /declarations/{id}/factures-imprimables,
+      /memoires-seances et /fichier (T6). Permission `DECLARATION_GERER` ; les deux impressions exigent EN PLUS `FACTURE_PEC_GERER` (factures) ou `MEMOIRE_SEANCES_LIRE` (mémoires) : 403 ACCES_REFUSE sinon.
+    - RETRAIT (D-161, ROMPT l'écran qui lisait le champ) : `ADeclarerItem.autreBureau` est SUPPRIMÉ (il était toujours faux). Le front qui le référençait est à retirer en parallèle (`declaration.models.ts`,
+      `mock-declaration.ts`, `declaration.fixtures.ts`) ; les propositions d'un brouillon donnent toujours `nbAutreBureau` au niveau de `ADeclarer`.
+    - `RefDeclaration.dateDepot` (nullable, D-168) : jour de dépôt de la déclaration active d'une facture (nul tant qu'elle n'est pas DEPOSEE ni TERMINEE) : donc `FactureRef.declaration.dateDepot`.
+    - Machine d'états (seuls gestes) : BROUILLON vers CONFIRMEE (confirmation), CONFIRMEE vers DEPOSEE (dépôt), DEPOSEE vers TERMINEE (clôture). Tout autre couple : 409 TRANSITION_INTERDITE, rien n'est écrit ni audité.
+      Hors BROUILLON : ajout, retrait et changement de bureau répondent 409 DECLARATION_FIGEE (inchangé).
+    - Confirmation : code DEC attribué (`DEC/MM/AAAA/NNN`, mois et année du cabinet, suite annuelle sans trou) ; 409 DECLARATION_VIDE (aucune facture) ; 409 DECLARATION_INCOMPLETE (extension `factures` : [{factureId, raison}],
+      raison parmi HORS_CNAM, AVOIR, ANNULEE, ESSAI, BUREAU_DIFFERENT) : aucun numéro n'est consommé.
+    - Dépôt (hypothèse H7a-2, DÉFINITIF) : toutes les PEC liées passent à DEPOSEE dans la même transaction, ou aucune ; 409 DECLARATION_INCOMPLETE (raison PEC_NON_DEPOSABLE) sans rien écrire. `dateDepot` optionnelle : défaut le jour du
+      cabinet ; refusée dans le futur ou avant le jour de la confirmation (400 VALIDATION_ERROR, errors[] `dateDepot` OUT_OF_RANGE, `params` {min, max} en dates ISO).
+    - Clôture (hypothèse H7a-3) : DEPOSEE vers TERMINEE, aucune écriture sur les PEC (elles restent DEPOSEE, jamais REMBOURSEE).
+    - Impressions : un seul appel pour toute la déclaration ; nombre de lectures SQL constant (1, 20 ou 200 factures). Audit : une ligne READ_DECLARATION, plus une ligne READ_FACTURE par facture (avec le patient) ou une ligne
+      READ_MEMOIRE_SEANCES par PEC (avec le patient). Un mémoire par PEC, dans l'ordre des numéros de facture. 404 si la fiche d'un patient est archivée ou indisponible.
+    - /fichier : 404 RESSOURCE_INTROUVABLE tant que `kine.declaration.fichier.actif` est faux (valeur par défaut) ; aucun fichier n'existe dans S7a (S7b).
+    - Audit : TRANSITION_DECLARATION (`details` : de, vers, nbFactures, totalTtcMillimes, code ou dateDepot, `pecIds` au dépôt ; jamais de nom).
+
+    ## Changements de la v0.12.1 par rapport à la v0.12.0 (S7a lot 1, revue ; documentation seule, aucun changement de comportement)
+    - Réponses 400 documentées : `factureIds` INVALID (élément nul) à l'ajout ; UUID de chemin invalide (`id`, `factureId`, errors[] INVALID_FORMAT) sur le détail, le changement de bureau, les propositions, l'ajout et le retrait ; `bureauCnam` INVALID_LENGTH au changement de bureau.
+
+    ## Changements de la v0.12 par rapport à la v0.11.0 (S7a, déclaration CNAM, plan S7a, ADR-031 et ADR-032 ; additif)
+    - Nouveau tag `declaration`. LOT 1 (livré, back) : POST, GET /declarations, GET /declarations/{id}, PUT /declarations/{id}/bureau, GET /factures-a-declarer, GET /factures-a-declarer/resume,
+      GET /declarations/{id}/factures-proposees, POST /declarations/{id}/factures (ajout), POST /declarations/{id}/factures/{factureId}/retrait. LOT 2 (au contrat, NON livré, `x-livraison: S7a lot 2`) :
+      POST /declarations/{id}/confirmation, /depot, /cloture, GET /declarations/{id}/factures-imprimables, /memoires-seances, /fichier.
+    - Nouvelle permission `DECLARATION_GERER` (KINE seulement, ADR-005 v0.6). Aucune route DELETE : un lien facture-déclaration retiré est conservé (ajout seul), le retrait est un POST.
+    - `ParametresCabinet.seuilAlerteDeclarationJours` (1 à 365, défaut 30) et `ModifierParametresCabinet.seuilAlerteDeclarationJours` : la route de modification reste PATCH /cabinet/parametres
+      (le plan écrivait PUT : l'existant est PATCH), permission CABINET_PARAMETRER (écart avec stories L1.14, validé par le CEO).
+    - `FactureRef.declaration` (nullable, additif) : la déclaration ACTIVE qui contient la facture (brouillon, confirmée, déposée ou terminée) ; nulle sinon.
+    - Une réponse de déclaration ne contient NI téléphone, NI date de naissance, NI adresse, NI pièce d'identité, NI n° d'affiliation, NI nom de l'assuré : seulement le nom du client copié sur la facture (`clientNom`).
+      Réponses `Cache-Control: no-store`. Montants en millimes entiers ; les totaux d'une déclaration sont CALCULÉS (somme des factures liées non retirées, jamais stockés) : la TVA est la SOMME des TVA des factures (QO-66, hypothèse H7a-5).
+    - Borne : 200 factures au plus par déclaration ; ajout de 1 à 50 factures par appel, atomique (tout ou rien).
+    - Audit : actions CREATE_DECLARATION, LIST_DECLARATION, READ_DECLARATION, UPDATE_DECLARATION (details.operation BUREAU, AJOUT ou RETRAIT), TRANSITION_DECLARATION (lot 2), LIST_A_DECLARER ; ressource DECLARATION.
+      Une ligne par appel (pas une ligne par patient) ; `patient_id` nul ; jamais de nom dans `details`. GET /factures-a-declarer/resume n'est pas audité (comptes seuls).
+    - Nouveaux codes d'erreur (tous 409 sauf mention) : BUREAU_DIFFERENT, FACTURE_DEJA_DECLAREE (raison BROUILLON ou FIGEE), FACTURE_NON_DECLARABLE (raison ANNULEE ou AVOIR), FACTURE_ESSAI_NON_DECLARABLE,
+      FACTURE_HORS_CNAM, FACTURE_DECLAREE (sur l'avoir d'une facture déclarée ; raison BROUILLON ou FIGEE), DECLARATION_FIGEE, DECLARATION_VIDE (lot 2), DECLARATION_NON_VIDE, DECLARATION_INCOMPLETE (lot 2),
+      DECLARATION_PLEINE. Un identifiant de reçu, de facture inconnue ou d'un autre cabinet passé à l'ajout répond 404 RESSOURCE_INTROUVABLE.
+    - Ordre des refus d'un ajout (fixé par test) : 404, DECLARATION_FIGEE, puis pour chaque facture dans l'ordre de la requête FACTURE_HORS_CNAM, FACTURE_NON_DECLARABLE (AVOIR puis ANNULEE),
+      FACTURE_ESSAI_NON_DECLARABLE, FACTURE_DEJA_DECLAREE, BUREAU_DIFFERENT, enfin DECLARATION_PLEINE.
+    - Une facture d'essai (`E-`), un avoir ou une facture hors CNAM ne peut jamais être liée (refus par le service ET par la base). Aucun mode « démonstration » particulier : toutes les factures d'un cabinet en mode essai sont d'essai.
+
+    ## Changements de la v0.11 par rapport à la v0.10.0 (S-UI-4a, premiers pas de l'utilisateur ; additif)
+    - Nouveau tag `moi`. `GET /moi/premiers-pas` (schémas `PremiersPas`, `EtapePremiersPas`) : checklist de démarrage CALCULÉE à la lecture par des comptages filtrés par
+      cabinet (jamais stockée) ; `PUT /moi/premiers-pas/masquage` (schéma `MasquagePremiersPas`, idempotent) : préférence d'affichage, par utilisateur, qui survit aux sessions.
+      L'identité (utilisateur et cabinet) vient de la session : aucun identifiant dans l'URL ni dans le corps (un identifiant envoyé dans le corps est ignoré).
+    - Seulement des booléens, des codes et des routes de l'interface : aucune donnée de santé ni donnée patient. Aucune ligne de journal d'audit (ni pour la lecture ni pour le masquage).
+    - Étapes (codes exacts, dans cet ordre) : TARIF_DUREE, PREMIER_PATIENT, PREMIERE_PLANIFICATION, PREMIERE_PEC (absente pour un demandeur sans le droit PRISE_EN_CHARGE_ECRIRE,
+      donc pour la secrétaire), PREMIER_ENCAISSEMENT. `lienFront` est NUL quand le demandeur n'a pas le droit requis : l'étape est « bloquée » (« Demandez au kiné... »), sans lien.
+    - Masquage automatique côté serveur : quand toutes les étapes sont faites, la première lecture renvoie `masquee` = le masquage manuel (la visite de fin est montrée) et la mémorise ;
+      les lectures suivantes renvoient `masquee: true`. `PUT { masquee: false }` réaffiche (et remontre la fin une fois).
+
+    ## Changements de la v0.10 par rapport à la v0.9.0 (S-UI-3b, dette D-120 ; additif)
+    - `RendezVous.encaissement` (nouveau schéma `EncaissementSeance`, facultatif, nul ou absent) : état de paiement de la séance dans `GET /rendez-vous` (et dans
+      toute réponse qui renvoie un `RendezVous`) : `statut` (AUCUN, PARTIEL, SOLDE) et `soldeMillimes` (entier, jamais négatif). Absent quand la séance n'a pas de créance
+      OUVERTE (non effectuée, pas encore ouverte, abandonnée). Mêmes permissions que l'agenda. Aucun client existant n'est affecté.
+
+    ## Changements de la v0.9 par rapport à la v0.8.0 (plan S6b v0.1, ADR-029 ; facture CNAM d'une PEC et mémoire de séances, tous additifs)
+    - Nouveau tag `facturation-pec`. Livrés par le lot 1 : GET /pec/{id}/memoire-seances (T1, `MemoireSeances`) et GET /pec/{id}/facturation (T2, `FacturationPec`,
+      `LigneFacturePec`, `SeanceNonFacturable`, `BaseFacturation`, `RaisonNonFacturable`, `RefusFacturation`). Livrés par le lot 2 (plus
+      aucun `x-livraison` pour S6b) : POST /pec/{id}/facture (T3, 201 ou 200), GET /factures-pec/{id} (T3), POST /factures-pec/{id}/avoir (T5), schémas `FacturePec`,
+      `GenererFacturePecRequest`, `SignalFacturation` ; `FacturationPec.factureActive` et `signaux` sont désormais alimentés ; `Encaissement.factureCnam` (nullable,
+      additif, dette D-69) dit qu'une séance est sur une facture CNAM active.
+    - Nouvelles permissions `FACTURE_PEC_GERER` et `MEMOIRE_SEANCES_LIRE` (KINE seulement par défaut ; la matrice des rôles est un seul fichier du serveur).
+    - Audit : actions READ_FACTURATION_PEC et READ_MEMOIRE_SEANCES (ressource PEC, `patient_id` renseigné).
+    - Nouveaux codes d'erreur : PEC_NON_CONFIRMEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE, LISTE_SEANCES_CHANGEE, PEC_FACTUREE (ces six sont du lot 2 : la
+      génération, la réouverture ; PEC_FACTUREE sur POST /pec/{id}/reouverture). `SEANCE_FACTUREE` s'étend à PUT /rendez-vous/{id}/pec (détachement) et à la sortie d'EFFECTUE d'une
+      séance facturée à la CNAM même sans créance (lot 2).
+    - Les schémas et routes de la v0.8 (dont `Facture`, GET /factures/{id}) ne changent pas ; GET /factures/{id} et POST /factures/{id}/avoir répondent 404 pour une facture CNAM (lot 2) ; une facture de séance répond 404 sur /factures-pec.
+
+    ## Changements de la v0.8 par rapport à la v0.7.0 (plan S6a v0.2, ADR-028 ; encaissement, facture numérotée, avoir, mode essai)
+    - T1 : `ParametresCabinet` et `ModifierParametresCabinet` gagnent `tauxTvaBp` (0 à 10000, 700 par défaut), `tarifSeanceDefautMillimes`, `identifiantFiscal`,
+      `adresse` ; `ParametresCabinet.facturationReelle` (lecture seule) vaut faux tant que la confirmation écrite du comptable n'est pas enregistrée (MODE ESSAI :
+      l'API ne peut JAMAIS lever le mode).
+    - POST et GET /encaissements/{id} répondent 404 pour un patient archivé (comme POST /encaissements/{id}/facture), sans rien écrire.
+    - Plafond d'un tarif : 100 000 000 millimes (100 000 DT), `tarifTotalMillimes` et `tarifSeanceDefautMillimes` (constante unique du code, mêmes bornes en base).
+    - T2 : POST /encaissements (ouvrir, idempotent) et GET /encaissements/{id}. Schémas `PatientNom` (minimisation : ni téléphone ni date de naissance),
+      `TypeDocument`, `Regularisation`, `Encaissement` (modifié : `patient` est un `PatientNom`, + `horsAccord`, `typeDocument`, `facture`, `regularisation`).
+    - T3 : POST /encaissements/{id}/facture (idempotent), GET /factures/{id}, POST /factures/{id}/avoir. Schémas `Facture` (factures ET avoirs), `FactureRef`,
+      `MotifAvoir`, `AvoirRequest`. Mode essai : `essai` vrai, numéro affiché `E-0001/2026`, suite séparée. Aucune route DELETE ni PUT sur ces ressources.
+    - T4 à T8 (livrés) : `Recu` (patient `PatientNom`, `afficherTva` retiré, `numeroAffiche` `R-0001/2026`), `PaiementEmis` (`recu`
+      ET `facture` nullables), `LigneCaisse` (`PatientNom`), `SoldePatient` (+ `encaissementsARegulariser`), POST /encaissements/{id}/corriger.
+    - Lot 2 (additif) : `Recu.encaissementId` et `Recu.paiementId`, `LigneCaisse.encaissementId` (demande du front) ; 409 ENCAISSEMENT_NON_CORRIGEABLE
+      énumère `raison` (PAIEMENT_ACTIF, FACTURE_ACTIVE, ENCAISSEMENT_ABANDONNE) ; `confirmerHorsAccord = true` exige PRISE_EN_CHARGE_ECRIRE (403 pour la secrétaire, D-31)
+      sur PUT /rendez-vous/{id}/statut et PUT /rendez-vous/{id}/pec ; `PaiementRequest.montantMillimes` plafonné à 100 000 000.
+    - Nouvelle permission `ENCAISSEMENT_ANNULER` (KINE seulement : annuler un paiement, avoir, corriger). Nouveaux codes d'erreur : `SEANCE_FACTUREE`,
+      `DOCUMENT_NON_FACTURABLE`, `FACTURE_DEJA_ANNULEE`, `ENCAISSEMENT_NON_CORRIGEABLE` ; avertissements `TARIF_PEC_MANQUANT`, `PART_CNAM_A_REGULARISER`.
+      Audit : actions CREATE_FACTURE, READ_FACTURE, CREATE_AVOIR, UPDATE_ENCAISSEMENT ; ressource FACTURE.
+
+    ## Changements de la v0.7 par rapport à la v0.6.0 (plan S3b v0.1, ADR-027 ; jours fériés du cabinet, tous additifs)
+    - Nouveau GET, POST et DELETE /cabinet/jours-feries (schémas `JourFerie`, `JourFerieEcriture`). Lecture AGENDA_LIRE, écriture CABINET_PARAMETRER.
+      Saisie manuelle uniquement : aucun jour férié n'est préchargé. Aucune modification (pas de PUT) ; la suppression est physique et auditée.
+    - `SerieRequest.sauterJoursFeries` (défaut vrai). Un jour demandé qui est un férié du cabinet n'est ni une occurrence, ni un conflit : la
+      série CRÉE toujours `nombre` séances et se termine plus tard. Un rendez-vous isolé est une série de 1.
+    - `SimulationSerie.joursFeriesSautes` et `SerieCreee.joursFeriesSautes` (obligatoires, vides si aucun) ; `datesSautees` reste réservé aux conflits.
+    - Nouveau code d'erreur `JOUR_FERIE_DEJA_EXISTANT` (409) ; nouveau code de champ `TROP_DE_JOURS_FERIES` (400, `joursSemaine`).
+    - Audit : actions CREATE_JOUR_FERIE et DELETE_JOUR_FERIE, ressource JOUR_FERIE (details jour et libelle, jamais de patient).
+    - Aucune nouvelle permission.
+
+    ## Changements de la v0.6 par rapport à la v0.5.1 (plan S4 v0.3 ; S4-19 rattachement rétroactif, S4-20 qualité, D-26 minimisation)
+    - D-26 : nouveau schéma `PatientRef` (id, nom, prenom, consentementRecueilli). `RendezVous.patient`, `Pec.patient` et `PecPreSaisie.patient`
+      l'utilisent : l'agenda et la PEC ne renvoient plus téléphone, date de naissance ni `champsManquants` du patient. Les listes et la fiche
+      patient gardent `PatientResume` (inchangé).
+    - S4-19 : nouveau GET /series?patientId= (schéma `SerieResume`) pour choisir la série à rattacher après coup (la liste des rendez-vous
+      est limitée à 31 jours). Règles de rattachement précisées sur PUT /rendez-vous/{id}/pec et POST /pec/{id}/rattachements : AUCUNE
+      comparaison entre la date d'une séance et la date de la PEC ; `horsAccord` seulement si le rattachement dépasse les séances
+      autorisées (accord EN_ATTENTE : jamais, la séance est seulement « sans accord » à l'affichage) ; détacher remet `horsAccord` à faux.
+    - Nouveau code d'erreur `RDV_DEJA_RATTACHE` (409) ; nouveau schéma `ProblemeHorsAccord` (extension `nbHorsAccord`) pour
+      HORS_ACCORD_CONFIRMATION_REQUISE ; PEC_VERROUILLEE documenté sur PUT /rendez-vous/{id}/statut.
+    - `RendezVous.horsAccord` devient `required` ; `ResumePec` gagne `required` ; `SerieRequest.pecId` précisé (simulation : ignoré).
+    - S4-20 : la qualité (`QualitePec`) est facultative, jamais exigée pour confirmer, suggérée seulement pour un assuré principal.
+    - S4-12 (décision du CEO) : la confirmation n'exige pas d'accord ; l'accord et `nbAutorisees` restent modifiables après confirmation.
+    - Aucune nouvelle permission, aucune nouvelle action d'audit (GET /series est audité LIST_RDV avec `details.serie`).
+
+    ## Changements de la v0.5 par rapport à la v0.4 (précisions et un code d'erreur, aucun schéma ne change de propriétés)
+    - S2 : POST /patients/{id}/consentements répond 409 `CONSENTEMENT_DEJA_ACTIF` quand un consentement courant (non retiré) existe ;
+      plus aucun remplacement silencieux : il faut d'abord retirer (DELETE /patients/{id}/consentements/courant).
+    - S2 : `Patient.consentement` est, après un retrait, le DERNIER consentement avec `retireLe` renseigné (nul seulement si le patient
+      n'en a jamais eu) ; `consentementRecueilli` vaut faux après un retrait.
+    - S2 : GET /patients/{id} répond 404 pour un patient archivé, avec un corps identique à celui d'un identifiant inconnu.
+    - S2 : POST et DELETE de consentement ne modifient PAS la `version` de la fiche patient.
+    - S2 : `numeroPiece` est normalisé puis validé par le serveur (5 à 20 caractères alphanumériques après normalisation) ; le serveur reste
+      l'autorité. Un numéro saisi avec espaces ou tirets est accepté s'il est valide après normalisation. Les bornes `minLength` et `maxLength`
+      sont retirées du schéma (elles s'appliquaient à la saisie brute, ce qui était faux).
+    - S2 : READ_PATIENT est audité à chaque lecture de fiche, y compris celle que fait le formulaire de modification.
+    - Nouveau code d'erreur de premier niveau : `CONSENTEMENT_DEJA_ACTIF`. Aucune nouvelle permission, aucune nouvelle action d'audit.
+
+    ## Changements de la v0.4 par rapport à la v0.3 (tous additifs)
+    - S4 : nouveau chemin GET /referentiels/centres-cnam (tag referentiels), liste des bureaux CNAM (table globale en lecture seule, ADR-026).
+    - S4 : nouveaux schémas `CentreCnam` et `AvertissementPec`.
+    - S4 : `Pec` et `PecResume` gagnent `bureauCnamNom` (nullable) ; `Pec` gagne `avertissements` (tableau, éventuellement vide).
+      Un code de bureau absent du référentiel n'est PAS une erreur : la PEC est acceptée et porte l'avertissement BUREAU_CNAM_INCONNU.
+    - Aucun nouveau code d'erreur, aucune nouvelle permission (lecture par PRISE_EN_CHARGE_LIRE).
+
+    ## Changements de la v0.3 par rapport à la v0.2
+    - S1 (contrat livré) INCHANGÉ, sauf : paramètre `patientId` de GET /audit-logs, valeurs ajoutées aux énumérations extensibles
+      (`Permission` : CABINET_PARAMETRER ; `AuditAction` ; `TypeRessource` ; `CodeErreur`). Aucun schéma de S1 ne change de propriétés.
+    - S2 : `cin` remplacé par `typePiece` + `numeroPiece` ; `adresse` ajoutée ; `telephone` obligatoire ; `champsManquants` (fiche incomplète) ;
+      `champsEnDoublon` vaut PIECE ou AFFILIATION ; paramètres de recherche `numeroPiece` et `typePiece` ; affiliation et type d'assuré facultatifs.
+    - S3 : `dureeMinutes` facultative à la création d'une série (défaut du cabinet) et exposée sur chaque rendez-vous ; PATCH d'un rendez-vous
+      accepte la durée seule (`ModifierRendezVous`, ex-`DeplacerRendezVous`) ; nouveaux GET et PATCH /cabinet/parametres.
+    - S4 (nouveau) : /pec et sous-ressources ; `pecId` à la création d'une série ; `pec`, `horsAccord` sur RendezVous ; `confirmerHorsAccord` sur
+      le changement de statut ; PUT /rendez-vous/{id}/pec.
+    - S6a (nouveau) : /encaissements, /paiements, /recus, /caisse, /patients/{id}/solde ; `tauxTvaBp` et `tarifSeanceDefautMillimes` dans les paramètres du cabinet.
 
     ## Session et CSRF
     - Session par cookie `SESSION` (HttpOnly, Secure, SameSite=Strict), ouverte par POST /auth/login (nouvel identifiant à chaque connexion).
@@ -25,9 +174,13 @@ info:
     `errors[].code`). Voir les schémas `CodeErreur` et `CodeErreurChamp` (catalogue, extensible : un client doit tolérer un code inconnu).
     Le champ `type` vaut `urn:kine:erreur:<code>` et `title` la phrase HTTP standard (information, non traduite).
     429 sur POST /auth/login : produit par le reverse proxy (limitation de débit), corps non problem+json.
+    Une ressource d'un autre cabinet répond TOUJOURS 404 `RESSOURCE_INTROUVABLE`, identique à un identifiant inexistant.
 
     ## Valeurs nulles
     Le back sérialise les champs nuls (`null` explicite). Les champs `nullable: true` ci-dessous peuvent donc valoir `null`.
+
+    ## Montants
+    Tous les montants sont des entiers en millimes (1 DT = 1000 millimes), champs `*Millimes`. Le taux de TVA est en points de base (700 = 7 %).
 servers:
   - url: /api/v1
 security:
@@ -40,6 +193,13 @@ tags:
   - name: audit
   - name: patients
   - name: agenda
+  - name: cabinet
+  - name: pec
+  - name: referentiels
+  - name: encaissement
+  - name: facturation-pec
+  - name: moi
+  - name: declaration
 
 paths:
   /config:
@@ -211,6 +371,137 @@ paths:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
 
+  /referentiels/centres-cnam:
+    get:
+      tags: [referentiels]
+      x-livraison: S4 (ADR-026)
+      summary: Référentiel des bureaux (centres) CNAM, table GLOBALE en lecture seule identique pour tous les cabinets
+      description: |
+        Permission PRISE_EN_CHARGE_LIRE (aucune nouvelle permission). Non paginée (une soixantaine de lignes), triée par code croissant,
+        bureaux actifs ET inactifs (un bureau désactivé garde son nom pour les PEC existantes ; le sélecteur n'affiche que les actifs).
+        Non auditée (aucune donnée de patient ni de cabinet). Réponse `Cache-Control: no-store`. Aucun fax ni téléphone.
+        La liste est chargée par migration à partir d'un export NON officiel d'un logiciel concurrent, tel qu'observé (décision du CEO
+        du 2026-11-20), à valider avec la CNAM ou la sœur kiné : elle peut être incomplète ou contenir des erreurs. Un code de bureau saisi
+        sur une PEC et absent de cette liste n'est jamais refusé. Il n'y a pas d'opération d'écriture : toute correction passe par une migration.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CentreCnam' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /cabinet/parametres:
+    get:
+      tags: [cabinet]
+      x-livraison: S3 (fuseau, dureeSeanceDefautMinutes) ; S6a T1 (tauxTvaBp, tarifSeanceDefautMillimes, identifiantFiscal, adresse, facturationReelle)
+      summary: Paramètres du cabinet de l'utilisateur connecté
+      description: |
+        Le cabinet est toujours celui de la session (aucun identifiant de cabinet dans l'URL). Permission AGENDA_LIRE
+        (la secrétaire a besoin de la durée et du tarif par défaut). Non audité (aucune donnée patient).
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametresCabinet' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    patch:
+      tags: [cabinet]
+      x-livraison: S3 ; S6a T1
+      summary: Modifier les paramètres du cabinet (permission CABINET_PARAMETRER ; audit UPDATE_CABINET_PARAMETRES avec ancienne et nouvelle valeur)
+      description: |
+        Les champs absents ou nuls sont inchangés. Un changement de durée par défaut n'affecte aucune série ni aucun rendez-vous existant ;
+        un changement de taux de TVA n'affecte aucun document déjà émis.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModifierParametresCabinet' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametresCabinet' }
+        '400':
+          description: |
+            VALIDATION_ERROR. errors[] : `dureeSeanceDefautMinutes` OUT_OF_RANGE (5 à 480) ; `tauxTvaBp` OUT_OF_RANGE (0 à 10000) ;
+            `tarifSeanceDefautMillimes` OUT_OF_RANGE (de 1 à 100 000 000 millimes, soit 100 000 DT) ; `identifiantFiscal` et `adresse` INVALID_LENGTH.
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /cabinet/jours-feries:
+    get:
+      tags: [cabinet]
+      x-livraison: S3b-1
+      summary: Jours fériés du cabinet entre deux dates (permission AGENDA_LIRE ; non audité)
+      description: |
+        Le cabinet est toujours celui de la session. Triés par `jour` croissant, bornes incluses. Les deux paramètres sont obligatoires,
+        `from` doit être inférieur ou égal à `to` et l'écart ne dépasse pas 366 jours (sinon 400 OUT_OF_RANGE sur `to`).
+        Réponse sans cache (Cache-Control no-store).
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/JourFerie' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    post:
+      tags: [cabinet]
+      x-livraison: S3b-1
+      summary: Ajouter un jour férié (permission CABINET_PARAMETRER ; audit CREATE_JOUR_FERIE)
+      description: |
+        Le libellé est rogné puis validé (1 à 80 caractères, l'arabe est accepté). Un seul jour férié par date et par cabinet.
+        Aucun effet sur les séries ni les rendez-vous existants.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JourFerieEcriture' }
+      responses:
+        '201':
+          description: Jour férié créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JourFerie' }
+        '400':
+          description: |
+            VALIDATION_ERROR. errors[] : `jour` REQUIRED, INVALID_FORMAT ou OUT_OF_RANGE (2000 à 2100) ; `libelle` REQUIRED ou INVALID_LENGTH (1 à 80).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409':
+          description: Ce cabinet a déjà un jour férié à cette date (code JOUR_FERIE_DEJA_EXISTANT)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /cabinet/jours-feries/{id}:
+    delete:
+      tags: [cabinet]
+      x-livraison: S3b-1
+      summary: Supprimer un jour férié (permission CABINET_PARAMETRER ; audit DELETE_JOUR_FERIE)
+      description: |
+        Suppression physique (corriger un libellé = supprimer puis recréer). Aucun effet sur les séries ni les rendez-vous existants.
+        Un identifiant inconnu ou d'un autre cabinet répond 404, corps identique.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204': { description: Supprimé }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
   /audit-logs:
     get:
       tags: [audit]
@@ -219,8 +510,9 @@ paths:
         - { name: from, in: query, schema: { type: string, format: date }, description: Date incluse (fuseau du cabinet) }
         - { name: to, in: query, schema: { type: string, format: date }, description: Date incluse }
         - { name: utilisateurId, in: query, schema: { type: string, format: uuid } }
+        - { name: patientId, in: query, x-livraison: S2, schema: { type: string, format: uuid }, description: Lignes qui concernent ce patient du cabinet ("qui a ouvert ce dossier") ; un identifiant d'un autre cabinet renvoie une page vide }
         - { name: action, in: query, schema: { $ref: '#/components/schemas/AuditAction' } }
-        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageBornee' }
         - { $ref: '#/components/parameters/Size' }
       responses:
         '200':
@@ -231,7 +523,7 @@ paths:
         '400':
           description: |
             VALIDATION_ERROR ; errors[].field = nom du paramètre : `page` OUT_OF_RANGE, `size` OUT_OF_RANGE (1 à 100),
-            `from`, `to`, `utilisateurId`, `action` INVALID_FORMAT (valeur illisible).
+            `from`, `to`, `utilisateurId`, `patientId`, `action` INVALID_FORMAT (valeur illisible).
           content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
@@ -242,9 +534,10 @@ paths:
       summary: Recherche et liste (audit SEARCH_PATIENT)
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Mots recherchés dans nom, prénom, téléphone ; insensible casse/accents }
-        - { name: cin, in: query, schema: { type: string }, description: Recherche exacte (index aveugle) }
-        - { name: numeroAffiliation, in: query, schema: { type: string }, description: Recherche exacte (index aveugle) ; renvoie aussi les ayants droit du même assuré }
-        - { $ref: '#/components/parameters/Page' }
+        - { name: numeroPiece, in: query, schema: { type: string, maxLength: 30 }, description: Recherche exacte du n° de pièce (index aveugle) ; avec `typePiece` si connu, sinon CIN et passeport }
+        - { name: typePiece, in: query, schema: { $ref: '#/components/schemas/TypePiece' } }
+        - { name: numeroAffiliation, in: query, schema: { type: string, maxLength: 30 }, description: Recherche exacte (index aveugle) ; renvoie aussi les ayants droit du même assuré }
+        - { $ref: '#/components/parameters/PageBornee' }
         - { $ref: '#/components/parameters/Size' }
       responses:
         '200':
@@ -259,9 +552,12 @@ paths:
       tags: [patients]
       summary: Créer une fiche (audit CREATE_PATIENT)
       description: |
-        Détection de doublon (v0.2, S2 critères 5 et 9) :
-        - CIN identique dans le cabinet : doublon, toujours.
-        - n° d'affiliation identique : doublon SEULEMENT si la fiche créée n'est pas AYANT_DROIT ET si la fiche existante
+        Obligatoires : nom, prénom, téléphone. La pièce d'identité, le médecin prescripteur ou la pathologie, l'affiliation et le type
+        d'assuré sont FACULTATIFS : un patient non inscrit à la CNAM se crée sans affiliation ni type et sans aucun avertissement CNAM.
+        La fiche incomplète est signalée par `champsManquants`, pas refusée (décision du CEO en attente sur ce point, voir plan S2).
+        Détection de doublon :
+        - pièce identique dans le cabinet (même type de pièce) : doublon, toujours (champ PIECE) ;
+        - n° d'affiliation identique : doublon SEULEMENT si la fiche créée a une affiliation, n'est pas AYANT_DROIT ET si la fiche existante
           n'est pas AYANT_DROIT (typeAssure nul compte comme assuré principal). Un n° d'assuré est partagé dans une famille.
       parameters:
         - { name: confirmerDoublon, in: query, schema: { type: boolean, default: false }, description: Crée malgré un doublon détecté }
@@ -289,6 +585,10 @@ paths:
     get:
       tags: [patients]
       summary: Détail (audit READ_PATIENT), inclut l'état du consentement
+      description: |
+        READ_PATIENT est audité à CHAQUE lecture de fiche, y compris celle que fait le formulaire de modification (pas de lecture « technique »
+        non journalisée). Un patient archivé répond 404 RESSOURCE_INTROUVABLE, avec un corps identique à celui d'un identifiant inconnu
+        ou d'un autre cabinet (aucune différence observable).
       responses:
         '200':
           description: OK
@@ -297,11 +597,13 @@ paths:
               schema: { $ref: '#/components/schemas/Patient' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
-        '404': { $ref: '#/components/responses/Introuvable' }
+        '404':
+          description: Inexistant, archivé ou appartenant à un autre cabinet (code RESSOURCE_INTROUVABLE, corps identique dans les trois cas)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
     put:
       tags: [patients]
       summary: Modifier (audit UPDATE_PATIENT, verrou optimiste)
-      description: Même règle de doublon qu'à la création si le CIN, le n° d'affiliation ou le type d'assuré change.
+      description: Même règle de doublon qu'à la création si la pièce, le n° d'affiliation ou le type d'assuré change.
       parameters:
         - { name: confirmerDoublon, in: query, schema: { type: boolean, default: false } }
       requestBody:
@@ -327,6 +629,12 @@ paths:
     post:
       tags: [patients]
       summary: Enregistrer le consentement (audit CREATE_CONSENTEMENT)
+      description: |
+        Refusé en 409 CONSENTEMENT_DEJA_ACTIF si le patient a déjà un consentement courant (non retiré) : il n'y a AUCUN remplacement
+        silencieux. Pour recueillir une nouvelle version du texte, retirer d'abord le consentement courant
+        (DELETE /patients/{id}/consentements/courant) puis enregistrer le nouveau. L'historique est conservé (une ligne par consentement).
+        Cette opération et le retrait ne modifient PAS la `version` de la fiche patient (pas de conflit de verrou optimiste pour un
+        formulaire de modification ouvert pendant ce temps).
       requestBody:
         required: true
         content:
@@ -342,13 +650,35 @@ paths:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: "Un consentement courant existe déjà (code CONSENTEMENT_DEJA_ACTIF) ; rien n'est écrit"
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
   /patients/{id}/consentements/courant:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     delete:
       tags: [patients]
       summary: Retirer le consentement courant (ajoute retire_le ; audit UPDATE_CONSENTEMENT)
+      description: |
+        Ne supprime rien (la ligne reste, `retireLe` est renseigné). Après le retrait, `Patient.consentement` renvoie ce dernier consentement
+        avec `retireLe` renseigné et `consentementRecueilli` vaut faux. Ne modifie PAS la `version` de la fiche patient.
       responses:
         '204': { description: Retiré }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /patients/{id}/solde:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [encaissement]
+      summary: Montant non payé par le patient et séances à encaisser (permission ENCAISSER ; audit READ_ENCAISSEMENT)
+      description: |
+        Encaissement inconnu, d'un autre cabinet ou dont le patient est ARCHIVÉ (fiche indisponible) : 404 `RESSOURCE_INTROUVABLE`, corps identique, rien d'audité.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SoldePatient' }
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
@@ -357,6 +687,10 @@ paths:
     post:
       tags: [agenda]
       summary: Simuler une série sans rien écrire
+      description: |
+        Une éventuelle `pecId` est IGNORÉE (rien n'est vérifié ni verrouillé, aucun audit). Les jours fériés du cabinet rencontrés sont
+        listés dans `joursFeriesSautes` (jamais dans les conflits). 400 `joursSemaine` TROP_DE_JOURS_FERIES si `nombre` séances ne tiennent
+        pas dans les 400 jours qui suivent `dateDebut`.
       requestBody:
         required: true
         content:
@@ -364,7 +698,7 @@ paths:
             schema: { $ref: '#/components/schemas/SerieRequest' }
       responses:
         '200':
-          description: Occurrences proposées avec indicateur de conflit (conflit calculé PAR PRATICIEN)
+          description: Occurrences proposées avec indicateur de conflit (conflit calculé PAR PRATICIEN, sur la durée réelle de chaque occurrence)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SimulationSerie' }
@@ -373,9 +707,38 @@ paths:
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
   /series:
+    get:
+      tags: [agenda]
+      x-livraison: S4 (S4-19)
+      summary: Séries de séances d'un patient avec leurs comptes (permission AGENDA_LIRE ; audit LIST_RDV avec details.serie = true)
+      description: |
+        Sert à choisir la série à rattacher après coup à une PEC (S4-19) : la liste des rendez-vous est limitée à 31 jours, or les séances
+        déjà faites peuvent être plus anciennes. Triées de la plus récente à la plus ancienne (`dateDebut`), non paginées (quelques séries par
+        patient). Un patient inconnu, archivé ou d'un autre cabinet renvoie une liste VIDE (comme GET /pec). Les comptes sont calculés
+        par une requête groupée.
+      parameters:
+        - { name: patientId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SerieResume' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
     post:
       tags: [agenda]
       summary: Créer une série (atomique ; audit CREATE_SERIE)
+      description: |
+        Un patient sans PEC est le cas courant : la série est créée sans PEC et aucun compteur n'est associé. `pecId` (S4) rattache tous
+        les rendez-vous créés (et la série) à une PEC du même patient ; une PEC d'un autre cabinet répond 404, d'un autre patient 400 (`pecId` INVALID),
+        DEPOSEE ou REMBOURSEE 409 PEC_VERROUILLEE. Les rendez-vous créés sont PLANIFIE : aucun n'est jamais « hors accord » à la création.
+        S3b : un jour férié du cabinet n'est ni un conflit ni un refus ; avec `sauterJoursFeries` vrai (défaut) il est sauté et la série
+        crée tout de même `nombre` séances (elle se termine plus tard), les fériés sautés sont renvoyés dans `joursFeriesSautes`.
+        400 `joursSemaine` TROP_DE_JOURS_FERIES si `nombre` séances ne tiennent pas dans les 400 jours qui suivent `dateDebut` ; rien n'est écrit.
       requestBody:
         required: true
         content:
@@ -389,6 +752,10 @@ paths:
                       type: string
                       enum: [REFUSER, SAUTER]
                       default: REFUSER
+                      description: |
+                        REFUSER (défaut) : un seul conflit annule toute la série (409 CRENEAU_OCCUPE).
+                        SAUTER : les dates en conflit sont ignorées et listées dans `datesSautees` ; si TOUTES les dates sont en conflit,
+                        rien n'est créé et la réponse est 409 CRENEAU_OCCUPE.
       responses:
         '201':
           description: Série créée
@@ -400,7 +767,10 @@ paths:
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
         '409':
-          description: Conflits de créneau (code CRENEAU_OCCUPE, extension conflits) ; rien n'est créé
+          description: |
+            Conflits de créneau (code CRENEAU_OCCUPE, extension `conflits`) ; rien n'est créé. `conflits` peut être VIDE : requête perdante
+            d'une course (un créneau pris entre la vérification et l'écriture), ou SAUTER avec toutes les dates en conflit. Ou PEC_VERROUILLEE
+            si `pecId` vise une PEC déposée.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemeConflits' }
@@ -408,7 +778,10 @@ paths:
   /rendez-vous:
     get:
       tags: [agenda]
-      summary: Rendez-vous d'une période, 31 jours maximum (audit LIST_RDV)
+      summary: Rendez-vous d'une période (audit LIST_RDV)
+      description: |
+        Écart `to - from` de 31 jours au plus (bornes incluses, soit 32 jours calendaires au maximum) ; au-delà : 400.
+        Le résumé du patient (`PatientRef`) ne contient ni téléphone ni date de naissance (D-26).
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
         - { name: to, in: query, required: true, schema: { type: string, format: date } }
@@ -430,12 +803,16 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     patch:
       tags: [agenda]
-      summary: Déplacer un rendez-vous, éventuellement vers un autre praticien (audit UPDATE_RDV) ; la série reste intacte
+      summary: Déplacer, changer la durée ou réaffecter UN rendez-vous (audit UPDATE_RDV) ; la série reste intacte
+      description: |
+        Au moins un champ parmi `debut`, `dureeMinutes`, `praticienId` (sinon 400 `corps` REQUIRED). `debut` seul garde la durée actuelle ;
+        `dureeMinutes` seule garde le début et change seulement CE rendez-vous (durée par séance). Le conflit est recalculé sur l'intervalle
+        réel chez le praticien cible.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/DeplacerRendezVous' }
+            schema: { $ref: '#/components/schemas/ModifierRendezVous' }
       responses:
         '200':
           description: OK
@@ -446,12 +823,21 @@ paths:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
-        '409': { description: CRENEAU_OCCUPE ou VERSION_CONFLICT, content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemeConflits' } } } }
+        '409':
+          description: CRENEAU_OCCUPE (extension conflits, éventuellement vide si la requête perd une course) ou VERSION_CONFLICT
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemeConflits' } } }
   /rendez-vous/{id}/statut:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     put:
       tags: [agenda]
       summary: Changer le statut (audit UPDATE_RDV)
+      description: |
+        S4 : passer à EFFECTUE un rendez-vous rattaché à une PEC dont les séances autorisées sont épuisées (ou dont l'accord est REFUSEE) exige
+        `confirmerHorsAccord = true` (sinon 409 HORS_ACCORD_CONFIRMATION_REQUISE avec `nbHorsAccord` et rien n'est écrit) ; la séance est alors marquée
+        `horsAccord`. Accord EN_ATTENTE : jamais hors accord (la séance est « sans accord » à l'affichage). Quitter EFFECTUE remet `horsAccord`
+        à faux. Entrer ou quitter EFFECTUE pour un rendez-vous rattaché à une PEC DEPOSEE ou REMBOURSEE : 409 PEC_VERROUILLEE.
+        S6a T8 : quitter EFFECTUE une séance encaissée est refusé (409 SEANCE_ENCAISSEE), une séance facturée aussi (409 SEANCE_FACTUREE) ; sinon la créance de la séance
+        est abandonnée dans la même transaction. S6a T8b (D-31) : `confirmerHorsAccord = true` exige PRISE_EN_CHARGE_ECRIRE (403 ACCES_REFUSE pour la secrétaire, rien n'est écrit).
       requestBody:
         required: true
         content:
@@ -467,7 +853,1026 @@ paths:
         '401': { $ref: '#/components/responses/NonAuthentifie' }
         '403': { $ref: '#/components/responses/Interdit' }
         '404': { $ref: '#/components/responses/Introuvable' }
-        '409': { description: Créneau occupé en cas de retour à un statut actif, ou VERSION_CONFLICT, content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemeConflits' } } } }
+        '409':
+          description: |
+            CRENEAU_OCCUPE en cas de retour à un statut actif, VERSION_CONFLICT, HORS_ACCORD_CONFIRMATION_REQUISE (extension `nbHorsAccord`),
+            PEC_VERROUILLEE, SEANCE_ENCAISSEE, SEANCE_FACTUREE.
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ProblemeConflits'
+                  - $ref: '#/components/schemas/ProblemeHorsAccord'
+  /rendez-vous/{id}/pec:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    put:
+      tags: [pec]
+      x-livraison: S4 (S4-19)
+      summary: Rattacher ou détacher UN rendez-vous d'une PEC, y compris après la séance (audit UPDATE_RDV ; permissions AGENDA_ECRIRE et PRISE_EN_CHARGE_LIRE)
+      description: |
+        Aucune limite de rétroactivité et AUCUNE comparaison entre la date du rendez-vous et la date de création ou d'édition de la PEC.
+        `pecId` nul détache : `horsAccord` est remis à faux, les compteurs se recalculent ; détacher un rendez-vous sans PEC répond 200 sans rien écrire.
+        Rattacher : la PEC doit appartenir au même cabinet (sinon 404) et au même patient (sinon 400 `pecId` INVALID), et ne pas être DEPOSEE ni
+        REMBOURSEE (409 PEC_VERROUILLEE, aussi pour détacher). Un rendez-vous déjà rattaché à une AUTRE PEC répond 409 RDV_DEJA_RATTACHE (le détacher d'abord) ;
+        même PEC : 200 sans rien écrire.
+        Rendez-vous EFFECTUE : accord EN_ATTENTE, rattaché sans confirmation et non hors accord (« sans accord » à l'affichage) ; sinon, si les séances
+        autorisées sont épuisées (ou l'accord REFUSEE), 409 HORS_ACCORD_CONFIRMATION_REQUISE avec `nbHorsAccord` = 1 et rien n'est écrit, puis
+        `confirmerHorsAccord = true` rattache le rendez-vous en `horsAccord`. Rendez-vous PLANIFIE, ABSENT ou ANNULE : rattaché, jamais hors accord.
+        Audit UPDATE_RDV : `details.pecId` (ancien et nouveau) et `details.horsAccord`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RattacherRendezVous' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RendezVous' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: VERSION_CONFLICT, PEC_VERROUILLEE, RDV_DEJA_RATTACHE, SEANCE_FACTUREE (détachement d'une séance d'une facture CNAM active, S6b), HORS_ACCORD_CONFIRMATION_REQUISE (extension `nbHorsAccord`)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemeHorsAccord' } } }
+
+  /pec/pre-saisie:
+    get:
+      tags: [pec]
+      x-livraison: S4
+      summary: Valeurs proposées à la création d'une PEC pour un patient (audit READ_PEC) ; n'écrit rien sur le patient
+      parameters:
+        - { name: patientId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PecPreSaisie' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /pec:
+    get:
+      tags: [pec]
+      x-livraison: S4
+      summary: Liste paginée des PEC (résumés sans n° d'assuré ; audit LIST_PEC). Un patient hors CNAM renvoie une page vide.
+      parameters:
+        - { name: patientId, in: query, schema: { type: string, format: uuid } }
+        - { name: statutCycle, in: query, schema: { $ref: '#/components/schemas/StatutCycle' } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagePecResume' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    post:
+      tags: [pec]
+      x-livraison: S4
+      summary: Créer une PEC (audit CREATE_PEC ; statut d'accord EN_ATTENTE, cycle BROUILLON)
+      description: |
+        Le responsable est résolu comme un praticien (ADR-020) : un seul KINE actif = lui ; plusieurs = le KINE connecté ; sinon 400 REQUIRED
+        sur `responsableId` ; un identifiant qui n'est pas un KINE actif du cabinet répond 400 PRATICIEN_INVALIDE sur `responsableId`.
+        La PEC peut être créée avec un consentement non recueilli (avertissement non bloquant côté écran).
+        Le code de bureau est libre (1 à 10 caractères) : un code absent du référentiel des centres CNAM n'est PAS refusé, la réponse porte
+        `bureauCnamNom` nul et l'avertissement BUREAU_CNAM_INCONNU (liste non officielle, possiblement incomplète).
+        La qualité est facultative (S4-20).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PecCreation' }
+      responses:
+        '201':
+          description: Créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pec' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: CODE_PEC_DEJA_UTILISE (même bureau, année et n° d'ordre dans le cabinet)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /pec/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [pec]
+      x-livraison: S4
+      summary: Détail d'une PEC avec compteurs (audit READ_PEC)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pec' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    put:
+      tags: [pec]
+      x-livraison: S4
+      summary: Modifier une PEC (audit UPDATE_PEC, opération CHAMPS ; verrou optimiste)
+      description: |
+        REMPLACEMENT COMPLET (et non une modification partielle) : le corps porte tous les champs de la PEC. `bureauCnam`, `annee`, `numeroOrdre`
+        et `nbPrescrites` sont obligatoires comme à la création (400 REQUIRED s'il en manque ou s'ils sont nuls ; un bureau vide ou fait d'espaces est refusé).
+        Pour un champ facultatif (`qualite`, `affiliationRacine`, `affiliationCle`, `nomAssure`, `tarifCnamMillimes`, `frequenceParSemaine`,
+        `referenceOrdonnance`), `null` ou l'absence du champ EFFACE la valeur ; une chaîne vide efface aussi un texte. `responsableId` absent ou nul laisse le
+        responsable inchangé (un responsable est toujours défini). Le client envoie donc toujours l'état complet qu'il veut obtenir.
+        En BROUILLON : tous les champs sont modifiables. En CONFIRMEE : seuls `frequenceParSemaine` et `referenceOrdonnance` ; tout écart sur un autre champ
+        (dont la qualité) est refusé (409 PEC_FIGEE avec les champs concernés) : rouvrir la PEC d'abord. En DEPOSEE et REMBOURSEE : 409 PEC_VERROUILLEE.
+        Le statut de cycle n'est JAMAIS modifiable par cette opération (une propriété `statutCycle` éventuelle est ignorée).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PecModification' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pec' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: VERSION_CONFLICT, CODE_PEC_DEJA_UTILISE, PEC_FIGEE, PEC_VERROUILLEE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemePec' } } }
+  /pec/{id}/accord:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [pec]
+      x-livraison: S4
+      summary: Enregistrer ou corriger l'accord de la CNAM (audit UPDATE_PEC, opération ACCORD)
+      description: |
+        `ACCORDEE` avec `nbAutorisees` (>= 1) : le statut devient REDUITE si `nbAutorisees` < séances prescrites, ACCORDEE sinon ; le nombre
+        de séances prescrites n'est jamais écrasé. `REFUSEE` et `EN_ATTENTE` mettent les séances autorisées à 0. Possible en BROUILLON et en
+        CONFIRMEE (l'accord arrive souvent après la validation interne), pas en DEPOSEE ni REMBOURSEE. L'accord et `nbAutorisees` restent
+        modifiables après la confirmation (décision du CEO). Un accord enregistré ou corrigé ne modifie JAMAIS les séances déjà rattachées
+        (ni `horsAccord`) : un accord réduit sous les séances faites se lit dans `Compteurs.depassement`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccordRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pec' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: VERSION_CONFLICT, PEC_VERROUILLEE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /pec/{id}/confirmation:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [pec]
+      x-livraison: S4
+      summary: Confirmer la PEC (VALIDATION INTERNE par le kiné ; ce n'est pas un accord CNAM ; audit UPDATE_PEC, opération CONFIRMATION)
+      description: |
+        Exige : code complet (toujours vrai), n° d'assuré complet (racine ET clé), séances prescrites > 0, tarif CNAM > 0. N'exige PAS d'accord
+        reçu (une PEC EN_ATTENTE se confirme) et n'exige PAS de qualité. Le statut d'accord est inchangé. Une PEC dont l'accord est REFUSEE ne se
+        confirme pas (409 PEC_REFUSEE) ; si le cycle n'est pas BROUILLON : 409 TRANSITION_INTERDITE. Un bureau absent du référentiel des
+        centres CNAM n'empêche pas la confirmation (avertissement seulement).
+        Aucune opération de l'API ne pose DEPOSEE ni REMBOURSEE avant S7a.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pec' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: PEC_INCOMPLETE (extension champsManquants), PEC_REFUSEE, TRANSITION_INTERDITE, VERSION_CONFLICT
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemePec' } } }
+  /pec/{id}/reouverture:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [pec]
+      x-livraison: S4
+      summary: Rouvrir une PEC CONFIRMEE (retour à BROUILLON ; audit UPDATE_PEC, opération REOUVERTURE)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pec' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: TRANSITION_INTERDITE (le cycle n'est pas CONFIRMEE), PEC_VERROUILLEE, PEC_FACTUREE (une facture CNAM active existe, l'annuler d'abord par un avoir, S6b), VERSION_CONFLICT
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /pec/{id}/rattachements:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [pec]
+      x-livraison: S4 (S4-19)
+      summary: Rattacher à la PEC tous les rendez-vous SANS PEC d'une série, y compris déjà faits (audit UPDATE_PEC, opération RATTACHEMENT)
+      description: |
+        Permissions PRISE_EN_CHARGE_ECRIRE et AGENDA_ECRIRE. La série doit exister dans le cabinet (sinon 404) et être du même patient que la PEC
+        (sinon 400 `serieId` INVALID). Les rendez-vous de la série sans PEC sont rattachés quel que soit leur statut ; ceux déjà rattachés à une PEC
+        (la même ou une autre) ne sont pas modifiés ; la série porte désormais la PEC. AUCUNE comparaison entre la date d'une séance et la date de
+        création ou d'édition de la PEC : les séances faites avant la PEC comptent dans `faites`.
+        Accord EN_ATTENTE : aucune séance n'est hors accord (signal « sans accord » à l'affichage seulement). Sinon les séances EFFECTUE
+        du lot sont ordonnées par date puis identifiant : les premières, dans la limite des séances autorisées restantes, comptent normalement ; le
+        surplus (accord épuisé ou REFUSEE) est `horsAccord` et exige `confirmerHorsAccord = true`, sinon 409 HORS_ACCORD_CONFIRMATION_REQUISE avec
+        `nbHorsAccord` et RIEN n'est écrit (tout ou rien). Cycle DEPOSEE ou REMBOURSEE : 409 PEC_VERROUILLEE. Il n'existe pas de détachement
+        par série : on détache rendez-vous par rendez-vous (PUT /rendez-vous/{id}/pec).
+        Audit : UNE ligne UPDATE_PEC avec `serieId`, `nbRattaches`, `nbHorsAccord` et `rendezVousIds`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RattacherSerie' }
+      responses:
+        '200':
+          description: PEC avec compteurs à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pec' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: PEC_VERROUILLEE, HORS_ACCORD_CONFIRMATION_REQUISE (extension `nbHorsAccord`)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemeHorsAccord' } } }
+
+  /encaissements:
+    get:
+      tags: [encaissement]
+      summary: Encaissements (impayés patients avec soldeRestant=true ; audit LIST_IMPAYES)
+      parameters:
+        - { name: soldeRestant, in: query, schema: { type: boolean, default: false }, description: Seulement les encaissements OUVERTS dont le solde est supérieur à 0 }
+        - { name: patientId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageEncaissement' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    post:
+      tags: [encaissement]
+      x-livraison: S6a T2
+      summary: Ouvrir l'encaissement d'une séance EFFECTUE (permission ENCAISSER ; audit CREATE_ENCAISSEMENT) ; idempotent
+      description: |
+        Fige le tarif total, la part CNAM (tarif CNAM de la PEC si la séance a une PEC et n'est pas hors accord, sinon 0) et le reste à charge.
+        `tarifTotalMillimes` absent : tarif par défaut du cabinet ; sans défaut : 400 REQUIRED. Déjà ouvert : 200 et l'encaissement existant.
+        Création ou réouverture d'un encaissement abandonné : 201. PEC sans tarif CNAM : part 0, avertissement TARIF_PEC_MANQUANT et document RECU.
+        Si le tarif total est inférieur ou égal à la part CNAM, le reste à charge est 0 (rien à payer, aucun document).
+        Patient ARCHIVÉ (fiche indisponible) : 404 `RESSOURCE_INTROUVABLE`, comme pour la lecture et l'émission ; jamais 200 avec un nom vide.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OuvrirEncaissement' }
+      responses:
+        '200':
+          description: Déjà ouvert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Encaissement' }
+        '201':
+          description: Ouvert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Encaissement' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: SEANCE_NON_EFFECTUEE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /encaissements/a-ouvrir:
+    get:
+      tags: [encaissement]
+      x-livraison: S6a T7 (priorité P2)
+      summary: Séances EFFECTUE sans encaissement ouvert, période de 31 jours maximum (audit LIST_IMPAYES)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Triées par début ; liste bornée par la période
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RendezVous' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /encaissements/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [encaissement]
+      x-livraison: S6a T2
+      summary: Détail d'un encaissement avec ses paiements, son solde, son document et sa facture (permission ENCAISSER ; audit READ_ENCAISSEMENT)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Encaissement' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /encaissements/{id}/paiements:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [encaissement]
+      summary: Enregistrer un paiement ; reçu numéroté (document RECU) OU facture automatique au solde nul (document FACTURE) (audit CREATE_PAIEMENT)
+      description: |
+        Date du paiement = jour courant du cabinet (pas d'antidatage). Le montant va de 1 millime au solde restant (sinon 400 OUT_OF_RANGE).
+        Le document est numéroté sans trou dans la même transaction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaiementRequest' }
+      responses:
+        '201':
+          description: Paiement créé, avec son reçu OU la facture émise (le cas échéant)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaiementEmis' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: ENCAISSEMENT_ABANDONNE, VERSION_CONFLICT
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /paiements/{id}/annulation:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [encaissement]
+      summary: Annuler un paiement par une écriture inverse (permission ENCAISSEMENT_ANNULER ; rien n'est supprimé ; reçu marqué ANNULE ; audit CANCEL_PAIEMENT)
+      responses:
+        '200':
+          description: L'écriture d'annulation, le reçu annulé et l'encaissement à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaiementEmis' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: PAIEMENT_DEJA_ANNULE (ou tentative d'annuler une écriture d'annulation)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /recus/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [encaissement]
+      summary: Données du reçu à imprimer (reçu non fiscal d'un patient avec PEC ; audit READ_RECU) ; le rendu imprimable est fait par le navigateur (ADR-023)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recu' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /caisse:
+    get:
+      tags: [encaissement]
+      summary: Caisse d'un jour (audit READ_CAISSE)
+      description: Paiements et annulations dont la date de saisie est le jour demandé (fuseau du cabinet) ; une annulation compte en négatif le jour où elle est saisie.
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: Défaut = aujourd'hui (fuseau du cabinet) }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Caisse' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /encaissements/{id}/facture:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [encaissement]
+      x-livraison: S6a T3
+      summary: Émettre la facture d'une séance hors CNAM (permission ENCAISSER ; audit CREATE_FACTURE) ; idempotent
+      description: |
+        Sans corps. Facture PAR SÉANCE : TTC = reste à charge (document FACTURE seulement), TVA au taux du cabinet à cet instant (mémorisé sur la facture).
+        Mode essai (aucune confirmation du comptable pour ce cabinet) : `essai` vrai, suite de numéros séparée (`E-0001/2026`). Déjà émise : 200 et la
+        facture existante, aucun numéro consommé. Première émission : 201. Possible avant tout paiement tant que la créance est OUVERTE.
+        409 DOCUMENT_NON_FACTURABLE (document RECU : patient avec PEC) ; 409 ENCAISSEMENT_ABANDONNE.
+      responses:
+        '200':
+          description: Déjà émise
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Facture' }
+        '201':
+          description: Émise
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Facture' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: DOCUMENT_NON_FACTURABLE, ENCAISSEMENT_ABANDONNE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /factures/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [encaissement]
+      x-livraison: S6a T3
+      summary: Données d'une facture ou d'un avoir à imprimer (permission ENCAISSER ; audit READ_FACTURE) ; le rendu imprimable est fait par le navigateur (ADR-023)
+      description: Les mentions légales sont PROVISOIRES et vivent côté front (QO-42) ; le serveur ne livre que des données figées à l'émission (instantané).
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Facture' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /factures/{id}/avoir:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [encaissement]
+      x-livraison: S6a T3
+      summary: Annuler une facture par un avoir (permission ENCAISSEMENT_ANNULER ; audit CREATE_AVOIR)
+      description: |
+        Crée la ligne AVOIR (montants opposés à ceux de la facture, SON PROPRE numéro dans la même suite que les factures, essai ou réelle comme l'origine)
+        et passe la facture à ANNULEE, dans la même transaction. Le numéro de la facture annulée reste utilisé. Motif : liste fermée (aucun texte libre).
+        L'avoir n'annule PAS les paiements. Une nouvelle facture de la même séance reçoit un NOUVEAU numéro.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvoirRequest' }
+      responses:
+        '201':
+          description: L'avoir émis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Facture' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: FACTURE_DEJA_ANNULEE (facture déjà annulée, ou la ligne visée est un avoir)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /encaissements/{id}/corriger:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [encaissement]
+      summary: Re-figer l'instantané d'un encaissement (permission ENCAISSEMENT_ANNULER ; audit UPDATE_ENCAISSEMENT)
+      description: |
+        Recalcule la part CNAM et le reste à charge d'après l'état courant de la séance, et change éventuellement le tarif total. Refusé tant qu'un
+        paiement non annulé ou une facture active existe (409 ENCAISSEMENT_NON_CORRIGEABLE, extension `raison`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorrigerRequest' }
+      responses:
+        '200':
+          description: L'encaissement à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Encaissement' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: |
+            ENCAISSEMENT_NON_CORRIGEABLE avec l'extension `raison` (PAIEMENT_ACTIF : un paiement non annulé existe ; FACTURE_ACTIVE : une facture active existe ;
+            ENCAISSEMENT_ABANDONNE : la créance est abandonnée), ou VERSION_CONFLICT.
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /pec/{id}/memoire-seances:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [facturation-pec]
+      summary: Mémoire de séances d'une PEC à imprimer (permission MEMOIRE_SEANCES_LIRE ; audit READ_MEMOIRE_SEANCES) ; le rendu imprimable est fait par le navigateur (ADR-023)
+      description: |
+        Document NON numéroté, NON persisté, recalculé à chaque appel (aucune écriture). PEC de n'importe quel cycle. Liste les séances EFFECTUE de la PEC qui ne sont
+        PAS hors accord (dates locales du cabinet, ordre croissant) ; les séances PLANIFIE, ABSENT et hors accord n'y figurent pas
+        (`nbHorsAccordNonInclues` les compte, pour l'écran seulement). `frequenceParSemaine` est la fréquence PRESCRITE de la PEC (nulle si non renseignée).
+        404 pour une PEC inconnue, d'un autre cabinet, ou dont le patient est archivé (corps identique, rien d'audité).
+        Réponse `Cache-Control: no-store`. Ni téléphone, ni date de naissance, ni affiliation, ni nom d'assuré.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemoireSeances' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /pec/{id}/facturation:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [facturation-pec]
+      summary: État et aperçu de la facturation CNAM d'une PEC (permission FACTURE_PEC_GERER ; audit READ_FACTURATION_PEC) ; rien n'est écrit, aucun numéro consommé
+      description: |
+        Calcule, sans rien écrire, ce que contiendrait la facture CNAM de la PEC. Séances facturables : EFFECTUE de la PEC, par ordre chronologique, jusqu'au nombre
+        de séances autorisées. Séances non facturables et raison : HORS_ACCORD (séance hors accord), ENCAISSEE_HORS_CNAM (une créance non abandonnée de la séance a été
+        figée sans PEC), AU_DELA_ACCORD (au-delà des séances autorisées, les plus récentes d'abord). Montants en millimes, calculés sur le TOTAL (HT = TTC / (1 + taux)
+        arrondi au millime, TVA = TTC - HT) au taux COURANT du cabinet (indicatif : le taux est figé à la génération). Base de facturation : PART_CNAM (tarif CNAM de la PEC
+        par séance facturable), hypothèse QO-42b.
+        `generable` est calcule sur les regles seules (il peut rester vrai alors qu'une facture active existe : POST renvoie alors cette facture en 200, voir `factureActive`) ; sinon `refus` en donne la raison (PEC_NON_CONFIRMEE, PEC_VERROUILLEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT,
+        AUCUNE_SEANCE_FACTURABLE). L'accord doit être ACCORDEE ou REDUITE (hypothèse QO-55). `factureActive` est renseigné quand une facture PEC active existe (S6b T3) ;
+        `signaux` (SEANCES_NON_FACTUREES, ACCORD_REDUIT_APRES_FACTURE) ne sont posés que s'il y a une facture active (vides avant S6b T3). 404 pour une PEC inconnue, d'un
+        autre cabinet ou dont le patient est archivé. Réponse `Cache-Control: no-store`.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturationPec' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /pec/{id}/facture:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [facturation-pec]
+      summary: Générer la facture CNAM d'une PEC (permission FACTURE_PEC_GERER ; audit CREATE_FACTURE) ; idempotent
+      description: |
+        Une facture ACTIVE par PEC. Première génération : 201 ; facture déjà générée : 200 et la facture existante (audit READ_FACTURE), aucun numéro consommé, corps ignoré.
+        Le corps porte le nombre de séances et le total TTC de l'aperçu : un écart avec le calcul courant donne 409 LISTE_SEANCES_CHANGEE (rien n'est écrit).
+        409 : PEC_NON_CONFIRMEE, ACCORD_REQUIS (extension `raison` : EN_ATTENTE ou REFUSEE), TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE, LISTE_SEANCES_CHANGEE, PEC_VERROUILLEE.
+        Mode essai comme S6a : `essai` vrai et numéro `E-0001/2026` tant que le comptable n'a pas confirmé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenererFacturePecRequest' }
+      responses:
+        '200':
+          description: Déjà générée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturePec' }
+        '201':
+          description: Générée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturePec' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: PEC_NON_CONFIRMEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE, LISTE_SEANCES_CHANGEE, PEC_VERROUILLEE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /factures-pec/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [facturation-pec]
+      summary: Données d'une facture CNAM ou de son avoir à imprimer (permission FACTURE_PEC_GERER ; audit READ_FACTURE)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturePec' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /factures-pec/{id}/avoir:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [facturation-pec]
+      summary: Annuler une facture CNAM par un avoir (permissions ENCAISSEMENT_ANNULER ET FACTURE_PEC_GERER ; audit CREATE_AVOIR)
+      description: |
+        Mêmes règles que POST /factures/{id}/avoir (montants opposés, propre numéro dans la suite de l'origine, origine ANNULEE), plus : les séances de la facture sont
+        libérées (une nouvelle facture reçoit un NOUVEAU numéro). 409 PEC_VERROUILLEE si la PEC est DEPOSEE ou REMBOURSEE ; 409 FACTURE_DEJA_ANNULEE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvoirRequest' }
+      responses:
+        '201':
+          description: L'avoir émis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturePec' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: FACTURE_DEJA_ANNULEE, PEC_VERROUILLEE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+
+  /moi/premiers-pas:
+    get:
+      tags: [moi]
+      x-livraison: S-UI-4a
+      summary: Premiers pas de l'utilisateur connecté (checklist calculée à la lecture, tout utilisateur authentifié ; non audité)
+      description: |
+        Cinq étapes au plus, calculées à chaque lecture par des comptages filtrés par le cabinet de la session : tarif par défaut renseigné (la durée par défaut a toujours une valeur),
+        au moins un patient non archivé, au moins une série ou un rendez-vous planifié (PLANIFIE ou EFFECTUE), au moins une PEC (étape absente sans le droit PRISE_EN_CHARGE_ECRIRE),
+        au moins un paiement saisi. Aucune donnée de santé n'est lue ni renvoyée. Si toutes les étapes sont faites, la PREMIÈRE lecture mémorise la visite de fin et renvoie `masquee` =
+        le masquage manuel ; les suivantes renvoient `masquee: true` (masquage automatique côté serveur). Pas d'écriture au journal d'audit.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PremiersPas' }
+              examples:
+                kine_cabinet_neuf:
+                  summary: Kiné, cabinet neuf (exemple fictif)
+                  value:
+                    etapes:
+                      - { code: TARIF_DUREE, fait: false, droitRequis: CABINET_PARAMETRER, lienFront: /parametres }
+                      - { code: PREMIER_PATIENT, fait: false, droitRequis: PATIENT_ECRIRE, lienFront: /patients/nouveau }
+                      - { code: PREMIERE_PLANIFICATION, fait: false, droitRequis: AGENDA_ECRIRE, lienFront: /agenda }
+                      - { code: PREMIERE_PEC, fait: false, droitRequis: PRISE_EN_CHARGE_ECRIRE, lienFront: /patients }
+                      - { code: PREMIER_ENCAISSEMENT, fait: false, droitRequis: ENCAISSER, lienFront: /agenda }
+                    faites: 0
+                    total: 5
+                    masquee: false
+                secretaire_tarif_manquant:
+                  summary: "Secrétaire, tarif non renseigné (étape bloquée, lienFront nul, pas d'étape PEC ; exemple fictif)"
+                  value:
+                    etapes:
+                      - { code: TARIF_DUREE, fait: false, droitRequis: CABINET_PARAMETRER, lienFront: null }
+                      - { code: PREMIER_PATIENT, fait: true, droitRequis: PATIENT_ECRIRE, lienFront: /patients/nouveau }
+                      - { code: PREMIERE_PLANIFICATION, fait: false, droitRequis: AGENDA_ECRIRE, lienFront: /agenda }
+                      - { code: PREMIER_ENCAISSEMENT, fait: false, droitRequis: ENCAISSER, lienFront: /agenda }
+                    faites: 1
+                    total: 4
+                    masquee: false
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  /moi/premiers-pas/masquage:
+    put:
+      tags: [moi]
+      x-livraison: S-UI-4a
+      summary: Masquer ou réafficher la checklist de l'utilisateur connecté (idempotent ; préférence d'affichage, non auditée)
+      description: |
+        `masquee: true` enregistre l'instant du masquage pour CET utilisateur (un second masquage garde le premier instant) ; `masquee: false` remet le masquage à nul et la visite de fin
+        aussi (la fin sera remontrée une fois). `false` sans ligne existante n'écrit rien. L'identité vient de la session ; un `utilisateurId` ou un `cabinetId` dans le corps est ignoré.
+        Le jeton CSRF est exigé (403 CSRF_INVALIDE sinon).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MasquagePremiersPas' }
+            example: { masquee: true }
+      responses:
+        '200':
+          description: État enregistré
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MasquagePremiersPas' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /declarations:
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T1
+      summary: Créer une déclaration en BROUILLON pour un bureau CNAM (permission DECLARATION_GERER ; audit CREATE_DECLARATION)
+      description: |
+        Le bureau (code de 1 à 10 caractères) est choisi à la création ; un code absent du référentiel n'est PAS une erreur : la déclaration est créée avec l'avertissement non bloquant
+        `BUREAU_CNAM_INCONNU`. Un brouillon n'a PAS de code (`code` et `codeAffiche` nuls) : le code DEC est attribué à la confirmation (lot 2). Aucune facture au départ.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BureauDeclarationRequest' }
+            example: { bureauCnam: "99" }
+      responses:
+        '201':
+          description: La déclaration créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `bureauCnam` REQUIRED (absent ou blanc), INVALID_LENGTH (plus de 10 caractères).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T1
+      summary: Lister les déclarations du cabinet, la plus récente d'abord (permission DECLARATION_GERER ; audit LIST_DECLARATION)
+      parameters:
+        - { name: statut, in: query, required: false, schema: { $ref: '#/components/schemas/StatutDeclaration' } }
+        - { $ref: '#/components/parameters/PageBornee' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: OK (nombre de factures et total TTC calculés)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageDeclarations' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /declarations/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T1
+      summary: Détail d'une déclaration, résumé et lignes triées par numéro de facture (permission DECLARATION_GERER ; audit READ_DECLARATION, une ligne par appel)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `id` INVALID_FORMAT (identifiant de chemin qui n'est pas un UUID).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /declarations/{id}/bureau:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    put:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T1
+      summary: Changer le bureau d'un brouillon VIDE (permission DECLARATION_GERER ; audit UPDATE_DECLARATION, details.operation BUREAU)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BureauDeclarationRequest' }
+      responses:
+        '200':
+          description: La déclaration à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `bureauCnam` REQUIRED (absent ou blanc), INVALID_LENGTH (plus de 10 caractères) ; `id` INVALID_FORMAT (identifiant de chemin qui n'est pas un UUID).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: DECLARATION_FIGEE (hors BROUILLON, extension `statut`), DECLARATION_NON_VIDE (le brouillon contient au moins une facture)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /factures-a-declarer:
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T2
+      summary: Factures CNAM à déclarer, triées par bureau puis numéro, au plus 500 (permission DECLARATION_GERER ; audit LIST_A_DECLARER)
+      description: |
+        Propose les factures de type FACTURE, statut EMISE, liées à une PEC, qui ne sont PAS d'essai et qui ne figurent dans aucune déclaration active (une facture retirée d'un brouillon redevient proposée,
+        avec le même numéro). Une facture d'essai, un avoir, une facture annulée ou hors CNAM n'est jamais proposée. `modeEssai` est vrai si le cabinet n'a pas de confirmation écrite du comptable
+        (alors aucune facture n'est déclarable) ; `nbEssaiIgnorees` compte les factures d'essai non proposées. `enAlerte` = `ancienneteJours` strictement supérieure au seuil du cabinet
+        (ancienneté = jours entre la dernière séance de la facture et le jour du cabinet). Aucune échéance légale n'est affichée.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ADeclarer' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /factures-a-declarer/resume:
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T2
+      summary: Comptes de la pastille du menu (permission DECLARATION_GERER ; non audité, aucun nom, des nombres seuls)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ADeclarerResume' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /declarations/{id}/factures-proposees:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T2
+      summary: Factures à déclarer du bureau du brouillon (permission DECLARATION_GERER ; audit LIST_A_DECLARER)
+      description: Même prédicat que GET /factures-a-declarer, filtré sur le bureau de la déclaration ; `nbAutreBureau` compte celles d'un autre bureau (non listées). 404 si la déclaration est inconnue ou d'un autre cabinet.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ADeclarer' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `id` INVALID_FORMAT (identifiant de chemin qui n'est pas un UUID).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /declarations/{id}/factures:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T3
+      summary: Ajouter de 1 à 50 factures à un brouillon, tout ou rien (permission DECLARATION_GERER ; audit UPDATE_DECLARATION, details.operation AJOUT)
+      description: |
+        Atomique : si une facture est refusée, rien n'est ajouté. Un identifiant inconnu, d'un autre cabinet ou qui n'est pas une facture (un reçu) répond 404. Ordre des refus : voir la description générale.
+        Verrous : les PEC des factures (triées), puis la déclaration. 400 `factureIds` REQUIRED (absent), OUT_OF_RANGE (vide ou plus de 50), INVALID (un élément nul) ; `id` INVALID_FORMAT (UUID de chemin invalide) ; un UUID invalide dans le corps est un 400 INVALID_FORMAT (champ désigné par le gestionnaire d'erreurs commun).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AjouterFacturesDeclaration' }
+      responses:
+        '200':
+          description: La déclaration à jour (lignes et résumé)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `factureIds` REQUIRED (absent), OUT_OF_RANGE (vide ou plus de 50), INVALID (élément nul) ; `id` INVALID_FORMAT (UUID de chemin invalide) ; un UUID invalide dans le corps donne INVALID_FORMAT (champ désigné par le gestionnaire d'erreurs commun).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: |
+            DECLARATION_FIGEE (extension `statut`) ; FACTURE_HORS_CNAM ; FACTURE_NON_DECLARABLE (`raison` ANNULEE ou AVOIR) ; FACTURE_ESSAI_NON_DECLARABLE ;
+            FACTURE_DEJA_DECLAREE (`raison` BROUILLON ou FIGEE, extensions `declarationId` et `codeAffiche` si la déclaration en a un) ; BUREAU_DIFFERENT (extensions `bureauDeclaration`, `bureauFacture`) ; DECLARATION_PLEINE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /declarations/{id}/factures/{factureId}/retrait:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - { name: factureId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 1 T3
+      summary: Retirer une facture d'un brouillon (permission DECLARATION_GERER ; audit UPDATE_DECLARATION, details.operation RETRAIT)
+      description: |
+        Aucun verbe DELETE : le lien est CONSERVÉ (marqué retiré, avec date et auteur) ; la facture, son numéro, sa date, ses montants et ses lignes de séances ne changent pas ; aucun numéro n'est consommé.
+        La facture redevient « à déclarer ». 404 si la facture n'est pas dans cette déclaration (ou si l'une des deux ressources est inconnue ou d'un autre cabinet).
+      responses:
+        '200':
+          description: La déclaration à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400':
+          description: VALIDATION_ERROR. errors[] `id` ou `factureId` INVALID_FORMAT (identifiant de chemin qui n'est pas un UUID).
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: DECLARATION_FIGEE (hors BROUILLON, extension `statut`)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /declarations/{id}/confirmation:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T4 (livré)
+      summary: Confirmer un brouillon, code DEC attribué (permission DECLARATION_GERER ; audit TRANSITION_DECLARATION)
+      description: |
+        Ordre des refus : 404, 409 TRANSITION_INTERDITE (statut différent de BROUILLON), DECLARATION_VIDE, DECLARATION_INCOMPLETE (extension `factures` : [{factureId, raison}], raison parmi HORS_CNAM, AVOIR, ANNULEE, ESSAI, BUREAU_DIFFERENT).
+        Le numéro DEC est alloué en DERNIER : aucun numéro n'est consommé par un refus. Verrous : la déclaration, puis le compteur.
+      responses:
+        '200':
+          description: La déclaration confirmée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: TRANSITION_INTERDITE, DECLARATION_VIDE, DECLARATION_INCOMPLETE (extension `factures`)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /declarations/{id}/depot:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T5 (livré)
+      summary: Déposer une déclaration confirmée ; les PEC passent à DEPOSEE (hypothèse H7a-2, irréversible) (permission DECLARATION_GERER ; audit TRANSITION_DECLARATION)
+      description: |
+        Ordre des refus : 404, 409 TRANSITION_INTERDITE (statut différent de CONFIRMEE), 400 `dateDepot` OUT_OF_RANGE (params {min, max}), 409 DECLARATION_INCOMPLETE (une PEC n'est pas déposable : raison PEC_NON_DEPOSABLE ; rien n'est écrit).
+        Verrous : les PEC liées (triées), puis la déclaration.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DepotDeclarationRequest' }
+      responses:
+        '200':
+          description: La déclaration déposée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: TRANSITION_INTERDITE, DECLARATION_INCOMPLETE (extension `factures`)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /declarations/{id}/cloture:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T5 (livré)
+      summary: Terminer (clôturer) une déclaration déposée, AUCUN effet sur les PEC (hypothèse H7a-3) (permission DECLARATION_GERER ; audit TRANSITION_DECLARATION)
+      responses:
+        '200':
+          description: La déclaration terminée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Declaration' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: TRANSITION_INTERDITE
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Probleme' } } }
+  /declarations/{id}/factures-imprimables:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T6 (livré)
+      summary: Données des factures de la déclaration à imprimer (permissions DECLARATION_GERER ET FACTURE_PEC_GERER ; audit READ_DECLARATION et READ_FACTURE par facture)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FacturesImprimablesDeclaration' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /declarations/{id}/memoires-seances:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T6 (livré)
+      summary: Mémoires de séances de la déclaration à imprimer (permissions DECLARATION_GERER ET MEMOIRE_SEANCES_LIRE ; audit READ_DECLARATION et READ_MEMOIRE_SEANCES par PEC)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemoiresImprimablesDeclaration' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /declarations/{id}/fichier:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [declaration]
+      x-livraison: S7a lot 2 T6 (livré)
+      summary: Fichier de déclaration (S7b), 404 tant que le drapeau `kine.declaration.fichier.actif` est faux, et il l'est (permission DECLARATION_GERER)
+      responses:
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
 
 components:
   securitySchemes:
@@ -482,6 +1887,7 @@ components:
       description: Valeur du cookie XSRF-TOKEN ; exigé seulement sur POST, PUT, PATCH, DELETE (sauf POST /auth/login).
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    PageBornee: { name: page, in: query, schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }, description: Page de 0 à 10000 (au-delà, 400 VALIDATION_ERROR OUT_OF_RANGE) }
     Page: { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
     Size: { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
   responses:
@@ -525,13 +1931,35 @@ components:
       description: Catalogue des codes de premier niveau (documentation ; un client tolère un code inconnu).
       enum: [NON_AUTHENTIFIE, IDENTIFIANTS_INVALIDES, ACCES_REFUSE, CSRF_INVALIDE, MOT_DE_PASSE_A_CHANGER,
              VALIDATION_ERROR, RESSOURCE_INTROUVABLE, METHODE_NON_SUPPORTEE, TYPE_NON_SUPPORTE, ERREUR_INTERNE,
-             EMAIL_DEJA_UTILISE, VERSION_CONFLICT, DOUBLON_PATIENT, CRENEAU_OCCUPE]
+             EMAIL_DEJA_UTILISE, VERSION_CONFLICT, DOUBLON_PATIENT, CONSENTEMENT_DEJA_ACTIF, CRENEAU_OCCUPE,
+             JOUR_FERIE_DEJA_EXISTANT, CODE_PEC_DEJA_UTILISE, PEC_INCOMPLETE, PEC_REFUSEE, PEC_FIGEE, PEC_VERROUILLEE, TRANSITION_INTERDITE,
+             HORS_ACCORD_CONFIRMATION_REQUISE, RDV_DEJA_RATTACHE, SEANCE_NON_EFFECTUEE, SEANCE_ENCAISSEE, SEANCE_FACTUREE, PAIEMENT_DEJA_ANNULE,
+             ENCAISSEMENT_ABANDONNE, DOCUMENT_NON_FACTURABLE, FACTURE_DEJA_ANNULEE, ENCAISSEMENT_NON_CORRIGEABLE,
+             PEC_NON_CONFIRMEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE, LISTE_SEANCES_CHANGEE, PEC_FACTUREE,
+             BUREAU_DIFFERENT, FACTURE_DEJA_DECLAREE, FACTURE_NON_DECLARABLE, FACTURE_ESSAI_NON_DECLARABLE, FACTURE_HORS_CNAM, FACTURE_DECLAREE,
+             DECLARATION_FIGEE, DECLARATION_VIDE, DECLARATION_NON_VIDE, DECLARATION_INCOMPLETE, DECLARATION_PLEINE]
     CodeErreurChamp:
       type: string
       description: Catalogue des codes de champ (errors[].code ; documentation, extensible).
       enum: [REQUIRED, INVALID_LENGTH, INVALID_FORMAT, OUT_OF_RANGE, INVALID,
              TROP_COURT, EGAL_EMAIL, MOT_DE_PASSE_INCORRECT, IDENTIQUE_ANCIEN, AUTO_DESACTIVATION_INTERDITE,
-             DATE_FUTURE, PRATICIEN_INVALIDE]
+             DATE_FUTURE, PRATICIEN_INVALIDE, TROP_DE_JOURS_FERIES]
+    ProblemeDeclarationIncomplete:
+      x-livraison: S7a lot 2 (livré)
+      description: 409 DECLARATION_INCOMPLETE (confirmation ou dépôt) ; aucun numéro consommé, rien d'écrit.
+      allOf:
+        - $ref: '#/components/schemas/Probleme'
+        - type: object
+          required: [factures]
+          properties:
+            factures:
+              type: array
+              items:
+                type: object
+                required: [factureId, raison]
+                properties:
+                  factureId: { type: string, format: uuid }
+                  raison: { type: string, enum: [HORS_CNAM, AVOIR, ANNULEE, ESSAI, BUREAU_DIFFERENT, PEC_NON_DEPOSABLE] }
     ProblemeDoublon:
       allOf:
         - $ref: '#/components/schemas/Probleme'
@@ -543,7 +1971,7 @@ components:
             champsEnDoublon:
               type: array
               description: Quels champs sont en doublon (le front affiche un message par champ)
-              items: { type: string, enum: [CIN, AFFILIATION] }
+              items: { type: string, enum: [PIECE, AFFILIATION] }
     ProblemeConflits:
       allOf:
         - $ref: '#/components/schemas/Probleme'
@@ -552,6 +1980,25 @@ components:
             conflits:
               type: array
               items: { $ref: '#/components/schemas/Occurrence' }
+    ProblemeHorsAccord:
+      description: |
+        409 d'un changement de statut ou d'un rattachement. Pour HORS_ACCORD_CONFIRMATION_REQUISE, `nbHorsAccord` donne le nombre de séances
+        qui deviendraient hors accord (1 pour un rendez-vous, davantage pour une série) : le front l'affiche dans le dialogue de confirmation
+        puis rejoue la requête avec `confirmerHorsAccord = true`. Rien n'a été écrit.
+      allOf:
+        - $ref: '#/components/schemas/Probleme'
+        - type: object
+          properties:
+            nbHorsAccord: { type: integer, minimum: 1, description: Présent seulement pour HORS_ACCORD_CONFIRMATION_REQUISE }
+    ProblemePec:
+      allOf:
+        - $ref: '#/components/schemas/Probleme'
+        - type: object
+          properties:
+            champsManquants:
+              type: array
+              description: PEC_INCOMPLETE (champs à compléter avant de confirmer) ou PEC_FIGEE (champs refusés car figés). Noms de champs de PecEcriture.
+              items: { type: string, example: affiliationCle }
     ConfigPublique:
       type: object
       required: [environnement, donneesFictives]
@@ -577,9 +2024,10 @@ components:
       enum: [KINE, SECRETAIRE]
     Permission:
       type: string
-      description: Permissions nommées (ADR-005). Une permission inconnue doit être ignorée par le client.
+      description: Permissions nommées (ADR-005). Une permission inconnue doit être ignorée par le client. CABINET_PARAMETRER est ajoutée par S3 (KINE seulement). ENCAISSEMENT_ANNULER (S6a, KINE seulement) pour annuler un paiement, émettre un avoir ou corriger un encaissement ; ENCAISSER (KINE et SECRETAIRE) pour encaisser, émettre et imprimer une facture ou un reçu.
       enum: [UTILISATEUR_GERER, AUDIT_LIRE, PATIENT_LIRE, PATIENT_ECRIRE, CONSENTEMENT_ECRIRE, AGENDA_LIRE, AGENDA_ECRIRE,
-             PRISE_EN_CHARGE_LIRE, PRISE_EN_CHARGE_ECRIRE, CLINIQUE_LIRE, CLINIQUE_ECRIRE, ENCAISSER, BORDEREAU_GERER]
+             PRISE_EN_CHARGE_LIRE, PRISE_EN_CHARGE_ECRIRE, CLINIQUE_LIRE, CLINIQUE_ECRIRE, ENCAISSER, BORDEREAU_GERER,
+             CABINET_PARAMETRER, ENCAISSEMENT_ANNULER, FACTURE_PEC_GERER, MEMOIRE_SEANCES_LIRE, DECLARATION_GERER]
     Moi:
       type: object
       required: [id, email, nom, role, cabinetId, permissions, doitChangerMotDePasse]
@@ -631,16 +2079,39 @@ components:
         id: { type: string, format: uuid }
         nom: { type: string }
         prenom: { type: string, nullable: true }
+    CentreCnam:
+      type: object
+      required: [code, nom, actif]
+      x-livraison: S4 (ADR-026)
+      description: |
+        Un bureau (centre) CNAM du référentiel global. Donnée publique, identique pour tous les cabinets, jamais modifiable par l'API.
+        Ne contient ni fax ni téléphone. Source NON officielle (voir docs/recherche/ref-bureaux-cnam.md), chargée telle qu'observée, à valider.
+      properties:
+        code: { type: string, minLength: 2, maxLength: 2, pattern: '^[0-9]{2}$', example: "13", description: Code du bureau sur 2 chiffres (clé du référentiel) }
+        nom: { type: string, example: "Ben Arous", description: Nom tel qu'observé dans la source, non traduit et non corrigé }
+        codePostal: { type: string, nullable: true, example: "2013", description: Chargé tel que fourni, ni affiché ni utilisé en S4 ; à vérifier pour 30 et 73 (même valeur dans la source) }
+        actif: { type: boolean, description: Faux pour un bureau désactivé par migration ; il garde son nom pour les PEC existantes mais n'est plus proposé à la saisie }
+    AvertissementPec:
+      type: string
+      x-livraison: S4 (ADR-026)
+      description: Avertissement non bloquant renvoyé avec une PEC. Catalogue extensible, un client tolère une valeur inconnue. BUREAU_CNAM_INCONNU = le code de bureau n'est pas dans le référentiel (liste non officielle, possiblement incomplète).
+      enum: [BUREAU_CNAM_INCONNU]
     TypeRessource:
       type: string
-      description: Des valeurs seront ajoutées avec les stories suivantes (PEC, FACTURE, DECLARATION, PAIEMENT...) ; le client tolère une valeur inconnue.
-      enum: [UTILISATEUR, AUDIT, PATIENT, CONSENTEMENT, SERIE, RENDEZ_VOUS]
+      description: Des valeurs seront ajoutées avec les stories suivantes (FACTURE, DECLARATION...) ; le client tolère une valeur inconnue.
+      enum: [UTILISATEUR, AUDIT, PATIENT, CONSENTEMENT, SERIE, RENDEZ_VOUS,
+             PEC, ENCAISSEMENT, PAIEMENT, RECU, FACTURE, CAISSE, CABINET, JOUR_FERIE, DECLARATION]
     AuditAction:
       type: string
       description: Catalogue extensible (les stories suivantes ajoutent leurs actions).
       enum: [LOGIN, LOGIN_ECHEC, LOGOUT, COMPTE_VERROUILLE, CREATE_UTILISATEUR, UPDATE_UTILISATEUR, READ_AUDIT,
              CREATE_PATIENT, READ_PATIENT, UPDATE_PATIENT, SEARCH_PATIENT, CREATE_CONSENTEMENT, UPDATE_CONSENTEMENT,
-             CREATE_SERIE, LIST_RDV, UPDATE_RDV]
+             CREATE_SERIE, LIST_RDV, UPDATE_RDV,
+             CREATE_PEC, READ_PEC, LIST_PEC, UPDATE_PEC,
+             CREATE_ENCAISSEMENT, READ_ENCAISSEMENT, LIST_IMPAYES, CREATE_PAIEMENT, CANCEL_PAIEMENT, READ_RECU, READ_CAISSE,
+             CREATE_FACTURE, READ_FACTURE, CREATE_AVOIR, UPDATE_ENCAISSEMENT,
+             UPDATE_CABINET_PARAMETRES, CREATE_JOUR_FERIE, DELETE_JOUR_FERIE, READ_FACTURATION_PEC, READ_MEMOIRE_SEANCES,
+             CREATE_DECLARATION, LIST_DECLARATION, READ_DECLARATION, UPDATE_DECLARATION, TRANSITION_DECLARATION, LIST_A_DECLARER]
     AuditLog:
       type: object
       required: [id, occurredAt, action]
@@ -659,7 +2130,8 @@ components:
           description: |
             Libellé lisible, calculé à la LECTURE (jamais stocké dans le journal, ADR-006) :
             nom et prénom du patient concerné si `patientId` est renseigné, sinon nom de l'utilisateur ciblé pour
-            ressourceType UTILISATEUR, sinon nul. Nul aussi si la cible n'existe plus. Le front affiche
+            ressourceType UTILISATEUR, sinon nul. Nul aussi si la cible n'existe plus, est archivée ou n'appartient pas au cabinet :
+            le front affiche alors `audit.patient_indisponible` quand `patientId` est renseigné (S1 critère 9). Le front affiche
             `audit.ressource.<ressourceType>` + libellé (repli sur le type seul).
         patientId: { type: string, format: uuid, nullable: true }
         ip: { type: string, nullable: true }
@@ -671,26 +2143,94 @@ components:
         page: { type: integer }
         size: { type: integer }
         totalElements: { type: integer, format: int64 }
+    ParametresCabinet:
+      type: object
+      required: [fuseau, dureeSeanceDefautMinutes, tauxTvaBp, facturationReelle, seuilAlerteDeclarationJours]
+      properties:
+        fuseau: { type: string, example: "Africa/Tunis", description: Fuseau du cabinet (lecture seule) ; le front affiche les heures dans ce fuseau }
+        dureeSeanceDefautMinutes: { type: integer, minimum: 5, maximum: 480, example: 30, description: S3 ; durée d'une nouvelle série sans durée explicite ; sans effet rétroactif }
+        tauxTvaBp:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          example: 700
+          x-livraison: S6a T1
+          description: Taux de TVA en points de base (700 = 7 %), 700 par défaut à la création d'un cabinet. Chaque document émis mémorise le taux appliqué. NON validé par un comptable (gate de mise en production).
+        tarifSeanceDefautMillimes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100000000
+          nullable: true
+          x-livraison: S6a T1
+          description: Tarif total d'une séance proposé à l'encaissement ; nul = saisi à chaque encaissement. Plafond 100 000 DT (100 000 000 millimes).
+        identifiantFiscal: { type: string, maxLength: 40, nullable: true, x-livraison: S6a T1, description: Identification fiscale de l'émetteur, saisie par le cabinet (PROVISOIRE, QO-42) ; nulle = non renseignée }
+        adresse: { type: string, maxLength: 200, nullable: true, x-livraison: S6a T1, description: Adresse de l'émetteur, saisie par le cabinet (PROVISOIRE, QO-42) ; nulle = non renseignée }
+        facturationReelle:
+          type: boolean
+          x-livraison: S6a T1
+          description: Lecture seule. Faux = MODE ESSAI (toute facture est marquée essai, suite de numéros séparée, filigrane) ; vrai seulement quand l'exploitant a enregistré la confirmation écrite du comptable. Aucune route ne peut le modifier.
+        seuilAlerteDeclarationJours:
+          type: integer
+          minimum: 1
+          maximum: 365
+          example: 30
+          x-livraison: S7a lot 1 T2
+          description: Une facture est « en alerte » quand sa dernière séance date de plus de ce nombre de jours (30 par défaut). Se règle par PATCH /cabinet/parametres (CABINET_PARAMETRER) ; ne modifie aucune facture.
+    ModifierParametresCabinet:
+      type: object
+      description: Champs absents ou nuls = inchangés. Une chaîne vide ou blanche pour `identifiantFiscal` ou `adresse` EFFACE la valeur (le tarif par défaut ne s'efface pas par l'API). `facturationReelle` n'est PAS modifiable par l'API.
+      properties:
+        dureeSeanceDefautMinutes: { type: integer, minimum: 5, maximum: 480, nullable: true }
+        tauxTvaBp: { type: integer, minimum: 0, maximum: 10000, nullable: true }
+        tarifSeanceDefautMillimes: { type: integer, format: int64, minimum: 1, maximum: 100000000, nullable: true }
+        identifiantFiscal: { type: string, maxLength: 40, nullable: true }
+        adresse: { type: string, maxLength: 200, nullable: true }
+        seuilAlerteDeclarationJours: { type: integer, minimum: 1, maximum: 365, nullable: true, x-livraison: S7a lot 1 T2, description: Seuil d'alerte « à déclarer » en jours (400 OUT_OF_RANGE hors de 1 à 365) }
     TypeAssure:
       type: string
       enum: [ASSURE_PRINCIPAL, AYANT_DROIT]
+    TypePiece:
+      type: string
+      enum: [CIN, PASSEPORT]
+    ChampManquant:
+      type: string
+      description: Champ qui rend la fiche « incomplète » (signal non bloquant). L'affiliation n'en fait jamais partie.
+      enum: [PIECE_IDENTITE, PRESCRIPTEUR_OU_PATHOLOGIE]
     PatientEcriture:
       type: object
-      required: [nom, prenom]
+      required: [nom, prenom, telephone]
       properties:
         nom: { type: string, minLength: 1, maxLength: 100 }
         prenom: { type: string, minLength: 1, maxLength: 100 }
         dateNaissance: { type: string, format: date, nullable: true, description: Pas dans le futur (DATE_FUTURE) }
-        telephone: { type: string, maxLength: 30, nullable: true }
-        cin: { type: string, maxLength: 20, nullable: true }
+        telephone: { type: string, minLength: 1, maxLength: 30, description: Format souple (chiffres, espaces, + - . parenthèses) }
+        adresse: { type: string, maxLength: 300, nullable: true }
+        typePiece:
+          allOf:
+            - $ref: '#/components/schemas/TypePiece'
+          nullable: true
+          description: "Avec `numeroPiece` : les deux ensemble ou aucun (sinon 400 REQUIRED sur le champ manquant)"
+        numeroPiece:
+          type: string
+          nullable: true
+          description: |
+            N° de CIN ou de passeport, chiffré au repos (ADR-021) ; jamais renvoyé par les listes. Le SERVEUR normalise puis valide : après
+            normalisation (suppression des espaces, tirets et barres, mise en majuscules), 5 à 20 caractères alphanumériques, sinon 400
+            INVALID_FORMAT ou INVALID_LENGTH sur `numeroPiece`. Le serveur reste l'autorité : un numéro saisi avec espaces ou tirets est
+            accepté s'il est valide après normalisation, et le client ne doit pas rejeter la saisie brute de son côté sur ces bornes.
         numeroAffiliation:
           type: string
           maxLength: 30
           nullable: true
           description: |
-            n° d'affiliation PAR DÉFAUT, repris à la pré-saisie des nouvelles PEC (S4). L'autorité est la PEC.
-            Le libellé de l'écran doit le dire (S2 critère 8).
-        typeAssure: { $ref: '#/components/schemas/TypeAssure' }
+            FACULTATIF (patient non inscrit à la CNAM). n° d'affiliation PAR DÉFAUT, repris à la pré-saisie des nouvelles PEC (S4). L'autorité
+            est la PEC. Le libellé de l'écran doit le dire (S2 critère 8). Chiffré au repos.
+        typeAssure:
+          allOf:
+            - $ref: '#/components/schemas/TypeAssure'
+          nullable: true
+          description: FACULTATIF
         pathologie: { type: string, maxLength: 500, nullable: true }
         medecinPrescripteur: { type: string, maxLength: 200, nullable: true }
     PatientModification:
@@ -702,14 +2242,30 @@ components:
             version: { type: integer, format: int64 }
     PatientResume:
       type: object
-      required: [id, nom, prenom, consentementRecueilli]
+      required: [id, nom, prenom, telephone, consentementRecueilli, champsManquants]
       properties:
         id: { type: string, format: uuid }
         nom: { type: string }
         prenom: { type: string }
-        telephone: { type: string, nullable: true }
+        telephone: { type: string }
         dateNaissance: { type: string, format: date, nullable: true }
-        consentementRecueilli: { type: boolean }
+        consentementRecueilli: { type: boolean, description: "Vrai si le patient a un consentement courant (non retiré) ; faux sinon, y compris après un retrait" }
+        champsManquants:
+          type: array
+          description: Vide si la fiche est complète ; sinon la liste affichée par l'indicateur « fiche incomplète » (S2-14, politique par défaut, décision du CEO en attente)
+          items: { $ref: '#/components/schemas/ChampManquant' }
+    PatientRef:
+      type: object
+      required: [id, nom, prenom, consentementRecueilli]
+      x-livraison: S4 (D-26)
+      description: |
+        Référence minimale d'un patient dans l'agenda et dans les PEC : ni téléphone, ni date de naissance, ni champs manquants (minimisation,
+        D-26). Un patient archivé ou indisponible garde son rendez-vous avec nom et prénom VIDES (l'écran affiche « patient indisponible »).
+      properties:
+        id: { type: string, format: uuid }
+        nom: { type: string }
+        prenom: { type: string }
+        consentementRecueilli: { type: boolean, description: "Vrai si le patient a un consentement courant (non retiré) ; faux sinon" }
     Patient:
       allOf:
         - $ref: '#/components/schemas/PatientResume'
@@ -717,7 +2273,7 @@ components:
         - type: object
           required: [version]
           properties:
-            version: { type: integer, format: int64 }
+            version: { type: integer, format: int64, description: Verrou optimiste de la fiche. N'est PAS modifiée par l'enregistrement ou le retrait d'un consentement }
             consentement: { $ref: '#/components/schemas/Consentement' }
             createdAt: { type: string, format: date-time }
     PagePatientResume:
@@ -732,10 +2288,14 @@ components:
       type: object
       required: [versionTexte]
       properties:
-        versionTexte: { type: string, example: "2026-11-BROUILLON" }
+        versionTexte: { type: string, maxLength: 40, example: "2026-11-BROUILLON", description: "Version du texte présenté au patient ; doit faire partie des versions connues du serveur (aujourd'hui 2026-11-BROUILLON), sinon 400 VALIDATION_ERROR avec errors[].field versionTexte et code UNKNOWN_VERSION" }
     Consentement:
       type: object
       nullable: true
+      required: [id, versionTexte, recueilliLe, recueilliParId]
+      description: |
+        Dernier consentement du patient (id, versionTexte, recueilliLe et recueilliParId toujours présents). Consentement courant : `retireLe` nul. Après un retrait, c'est le DERNIER consentement avec
+        `retireLe` renseigné (l'écran affiche « retiré le ... ») ; nul seulement si le patient n'en a jamais eu.
       properties:
         id: { type: string, format: uuid }
         versionTexte: { type: string }
@@ -745,7 +2305,7 @@ components:
         retireLe: { type: string, format: date-time, nullable: true }
     SerieRequest:
       type: object
-      required: [patientId, nombre, joursSemaine, heureDebut, dureeMinutes, dateDebut]
+      required: [patientId, nombre, joursSemaine, heureDebut, dateDebut]
       properties:
         patientId: { type: string, format: uuid }
         praticienId:
@@ -755,53 +2315,153 @@ components:
             Utilisateur KINE actif du même cabinet (sinon 400 PRATICIEN_INVALIDE sur `praticienId`).
             Absent : un seul KINE actif dans le cabinet = lui ; plusieurs KINE et acteur KINE = l'acteur ;
             plusieurs KINE et acteur SECRETAIRE = 400 REQUIRED.
-        nombre: { type: integer, minimum: 1, maximum: 30 }
+        pecId:
+          type: string
+          format: uuid
+          x-livraison: S4
+          description: |
+            PEC du même patient (facultatif) ; rattache la série et tous les rendez-vous créés. Absent = série sans PEC (patient hors CNAM ou PEC pas
+            encore reçue : elle se rattache après coup, S4-19). PEC d'un autre cabinet : 404 ; d'un autre patient : 400 `pecId` INVALID ;
+            DEPOSEE ou REMBOURSEE : 409 PEC_VERROUILLEE. Ignorée par la simulation.
+        nombre: { type: integer, minimum: 1, maximum: 30, description: "Nombre de séances CRÉÉES ; les jours fériés sautés allongent la série" }
+        sauterJoursFeries:
+          type: boolean
+          default: true
+          x-livraison: S3b-2
+          description: "Faux = les jours fériés du cabinet sont ignorés pour cette série ; un rendez-vous isolé est une série de 1. Absent = vrai."
         joursSemaine:
           type: array
           minItems: 1
           items: { type: string, enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY] }
         heureDebut: { type: string, example: "09:00", description: Heure locale du cabinet }
-        dureeMinutes: { type: integer, minimum: 5, maximum: 240 }
+        dureeMinutes:
+          type: integer
+          minimum: 5
+          maximum: 480
+          description: |
+            Facultative. Absente : durée par défaut du cabinet. La valeur résolue est stockée sur la série et sur chaque rendez-vous ;
+            modifier ensuite le défaut du cabinet ne change rien d'existant. Hors bornes : 400 OUT_OF_RANGE sur `dureeMinutes`.
         dateDebut: { type: string, format: date }
     Occurrence:
       type: object
+      required: [debut, fin, conflit]
       properties:
         debut: { type: string, format: date-time }
         fin: { type: string, format: date-time }
         conflit: { type: boolean }
     SimulationSerie:
       type: object
+      required: [praticien, dureeMinutes, occurrences, nombreConflits, joursFeriesSautes]
       properties:
         praticien: { $ref: '#/components/schemas/PraticienResume' }
+        dureeMinutes: { type: integer, description: Durée résolue qui serait appliquée }
         occurrences: { type: array, items: { $ref: '#/components/schemas/Occurrence' } }
         nombreConflits: { type: integer }
+        joursFeriesSautes:
+          type: array
+          description: Jours fériés du cabinet rencontrés entre la date de début et la dernière occurrence, un jour demandé (vide si aucun ou si sauterJoursFeries est faux)
+          items: { $ref: '#/components/schemas/JourFerieSaute' }
     SerieCreee:
       type: object
+      required: [serieId, dureeMinutes, rendezVous, datesSautees, joursFeriesSautes]
       properties:
         serieId: { type: string, format: uuid }
+        dureeMinutes: { type: integer }
         rendezVous: { type: array, items: { $ref: '#/components/schemas/RendezVous' } }
-        datesSautees: { type: array, items: { $ref: '#/components/schemas/Occurrence' } }
+        datesSautees: { type: array, description: "Conflits sautés seulement (SAUTER)", items: { $ref: '#/components/schemas/Occurrence' } }
+        joursFeriesSautes:
+          type: array
+          description: Jours fériés du cabinet sautés (vide si aucun) ; un férié n'est jamais un conflit
+          items: { $ref: '#/components/schemas/JourFerieSaute' }
+    JourFerie:
+      type: object
+      required: [id, jour, libelle]
+      x-livraison: S3b-1
+      description: Jour férié propre à un cabinet, saisi à la main (aucun calendrier officiel préchargé). Date locale du cabinet.
+      properties:
+        id: { type: string, format: uuid }
+        jour: { type: string, format: date, example: "2026-12-16" }
+        libelle: { type: string, minLength: 1, maxLength: 80, example: "Férié de test" }
+    JourFerieEcriture:
+      type: object
+      required: [jour, libelle]
+      x-livraison: S3b-1
+      properties:
+        jour: { type: string, format: date, description: "Entre 2000-01-01 et 2100-12-31", example: "2026-12-16" }
+        libelle: { type: string, minLength: 1, maxLength: 80, description: "Rogné par le serveur", example: "Férié de test" }
+    JourFerieSaute:
+      type: object
+      required: [jour, libelle]
+      x-livraison: S3b-2
+      properties:
+        jour: { type: string, format: date, example: "2026-12-09" }
+        libelle: { type: string, example: "Férié de test" }
+    SerieResume:
+      type: object
+      required: [id, praticien, nombre, dureeMinutes, dateDebut, nbRendezVous, nbEffectues, nbSansPec]
+      x-livraison: S4 (S4-19)
+      description: |
+        Une série de séances d'un patient, pour choisir celle qu'on rattache à une PEC. Les comptes portent sur les rendez-vous ACTUELS de la
+        série (déplacés, annulés ou absents compris). `pecId` est la PEC de la série (indicative : la vérité est la PEC de chaque rendez-vous).
+      properties:
+        id: { type: string, format: uuid }
+        praticien: { $ref: '#/components/schemas/PraticienResume' }
+        nombre: { type: integer, description: Nombre de séances demandé à la création }
+        dureeMinutes: { type: integer, description: Durée résolue à la création }
+        dateDebut: { type: string, format: date, description: Première date demandée (jour du cabinet) }
+        pecId: { type: string, format: uuid, nullable: true }
+        nbRendezVous: { type: integer }
+        nbEffectues: { type: integer, description: Rendez-vous EFFECTUE de la série }
+        nbSansPec: { type: integer, description: Rendez-vous de la série sans PEC (candidats au rattachement) }
     StatutRendezVous:
       type: string
       enum: [PLANIFIE, EFFECTUE, ABSENT, ANNULE]
+    ResumePec:
+      type: object
+      nullable: true
+      required: [id, code, statutAccord, alerte]
+      x-livraison: S4
+      description: Résumé de la PEC pour la pastille de l'agenda ; nul pour un rendez-vous sans PEC (patient hors CNAM ou PEC non rattachée)
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, example: "99/2026/0001" }
+        statutAccord: { $ref: '#/components/schemas/StatutAccord' }
+        restantes: { type: integer, nullable: true, description: Nul tant que l'accord est EN_ATTENTE }
+        alerte: { type: boolean }
     RendezVous:
       type: object
-      required: [id, patient, praticien, debut, fin, statut, version]
+      required: [id, patient, praticien, debut, fin, dureeMinutes, statut, horsAccord, version]
       properties:
         id: { type: string, format: uuid }
         serieId: { type: string, format: uuid, nullable: true }
-        patient: { $ref: '#/components/schemas/PatientResume' }
+        patient: { $ref: '#/components/schemas/PatientRef' }
         praticien: { $ref: '#/components/schemas/PraticienResume' }
         debut: { type: string, format: date-time }
         fin: { type: string, format: date-time }
+        dureeMinutes: { type: integer, description: Dérivée de fin moins début (jamais stockée) }
         statut: { $ref: '#/components/schemas/StatutRendezVous' }
+        pec: { $ref: '#/components/schemas/ResumePec' }
+        horsAccord: { type: boolean, x-livraison: S4, description: Séance EFFECTUE marquée hors accord après confirmation ; faux sinon et toujours faux sans PEC }
         version: { type: integer, format: int64 }
-    DeplacerRendezVous:
+        encaissement: { $ref: '#/components/schemas/EncaissementSeance' }
+    EncaissementSeance:
       type: object
-      required: [debut, version]
+      nullable: true
+      required: [statut, soldeMillimes]
+      x-livraison: S-UI-3b (D-120)
+      description: >-
+        État de paiement d'une séance pour l'agenda. Absent quand la séance n'a pas de créance ouverte. Ne contient QUE le statut et le solde : ni patient, ni mode, ni détail de paiement.
+      properties:
+        statut: { type: string, enum: [AUCUN, PARTIEL, SOLDE], description: "AUCUN : rien d'encaissé net ; PARTIEL : une part encaissée, solde restant ; SOLDE : plus rien à encaisser (reste à charge nul compris)" }
+        soldeMillimes: { type: integer, format: int64, minimum: 0, description: Solde restant en millimes entiers (reste à charge moins paiements nets) }
+      example: { statut: PARTIEL, soldeMillimes: 16500 }
+    ModifierRendezVous:
+      type: object
+      required: [version]
+      description: Au moins un champ parmi debut, dureeMinutes, praticienId.
       properties:
         debut: { type: string, format: date-time }
-        dureeMinutes: { type: integer, minimum: 5, maximum: 240 }
+        dureeMinutes: { type: integer, minimum: 5, maximum: 480, description: Durée de CE rendez-vous seulement (durée par séance) }
         praticienId: { type: string, format: uuid, description: Facultatif ; réaffecte ce rendez-vous (conflit vérifié chez le praticien cible) }
         version: { type: integer, format: int64 }
     ChangerStatut:
@@ -809,4 +2469,718 @@ components:
       required: [statut, version]
       properties:
         statut: { $ref: '#/components/schemas/StatutRendezVous' }
+        confirmerHorsAccord: { type: boolean, default: false, x-livraison: S4 }
         version: { type: integer, format: int64 }
+    RattacherRendezVous:
+      type: object
+      required: [version]
+      properties:
+        pecId: { type: string, format: uuid, nullable: true, description: Nul = détacher (remet horsAccord à faux) }
+        confirmerHorsAccord: { type: boolean, default: false, description: Nécessaire seulement si le rattachement d'un rendez-vous EFFECTUE dépasse les séances autorisées (jamais quand l'accord est EN_ATTENTE) }
+        version: { type: integer, format: int64 }
+    VersionRequest:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer, format: int64 }
+    QualitePec:
+      type: string
+      description: |
+        Qualité de la personne couverte (S4-20). Liste à confirmer (QO-33) : ASSURE (« Assuré lui-même »), CONJOINT (« Conjoint(e) »),
+        AUTRE (« Autre »). D'autres valeurs (enfant, ascendant) s'ajouteront par migration si la sœur les confirme ; un client tolère une valeur inconnue.
+      enum: [ASSURE, CONJOINT, AUTRE]
+    StatutAccord:
+      type: string
+      enum: [EN_ATTENTE, ACCORDEE, REDUITE, REFUSEE]
+    StatutCycle:
+      type: string
+      description: |
+        Suivi interne : BROUILLON, CONFIRMEE (validation interne du kiné, PAS un accord CNAM). Cycle CNAM : DEPOSEE, REMBOURSEE, jamais posés
+        par S4 (S7a). Une PEC DEPOSEE est aussi confirmée.
+      enum: [BROUILLON, CONFIRMEE, DEPOSEE, REMBOURSEE]
+    DecisionAccord:
+      type: string
+      enum: [ACCORDEE, REFUSEE, EN_ATTENTE]
+    Compteurs:
+      type: object
+      required: [prescrites, autorisees, faites, horsAccord, planifiees, depassement, alerte]
+      description: Calculés à la lecture, jamais stockés (ADR-024)
+      properties:
+        prescrites: { type: integer }
+        autorisees: { type: integer, description: 0 tant que l'accord est EN_ATTENTE ou REFUSEE }
+        faites: { type: integer, description: Séances EFFECTUE hors accord exclues ; les séances faites avant la création de la PEC et rattachées après coup y comptent }
+        horsAccord: { type: integer }
+        planifiees: { type: integer }
+        restantes: { type: integer, nullable: true, description: max(0, autorisees - faites) ; nul tant que l'accord est EN_ATTENTE }
+        aPlanifier: { type: integer, nullable: true, description: max(0, restantes - planifiees) ; nul si restantes est nul }
+        depassement: { type: integer, description: Séances faites au-delà d'un accord réduit après coup ; jamais corrigé automatiquement }
+        alerte: { type: boolean, description: Vrai si restantes <= 2 (seuil unique côté serveur) ; faux si restantes est nul }
+    PecEcriture:
+      type: object
+      description: Champs d'une PEC, à la création et au remplacement (PUT). En CONFIRMEE seuls frequenceParSemaine et referenceOrdonnance peuvent changer. Au PUT, null efface un champ facultatif.
+      properties:
+        responsableId: { type: string, format: uuid, description: Praticien responsable ; résolu comme pour une série (ADR-020) ; erreurs sur ce champ }
+        bureauCnam: { type: string, minLength: 1, maxLength: 10, example: "13", description: Code du bureau CNAM, normalement l'un des codes de GET /referentiels/centres-cnam ; un code hors liste est accepté avec l'avertissement BUREAU_CNAM_INCONNU }
+        annee: { type: integer, minimum: 2000, maximum: 2100, example: 2026 }
+        numeroOrdre: { type: integer, minimum: 1, example: 1 }
+        qualite:
+          allOf:
+            - $ref: '#/components/schemas/QualitePec'
+          nullable: true
+          description: Facultative (S4-20), jamais exigée pour confirmer ; une valeur hors liste répond 400 INVALID_FORMAT. Figée après la confirmation.
+        affiliationRacine: { type: string, maxLength: 20, nullable: true, description: Chiffrée au repos ; jamais renvoyée par les listes ni écrite dans le journal }
+        affiliationCle: { type: string, maxLength: 10, nullable: true, description: Chiffrée au repos }
+        nomAssure: { type: string, maxLength: 200, nullable: true, description: Si différent du patient ; chiffré au repos }
+        nbPrescrites: { type: integer, minimum: 0, maximum: 200 }
+        tarifCnamMillimes: { type: integer, format: int64, minimum: 1, nullable: true, example: 11500 }
+        frequenceParSemaine: { type: integer, minimum: 1, maximum: 7, nullable: true, description: Indicative }
+        referenceOrdonnance: { type: string, maxLength: 60, nullable: true }
+    PecCreation:
+      allOf:
+        - $ref: '#/components/schemas/PecEcriture'
+        - type: object
+          required: [patientId, bureauCnam, annee, numeroOrdre, nbPrescrites]
+          properties:
+            patientId: { type: string, format: uuid }
+    PecModification:
+      allOf:
+        - $ref: '#/components/schemas/PecEcriture'
+        - type: object
+          required: [bureauCnam, annee, numeroOrdre, nbPrescrites, version]
+          description: Remplacement complet ; les quatre champs obligatoires de la création le sont aussi ; null efface un champ facultatif
+          properties:
+            version: { type: integer, format: int64 }
+    AccordRequest:
+      type: object
+      required: [decision, version]
+      properties:
+        decision: { $ref: '#/components/schemas/DecisionAccord' }
+        nbAutorisees: { type: integer, minimum: 1, maximum: 200, nullable: true, description: Obligatoire pour ACCORDEE ; ignoré sinon }
+        version: { type: integer, format: int64 }
+    PecResume:
+      type: object
+      required: [id, patientId, code, bureauCnam, statutAccord, statutCycle, compteurs]
+      description: Sans n° d'assuré, racine, clé ni nom de l'assuré
+      properties:
+        id: { type: string, format: uuid }
+        patientId: { type: string, format: uuid }
+        bureauCnam: { type: string, example: "13", description: Code du bureau CNAM (premier segment de code) ; le front ne découpe plus le code }
+        code: { type: string, example: "13/2026/0001", description: bureau/année/n° d'ordre sur 4 chiffres }
+        bureauCnamNom: { type: string, nullable: true, example: "Ben Arous", description: Nom du bureau dans le référentiel ; nul si le code est absent de la liste (le front affiche alors 99 (bureau inconnu)) }
+        statutAccord: { $ref: '#/components/schemas/StatutAccord' }
+        statutCycle: { $ref: '#/components/schemas/StatutCycle' }
+        compteurs: { $ref: '#/components/schemas/Compteurs' }
+    Pec:
+      type: object
+      required: [id, version, patient, responsable, bureauCnam, annee, numeroOrdre, code, nbPrescrites, nbAutorisees, statutAccord, statutCycle, compteurs, avertissements, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, format: int64 }
+        patient: { $ref: '#/components/schemas/PatientRef' }
+        responsable: { $ref: '#/components/schemas/PraticienResume' }
+        bureauCnam: { type: string }
+        bureauCnamNom: { type: string, nullable: true, example: "Ben Arous", description: Nom du bureau dans le référentiel ; nul si le code est absent de la liste ; conservé pour un bureau désactivé }
+        annee: { type: integer }
+        numeroOrdre: { type: integer }
+        code: { type: string, example: "13/2026/0001" }
+        qualite:
+          allOf:
+            - $ref: '#/components/schemas/QualitePec'
+          nullable: true
+        affiliationRacine: { type: string, nullable: true }
+        affiliationCle: { type: string, nullable: true }
+        nomAssure: { type: string, nullable: true }
+        nbPrescrites: { type: integer }
+        nbAutorisees: { type: integer }
+        statutAccord: { $ref: '#/components/schemas/StatutAccord' }
+        statutCycle: { $ref: '#/components/schemas/StatutCycle' }
+        tarifCnamMillimes: { type: integer, format: int64, nullable: true }
+        frequenceParSemaine: { type: integer, nullable: true }
+        referenceOrdonnance: { type: string, nullable: true }
+        compteurs: { $ref: '#/components/schemas/Compteurs' }
+        premiereSeance: { type: string, format: date, nullable: true, description: Première séance EFFECTUE (date locale du cabinet) }
+        derniereSeance: { type: string, format: date, nullable: true }
+        champsManquantsPourConfirmer:
+          type: array
+          description: Champs de PecEcriture à compléter avant de pouvoir confirmer (vide si la PEC est confirmable)
+          items: { type: string }
+        avertissements:
+          type: array
+          x-livraison: S4 (ADR-026)
+          description: Avertissements non bloquants (vide si aucun). BUREAU_CNAM_INCONNU quand le code de bureau n'est pas dans le référentiel.
+          items: { $ref: '#/components/schemas/AvertissementPec' }
+        createdAt: { type: string, format: date-time }
+    PagePecResume:
+      type: object
+      required: [content, page, size, totalElements]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/PecResume' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+    PecPreSaisie:
+      type: object
+      required: [patient]
+      properties:
+        patient: { $ref: '#/components/schemas/PatientRef' }
+        typeAssure:
+          allOf:
+            - $ref: '#/components/schemas/TypeAssure'
+          nullable: true
+        qualiteSuggeree:
+          allOf:
+            - $ref: '#/components/schemas/QualitePec'
+          nullable: true
+          description: ASSURE seulement pour un assuré principal ; aucune suggestion pour un ayant droit ni sans type d'assuré (listes différentes, QO-33)
+        affiliationRacine: { type: string, nullable: true, description: Découpée depuis l'affiliation par défaut du patient (dernier séparateur / - ou espace) ; nulle pour un patient hors CNAM }
+        affiliationCle: { type: string, nullable: true }
+        responsableParDefaut:
+          allOf:
+            - $ref: '#/components/schemas/PraticienResume'
+          nullable: true
+    RattacherSerie:
+      type: object
+      required: [serieId]
+      properties:
+        serieId: { type: string, format: uuid }
+        confirmerHorsAccord: { type: boolean, default: false, description: Nécessaire seulement si le rattachement du lot dépasse les séances autorisées (jamais quand l'accord est EN_ATTENTE) ; vaut pour toutes les séances en surplus }
+    ModePaiement:
+      type: string
+      enum: [ESPECES, CHEQUE, VIREMENT]
+    OuvrirEncaissement:
+      type: object
+      required: [rendezVousId]
+      properties:
+        rendezVousId: { type: string, format: uuid }
+        tarifTotalMillimes: { type: integer, format: int64, minimum: 1, maximum: 100000000, nullable: true, description: Absent = tarif par défaut du cabinet ; sans défaut = 400 REQUIRED ; plafond 100 000 DT (100 000 000 millimes) sinon 400 OUT_OF_RANGE }
+    PatientNom:
+      type: object
+      required: [id, nom, prenom]
+      x-livraison: S6a (D-26)
+      description: Référence minimale d'un patient dans l'encaissement et la facture, sans téléphone, ni date de naissance, ni adresse, ni pièce, ni affiliation.
+      properties:
+        id: { type: string, format: uuid }
+        nom: { type: string }
+        prenom: { type: string }
+    TypeDocument:
+      type: string
+      description: Document remis au patient. FACTURE si le patient paie tout (aucune PEC ou séance hors accord) ; sinon RECU provisoire pour sa part (QO-49).
+      enum: [FACTURE, RECU]
+    StatutEncaissement:
+      type: string
+      description: Statut de la créance (OUVERTE ou ABANDONNEE) ; le solde dit si elle est payée
+      enum: [OUVERTE, ABANDONNEE]
+    Regularisation:
+      type: object
+      required: [requise, motif]
+      x-livraison: S6a T2
+      description: Signal calculé (jamais stocké) quand la PEC ou le caractère hors accord de la séance a changé depuis l'ouverture de l'encaissement ; la part CNAM figée n'est jamais recalculée seule.
+      properties:
+        requise: { type: boolean }
+        motif: { type: string, nullable: true, enum: [PEC_AJOUTEE, PEC_RETIREE, PEC_CHANGEE, HORS_ACCORD_MODIFIE], description: Nul si requise est faux }
+    FactureRef:
+      type: object
+      required: [id, numeroAffiche, statut, type, essai]
+      x-livraison: S6a T3
+      properties:
+        id: { type: string, format: uuid }
+        numeroAffiche: { type: string, example: "E-0001/2026" }
+        statut: { type: string, enum: [EMISE, ANNULEE] }
+        type: { type: string, enum: [FACTURE, AVOIR] }
+        essai: { type: boolean }
+        declaration:
+          allOf:
+            - $ref: '#/components/schemas/RefDeclaration'
+          nullable: true
+          x-livraison: S7a lot 1 T3
+          description: Déclaration ACTIVE qui contient cette facture (S7a, additif) ; nulle sinon (y compris après un retrait).
+    Paiement:
+      type: object
+      required: [id, type, montantMillimes, mode, datePaiement, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [PAIEMENT, ANNULATION] }
+        montantMillimes: { type: integer, format: int64 }
+        mode: { $ref: '#/components/schemas/ModePaiement' }
+        datePaiement: { type: string, format: date, description: Jour de saisie (fuseau du cabinet) }
+        annulePaiementId: { type: string, format: uuid, nullable: true, description: Renseigné pour une ANNULATION }
+        recuId: { type: string, format: uuid, nullable: true, description: Reçu du paiement (nul pour une ANNULATION et pour un document FACTURE) }
+        createdAt: { type: string, format: date-time }
+    Encaissement:
+      type: object
+      required: [id, version, rendezVousId, patient, horsAccord, debutSeance, tarifTotalMillimes, partCnamMillimes, resteAChargeMillimes, totalPayeMillimes, soldeMillimes, statut, typeDocument, paiements, regularisation, avertissements]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, format: int64 }
+        rendezVousId: { type: string, format: uuid }
+        patient: { $ref: '#/components/schemas/PatientNom' }
+        pecId: { type: string, format: uuid, nullable: true, description: Figé à l'ouverture ; nul pour un patient hors CNAM }
+        horsAccord: { type: boolean, description: Figé à l'ouverture ; séance hors accord (jamais de part CNAM) }
+        debutSeance: { type: string, format: date-time }
+        tarifTotalMillimes: { type: integer, format: int64, description: Figé à l'ouverture }
+        partCnamMillimes: { type: integer, format: int64, description: 0 sans PEC ou séance hors accord ; l'écran ne l'affiche que si elle est supérieure à 0 }
+        resteAChargeMillimes: { type: integer, format: int64 }
+        totalPayeMillimes: { type: integer, format: int64, description: Paiements moins annulations }
+        soldeMillimes: { type: integer, format: int64 }
+        statut: { $ref: '#/components/schemas/StatutEncaissement' }
+        typeDocument: { $ref: '#/components/schemas/TypeDocument' }
+        paiements: { type: array, items: { $ref: '#/components/schemas/Paiement' }, description: Paiements et annulations de la créance, dans l'ordre de saisie }
+        facture: { $ref: '#/components/schemas/FactureRef' }
+        factureCnam:
+          allOf:
+            - $ref: '#/components/schemas/FactureRef'
+          nullable: true
+          description: Facture CNAM ACTIVE qui porte la séance (S6b lot 2, dette D-69, additif) ; nul si la séance n'est pas facturée à la CNAM, y compris après l'avoir. Distinct de `facture` (facture de séance, S6a).
+        regularisation: { $ref: '#/components/schemas/Regularisation' }
+        avertissements:
+          type: array
+          items: { type: string, enum: [TARIF_PEC_MANQUANT, PART_CNAM_A_REGULARISER] }
+    PageEncaissement:
+      type: object
+      required: [content, page, size, totalElements]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/Encaissement' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+    PaiementRequest:
+      type: object
+      required: [montantMillimes, mode, version]
+      properties:
+        montantMillimes: { type: integer, format: int64, minimum: 1, maximum: 100000000, description: De 1 millime au solde restant (sinon 400 OUT_OF_RANGE) ; plafond 100 000 DT }
+        mode: { $ref: '#/components/schemas/ModePaiement' }
+        version: { type: integer, format: int64, description: Version de l'encaissement }
+    MotifAvoir:
+      type: string
+      description: Liste fermée (aucun texte libre, donc aucune donnée personnelle).
+      enum: [ERREUR_MONTANT, ERREUR_PATIENT, SEANCE_NON_REALISEE, REGULARISATION_CNAM, AUTRE]
+    AvoirRequest:
+      type: object
+      required: [motif]
+      x-livraison: S6a T3
+      properties:
+        motif: { $ref: '#/components/schemas/MotifAvoir' }
+    CorrigerRequest:
+      type: object
+      required: [version]
+      properties:
+        tarifTotalMillimes: { type: integer, format: int64, minimum: 1, nullable: true, description: Nul = tarif inchangé }
+        version: { type: integer, format: int64, description: Version de l'encaissement }
+    Facture:
+      type: object
+      required: [id, type, essai, annee, numero, numeroAffiche, statut, dateEmission, datePrestation, encaissementId, patientId, tauxTvaBp, totalTtcMillimes, totalHtMillimes, totalTvaMillimes, clientNom, emetteurNom]
+      x-livraison: S6a T3
+      description: |
+        Facture ou avoir, INSTANTANÉ figé à l'émission (taux de TVA, montants, nom du client, identification de l'émetteur) : un document émis ne change
+        jamais, sauf `statut` (EMISE vers ANNULEE quand un avoir est émis). Un avoir porte les montants de la facture d'origine en NÉGATIF.
+        `essai` vrai : document d'essai, sans valeur (suite de numéros séparée ; le front affiche le filigrane).
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [FACTURE, AVOIR] }
+        essai: { type: boolean }
+        annee: { type: integer }
+        numero: { type: integer }
+        numeroAffiche: { type: string, example: "E-0001/2026", description: "0001/2026 ; essai E-0001/2026" }
+        statut: { type: string, enum: [EMISE, ANNULEE] }
+        dateEmission: { type: string, format: date, description: Jour du cabinet ; l'année du numéro en est l'année }
+        datePrestation: { type: string, format: date, description: Jour local de la séance }
+        encaissementId: { type: string, format: uuid }
+        patientId: { type: string, format: uuid }
+        factureOrigineId: { type: string, format: uuid, nullable: true, description: Renseigné pour un avoir }
+        motifAvoir:
+          allOf:
+            - $ref: '#/components/schemas/MotifAvoir'
+          nullable: true
+          description: Renseigné pour un avoir
+        tauxTvaBp: { type: integer, description: Taux de TVA mémorisé à l'émission (points de base) }
+        totalTtcMillimes: { type: integer, format: int64, description: Négatif pour un avoir }
+        totalHtMillimes: { type: integer, format: int64 }
+        totalTvaMillimes: { type: integer, format: int64 }
+        clientNom: { type: string, description: Nom et prénom du patient à l'émission (copie ; document légal) }
+        emetteurNom: { type: string }
+        emetteurIdentifiantFiscal: { type: string, nullable: true }
+        emetteurAdresse: { type: string, nullable: true }
+    Recu:
+      type: object
+      required: [id, encaissementId, paiementId, numero, annee, numeroAffiche, statut, patient, debutSeance, montantMillimes, mode, datePaiement, mentionCle]
+      properties:
+        id: { type: string, format: uuid }
+        encaissementId: { type: string, format: uuid, description: Créance du paiement (ajouté en 0.8.0 ; additif) }
+        paiementId: { type: string, format: uuid, description: Paiement du reçu (ajouté en 0.8.0 ; additif) }
+        annee: { type: integer }
+        numero: { type: integer }
+        numeroAffiche: { type: string, example: "R-0001/2026" }
+        statut: { type: string, enum: [EMIS, ANNULE] }
+        patient: { $ref: '#/components/schemas/PatientNom' }
+        debutSeance: { type: string, format: date-time }
+        montantMillimes: { type: integer, format: int64 }
+        mode: { $ref: '#/components/schemas/ModePaiement' }
+        datePaiement: { type: string, format: date }
+        mentionCle: { type: string, example: "recu.mention", description: Clé i18n de la mention « ne tient pas lieu de facture ». PROVISOIRE (QO-49) }
+    PaiementEmis:
+      type: object
+      required: [paiement, encaissement]
+      properties:
+        paiement: { $ref: '#/components/schemas/Paiement' }
+        recu: { $ref: '#/components/schemas/Recu' }
+        facture: { $ref: '#/components/schemas/Facture' }
+        encaissement: { $ref: '#/components/schemas/Encaissement' }
+    LigneCaisse:
+      type: object
+      required: [paiement, encaissementId, patient]
+      properties:
+        paiement: { $ref: '#/components/schemas/Paiement' }
+        encaissementId: { type: string, format: uuid, description: Créance du paiement (ajouté en 0.8.0 ; additif) }
+        patient: { $ref: '#/components/schemas/PatientNom' }
+    TotauxParMode:
+      type: object
+      required: [ESPECES, CHEQUE, VIREMENT]
+      properties:
+        ESPECES: { type: integer, format: int64 }
+        CHEQUE: { type: integer, format: int64 }
+        VIREMENT: { type: integer, format: int64 }
+    Caisse:
+      type: object
+      required: [date, totauxParMode, totalGeneralMillimes, lignes]
+      properties:
+        date: { type: string, format: date }
+        totauxParMode: { $ref: '#/components/schemas/TotauxParMode' }
+        totalGeneralMillimes: { type: integer, format: int64 }
+        lignes: { type: array, items: { $ref: '#/components/schemas/LigneCaisse' }, description: Journée du cabinet (bornée, non paginée) }
+    SoldePatient:
+      type: object
+      required: [totalNonPayeMillimes, encaissementsImpayes, seancesAEncaisser, encaissementsARegulariser]
+      properties:
+        totalNonPayeMillimes: { type: integer, format: int64 }
+        encaissementsImpayes: { type: integer }
+        seancesAEncaisser: { type: integer, description: Séances EFFECTUE sans encaissement ouvert (montant inconnu) }
+        encaissementsARegulariser: { type: integer, description: Encaissements dont la part CNAM est à régulariser (la PEC de la séance a changé) }
+    BaseFacturation:
+      type: string
+      description: Base de la facture CNAM. PART_CNAM (tarif CNAM de la PEC x séances facturables) est le défaut (hypothèse QO-42b) ; TOTAL n'est pas implémentée.
+      enum: [PART_CNAM, TOTAL]
+    RaisonNonFacturable:
+      type: string
+      enum: [HORS_ACCORD, AU_DELA_ACCORD, ENCAISSEE_HORS_CNAM]
+    RefusFacturation:
+      type: string
+      description: Raison pour laquelle la facture ne peut pas être générée (aperçu, et codes 409 de POST /pec/{id}/facture).
+      enum: [PEC_NON_CONFIRMEE, PEC_VERROUILLEE, ACCORD_REQUIS, TARIF_PEC_MANQUANT, AUCUNE_SEANCE_FACTURABLE]
+    SignalFacturation:
+      type: string
+      description: Signal calculé (jamais stocké) ; catalogue extensible, un client tolère une valeur inconnue.
+      enum: [SEANCES_NON_FACTUREES, ACCORD_REDUIT_APRES_FACTURE]
+    LigneFacturePec:
+      type: object
+      required: [rendezVousId, dateSeance, montantTtcMillimes]
+      properties:
+        rendezVousId: { type: string, format: uuid }
+        dateSeance: { type: string, format: date, description: Jour local du cabinet }
+        montantTtcMillimes: { type: integer, format: int64, description: Ligne de la base (tarif CNAM de la PEC pour la base PART_CNAM) }
+    SeanceNonFacturable:
+      type: object
+      required: [rendezVousId, dateSeance, raison]
+      properties:
+        rendezVousId: { type: string, format: uuid }
+        dateSeance: { type: string, format: date, description: Jour local du cabinet }
+        raison: { $ref: '#/components/schemas/RaisonNonFacturable' }
+    FacturationPec:
+      type: object
+      required: [pecId, patient, pecCode, praticienNom, base, essai, generable, seancesFacturables, seancesNonFacturables, totalTtcMillimes, totalHtMillimes, totalTvaMillimes, tauxTvaBp, faites, planifiees, signaux]
+      description: |
+        Aperçu de facturation, calculé à la demande ; rien n'est écrit. Les totaux sont ceux de la liste facturable, au taux de TVA COURANT du cabinet
+        (le taux est figé à la génération). Aucune donnée de l'assuré (affiliation, nom de l'assuré), ni téléphone, ni date de naissance.
+      properties:
+        pecId: { type: string, format: uuid }
+        patient: { $ref: '#/components/schemas/PatientNom' }
+        pecCode: { type: string, example: "13/2026/0001", description: "Code de la PEC : bureau/année/ordre" }
+        praticienNom: { type: string, description: Praticien responsable de la PEC }
+        base: { $ref: '#/components/schemas/BaseFacturation' }
+        essai: { type: boolean, description: Vrai tant que le comptable n'a pas confirme (mode essai) ; la facture generee serait un document d'essai E-0001/2026 }
+        tarifCnamMillimes: { type: integer, format: int64, nullable: true, description: Tarif CNAM par séance de la PEC ; nul s'il n'est pas renseigné }
+        generable: { type: boolean }
+        refus:
+          allOf:
+            - $ref: '#/components/schemas/RefusFacturation'
+          nullable: true
+          description: Renseigné quand generable est faux
+        factureActive:
+          allOf:
+            - $ref: '#/components/schemas/FactureRef'
+          nullable: true
+          description: Facture CNAM active de la PEC (S6b T3) ; nul sinon
+        seancesFacturables: { type: array, items: { $ref: '#/components/schemas/LigneFacturePec' }, description: Dans l'ordre chronologique }
+        seancesNonFacturables: { type: array, items: { $ref: '#/components/schemas/SeanceNonFacturable' }, description: Ordre chronologique }
+        totalTtcMillimes: { type: integer, format: int64 }
+        totalHtMillimes: { type: integer, format: int64 }
+        totalTvaMillimes: { type: integer, format: int64 }
+        tauxTvaBp: { type: integer, description: Taux COURANT du cabinet en points de base (indicatif) }
+        faites: { type: integer, description: Séances EFFECTUE hors accord exclues (compteur de la PEC) }
+        planifiees: { type: integer }
+        restantes: { type: integer, nullable: true, description: Séances autorisées restantes (nul tant que l'accord est EN_ATTENTE) }
+        signaux: { type: array, items: { $ref: '#/components/schemas/SignalFacturation' } }
+    GenererFacturePecRequest:
+      type: object
+      required: [nbSeances, totalTtcMillimes]
+      description: Valeurs de l'aperçu ; ignorées si la facture existe déjà. Un écart avec le calcul courant donne 409 LISTE_SEANCES_CHANGEE.
+      properties:
+        nbSeances: { type: integer, minimum: 1, maximum: 200 }
+        totalTtcMillimes: { type: integer, format: int64, minimum: 1 }
+    FacturePec:
+      type: object
+      required: [id, type, essai, annee, numero, numeroAffiche, statut, dateEmission, pecId, pecCode, patientId, clientNom, praticienNom, base, nbSeances, datePremiereSeance, dateDerniereSeance, tauxTvaBp, totalTtcMillimes, totalHtMillimes, totalTvaMillimes, lignes, emetteurNom]
+      description: |
+        Facture CNAM ou avoir, INSTANTANÉ figé à l'émission (comme `Facture`). `lignes` est vide pour un AVOIR. `essai` vrai : document d'essai sans valeur.
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [FACTURE, AVOIR] }
+        essai: { type: boolean }
+        annee: { type: integer }
+        numero: { type: integer }
+        numeroAffiche: { type: string, example: "E-0001/2026" }
+        statut: { type: string, enum: [EMISE, ANNULEE] }
+        dateEmission: { type: string, format: date }
+        pecId: { type: string, format: uuid }
+        pecCode: { type: string }
+        patientId: { type: string, format: uuid }
+        clientNom: { type: string, description: Nom et prénom du patient à l'émission (copie ; document légal) }
+        praticienNom: { type: string, description: Praticien responsable de la PEC à l'émission }
+        base: { $ref: '#/components/schemas/BaseFacturation' }
+        nbSeances: { type: integer }
+        datePremiereSeance: { type: string, format: date }
+        dateDerniereSeance: { type: string, format: date }
+        tauxTvaBp: { type: integer }
+        totalTtcMillimes: { type: integer, format: int64, description: Négatif pour un avoir }
+        totalHtMillimes: { type: integer, format: int64 }
+        totalTvaMillimes: { type: integer, format: int64 }
+        lignes: { type: array, items: { $ref: '#/components/schemas/LigneFacturePec' } }
+        emetteurNom: { type: string }
+        emetteurIdentifiantFiscal: { type: string, nullable: true }
+        emetteurAdresse: { type: string, nullable: true }
+        factureOrigineId: { type: string, format: uuid, nullable: true }
+        factureOrigineNumeroAffiche: { type: string, nullable: true }
+        motifAvoir:
+          allOf:
+            - $ref: '#/components/schemas/MotifAvoir'
+          nullable: true
+    MemoireSeances:
+      type: object
+      required: [patient, pecCode, praticienNom, cabinetNom, dateEdition, seances, nbSeances, premiereSeance, derniereSeance, nbHorsAccordNonInclues]
+      description: |
+        Mémoire de séances d'une PEC, calculé à la demande (non numéroté, non persisté). `seances` : dates locales du cabinet des séances EFFECTUE non hors accord,
+        ordre croissant. `premiereSeance` et `derniereSeance` sont nulles si la liste est vide. Aucune donnée de l'assuré, ni téléphone, ni date de naissance.
+      properties:
+        patient: { $ref: '#/components/schemas/PatientNom' }
+        pecCode: { type: string, example: "13/2026/0001" }
+        praticienNom: { type: string }
+        cabinetNom: { type: string }
+        dateEdition: { type: string, format: date, description: Jour du cabinet à la demande }
+        seances: { type: array, items: { type: string, format: date } }
+        nbSeances: { type: integer }
+        premiereSeance: { type: string, format: date, nullable: true }
+        derniereSeance: { type: string, format: date, nullable: true }
+        frequenceParSemaine: { type: integer, nullable: true, description: Fréquence PRESCRITE de la PEC (1 à 7) ; nulle si non renseignée }
+        nbHorsAccordNonInclues: { type: integer, description: Séances EFFECTUE hors accord non listées (information d'écran) }
+
+    PremiersPas:
+      type: object
+      required: [etapes, faites, total, masquee]
+      description: Checklist de démarrage de l'utilisateur connecté. Seulement des booléens, des codes et des routes de l'interface ; aucune donnée de santé.
+      properties:
+        etapes: { type: array, items: { $ref: '#/components/schemas/EtapePremiersPas' } }
+        faites: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0, description: "Nombre d'étapes de CE demandeur (5 pour le kiné, 4 pour la secrétaire)" }
+        masquee: { type: boolean, description: "Vrai si l'utilisateur a masqué la checklist, ou si toutes les étapes sont faites et la visite de fin déjà affichée" }
+    EtapePremiersPas:
+      type: object
+      required: [code, fait, droitRequis, lienFront]
+      properties:
+        code: { type: string, enum: [TARIF_DUREE, PREMIER_PATIENT, PREMIERE_PLANIFICATION, PREMIERE_PEC, PREMIER_ENCAISSEMENT], example: PREMIER_PATIENT }
+        fait: { type: boolean }
+        droitRequis: { type: string, example: PATIENT_ECRIRE, description: "Permission nécessaire pour faire l'étape" }
+        lienFront: { type: string, nullable: true, example: /patients/nouveau, description: "Route de l'interface ; NUL quand le demandeur n'a pas le droit requis (étape bloquée : afficher « Demandez au kiné... », aucun lien)" }
+    MasquagePremiersPas:
+      type: object
+      required: [masquee]
+      properties:
+        masquee: { type: boolean }
+
+    StatutDeclaration:
+      type: string
+      x-livraison: S7a lot 1
+      description: BROUILLON, CONFIRMEE (code DEC attribué), DEPOSEE, TERMINEE (clôture manuelle, ne veut pas dire remboursée). Transitions BROUILLON vers CONFIRMEE vers DEPOSEE vers TERMINEE, sans retour (lot 2).
+      enum: [BROUILLON, CONFIRMEE, DEPOSEE, TERMINEE]
+    AvertissementDeclaration:
+      type: string
+      x-livraison: S7a lot 1
+      description: Avertissement non bloquant d'une déclaration. BUREAU_CNAM_INCONNU = le code du bureau n'est pas dans le référentiel. Catalogue extensible.
+      enum: [BUREAU_CNAM_INCONNU]
+    BureauDeclarationRequest:
+      type: object
+      required: [bureauCnam]
+      x-livraison: S7a lot 1
+      properties:
+        bureauCnam: { type: string, minLength: 1, maxLength: 10, example: "99", description: Code du bureau CNAM (espaces de début et de fin ignorés) }
+    AjouterFacturesDeclaration:
+      type: object
+      required: [factureIds]
+      x-livraison: S7a lot 1
+      properties:
+        factureIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, format: uuid }
+          description: Identifiants de FACTURES (1 à 50, hors de cet intervalle 400 OUT_OF_RANGE) ; un doublon est compté une fois
+    DepotDeclarationRequest:
+      type: object
+      x-livraison: S7a lot 2 (livré)
+      properties:
+        dateDepot: { type: string, format: date, nullable: true, description: "Jour du dépôt ; défaut le jour du cabinet ; ni dans le futur ni avant le jour de la confirmation (400 VALIDATION_ERROR, errors[] dateDepot OUT_OF_RANGE, params min et max en dates ISO)" }
+    CodeDeclaration:
+      type: object
+      required: [annee, mois, numero]
+      x-livraison: S7a lot 1
+      properties:
+        annee: { type: integer, example: 2026 }
+        mois: { type: integer, minimum: 1, maximum: 12 }
+        numero: { type: integer, minimum: 1, description: Suite annuelle du cabinet, sans trou }
+    ResumeDeclaration:
+      type: object
+      required: [nbFactures, totalTtcMillimes, totalHtMillimes, totalTvaMillimes]
+      x-livraison: S7a lot 1
+      description: Totaux CALCULÉS à chaque lecture (somme des factures liées non retirées). TTC = HT + TVA ; la TVA est la SOMME des TVA des factures (hypothèse H7a-5 à confirmer par le comptable).
+      properties:
+        nbFactures: { type: integer, minimum: 0 }
+        totalTtcMillimes: { type: integer, format: int64 }
+        totalHtMillimes: { type: integer, format: int64 }
+        totalTvaMillimes: { type: integer, format: int64 }
+    LigneDeclaration:
+      type: object
+      required: [factureId, numeroAffiche, dateEmission, clientNom, pecId, pecCode, bureauCnam, nbSeances, datePremiereSeance, dateDerniereSeance, totalTtcMillimes]
+      x-livraison: S7a lot 1
+      description: Une facture de la déclaration. `clientNom` est le nom copié sur la facture ; aucune autre donnée du patient.
+      properties:
+        factureId: { type: string, format: uuid }
+        numeroAffiche: { type: string, example: "0001/2026" }
+        dateEmission: { type: string, format: date }
+        clientNom: { type: string }
+        pecId: { type: string, format: uuid }
+        pecCode: { type: string, example: "99/2026/0001" }
+        bureauCnam: { type: string, description: Bureau de la PEC (valeur courante) }
+        nbSeances: { type: integer }
+        datePremiereSeance: { type: string, format: date }
+        dateDerniereSeance: { type: string, format: date }
+        frequenceParSemaine: { type: integer, nullable: true, description: Fréquence PRESCRITE de la PEC (valeur courante, 1 à 7) ; nulle si non renseignée }
+        totalTtcMillimes: { type: integer, format: int64 }
+    Declaration:
+      type: object
+      required: [id, statut, bureauCnam, avertissements, creeeLe, resume, lignes]
+      x-livraison: S7a lot 1
+      properties:
+        id: { type: string, format: uuid }
+        code:
+          allOf:
+            - $ref: '#/components/schemas/CodeDeclaration'
+          nullable: true
+          description: Nul tant que la déclaration est BROUILLON (attribué à la confirmation, lot 2)
+        codeAffiche: { type: string, nullable: true, example: "DEC/11/2026/001", description: "DEC/MM/AAAA/NNN ; nul pour un brouillon" }
+        statut: { $ref: '#/components/schemas/StatutDeclaration' }
+        bureauCnam: { type: string }
+        avertissements: { type: array, items: { $ref: '#/components/schemas/AvertissementDeclaration' } }
+        creeeLe: { type: string, format: date-time }
+        creeParNom: { type: string, nullable: true, description: Nom de l'utilisateur qui a créé la déclaration (nul s'il n'est plus résolu) }
+        confirmeeLe: { type: string, format: date-time, nullable: true }
+        dateDepot: { type: string, format: date, nullable: true }
+        termineeLe: { type: string, format: date-time, nullable: true }
+        resume: { $ref: '#/components/schemas/ResumeDeclaration' }
+        lignes: { type: array, items: { $ref: '#/components/schemas/LigneDeclaration' }, description: Triées par numéro de facture (année puis numéro) }
+    DeclarationResume:
+      type: object
+      required: [id, statut, bureauCnam, creeeLe, nbFactures, totalTtcMillimes]
+      x-livraison: S7a lot 1
+      properties:
+        id: { type: string, format: uuid }
+        code:
+          allOf:
+            - $ref: '#/components/schemas/CodeDeclaration'
+          nullable: true
+        codeAffiche: { type: string, nullable: true }
+        statut: { $ref: '#/components/schemas/StatutDeclaration' }
+        bureauCnam: { type: string }
+        creeeLe: { type: string, format: date-time }
+        nbFactures: { type: integer, minimum: 0 }
+        totalTtcMillimes: { type: integer, format: int64 }
+    PageDeclarations:
+      type: object
+      required: [content, page, size, totalElements]
+      x-livraison: S7a lot 1
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/DeclarationResume' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+    ADeclarerItem:
+      type: object
+      required: [factureId, numeroAffiche, dateEmission, clientNom, pecId, pecCode, bureauCnam, nbSeances, datePremiereSeance, dateDerniereSeance, totalTtcMillimes, ancienneteJours, enAlerte]
+      x-livraison: S7a lot 1
+      description: Une ligne de LigneDeclaration plus l'ancienneté. (Le champ `autreBureau`, toujours faux, est supprimé en 0.13.0, D-161 ; les propositions d'un brouillon ne listent que son bureau, le nombre des autres est `nbAutreBureau` de ADeclarer.)
+      properties:
+        factureId: { type: string, format: uuid }
+        numeroAffiche: { type: string }
+        dateEmission: { type: string, format: date }
+        clientNom: { type: string }
+        pecId: { type: string, format: uuid }
+        pecCode: { type: string }
+        bureauCnam: { type: string }
+        nbSeances: { type: integer }
+        datePremiereSeance: { type: string, format: date }
+        dateDerniereSeance: { type: string, format: date }
+        frequenceParSemaine: { type: integer, nullable: true }
+        totalTtcMillimes: { type: integer, format: int64 }
+        ancienneteJours: { type: integer, description: Jours entre la dernière séance de la facture et le jour du cabinet (négatif si la dernière séance est dans le futur) }
+        enAlerte: { type: boolean, description: Vrai si ancienneteJours est STRICTEMENT supérieure au seuil du cabinet }
+    ADeclarer:
+      type: object
+      required: [seuilJours, modeEssai, nbEssaiIgnorees, tronque, items]
+      x-livraison: S7a lot 1
+      properties:
+        seuilJours: { type: integer, minimum: 1, maximum: 365 }
+        modeEssai: { type: boolean, description: Vrai si le cabinet n'a pas de confirmation écrite du comptable (aucune facture n'est alors déclarable) }
+        nbEssaiIgnorees: { type: integer, minimum: 0, description: Factures d'essai non proposées }
+        tronque: { type: boolean, description: Vrai si la liste est limitée à 500 éléments }
+        nbAutreBureau: { type: integer, minimum: 0, nullable: true, description: "Présent (entier) seulement pour GET /declarations/{id}/factures-proposees ; nul pour GET /factures-a-declarer" }
+        items: { type: array, items: { $ref: '#/components/schemas/ADeclarerItem' }, description: Triés par bureau puis par numéro de facture }
+    ADeclarerResume:
+      type: object
+      required: [seuilJours, nbADeclarer, nbEnAlerte, modeEssai]
+      x-livraison: S7a lot 1
+      properties:
+        seuilJours: { type: integer }
+        nbADeclarer: { type: integer, minimum: 0 }
+        nbEnAlerte: { type: integer, minimum: 0 }
+        modeEssai: { type: boolean }
+    RefDeclaration:
+      type: object
+      required: [id, statut]
+      x-livraison: S7a lot 1 T3
+      description: La déclaration active qui contient la facture.
+      properties:
+        id: { type: string, format: uuid }
+        codeAffiche: { type: string, nullable: true, description: Nul pour un brouillon }
+        statut: { $ref: '#/components/schemas/StatutDeclaration' }
+        dateDepot: { type: string, format: date, nullable: true, x-livraison: S7a lot 2 (D-168), description: Jour de dépôt de la déclaration ; nul tant qu'elle n'est ni DEPOSEE ni TERMINEE }
+    FacturesImprimablesDeclaration:
+      type: object
+      x-livraison: S7a lot 2 (livré)
+      required: [declaration, factures]
+      properties:
+        declaration: { $ref: '#/components/schemas/Declaration' }
+        factures: { type: array, items: { $ref: '#/components/schemas/FacturePec' } }
+    MemoiresImprimablesDeclaration:
+      type: object
+      x-livraison: S7a lot 2 (livré)
+      required: [declaration, memoires]
+      properties:
+        declaration: { $ref: '#/components/schemas/Declaration' }
+        memoires: { type: array, items: { $ref: '#/components/schemas/MemoireSeances' } }

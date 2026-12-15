@@ -1,0 +1,43 @@
+@use '@angular/material' as mat;
+@use 'styles/tokens';
+@use 'styles/material-overrides';
+
+html {
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: system-ui,
+      density: 0,
+    )
+  );
+}
+
+// Police système avec repli arabe ; police Noto Sans Arabic auto-hébergée à ajouter (ADR-010, pas de CDN).
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Tahoma, 'Noto Sans Arabic', sans-serif;
+  background: var(--kine-page);
+  color: var(--kine-texte);
+}
+
+// Dialogue plein écran sous 768 px (U3b.6, options-dialogue.ts) : pas de coins arrondis, le contenu défile, les actions restent en bas.
+.dialogue-plein-ecran .mdc-dialog__surface {
+  border-radius: 0;
+}
+
+.dialogue-plein-ecran .mat-mdc-dialog-content {
+  max-block-size: none;
+}
+
+// Impression (ADR-023 : rendu HTML par le navigateur) : barre haute, barre basse et marques `.no-print` ne sont jamais imprimées.
+@media print {
+  mat-toolbar,
+  nav.barre-basse,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: var(--kine-imprime-fond);
+    color: var(--kine-imprime-texte);
+  }
+}

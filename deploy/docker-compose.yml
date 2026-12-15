@@ -1,0 +1,39 @@
+# Pile de démonstration / pré-production. Les secrets viennent de deploy/.env (jamais versionné).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: kine
+      POSTGRES_USER: kine_owner
+      POSTGRES_PASSWORD: ${KINE_DB_OWNER_PASSWORD:?défini dans deploy/.env}
+      KINE_DB_APP_PASSWORD: ${KINE_DB_APP_PASSWORD:?défini dans deploy/.env}   # lu par init-roles.sh
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # prod : volume chiffré (ADR-007)
+      - ./init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
+  backend:
+    build: ../backend
+    depends_on: [postgres]
+    environment:
+      # Obligatoire, sans défaut : dev, test, demo ou prod. Toute autre valeur fait échouer le démarrage (clés éphémères interdites).
+      KINE_ENV: ${KINE_ENV:?défini dans deploy/.env (demo ou prod)}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-demo}
+      KINE_DB_URL: jdbc:postgresql://postgres:5432/kine
+      KINE_DB_OWNER_USER: kine_owner
+      KINE_DB_OWNER_PASSWORD: ${KINE_DB_OWNER_PASSWORD}
+      KINE_DB_APP_USER: kine_app
+      KINE_DB_APP_PASSWORD: ${KINE_DB_APP_PASSWORD:?défini dans deploy/.env}
+      DATA_KEY_V1: ${DATA_KEY_V1:?défini dans deploy/.env (base64, 32 octets)}
+      BIDX_KEY_V1: ${BIDX_KEY_V1:?défini dans deploy/.env (base64, 32 octets)}
+      # Profil demo (profil par défaut ci-dessus) : mot de passe des comptes fictifs, jamais une valeur du dépôt.
+      KINE_DEMO_MOT_DE_PASSE: ${KINE_DEMO_MOT_DE_PASSE:?défini dans deploy/.env (profil demo)}
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../frontend/dist/frontend/browser:/srv/frontend:ro   # sortie de `ng build` (builder application)
+      - caddy_data:/data
+    depends_on: [backend]
+volumes:
+  pgdata:
+  caddy_data:

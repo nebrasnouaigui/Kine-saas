@@ -1,6 +1,6 @@
 # ADR-006 : Journal d'audit des accès
 
-Statut : ACCEPTÉ. Date : 2026-11-15. Hypothèses : H8.
+Statut : ACCEPTÉ. Date : 2026-11-15. **Amendements : v0.2, v0.3 (2026-11-15), v0.4 (2026-11-21).** Hypothèses : H8.
 
 ## Contexte
 O6 : 100 % des lectures/écritures du dossier patient tracées. S1 introduit le journal ; toutes les stories l'alimentent.
@@ -29,3 +29,18 @@ O6 : 100 % des lectures/écritures du dossier patient tracées. S1 introduit le 
 - Conséquence assumée : le journal, lisible par le seul KINE (`AUDIT_LIRE`), affiche des noms de patients ; sa consultation est elle-même auditée (`READ_AUDIT`). À valider par le CEO (point en suspens).
 - Nouveaux types de ressources et actions à prévoir avec S4 à S7 (`PEC`, `FACTURE`, `DECLARATION`, `PAIEMENT`, `RECU`, `EXPORT_DECLARATION`...) : le contrat les déclare extensibles, le front tolère une valeur inconnue.
 - Filtre `patientId` sur `GET /audit-logs` (« qui a ouvert ce dossier ») : ajout non cassant prévu avec S2 ; l'index `(cabinet_id, patient_id)` existe déjà.
+
+## Amendement v0.3 (2026-11-15) : décision D-3 du CEO, S4, S6a
+- **Repli « patient indisponible » (S1-9)** : `NomsPatients.noms(cabinetId, ids)` ne renvoie que les patients du cabinet NON archivés ; un patient archivé ou d'un autre cabinet est simplement absent du résultat, donc `ressourceLibelle = null` pour une ligne qui porte un `patientId`. Le front traduit ce cas en clé i18n `audit.patient_indisponible`. Le serveur ne renvoie jamais de texte traduit. L'implémentation (`PatientNoms`, module `patient`) utilise une requête de projection (nom et prénom seulement, aucune colonne chiffrée chargée) et vérifie `cabinetId == TenantContext.courant()` (échec fermé : carte vide sinon). `NomsPatientsParDefaut` (`@ConditionalOnMissingBean`, sensible à l'ordre de configuration) est SUPPRIMÉE dans la même PR que `PatientNoms`, avec un test « un seul bean NomsPatients ».
+- Piège à tester : un cas d'usage de lecture qui audite ne doit PAS être `@Transactional(readOnly = true)` (l'insertion de la ligne d'audit échouerait, la connexion étant en lecture seule) ; `AuditService.enregistrer` exige déjà `Propagation.MANDATORY`.
+- Catalogue d'actions ajouté : S4 `CREATE_PEC`, `READ_PEC`, `LIST_PEC`, `UPDATE_PEC` (sous-opération dans `details.operation` : CHAMPS, ACCORD, CONFIRMATION, REOUVERTURE, RATTACHEMENT ; `details` peut porter statuts et nombres de séances, jamais le n° d'assuré) ; S6a `CREATE_ENCAISSEMENT`, `READ_ENCAISSEMENT`, `LIST_IMPAYES`, `CREATE_PAIEMENT`, `CANCEL_PAIEMENT`, `READ_RECU`, `READ_CAISSE` ; paramètres du cabinet `UPDATE_CABINET_PARAMETRES`. Types de ressources ajoutés : `PEC`, `ENCAISSEMENT`, `PAIEMENT`, `RECU`, `CAISSE`, `CABINET`. Toute ligne qui concerne un patient porte `patient_id` (le journal affiche donc son nom).
+- `details` peut contenir des valeurs METIER numériques non nominatives pour les paramètres du cabinet (`{champ: {ancien, nouveau}}`) : ce n'est pas une donnée de santé.
+- La passage à EFFECTUE d'une séance hors accord est auditée par `UPDATE_RDV` avec `details.horsAccord = true`.
+- `AuditService.consulter` gagne le paramètre `patientId` (S2). Il utilise aujourd'hui `JpaSpecificationExecutor` ; le retrait de cette interface (dette M-7) peut se faire dans cette même modification (requête explicite), sans urgence.
+
+## Amendement v0.4 (2026-11-21, plan S6a v0.2, ADR-028) : facture, avoir, correction
+- Actions ajoutées : `CREATE_FACTURE` (facture émise, `details` : identifiant, numéro, type, `essai`, montants en millimes, taux), `READ_FACTURE`, `CREATE_AVOIR` (`details` : identifiant de la facture d'origine, numéro de l'avoir, motif par code), `UPDATE_ENCAISSEMENT` (`details.operation = CORRECTION` avec anciens et nouveaux montants ; jamais de nom). Type de ressource ajouté : `FACTURE` (facture et avoir). `patient_id` renseigné sur chacune ; le nom du patient n'est jamais écrit dans `details`.
+- Lecture : `READ_ENCAISSEMENT` couvre le détail d'un encaissement et le solde d'un patient ; `LIST_IMPAYES` couvre les impayés et les séances à ouvrir (une ligne par appel, `patient_id` seulement si la liste est filtrée par patient).
+- Le motif d'un avoir est un CODE d'une liste fermée (pas de texte libre) : aucune donnée personnelle n'entre dans `details` (leçon D-43).
+- Le changement des paramètres de facturation (taux de TVA, tarif par défaut, identifiant fiscal, adresse) est audité par `UPDATE_CABINET_PARAMETRES` avec `{champ: {ancien, nouveau}}` ; l'identifiant fiscal et l'adresse sont des données du cabinet, pas de santé.
+- Le levée du mode essai (ligne `validation_facturation`) est un acte d'exploitation hors application : journalisé par le runbook, pas par `audit_log`.

@@ -1,0 +1,5 @@
+# Commande d'administration : aucun serveur web (le back peut tourner en même temps, pas de conflit de port).
+# kine.env n'est volontairement pas redéfini ici : la valeur vient de KINE_ENV.
+spring:
+  main:
+    web-application-type: none

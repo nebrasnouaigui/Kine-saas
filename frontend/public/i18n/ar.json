@@ -1,0 +1,2018 @@
+{
+  "app": {
+    "nom": "كيني"
+  },
+  "common": {
+    "annuler": "إلغاء",
+    "creer": "TODO_AR Créer",
+    "chargement": "TODO_AR Chargement...",
+    "donneesFictives": "بيانات وهمية",
+    "langue": {
+      "fr": "التبديل إلى الفرنسية",
+      "ar": "التبديل إلى العربية",
+      "groupe": "اللغة"
+    },
+    "reessayer": "TODO_AR Réessayer",
+    "enregistrer": "TODO_AR Enregistrer",
+    "fermer": "TODO_AR Fermer"
+  },
+  "menu": {
+    "utilisateurs": "TODO_AR Utilisateurs",
+    "audit": "TODO_AR Journal d'accès",
+    "patients": "TODO_AR Patients",
+    "agenda": "TODO_AR Agenda",
+    "parametres": "TODO_AR Paramètres",
+    "caisse": "TODO_AR Caisse",
+    "impayes": "TODO_AR Impayés",
+    "plus": "TODO_AR Plus",
+    "principal": "TODO_AR Navigation principale",
+    "aide": "TODO_AR Aide",
+    "aideLabel": "TODO_AR Aide : revoir les premiers pas",
+    "declarations": "TODO_AR Déclarations",
+    "declarationsPastille": "TODO_AR En alerte : {{n}}"
+  },
+  "accueil": {
+    "bienvenue": "TODO_AR Bonjour {{nom}}",
+    "seancesDuJour": "TODO_AR Séances du jour",
+    "raccourcis": "TODO_AR Raccourcis",
+    "voirAgenda": "TODO_AR Voir dans l'agenda",
+    "voirTout": "TODO_AR Voir toutes les séances du jour",
+    "erreur": "TODO_AR Impossible de charger les séances du jour.",
+    "vide": {
+      "texte": "TODO_AR Aucune séance aujourd'hui.",
+      "planifier": "TODO_AR Planifiez-en une depuis l'agenda.",
+      "action": {
+        "planifier": "TODO_AR Planifier une séance",
+        "ouvrir": "TODO_AR Ouvrir l'agenda"
+      }
+    },
+    "raccourci": {
+      "nouveauPatient": "TODO_AR Nouveau patient",
+      "agenda": "TODO_AR Agenda",
+      "caisse": "TODO_AR Caisse",
+      "patients": "TODO_AR Patients"
+    }
+  },
+  "role": {
+    "KINE": "TODO_AR Kinésithérapeute",
+    "SECRETAIRE": "TODO_AR Secrétaire"
+  },
+  "auth": {
+    "connexion": {
+      "titre": "تسجيل الدخول",
+      "bouton": "دخول",
+      "erreur": {
+        "IDENTIFIANTS_INVALIDES": {
+          "comment": "TODO_AR Vérifiez l'e-mail et le mot de passe ; après 5 essais le compte est bloqué 15 minutes.",
+          "qui": "TODO_AR Si le blocage dure, demandez au kiné."
+        },
+        "TROP_DE_TENTATIVES": {
+          "comment": "TODO_AR Attendez quelques minutes, puis réessayez.",
+          "qui": "TODO_AR Si cela dure, prévenez le kiné."
+        },
+        "NETWORK": {
+          "comment": "TODO_AR Vérifiez votre connexion internet, puis réessayez.",
+          "qui": "TODO_AR Si le problème continue, prévenez le kiné."
+        },
+        "UNKNOWN": {
+          "comment": "TODO_AR Réessayez dans un instant.",
+          "qui": "TODO_AR Si l'erreur revient, prévenez le kiné."
+        },
+        "SESSION_EXPIREE": {
+          "comment": "TODO_AR Reconnectez-vous avec votre e-mail et votre mot de passe.",
+          "qui": "TODO_AR Vous pouvez le faire vous-même, tout de suite."
+        }
+      }
+    },
+    "deconnexion": "خروج",
+    "email": {
+      "label": "البريد الإلكتروني"
+    },
+    "motDePasse": {
+      "label": "كلمة المرور",
+      "afficher": "TODO_AR Afficher le mot de passe",
+      "masquer": "TODO_AR Masquer le mot de passe"
+    },
+    "mdp": {
+      "titre": "TODO_AR Changer mon mot de passe",
+      "obligatoire": "TODO_AR Votre mot de passe est temporaire : choisissez-en un nouveau pour continuer.",
+      "ancien": "TODO_AR Mot de passe actuel",
+      "nouveau": "TODO_AR Nouveau mot de passe",
+      "bouton": "TODO_AR Enregistrer"
+    }
+  },
+  "utilisateurs": {
+    "titre": "TODO_AR Utilisateurs du cabinet",
+    "creer": "TODO_AR Ajouter une secrétaire",
+    "nom": "TODO_AR Nom",
+    "prenom": "TODO_AR Prénom",
+    "role": "TODO_AR Rôle",
+    "statut": "TODO_AR Statut",
+    "actif": "TODO_AR Actif",
+    "inactif": "TODO_AR Désactivé",
+    "verrouille": "TODO_AR verrouillé",
+    "derniereConnexion": "TODO_AR Dernière connexion",
+    "desactiver": "TODO_AR Désactiver",
+    "activer": "TODO_AR Activer",
+    "deverrouiller": "TODO_AR Déverrouiller",
+    "mdpTemporaire": "TODO_AR Mot de passe temporaire",
+    "mdpTemporaireAide": "TODO_AR {{min}} caractères minimum. À communiquer à la personne, elle devra le changer.",
+    "creation": {
+      "titre": "TODO_AR Nouvelle secrétaire",
+      "roleInfo": "TODO_AR Le compte sera créé avec le rôle Secrétaire."
+    }
+  },
+  "audit": {
+    "titre": "TODO_AR Journal d'accès",
+    "du": "TODO_AR Du",
+    "au": "TODO_AR Au",
+    "action": "TODO_AR Action",
+    "toutes": "TODO_AR Toutes",
+    "filtrer": "TODO_AR Filtrer",
+    "vide": "TODO_AR Aucun évènement.",
+    "col": {
+      "date": "TODO_AR Date",
+      "utilisateur": "TODO_AR Utilisateur",
+      "action": "TODO_AR Action",
+      "ressource": "TODO_AR Ressource",
+      "ip": "TODO_AR Adresse IP"
+    },
+    "actions": {
+      "LOGIN": "TODO_AR Connexion",
+      "LOGIN_ECHEC": "TODO_AR Échec de connexion",
+      "LOGOUT": "TODO_AR Déconnexion",
+      "COMPTE_VERROUILLE": "TODO_AR Compte verrouillé",
+      "CREATE_UTILISATEUR": "TODO_AR Création d'utilisateur",
+      "UPDATE_UTILISATEUR": "TODO_AR Modification d'utilisateur",
+      "READ_AUDIT": "TODO_AR Consultation du journal",
+      "CREATE_PATIENT": "TODO_AR Création de patient",
+      "READ_PATIENT": "TODO_AR Consultation de patient",
+      "UPDATE_PATIENT": "TODO_AR Modification de patient",
+      "SEARCH_PATIENT": "TODO_AR Recherche de patient",
+      "CREATE_CONSENTEMENT": "TODO_AR Création de consentement",
+      "UPDATE_CONSENTEMENT": "TODO_AR Modification de consentement",
+      "CREATE_SERIE": "TODO_AR Création de série de séances",
+      "LIST_RDV": "TODO_AR Consultation de l'agenda",
+      "UPDATE_RDV": "TODO_AR Modification de rendez-vous",
+      "CREATE_PEC": "TODO_AR Création de PEC",
+      "READ_PEC": "TODO_AR Consultation de PEC",
+      "LIST_PEC": "TODO_AR Liste des PEC",
+      "UPDATE_PEC": "TODO_AR Modification de PEC",
+      "CREATE_JOUR_FERIE": "TODO_AR Ajout d'un jour férié",
+      "DELETE_JOUR_FERIE": "TODO_AR Suppression d'un jour férié",
+      "UPDATE_CABINET_PARAMETRES": "TODO_AR Modification des paramètres du cabinet",
+      "CREATE_ENCAISSEMENT": "TODO_AR Ouverture d'un encaissement",
+      "READ_ENCAISSEMENT": "TODO_AR Consultation d'un encaissement",
+      "CREATE_FACTURE": "TODO_AR Émission d'une facture",
+      "READ_FACTURE": "TODO_AR Consultation d'une facture",
+      "CREATE_AVOIR": "TODO_AR Émission d'un avoir",
+      "LIST_IMPAYES": "TODO_AR Consultation des impayés",
+      "CREATE_PAIEMENT": "TODO_AR Enregistrement d'un paiement",
+      "CANCEL_PAIEMENT": "TODO_AR Annulation d'un paiement",
+      "READ_RECU": "TODO_AR Consultation d'un reçu",
+      "READ_CAISSE": "TODO_AR Consultation de la caisse",
+      "UPDATE_ENCAISSEMENT": "TODO_AR Correction d'un encaissement",
+      "READ_FACTURATION_PEC": "TODO_AR Consultation de la facturation d'une PEC",
+      "READ_MEMOIRE_SEANCES": "TODO_AR Consultation d'un mémoire de séances",
+      "CREATE_DECLARATION": "TODO_AR Création d'une déclaration",
+      "LIST_DECLARATION": "TODO_AR Liste des déclarations",
+      "READ_DECLARATION": "TODO_AR Consultation d'une déclaration",
+      "UPDATE_DECLARATION": "TODO_AR Modification d'une déclaration",
+      "TRANSITION_DECLARATION": "TODO_AR Changement d'état d'une déclaration",
+      "LIST_A_DECLARER": "TODO_AR Consultation des factures à déclarer"
+    },
+    "ressource": {
+      "UTILISATEUR": "TODO_AR Utilisateur",
+      "AUDIT": "TODO_AR Journal d'accès",
+      "PATIENT": "TODO_AR Patient",
+      "CONSENTEMENT": "TODO_AR Consentement",
+      "SERIE": "TODO_AR Série de séances",
+      "RENDEZ_VOUS": "TODO_AR Rendez-vous",
+      "PEC": "TODO_AR Prise en charge",
+      "JOUR_FERIE": "TODO_AR Jour férié",
+      "CABINET": "TODO_AR Cabinet",
+      "ENCAISSEMENT": "TODO_AR Encaissement",
+      "FACTURE": "TODO_AR Facture",
+      "PAIEMENT": "TODO_AR Paiement",
+      "RECU": "TODO_AR Reçu",
+      "CAISSE": "TODO_AR Caisse",
+      "DECLARATION": "TODO_AR Déclaration"
+    },
+    "patient_indisponible": "TODO_AR patient indisponible",
+    "filtrePatient": "TODO_AR Filtre : un seul patient",
+    "retirerFiltrePatient": "TODO_AR Retirer le filtre"
+  },
+  "error": {
+    "JOUR_FERIE_DEJA_EXISTANT": "TODO_AR Ce jour est déjà dans la liste des jours fériés.",
+    "TROP_DE_JOURS_FERIES": "TODO_AR Trop de jours fériés sur la période : impossible de placer toutes les séances. Réduisez le nombre de séances ou décochez « Sauter les jours fériés ».",
+    "UNKNOWN": "TODO_AR Une erreur est survenue. Réessayez.",
+    "NETWORK": "TODO_AR Impossible de joindre le serveur.",
+    "IDENTIFIANTS_INVALIDES": "TODO_AR Identifiants incorrects ou compte temporairement bloqué.",
+    "MDP_REFUSE": "TODO_AR Mot de passe refusé : vérifiez le mot de passe actuel et la longueur du nouveau.",
+    "EMAIL_DEJA_UTILISE": "TODO_AR Cet e-mail est déjà utilisé.",
+    "VALIDATION_ERROR": "TODO_AR Certaines données sont invalides.",
+    "CSRF_INVALIDE": "TODO_AR Session expirée ou requête refusée. Réessayez.",
+    "ACCES_REFUSE": "TODO_AR Vous n'avez pas le droit d'effectuer cette action.",
+    "MOT_DE_PASSE_A_CHANGER": "TODO_AR Vous devez d'abord changer votre mot de passe temporaire.",
+    "TROP_DE_TENTATIVES": "TODO_AR Trop de tentatives de connexion. Patientez quelques minutes puis réessayez.",
+    "RESSOURCE_INTROUVABLE": "TODO_AR Élément introuvable.",
+    "NON_AUTHENTIFIE": "TODO_AR Veuillez vous reconnecter.",
+    "VERSION_CONFLICT": "TODO_AR La fiche a été modifiée par quelqu'un d'autre. Rechargez-la avant de réessayer.",
+    "CONSENTEMENT_DEJA_ACTIF": "TODO_AR Un consentement est déjà actif pour ce patient.",
+    "DOUBLON_PATIENT": "TODO_AR Un patient similaire existe déjà.",
+    "CRENEAU_OCCUPE": "TODO_AR Ce créneau est déjà occupé chez ce praticien.",
+    "PRATICIEN_INVALIDE": "TODO_AR Praticien invalide : choisissez un praticien actif du cabinet.",
+    "CODE_PEC_DEJA_UTILISE": "TODO_AR Une PEC avec ce bureau, cette année et ce n° d'ordre existe déjà dans le cabinet.",
+    "PEC_INCOMPLETE": "TODO_AR Cette PEC est incomplète : elle ne peut pas encore être confirmée.",
+    "PEC_REFUSEE": "TODO_AR L'accord est refusé : cette PEC ne peut pas être confirmée.",
+    "PEC_FIGEE": "TODO_AR Cette PEC est confirmée : ces champs ne sont plus modifiables. Rouvrez-la d'abord.",
+    "PEC_VERROUILLEE": "TODO_AR Cette PEC est déposée ou remboursée : elle n'est plus modifiable.",
+    "TRANSITION_INTERDITE": "TODO_AR Cette opération n'est pas possible dans l'état actuel de la PEC. Rechargez-la.",
+    "HORS_ACCORD_CONFIRMATION_REQUISE": "TODO_AR Une confirmation « hors accord » est nécessaire.",
+    "RDV_DEJA_RATTACHE": "TODO_AR Ce rendez-vous est déjà rattaché à une autre PEC : détachez-le d'abord.",
+    "SEANCE_NON_EFFECTUEE": "TODO_AR Cette séance n'est pas marquée « effectuée » : marquez-la d'abord comme effectuée.",
+    "SEANCE_ENCAISSEE": "TODO_AR Cette séance a déjà un paiement : annulez d'abord le paiement avant de changer son statut.",
+    "SEANCE_FACTUREE": "TODO_AR Cette séance est sur une facture : annulez d'abord la facture par un avoir avant de modifier la séance.",
+    "ENCAISSEMENT_ABANDONNE": "TODO_AR Cet encaissement est abandonné : rouvrez-le depuis l'agenda.",
+    "PAIEMENT_DEJA_ANNULE": "TODO_AR Ce paiement est déjà annulé.",
+    "DOCUMENT_NON_FACTURABLE": "TODO_AR Cette séance donne droit à un reçu, pas à une facture.",
+    "FACTURE_DEJA_ANNULEE": "TODO_AR Cette facture est déjà annulée (ou c'est un avoir).",
+    "ENCAISSEMENT_NON_CORRIGEABLE": "TODO_AR Cet encaissement ne peut pas être corrigé tant qu'un paiement ou une facture est actif.",
+    "METHODE_NON_SUPPORTEE": "TODO_AR Cette opération n'est pas prise en charge.",
+    "TYPE_NON_SUPPORTE": "TODO_AR Ce format de données n'est pas pris en charge.",
+    "ERREUR_INTERNE": "TODO_AR Une erreur interne est survenue. Réessayez plus tard.",
+    "PEC_NON_CONFIRMEE": "TODO_AR Cette PEC n'est pas confirmée : confirmez-la pour pouvoir la facturer.",
+    "ACCORD_REQUIS": "TODO_AR Un accord de la CNAM (accordé ou réduit) est nécessaire pour facturer cette PEC.",
+    "AUCUNE_SEANCE_FACTURABLE": "TODO_AR Aucune séance facturable pour cette PEC.",
+    "LISTE_SEANCES_CHANGEE": "TODO_AR La liste des séances a changé depuis l'affichage : l'aperçu est relu, vérifiez-le avant de continuer.",
+    "PEC_FACTUREE": "TODO_AR Cette PEC a une facture CNAM : annulez d'abord la facture par un avoir avant de la rouvrir.",
+    "TARIF_PEC_MANQUANT": "TODO_AR Le tarif CNAM de la PEC n'est pas renseigné : renseignez-le pour pouvoir facturer.",
+    "SESSION_EXPIREE": "TODO_AR Votre session a expiré."
+  },
+  "validation": {
+    "REQUIRED": "TODO_AR Champ obligatoire",
+    "EMAIL": "TODO_AR E-mail invalide",
+    "MIN_LENGTH": "TODO_AR {{min}} caractères minimum",
+    "MDP_EGAL_EMAIL": "TODO_AR Le mot de passe ne doit pas être identique à l'e-mail",
+    "MOT_DE_PASSE_INCORRECT": "TODO_AR Le mot de passe actuel est incorrect",
+    "IDENTIQUE_ANCIEN": "TODO_AR Le nouveau mot de passe doit être différent de l'ancien",
+    "TROP_COURT": "TODO_AR Mot de passe trop court",
+    "EGAL_EMAIL": "TODO_AR Le mot de passe ne doit pas être identique à l'e-mail",
+    "AUTO_DESACTIVATION_INTERDITE": "TODO_AR Vous ne pouvez pas désactiver votre propre compte",
+    "INVALID_LENGTH": "TODO_AR Longueur invalide",
+    "TROP_DE_JOURS_FERIES": "TODO_AR Trop de jours fériés sur la période",
+    "INVALID_FORMAT": "TODO_AR Format invalide",
+    "TARIF_PLAFOND": "TODO_AR Le tarif ne peut pas dépasser 100 000 DT",
+    "OUT_OF_RANGE": "TODO_AR Valeur hors limites",
+    "INVALID": "TODO_AR Valeur invalide",
+    "DATE_FUTURE": "TODO_AR La date ne peut pas être dans le futur",
+    "PRATICIEN_INVALIDE": "TODO_AR Praticien invalide",
+    "CODE_PEC_DEJA_UTILISE": "TODO_AR Ce code de PEC existe déjà"
+  },
+  "pagination": {
+    "parPage": "TODO_AR Lignes par page",
+    "suivante": "TODO_AR Page suivante",
+    "precedente": "TODO_AR Page précédente",
+    "premiere": "TODO_AR Première page",
+    "derniere": "TODO_AR Dernière page",
+    "plage": "{{debut}} – {{fin}} من {{total}}",
+    "plage0": "0 من {{total}}"
+  },
+  "patients": {
+    "titre": "TODO_AR Patients",
+    "nouveau": "TODO_AR Nouveau patient",
+    "recherche": {
+      "label": "TODO_AR Rechercher un patient",
+      "aide": "TODO_AR Nom, prénom ou téléphone (sans tenir compte des accents ni des majuscules)"
+    },
+    "aucunResultat": "TODO_AR Aucun patient ne correspond à cette recherche.",
+    "aucunPatient": "TODO_AR Aucun patient pour le moment.",
+    "col": {
+      "etat": "TODO_AR État"
+    },
+    "videTitre": "TODO_AR Vous n'avez pas encore de patient.",
+    "videTexte": "TODO_AR Ajoutez votre premier patient pour planifier des séances et suivre son dossier.",
+    "videAjouter": "TODO_AR Ajouter un patient"
+  },
+  "patient": {
+    "nom": "TODO_AR Nom",
+    "prenom": "TODO_AR Prénom",
+    "dateNaissance": "TODO_AR Date de naissance",
+    "telephone": "TODO_AR Téléphone",
+    "adresse": "TODO_AR Adresse",
+    "numeroPiece": "TODO_AR Numéro de pièce",
+    "medecinPrescripteur": "TODO_AR Médecin prescripteur",
+    "pathologie": "TODO_AR Pathologie",
+    "affiliationParDefaut": "TODO_AR N° d'affiliation par défaut (repris dans les nouvelles PEC)",
+    "retourListe": "TODO_AR Retour à la liste",
+    "modifier": "TODO_AR Modifier",
+    "quiAConsulte": "TODO_AR Qui a consulté ce dossier",
+    "typePiece": {
+      "label": "TODO_AR Type de pièce",
+      "aucune": "TODO_AR Aucune",
+      "CIN": "TODO_AR CIN",
+      "PASSEPORT": "TODO_AR Passeport"
+    },
+    "typeAssure": {
+      "label": "TODO_AR Type d'assuré",
+      "aucun": "TODO_AR Non précisé",
+      "ASSURE_PRINCIPAL": "TODO_AR Assuré principal",
+      "AYANT_DROIT": "TODO_AR Ayant droit"
+    },
+    "bloc": {
+      "identite": "TODO_AR Identité et contact",
+      "piece": "TODO_AR Pièce d'identité",
+      "clinique": "TODO_AR Médecin prescripteur ou pathologie",
+      "cnam": "TODO_AR Assurance CNAM (facultative)"
+    },
+    "formulaire": {
+      "titreCreation": "TODO_AR Nouveau patient",
+      "titreModification": "TODO_AR Modifier la fiche patient",
+      "recharger": "TODO_AR Recharger la fiche"
+    },
+    "detail": {
+      "titre": "TODO_AR Fiche patient"
+    },
+    "nouvelleSerie": "TODO_AR Nouvelle série de séances",
+    "action": {
+      "creerPec": "TODO_AR Créer la prise en charge"
+    },
+    "planifierSerie": "TODO_AR Planifier une série",
+    "ouvrirAgenda": "TODO_AR Ouvrir l'agenda"
+  },
+  "completude": {
+    "pastille": "TODO_AR Fiche incomplète",
+    "titre": "TODO_AR Fiche incomplète",
+    "message": "TODO_AR Fiche incomplète : il manque",
+    "champ": {
+      "PIECE_IDENTITE": "TODO_AR Pièce d'identité",
+      "PRESCRIPTEUR_OU_PATHOLOGIE": "TODO_AR Médecin prescripteur ou pathologie"
+    }
+  },
+  "consentement": {
+    "titre": "TODO_AR Consentement",
+    "nonRecueilli": "TODO_AR Consentement non recueilli",
+    "pastilleNonRecueilli": "TODO_AR Sans consentement",
+    "recueilli": "TODO_AR Consentement recueilli le {{date}} par {{nom}}",
+    "recueilliSansDetail": "TODO_AR Consentement recueilli",
+    "retireBandeau": "TODO_AR Consentement retiré : à recueillir à nouveau",
+    "donnerNouveau": "TODO_AR Donner à nouveau le consentement",
+    "dejaActif": "TODO_AR Un consentement est déjà actif : la fiche a été rechargée.",
+    "retire": "TODO_AR Consentement retiré le {{date}}",
+    "version": "TODO_AR Version du texte : {{version}}",
+    "brouillon": "TODO_AR TEXTE PROVISOIRE (BROUILLON) : à faire valider avant tout usage réel.",
+    "brouillonCourt": "TODO_AR brouillon",
+    "texte": "TODO_AR J'accepte que le cabinet enregistre et conserve mes données personnelles et de santé afin d'assurer mon suivi de kinésithérapie, dans le respect de la confidentialité. Je peux retirer mon consentement à tout moment.",
+    "accord": "TODO_AR Le patient a donné son accord",
+    "messageEnregistre": "TODO_AR Consentement enregistré.",
+    "messageRetire": "TODO_AR Consentement retiré.",
+    "donner": {
+      "titre": "TODO_AR Enregistrer le consentement",
+      "bouton": "TODO_AR Enregistrer le consentement",
+      "recueillir": "TODO_AR Recueillir le consentement"
+    },
+    "retirer": {
+      "titre": "TODO_AR Retirer le consentement",
+      "message": "TODO_AR Le consentement du patient sera marqué comme retiré. L'historique est conservé.",
+      "bouton": "TODO_AR Retirer le consentement"
+    },
+    "statut": {
+      "RECUEILLI": "TODO_AR Consentement recueilli",
+      "NON_RECUEILLI": "TODO_AR Consentement non recueilli",
+      "RETIRE": "TODO_AR Consentement retiré"
+    }
+  },
+  "doublon": {
+    "titre": "TODO_AR Patient déjà présent ?",
+    "champ": {
+      "PIECE": "TODO_AR Un patient du cabinet a déjà le même numéro de pièce d'identité.",
+      "AFFILIATION": "TODO_AR Un patient du cabinet a déjà le même numéro d'affiliation."
+    },
+    "generique": "TODO_AR Un patient similaire existe déjà dans le cabinet.",
+    "existants": "TODO_AR Fiches existantes :",
+    "ouvrir": "TODO_AR Ouvrir la fiche",
+    "creerQuandMeme": "TODO_AR Créer quand même",
+    "enregistrerQuandMeme": "TODO_AR Enregistrer quand même"
+  },
+  "agenda": {
+    "titre": "TODO_AR Agenda",
+    "navigation": "TODO_AR Naviguer dans l'agenda",
+    "precedent": "TODO_AR Précédent",
+    "suivant": "TODO_AR Suivant",
+    "aujourdhui": "TODO_AR Aujourd'hui",
+    "mode": "TODO_AR Affichage",
+    "jour": "TODO_AR Jour",
+    "semaine": "TODO_AR Semaine",
+    "nouvelleSerie": "TODO_AR Nouvelle série",
+    "vide": "TODO_AR Aucun rendez-vous sur cette période. Planifiez une série de séances : chaque séance apparaît ici, prête à être faite puis encaissée.",
+    "jourVide": "TODO_AR Aucun rendez-vous",
+    "dureeMin": "TODO_AR {{n}} min",
+    "actions": "TODO_AR Actions sur le rendez-vous",
+    "action": {
+      "EFFECTUE": "TODO_AR Marquer comme faite",
+      "ABSENT": "TODO_AR Absent",
+      "ANNULE": "TODO_AR Annulé",
+      "PLANIFIE": "TODO_AR Remettre à planifié",
+      "deplacer": "TODO_AR Déplacer",
+      "duree": "TODO_AR Durée",
+      "encaisser": "TODO_AR Encaisser",
+      "REPLANIFIER": "TODO_AR Replanifier",
+      "SAISIR_ACCORD": "TODO_AR Saisir la réponse de la CNAM",
+      "encaisserReste": "TODO_AR Encaisser le reste",
+      "remettreFacture": "TODO_AR Remettre la facture"
+    },
+    "actionLabel": {
+      "EFFECTUE": "TODO_AR Marquer comme faite : {{patient}}, {{heure}}",
+      "ABSENT": "TODO_AR Marquer absent : {{patient}}, {{heure}}",
+      "ANNULE": "TODO_AR Marquer annulé : {{patient}}, {{heure}}",
+      "PLANIFIE": "TODO_AR Remettre à planifié : {{patient}}, {{heure}}",
+      "deplacer": "TODO_AR Déplacer le rendez-vous : {{patient}}, {{heure}}",
+      "duree": "TODO_AR Modifier la durée : {{patient}}, {{heure}}",
+      "encaisser": "TODO_AR Encaisser la séance : {{patient}}, {{heure}}",
+      "REPLANIFIER": "TODO_AR Replanifier : {{patient}}, {{heure}}",
+      "SAISIR_ACCORD": "TODO_AR Saisir la réponse de la CNAM : {{patient}}, {{heure}}"
+    },
+    "message": {
+      "misAJour": "TODO_AR Rendez-vous mis à jour.",
+      "horsAccordConfirme": "TODO_AR Séance marquée hors accord.",
+      "serieCreee": {
+        "une": "TODO_AR Série créée : {{n}} séance.",
+        "plusieurs": "TODO_AR Série créée : {{n}} séances."
+      },
+      "serieCreeeSautees": {
+        "une": {
+          "une": "TODO_AR Série créée : {{n}} séance ; {{s}} date sautée car le créneau était occupé.",
+          "plusieurs": "TODO_AR Série créée : {{n}} séance ; {{s}} dates sautées car le créneau était occupé."
+        },
+        "plusieurs": {
+          "une": "TODO_AR Série créée : {{n}} séances ; {{s}} date sautée car le créneau était occupé.",
+          "plusieurs": "TODO_AR Série créée : {{n}} séances ; {{s}} dates sautées car le créneau était occupé."
+        }
+      }
+    },
+    "ferie": "TODO_AR Férié : {{libelle}}",
+    "ferieAvecSeances": {
+      "une": "TODO_AR 1 séance planifiée ce jour",
+      "autres": "TODO_AR {{n}} séances planifiées ce jour"
+    },
+    "badge": {
+      "sansAccord": "TODO_AR sans accord",
+      "horsAccord": "TODO_AR hors accord"
+    },
+    "roleAction": {
+      "validerHorsAccord": "TODO_AR valider la séance au-delà de l'accord",
+      "saisirAccord": "TODO_AR saisir la réponse de la CNAM",
+      "creerPec": "TODO_AR créer la prise en charge",
+      "rattacherSerie": "TODO_AR modifier la PEC, enregistrer l'accord ou rattacher une série"
+    },
+    "videTitre": "TODO_AR Rien de prévu",
+    "videAction": "TODO_AR Planifier une série",
+    "jourVideTitre": "TODO_AR Aucune séance ce jour"
+  },
+  "statut": {
+    "PLANIFIE": "TODO_AR Planifié",
+    "EFFECTUE": "TODO_AR Effectué",
+    "ABSENT": "TODO_AR Absent",
+    "ANNULE": "TODO_AR Annulé",
+    "INCONNU": "TODO_AR Statut inconnu",
+    "seance": {
+      "PLANIFIE": "TODO_AR Prévue",
+      "EFFECTUE": "TODO_AR Faite",
+      "EFFECTUE_A_ENCAISSER": "TODO_AR Faite, à encaisser",
+      "EFFECTUE_PARTIEL": "TODO_AR Faite, paiement partiel",
+      "EFFECTUE_PAYEE": "TODO_AR Faite et payée",
+      "EFFECTUE_HORS_ACCORD": "TODO_AR Faite, hors accord CNAM",
+      "EFFECTUE_SANS_ACCORD": "TODO_AR Faite, accord en attente",
+      "ABSENT": "TODO_AR Patient absent",
+      "ANNULE": "TODO_AR Annulée",
+      "INCONNU": "TODO_AR Statut inconnu"
+    },
+    "encaissement": {
+      "A_ENCAISSER": "TODO_AR À encaisser",
+      "RIEN_PAYE": "TODO_AR Rien payé : {{montant}}",
+      "PARTIEL": "TODO_AR Payé en partie : reste {{montant}}",
+      "PAYE": "TODO_AR Payé",
+      "ABANDONNE": "TODO_AR Encaissement abandonné",
+      "PAIEMENT_ANNULE": "TODO_AR Paiement annulé",
+      "RIEN_A_PAYER": "TODO_AR Rien à payer par le patient",
+      "A_REGULARISER": "TODO_AR Part CNAM à régulariser"
+    },
+    "pec": {
+      "accord": {
+        "EN_ATTENTE": "TODO_AR Réponse de la CNAM attendue",
+        "ACCORDEE": "TODO_AR Accord reçu",
+        "REDUITE": {
+          "une": "TODO_AR Accord réduit : {{n}} séance sur {{y}}",
+          "plusieurs": "TODO_AR Accord réduit : {{n}} séances sur {{y}}"
+        },
+        "REFUSEE": "TODO_AR Accord refusé",
+        "INCONNU": "TODO_AR Accord inconnu"
+      },
+      "cycle": {
+        "BROUILLON": "TODO_AR Brouillon",
+        "CONFIRMEE": "TODO_AR Confirmée (validée par le cabinet)",
+        "DEPOSEE": "TODO_AR Déposée à la CNAM",
+        "REMBOURSEE": "TODO_AR Remboursée",
+        "INCONNU": "TODO_AR Statut inconnu"
+      }
+    },
+    "declaration": {
+      "BROUILLON": "TODO_AR Brouillon",
+      "CONFIRMEE": "TODO_AR Confirmée (prête à déposer)",
+      "DEPOSEE": "TODO_AR Déposée",
+      "TERMINEE": "TODO_AR Terminée (clôturée par vous)",
+      "INCONNU": "TODO_AR Statut inconnu"
+    }
+  },
+  "praticien": {
+    "choisir": "TODO_AR Choisir…",
+    "label": "TODO_AR Praticien",
+    "tous": "TODO_AR Tous les praticiens"
+  },
+  "serie": {
+    "titre": "TODO_AR Nouvelle série de séances",
+    "patient": {
+      "label": "TODO_AR Patients trouvés",
+      "recherche": "TODO_AR Rechercher le patient",
+      "changer": "TODO_AR Changer de patient"
+    },
+    "nombre": "TODO_AR Nombre de séances",
+    "nombreAide": "TODO_AR De {{min}} à {{max}}",
+    "jours": "TODO_AR Jours de la semaine",
+    "heure": "TODO_AR Heure de début",
+    "duree": "TODO_AR Durée d'une séance (minutes)",
+    "dureeAide": "TODO_AR Durée par défaut du cabinet : {{n}} min. Modifiable.",
+    "date": "TODO_AR Date de début",
+    "verifier": "TODO_AR Vérifier les dates",
+    "ajuster": "TODO_AR Ajuster",
+    "creer": "TODO_AR Créer la série",
+    "creerSauter": "TODO_AR Créer en sautant les conflits",
+    "aucunConflit": "TODO_AR Aucun conflit : toutes les dates sont libres. Rien n'est créé tant que vous ne cliquez pas sur « Créer la série ».",
+    "conflit": "TODO_AR Créneau occupé",
+    "libre": "TODO_AR Libre",
+    "col": {
+      "date": "TODO_AR Date",
+      "heure": "TODO_AR Heure",
+      "etat": "TODO_AR État"
+    },
+    "sauterJoursFeries": "TODO_AR Sauter les jours fériés du cabinet",
+    "sauterJoursFeriesAide": "TODO_AR La série garde son nombre de séances et se termine plus tard.",
+    "joursFeriesSautes": "TODO_AR Jours fériés sautés (pas des conflits) :",
+    "pec": "TODO_AR PEC (facultatif)",
+    "pecAucune": "TODO_AR Aucune PEC",
+    "nombreConflits": {
+      "une": "TODO_AR {{n}} date en conflit : créneau déjà occupé.",
+      "plusieurs": "TODO_AR {{n}} dates en conflit : créneau déjà occupé."
+    },
+    "resume": {
+      "une": "TODO_AR {{nombre}} séance de {{duree}} min",
+      "plusieurs": "TODO_AR {{nombre}} séances de {{duree}} min"
+    }
+  },
+  "deplacer": {
+    "titre": "TODO_AR Déplacer le rendez-vous",
+    "date": "TODO_AR Date",
+    "heure": "TODO_AR Heure",
+    "duree": "TODO_AR Durée (minutes)",
+    "bouton": "TODO_AR Déplacer"
+  },
+  "duree": {
+    "titre": "TODO_AR Modifier la durée de cette séance",
+    "aide": "TODO_AR Seule cette séance change ; la série et les autres séances ne sont pas modifiées.",
+    "rapides": "TODO_AR Durées usuelles",
+    "label": "TODO_AR Nouvelle durée (minutes)",
+    "bouton": "TODO_AR Enregistrer la durée"
+  },
+  "parametres": {
+    "titre": "TODO_AR Paramètres du cabinet",
+    "duree": {
+      "label": "TODO_AR Durée de séance par défaut (minutes)",
+      "aide": "TODO_AR Utilisée pour les nouvelles séries. Ne modifie pas les séries ni les rendez-vous existants."
+    },
+    "fuseau": "TODO_AR Fuseau horaire du cabinet",
+    "enregistre": "TODO_AR Paramètres enregistrés.",
+    "facturation": {
+      "titre": "TODO_AR Facturation"
+    },
+    "bandeauEssai": "TODO_AR Mode essai : les factures émises sont des factures d'essai, sans valeur fiscale (numéros E‑0001/2026). Le mode réel est activé par l'exploitant après accord écrit du comptable.",
+    "tva": {
+      "label": "TODO_AR Taux de TVA (%)",
+      "aide": "TODO_AR 7 par défaut. Ce taux n'est pas validé par un comptable : faites-le confirmer avant de facturer pour de vrai. Chaque facture garde le taux du jour d'émission."
+    },
+    "tarif": {
+      "label": "TODO_AR Tarif d'une séance par défaut (DT)",
+      "aide": "TODO_AR Proposé à l'encaissement d'une séance. Exemple : 26,500."
+    },
+    "identifiantFiscal": {
+      "label": "TODO_AR Identifiant fiscal du cabinet"
+    },
+    "adresse": {
+      "label": "TODO_AR Adresse du cabinet (imprimée sur les factures)"
+    },
+    "seuilDeclaration": {
+      "label": "TODO_AR Alerte « à déclarer » (en jours)",
+      "aide": "TODO_AR Une facture est signalée quand sa dernière séance date de plus de ce nombre de jours (1 à 365). Réglage de confort, sans portée légale."
+    }
+  },
+  "joursFeries": {
+    "titre": "TODO_AR Jours fériés du cabinet",
+    "aide": "TODO_AR Saisissez vos jours fériés : ils sont sautés dans les nouvelles séries ; les séances déjà planifiées ne bougent pas.",
+    "annee": "TODO_AR Année",
+    "jour": "TODO_AR Date",
+    "libelle": "TODO_AR Libellé",
+    "ajouter": "TODO_AR Ajouter",
+    "supprimer": "TODO_AR Supprimer",
+    "supprimerLabel": "TODO_AR Supprimer le jour férié : {{libelle}}",
+    "confirmerSuppression": "TODO_AR Supprimer ce jour férié ? Les séries et rendez-vous existants ne changent pas.",
+    "confirmer": "TODO_AR Oui, supprimer",
+    "vide": "TODO_AR Aucun jour férié saisi pour cette année.",
+    "ajoute": "TODO_AR Jour férié ajouté.",
+    "supprime": "TODO_AR Jour férié supprimé.",
+    "seancesDejaPlanifiees": {
+      "une": "TODO_AR 1 séance déjà planifiée ce jour : elle n'est pas modifiée.",
+      "autres": "TODO_AR {{n}} séances déjà planifiées ce jour : elles ne sont pas modifiées."
+    }
+  },
+  "bureauCnam": {
+    "label": "TODO_AR Bureau CNAM",
+    "aide": "TODO_AR Tapez le code ou le nom du bureau (par exemple 13 ou ben)",
+    "inconnu": "TODO_AR bureau inconnu"
+  },
+  "avertissement": {
+    "BUREAU_CNAM_INCONNU": "TODO_AR Ce bureau n'est pas dans la liste (liste non officielle) : vérifiez le code."
+  },
+  "pec": {
+    "titre": "TODO_AR Prises en charge CNAM",
+    "creer": "TODO_AR Créer une PEC",
+    "creerLabel": "TODO_AR Créer une PEC pour {{patient}}",
+    "aucune": "TODO_AR Aucune prise en charge pour ce patient.",
+    "aucuneAide": "TODO_AR Un patient peut être soigné sans PEC (hors CNAM) : aucun compteur n'est alors suivi.",
+    "ouvrir": "TODO_AR Ouvrir",
+    "ouvrirLabel": "TODO_AR Ouvrir la PEC {{code}}",
+    "retourPatient": "TODO_AR Retour à la fiche patient",
+    "alerteZero": "TODO_AR 0 séance restante : toute nouvelle séance sera hors accord",
+    "restantesCourt": "TODO_AR {{n}} rest.",
+    "sansAccordCourt": "TODO_AR sans accord",
+    "horsAccordSeance": "TODO_AR hors accord",
+    "bureau": "TODO_AR Bureau CNAM",
+    "assure": "TODO_AR Assuré",
+    "affiliation": "TODO_AR N° d'affiliation",
+    "responsable": "TODO_AR Responsable",
+    "tarif": "TODO_AR Tarif CNAM par séance",
+    "tarifValeur": "TODO_AR {{dt}} DT",
+    "frequenceValeur": "TODO_AR {{n}} par semaine",
+    "premiereSeance": "TODO_AR Première séance",
+    "derniereSeance": "TODO_AR Dernière séance",
+    "patient": "TODO_AR Patient",
+    "refuseeNonConfirmable": "TODO_AR Accord refusé : cette PEC ne peut pas être confirmée.",
+    "consentementNonRecueilli": "TODO_AR Consentement non recueilli pour ce patient. La PEC peut être créée, mais pensez à le recueillir.",
+    "ouvrirFiche": "TODO_AR Ouvrir la fiche patient",
+    "compteur": {
+      "prescrites": "TODO_AR Prescrites",
+      "autorisees": "TODO_AR Autorisées",
+      "faites": "TODO_AR Faites",
+      "planifiees": "TODO_AR Planifiées",
+      "restantes": "TODO_AR Restantes",
+      "aPlanifier": "TODO_AR À planifier",
+      "horsAccord": "TODO_AR Hors accord",
+      "attenteAccord": "TODO_AR en attente de l'accord"
+    },
+    "champ": {
+      "responsableId": "TODO_AR Responsable",
+      "bureauCnam": "TODO_AR Bureau CNAM",
+      "annee": "TODO_AR Année",
+      "numeroOrdre": "TODO_AR N° d'ordre",
+      "qualite": "TODO_AR Qualité",
+      "affiliationRacine": "TODO_AR N° d'affiliation (racine)",
+      "affiliationCle": "TODO_AR Clé d'affiliation",
+      "nomAssure": "TODO_AR Nom de l'assuré",
+      "nbPrescrites": "TODO_AR Séances prescrites",
+      "tarifCnamMillimes": "TODO_AR Tarif CNAM par séance",
+      "frequenceParSemaine": "TODO_AR Fréquence par semaine",
+      "referenceOrdonnance": "TODO_AR Référence de l'ordonnance"
+    },
+    "formulaire": {
+      "titreCreation": "TODO_AR Nouvelle prise en charge",
+      "titreModification": "TODO_AR Modifier la prise en charge",
+      "annee": "TODO_AR Année",
+      "numeroOrdre": "TODO_AR N° d'ordre",
+      "affiliationRacine": "TODO_AR N° d'affiliation (racine)",
+      "affiliationCle": "TODO_AR Clé",
+      "affiliationAide": "TODO_AR Repris de la fiche patient, modifiable. Il faut la racine ET la clé pour confirmer.",
+      "nomAssure": "TODO_AR Nom de l'assuré (si différent du patient)",
+      "nbPrescrites": "TODO_AR Séances prescrites",
+      "tarif": "TODO_AR Tarif CNAM par séance (DT)",
+      "frequence": "TODO_AR Fréquence par semaine (indicative)",
+      "reference": "TODO_AR Référence de l'ordonnance",
+      "figee": "TODO_AR Cette PEC est confirmée : seuls la fréquence et la référence de l'ordonnance sont modifiables. Rouvrez la PEC pour changer le reste.",
+      "enregistrer": "TODO_AR Enregistrer la PEC",
+      "chargement": "TODO_AR Chargement du formulaire...",
+      "codeDejaUtilise": "TODO_AR Ce code de PEC existe déjà"
+    },
+    "action": {
+      "accord": "TODO_AR Enregistrer l'accord",
+      "confirmer": "TODO_AR Confirmer",
+      "rouvrir": "TODO_AR Rouvrir",
+      "modifier": "TODO_AR Modifier",
+      "rattacherSerie": "TODO_AR Rattacher une série",
+      "recharger": "TODO_AR Recharger la PEC"
+    },
+    "actionLabel": {
+      "accord": "TODO_AR Enregistrer l'accord de la PEC {{code}}",
+      "confirmer": "TODO_AR Confirmer la PEC {{code}} (validation interne)",
+      "rouvrir": "TODO_AR Rouvrir la PEC {{code}}",
+      "modifier": "TODO_AR Modifier la PEC {{code}}",
+      "rattacherSerie": "TODO_AR Rattacher une série à la PEC {{code}}"
+    },
+    "message": {
+      "accordEnregistre": "TODO_AR Accord enregistré.",
+      "confirmee": "TODO_AR PEC confirmée (validation interne : l'accord de la CNAM n'est pas modifié).",
+      "rouverte": "TODO_AR PEC rouverte : elle est de nouveau modifiable.",
+      "serieRattachee": "TODO_AR Série rattachée à la PEC."
+    },
+    "incomplete": "TODO_AR Pour confirmer, il manque :",
+    "figee": "TODO_AR Ces champs ne sont plus modifiables après la confirmation :",
+    "rouvrirBloquee": "TODO_AR Impossible tant qu'une facture CNAM est active : annulez d'abord la facture par un avoir (kiné).",
+    "etapes": {
+      "DOSSIER": "TODO_AR Dossier",
+      "ACCORD": "TODO_AR Accord CNAM",
+      "SEANCES": "TODO_AR Séances faites",
+      "FACTURE": "TODO_AR Facture CNAM",
+      "accordAttendu": "TODO_AR Réponse de la CNAM attendue",
+      "accordRefuse": "TODO_AR Accord refusé par la CNAM",
+      "seancesDetail": "TODO_AR {{faites}} sur {{total}}",
+      "factureNumero": "TODO_AR Facture n° {{numero}}",
+      "factureReservee": "TODO_AR La facture CNAM est gérée par le kiné.",
+      "texteAttente": "TODO_AR Rien à faire pour le moment. L'accord ne dépend pas du cabinet.",
+      "DECLARATION": "TODO_AR Déclaration",
+      "declarationEssai": "TODO_AR Une facture d'essai ne se déclare pas",
+      "declarationAAjouter": "TODO_AR À ajouter à une déclaration",
+      "declarationBrouillon": "TODO_AR Dans la déclaration en préparation",
+      "declarationConfirmee": "TODO_AR Déclaration prête, pas encore déposée",
+      "declarationDeposeeLe": "TODO_AR Déposée le {{date}}",
+      "declarationDeposeeSansDate": "TODO_AR Déclaration {{code}} déposée"
+    },
+    "principal": {
+      "CONFIRMER": "TODO_AR Confirmer",
+      "APERCU_FACTURE": "TODO_AR Voir l'aperçu et générer la facture",
+      "IMPRIMER_FACTURE": "TODO_AR Imprimer la facture",
+      "CORRIGER_ACCORD": "TODO_AR Corriger l'accord si le refus est une erreur",
+      "DECLARER": "TODO_AR Ajouter à une déclaration"
+    },
+    "rolePrincipal": {
+      "CONFIRMER": "TODO_AR confirmer la prise en charge",
+      "APERCU_FACTURE": "TODO_AR voir l'aperçu et générer la facture",
+      "IMPRIMER_FACTURE": "TODO_AR imprimer la facture",
+      "CORRIGER_ACCORD": "TODO_AR corriger l'accord si le refus est une erreur",
+      "DECLARER": "TODO_AR ajouter la facture à une déclaration"
+    },
+    "depassement": {
+      "une": "TODO_AR {{n}} séance faite au-delà de l'accord de la CNAM.",
+      "plusieurs": "TODO_AR {{n}} séances faites au-delà de l'accord de la CNAM."
+    },
+    "pastilleLabel": {
+      "une": "TODO_AR PEC {{code}} : {{n}} séance restante",
+      "plusieurs": "TODO_AR PEC {{code}} : {{n}} séances restantes"
+    },
+    "sansAccord": {
+      "une": "TODO_AR {{n}} séance faite sans accord : l'accord de la CNAM n'est pas encore enregistré.",
+      "plusieurs": "TODO_AR {{n}} séances faites sans accord : l'accord de la CNAM n'est pas encore enregistré."
+    },
+    "videTexte": "TODO_AR Un patient pris en charge par la CNAM a une PEC : elle suit ses séances accordées et permet de facturer la CNAM. Un patient hors CNAM n'en a pas besoin.",
+    "motsAConnaitre": "TODO_AR Mots à connaître"
+  },
+  "cycle": {
+    "BROUILLON": "TODO_AR Brouillon",
+    "CONFIRMEE": "TODO_AR Confirmée (validation interne)",
+    "DEPOSEE": "TODO_AR Déposée",
+    "REMBOURSEE": "TODO_AR Remboursée",
+    "INCONNU": "TODO_AR Statut inconnu"
+  },
+  "accord": {
+    "EN_ATTENTE": "TODO_AR Accord en attente",
+    "ACCORDEE": "TODO_AR Accord reçu",
+    "REDUITE": "TODO_AR Accord réduit",
+    "REFUSEE": "TODO_AR Accord refusé",
+    "INCONNU": "TODO_AR Accord inconnu",
+    "titre": "TODO_AR Accord de la CNAM",
+    "aide": "TODO_AR Séances prescrites : {{n}}. Le statut « réduit » est déduit automatiquement si l'accord est inférieur.",
+    "decision": {
+      "label": "TODO_AR Décision",
+      "ACCORDEE": "TODO_AR Accordée",
+      "REFUSEE": "TODO_AR Refusée",
+      "EN_ATTENTE": "TODO_AR En attente"
+    },
+    "nbAutorisees": "TODO_AR Séances autorisées",
+    "nbAutoriseesAide": "TODO_AR De 1 à 200",
+    "valider": "TODO_AR Enregistrer l'accord"
+  },
+  "qualite": {
+    "libelle": "TODO_AR Qualité",
+    "aucune": "TODO_AR Non précisée",
+    "ASSURE": "TODO_AR Assuré lui-même",
+    "CONJOINT": "TODO_AR Conjoint(e)",
+    "AUTRE": "TODO_AR Autre"
+  },
+  "horsAccord": {
+    "titre": "TODO_AR Séance hors accord",
+    "messageSansNombre": "TODO_AR Cette séance dépasserait le nombre de séances accordées par la CNAM.",
+    "consequence": "TODO_AR Elle sera marquée « hors accord » et exclue du montant dû par la CNAM. Rien n'est enregistré tant que vous ne confirmez pas.",
+    "confirmer": "TODO_AR Confirmer hors accord",
+    "badge": "TODO_AR Hors accord",
+    "message": {
+      "une": "TODO_AR {{n}} séance dépasserait le nombre de séances accordé par la CNAM.",
+      "plusieurs": "TODO_AR {{n}} séances dépasseraient le nombre de séances accordé par la CNAM."
+    }
+  },
+  "rattachement": {
+    "serie": {
+      "titre": "TODO_AR Rattacher une série à la PEC {{code}}",
+      "aide": "TODO_AR Choisissez la série dont les séances (même déjà faites) doivent compter dans cette PEC. Les séances déjà faites ne sont pas « hors accord » du seul fait de leur date.",
+      "liste": "TODO_AR Séries du patient",
+      "aucune": "TODO_AR Aucune série de ce patient n'a de séance sans PEC.",
+      "valider": "TODO_AR Rattacher",
+      "option": {
+        "une": "TODO_AR Série du {{date}} : {{n}} séance (faites : {{faites}}, sans PEC : {{sansPec}})",
+        "plusieurs": "TODO_AR Série du {{date}} : {{n}} séances (faites : {{faites}}, sans PEC : {{sansPec}})"
+      }
+    },
+    "rdv": {
+      "titre": "TODO_AR Rattacher à une PEC",
+      "aide": "TODO_AR Choisissez la PEC qui doit compter cette séance.",
+      "aucune": "TODO_AR Ce patient n'a aucune PEC rattachable.",
+      "option": "TODO_AR PEC {{code}}",
+      "valider": "TODO_AR Rattacher",
+      "choisir": "TODO_AR Choisir…"
+    },
+    "action": "TODO_AR Rattacher à une PEC",
+    "detacher": "TODO_AR Détacher de la PEC",
+    "actionLabel": "TODO_AR Rattacher à une PEC : {{patient}}, {{heure}}",
+    "detacherLabel": "TODO_AR Détacher de la PEC : {{patient}}, {{heure}}",
+    "messageRattache": "TODO_AR Rendez-vous rattaché à la PEC.",
+    "messageDetache": "TODO_AR Rendez-vous détaché de la PEC."
+  },
+  "devise": {
+    "dt": "TODO_AR DT"
+  },
+  "encaissement": {
+    "titre": "TODO_AR Encaisser la séance",
+    "tarif": {
+      "label": "TODO_AR Tarif total de la séance (DT)",
+      "aide": "TODO_AR Tarif complet de la séance, part CNAM comprise. Exemple : 26,500."
+    },
+    "ouvrir": "TODO_AR Encaisser",
+    "tarifTotal": "TODO_AR Tarif total",
+    "partCnam": "TODO_AR Part CNAM",
+    "reste": "TODO_AR Reste à charge du patient",
+    "rienAPayer": "TODO_AR Rien à payer : la part CNAM couvre la séance.",
+    "abandonne": "TODO_AR Cet encaissement est abandonné (la séance n'est plus « effectuée »). Rouvrez-le depuis l'agenda une fois la séance de nouveau effectuée.",
+    "regularisation": "TODO_AR Le rattachement de cette séance à une prise en charge a changé depuis l'encaissement. Rien n'a été modifié : annulez le paiement et la facture avant de corriger.",
+    "document": {
+      "facture": "TODO_AR Le document remis au patient est une facture.",
+      "recu": "TODO_AR Le document remis au patient est un reçu, à chaque paiement."
+    },
+    "essai": "TODO_AR Mode essai : la facture sera une facture d'essai, sans valeur fiscale.",
+    "emettreFacture": "TODO_AR Émettre la facture",
+    "voirFacture": "TODO_AR Voir la facture {{numero}}",
+    "avertissement": {
+      "TARIF_PEC_MANQUANT": "TODO_AR Le tarif CNAM de la prise en charge n'est pas renseigné : la part CNAM est comptée à 0 et le patient est encaissé au tarif complet. Renseignez le tarif sur la prise en charge."
+    },
+    "message": {
+      "ouvert": "TODO_AR Encaissement ouvert pour la séance.",
+      "rouvert": "TODO_AR Encaissement rouvert."
+    },
+    "imprimerRecu": "TODO_AR Imprimer le reçu",
+    "imprimerFacture": "TODO_AR Imprimer la facture",
+    "voirDetail": "TODO_AR Voir le détail et les paiements",
+    "paiement": {
+      "titre": "TODO_AR Paiement",
+      "montant": {
+        "label": "TODO_AR Montant reçu (DT)",
+        "aide": "TODO_AR Proposé : le solde restant, qui est aussi le maximum."
+      },
+      "maxSolde": "TODO_AR Le montant ne peut pas dépasser le solde restant.",
+      "enregistrer": "TODO_AR Enregistrer le paiement",
+      "enregistre": "TODO_AR Paiement enregistré.",
+      "partiel": "TODO_AR Paiement partiel enregistré : il reste à payer le solde.",
+      "solde": "TODO_AR Solde restant",
+      "totalPaye": "TODO_AR Déjà payé",
+      "solde0": "TODO_AR Soldé : plus rien à payer.",
+      "documentRecu": "TODO_AR Reçu émis",
+      "documentFacture": "TODO_AR Facture émise"
+    },
+    "detail": {
+      "titre": "TODO_AR Encaissement de la séance",
+      "retour": "TODO_AR Retour aux impayés",
+      "paiements": "TODO_AR Paiements",
+      "aucunPaiement": "TODO_AR Aucun paiement enregistré.",
+      "type": {
+        "PAIEMENT": "TODO_AR Paiement",
+        "ANNULATION": "TODO_AR Annulation"
+      },
+      "annule": "TODO_AR annulé",
+      "voirRecu": "TODO_AR Voir le reçu",
+      "annulerPaiement": "TODO_AR Annuler le paiement",
+      "annulerPaiementLabel": "TODO_AR Annuler le paiement de {{montant}}",
+      "corriger": "TODO_AR Corriger l'encaissement",
+      "correctionBloquee": "TODO_AR Pour corriger : annulez d'abord les paiements actifs et la facture par un avoir.",
+      "statut": {
+        "OUVERTE": "TODO_AR Ouvert",
+        "ABANDONNEE": "TODO_AR Abandonné"
+      },
+      "facture": "TODO_AR Facture",
+      "patient": "TODO_AR Patient",
+      "seance": "TODO_AR Séance du",
+      "dejaPaye": "TODO_AR Déjà payé"
+    },
+    "regularisationMotif": {
+      "PEC_AJOUTEE": "TODO_AR Une prise en charge a été ajoutée à la séance.",
+      "PEC_RETIREE": "TODO_AR La prise en charge a été retirée de la séance.",
+      "PEC_CHANGEE": "TODO_AR La séance a été rattachée à une autre prise en charge.",
+      "HORS_ACCORD_MODIFIE": "TODO_AR Le caractère « hors accord » de la séance a changé."
+    },
+    "regularisationSignal": "TODO_AR Part CNAM à régulariser",
+    "factureCnam": "TODO_AR Séance facturée à la CNAM, facture n°",
+    "factureCnamLien": "TODO_AR Ouvrir la facture CNAM",
+    "etapes": {
+      "FAITE": "TODO_AR Séance faite",
+      "PAYEE": "TODO_AR Payée",
+      "DOCUMENT": "TODO_AR Document remis",
+      "resteAPayer": "TODO_AR Reste à payer : {{montant}}",
+      "factureARemettre": "TODO_AR Facture à remettre",
+      "recuARemettre": "TODO_AR Reçu à remettre",
+      "aucunPaiement": "TODO_AR Aucun paiement à enregistrer",
+      "rienAPayerTexte": "TODO_AR Aucun bouton de paiement : la CNAM prend tout en charge.",
+      "groupe": "TODO_AR Étapes de l'encaissement"
+    },
+    "principal": {
+      "ENCAISSER": "TODO_AR Encaisser",
+      "ENCAISSER_RESTE": "TODO_AR Encaisser le reste",
+      "REMETTRE_FACTURE": "TODO_AR Remettre la facture",
+      "IMPRIMER_RECU": "TODO_AR Imprimer le reçu",
+      "ROUVRIR": "TODO_AR Rouvrir"
+    },
+    "rouvrirReste": "TODO_AR Rouvrir l'encaissement de cette séance"
+  },
+  "facture": {
+    "actions": "TODO_AR Actions sur le document",
+    "retour": "TODO_AR Retour à l'agenda",
+    "imprimer": "TODO_AR Imprimer",
+    "annulerParAvoir": "TODO_AR Annuler par un avoir",
+    "suffixeEssai": "TODO_AR d'essai",
+    "essai": "TODO_AR Facture d'essai, sans valeur fiscale",
+    "annulee": "TODO_AR Annulée",
+    "type": {
+      "FACTURE": "TODO_AR Facture",
+      "AVOIR": "TODO_AR Avoir"
+    },
+    "numero": "TODO_AR N°",
+    "dateEmission": "TODO_AR Date d'émission",
+    "datePrestation": "TODO_AR Date de la séance",
+    "client": "TODO_AR Patient",
+    "identifiantFiscal": "TODO_AR Identifiant fiscal",
+    "motifAvoir": "TODO_AR Motif de l'avoir",
+    "origine": "TODO_AR Voir la facture d'origine",
+    "designation": "TODO_AR Désignation",
+    "ligne": "TODO_AR Séance de kinésithérapie du {{date}}",
+    "ht": "TODO_AR Montant HT",
+    "totalHt": "TODO_AR Total HT",
+    "tva": "TODO_AR TVA",
+    "totalTtc": "TODO_AR Total TTC",
+    "mention": {
+      "tva": "TODO_AR Montants en dinars tunisiens (DT), TVA incluse dans le total TTC au taux indiqué.",
+      "avoir": "TODO_AR Avoir : annule la facture d'origine, les montants sont repris en négatif. Il n'annule pas les paiements.",
+      "devise": "TODO_AR Document établi en dinars tunisiens (DT), trois décimales.",
+      "provisoires": "TODO_AR Mentions provisoires : le contenu légal de ce document doit être validé par un comptable avant tout usage réel."
+    }
+  },
+  "avoir": {
+    "titre": "TODO_AR Annuler la facture par un avoir",
+    "facture": "TODO_AR Facture n°",
+    "aide": "TODO_AR Un avoir annule la facture : il reprend ses montants en négatif et la séance est libérée, vous pourrez la modifier. Rien n'est supprimé : le numéro reste utilisé. Cette annulation ne se défait pas. Les paiements ne sont pas annulés. Seul le kiné peut émettre un avoir (la secrétaire le lui demande).",
+    "motif": {
+      "label": "TODO_AR Motif de l'annulation",
+      "ERREUR_MONTANT": "TODO_AR Erreur de montant",
+      "ERREUR_PATIENT": "TODO_AR Erreur de patient",
+      "SEANCE_NON_REALISEE": "TODO_AR Séance non réalisée",
+      "REGULARISATION_CNAM": "TODO_AR Régularisation CNAM",
+      "AUTRE": "TODO_AR Autre motif",
+      "requis": "TODO_AR Choisissez un motif d'annulation"
+    },
+    "abandonner": "TODO_AR Ne pas annuler",
+    "confirmer": "TODO_AR Annuler la facture par un avoir",
+    "aidePec": "TODO_AR Un avoir annule la facture CNAM. Les séances sont libérées et redeviennent facturables : une nouvelle facture, avec un nouveau numéro, pourra être générée. Rien n'est supprimé : le numéro reste utilisé. Cette annulation ne se défait pas. Seul le kiné peut émettre un avoir (la secrétaire le lui demande)."
+  },
+  "mode": {
+    "label": "TODO_AR Mode de paiement",
+    "ESPECES": "TODO_AR Espèces",
+    "CHEQUE": "TODO_AR Chèque",
+    "VIREMENT": "TODO_AR Virement"
+  },
+  "annulation": {
+    "titre": "TODO_AR Annuler le paiement",
+    "paiement": "TODO_AR Paiement de",
+    "aide": "TODO_AR Rien n'est supprimé : une écriture inverse est ajoutée et le reçu est marqué annulé. La facture, s'il y en a une, n'est pas touchée.",
+    "abandonner": "TODO_AR Ne pas annuler",
+    "confirmer": "TODO_AR Annuler le paiement",
+    "fait": "TODO_AR Paiement annulé."
+  },
+  "correction": {
+    "titre": "TODO_AR Corriger l'encaissement",
+    "aide": "TODO_AR Recalcule la part CNAM d'après la séance actuelle. Laissez le tarif vide pour le conserver.",
+    "tarif": {
+      "label": "TODO_AR Nouveau tarif total (DT, facultatif)"
+    },
+    "abandonner": "TODO_AR Ne pas corriger",
+    "confirmer": "TODO_AR Corriger",
+    "fait": "TODO_AR Encaissement corrigé."
+  },
+  "recu": {
+    "retour": "TODO_AR Retour à l'agenda",
+    "actions": "TODO_AR Actions sur le reçu",
+    "imprimer": "TODO_AR Imprimer",
+    "titre": "TODO_AR Reçu",
+    "numero": "TODO_AR N°",
+    "annule": "TODO_AR Annulé",
+    "patient": "TODO_AR Patient",
+    "seance": "TODO_AR Séance du",
+    "montant": "TODO_AR Montant reçu",
+    "mode": "TODO_AR Mode de paiement",
+    "datePaiement": "TODO_AR Date du paiement",
+    "mention": "TODO_AR Ce reçu ne tient pas lieu de facture. Mention provisoire.",
+    "pec": "TODO_AR PEC"
+  },
+  "caisse": {
+    "titre": "TODO_AR Caisse du jour",
+    "jour": "TODO_AR Jour",
+    "precedent": "TODO_AR Jour précédent",
+    "suivant": "TODO_AR Jour suivant",
+    "aujourdhui": "TODO_AR Aujourd'hui",
+    "dateInvalide": "TODO_AR Choisissez une date entre 2000 et 2100.",
+    "totaux": "TODO_AR Totaux par mode",
+    "total": "TODO_AR Total de la journée",
+    "vide": "TODO_AR Aucun encaissement ce jour-là.",
+    "annulation": "TODO_AR Annulation",
+    "col": {
+      "patient": "TODO_AR Patient",
+      "mode": "TODO_AR Mode",
+      "type": "TODO_AR Opération",
+      "montant": "TODO_AR Montant"
+    },
+    "videTexte": "TODO_AR La caisse du jour réunit les paiements encaissés ce jour-là, par mode de paiement. Encaissez une séance faite depuis l'agenda : elle apparaîtra ici.",
+    "videAction": "TODO_AR Ouvrir l'agenda"
+  },
+  "impayes": {
+    "titre": "TODO_AR Impayés",
+    "vide": "TODO_AR Aucun impayé.",
+    "filtre": "TODO_AR Impayés d'un seul patient.",
+    "tous": "TODO_AR Voir tous les impayés",
+    "ouvrir": "TODO_AR Ouvrir",
+    "ouvrirLabel": "TODO_AR Ouvrir l'encaissement de {{patient}}",
+    "col": {
+      "patient": "TODO_AR Patient",
+      "seance": "TODO_AR Séance",
+      "reste": "TODO_AR Reste à charge",
+      "solde": "TODO_AR Solde",
+      "etat": "TODO_AR État"
+    },
+    "aRegulariser": "TODO_AR Part CNAM à régulariser",
+    "videTexte": "TODO_AR Toutes les séances faites sont payées. Une séance à encaisser apparaîtra ici avec le solde restant."
+  },
+  "solde": {
+    "titre": "TODO_AR Montant non payé",
+    "total": "TODO_AR Total non payé",
+    "impayes": "TODO_AR Encaissements impayés",
+    "aEncaisser": "TODO_AR Séances à encaisser",
+    "aRegulariser": "TODO_AR Parts CNAM à régulariser",
+    "voirImpayes": "TODO_AR Voir les impayés",
+    "aucun": "TODO_AR Rien à payer."
+  },
+  "memoire": {
+    "titre": "TODO_AR Mémoire de séances",
+    "actions": "TODO_AR Actions sur le mémoire de séances",
+    "retour": "TODO_AR Retour à la PEC",
+    "imprimer": "TODO_AR Imprimer",
+    "ouvrir": "TODO_AR Imprimer le mémoire de séances",
+    "ouvrirLabel": "TODO_AR Imprimer le mémoire de séances de la PEC {{code}}",
+    "dateEdition": "TODO_AR Édité le",
+    "patient": "TODO_AR Patient",
+    "pec": "TODO_AR PEC",
+    "praticien": "TODO_AR Praticien",
+    "frequence": "TODO_AR Fréquence prescrite",
+    "frequenceAbsente": "TODO_AR non renseignée",
+    "nombre": "TODO_AR Nombre de séances",
+    "premiere": "TODO_AR Première séance",
+    "derniere": "TODO_AR Dernière séance",
+    "numero": "TODO_AR N°",
+    "date": "TODO_AR Date de la séance",
+    "vide": "TODO_AR Aucune séance effectuée dans l'accord pour cette PEC.",
+    "notice": "TODO_AR Ce mémoire accompagne un dépôt de dossier à la CNAM : il ne remplace pas une facture.",
+    "frequenceValeur": {
+      "une": "TODO_AR {{n}} séance par semaine",
+      "plusieurs": "TODO_AR {{n}} séances par semaine"
+    },
+    "horsAccordNonIncluses": {
+      "une": "TODO_AR {{n}} séance hors accord non incluse dans cette liste.",
+      "plusieurs": "TODO_AR {{n}} séances hors accord non incluses dans cette liste."
+    },
+    "pret": {
+      "une": "TODO_AR Mémoire prêt : {{n}} séance effectuée.",
+      "plusieurs": "TODO_AR Mémoire prêt : {{n}} séances effectuées."
+    }
+  },
+  "facturePec": {
+    "titre": "TODO_AR Facturation CNAM",
+    "base": {
+      "libelle": "TODO_AR Base de la facture",
+      "PART_CNAM": "TODO_AR part CNAM",
+      "TOTAL": "TODO_AR total"
+    },
+    "tarifAbsent": "TODO_AR non renseigné",
+    "essai": "TODO_AR essai, sans valeur fiscale",
+    "factureActive": "TODO_AR Facture CNAM existante :",
+    "facturables": "TODO_AR Séances facturables ({{n}})",
+    "nonFacturables": "TODO_AR Séances non facturables ({{n}})",
+    "aucuneFacturable": "TODO_AR Aucune séance facturable pour le moment.",
+    "date": "TODO_AR Date de la séance",
+    "montant": "TODO_AR Montant TTC",
+    "tauxIndicatif": "TODO_AR Montants au taux de TVA actuel du cabinet, à titre indicatif : le taux est figé à la génération de la facture.",
+    "signal": {
+      "SEANCES_NON_FACTUREES": "TODO_AR Des séances facturables ne sont pas sur la facture.",
+      "ACCORD_REDUIT_APRES_FACTURE": "TODO_AR L'accord a été réduit après la facture : la facture n'est pas modifiée."
+    },
+    "generer": "TODO_AR Générer la facture",
+    "actualiser": "TODO_AR Actualiser",
+    "ouvrirFacture": "TODO_AR Ouvrir la facture",
+    "generation": {
+      "titre": "TODO_AR Générer la facture CNAM",
+      "pec": "TODO_AR PEC",
+      "nbSeances": "TODO_AR Séances facturées",
+      "aide": "TODO_AR La facture est générée une seule fois pour cette PEC et ne se modifie pas ensuite : une erreur se corrige par un avoir, puis une nouvelle facture.",
+      "abandonner": "TODO_AR Ne pas générer",
+      "confirmer": "TODO_AR Générer la facture",
+      "exclues": "TODO_AR Séances qui ne figurent pas sur la facture"
+    },
+    "facture": {
+      "actions": "TODO_AR Actions sur la facture CNAM",
+      "retour": "TODO_AR Retour à la PEC",
+      "imprimer": "TODO_AR Imprimer",
+      "annulerParAvoir": "TODO_AR Annuler par un avoir",
+      "nouvelle": "TODO_AR Générer une nouvelle facture",
+      "type": {
+        "FACTURE": "TODO_AR Facture CNAM",
+        "AVOIR": "TODO_AR Avoir CNAM"
+      },
+      "pec": "TODO_AR PEC",
+      "praticien": "TODO_AR Praticien",
+      "periode": "TODO_AR Période des séances",
+      "periodeValeur": "TODO_AR du {{debut}} au {{fin}}",
+      "nbSeances": "TODO_AR Nombre de séances",
+      "seances": "TODO_AR Séances facturées",
+      "origine": "TODO_AR Facture d'origine n°",
+      "avoirSansLigne": "TODO_AR Les séances de la facture d'origine sont annulées par cet avoir."
+    },
+    "mention": {
+      "base": {
+        "PART_CNAM": "TODO_AR Facture établie pour la part CNAM des séances listées, sur la base du tarif CNAM de la prise en charge.",
+        "TOTAL": "TODO_AR Facture établie pour le montant total des séances listées."
+      },
+      "avoir": "TODO_AR Avoir : annule la facture CNAM d'origine, les montants sont repris en négatif. Les séances de la facture sont libérées."
+    },
+    "modeEssai": "TODO_AR Mode essai : la facture sera une facture d'essai, sans valeur fiscale.",
+    "raisonAccord": {
+      "EN_ATTENTE": "TODO_AR L'accord de la CNAM n'est pas encore reçu.",
+      "REFUSEE": "TODO_AR L'accord de la CNAM a été refusé."
+    },
+    "facturees": "TODO_AR Séances facturées ({{n}})",
+    "modeEssaiActif": "TODO_AR Facture d'essai, sans valeur fiscale",
+    "tauxIndicatifFacture": "TODO_AR Montants au taux de TVA actuel du cabinet, à titre indicatif : la facture garde le taux figé à sa génération.",
+    "restantesAvertissement": {
+      "une": "TODO_AR {{n}} séance prévue : elle n'est pas encore facturable tant qu'elle n'est pas effectuée.",
+      "plusieurs": "TODO_AR {{n}} séances prévues : elles ne sont pas encore facturables tant qu'elles ne sont pas effectuées."
+    }
+  },
+  "raisonNonFacturable": {
+    "HORS_ACCORD": "TODO_AR Séance hors accord",
+    "AU_DELA_ACCORD": "TODO_AR Séance au-delà du nombre de séances accordé",
+    "ENCAISSEE_HORS_CNAM": "TODO_AR Déjà encaissée hors CNAM",
+    "AUTRE": "TODO_AR Non facturable",
+    "effet": {
+      "HORS_ACCORD": "TODO_AR Elle est facturée au patient, pas à la CNAM.",
+      "AU_DELA_ACCORD": "TODO_AR Elle dépasse l'accord : la CNAM ne la paie pas, le patient la règle.",
+      "ENCAISSEE_HORS_CNAM": "TODO_AR La facturer à la CNAM ferait un doublon : elle reste réglée par le patient.",
+      "AUTRE": "TODO_AR Elle ne figure pas sur la facture CNAM."
+    }
+  },
+  "titre": {
+    "connexion": "TODO_AR Connexion",
+    "accueil": "TODO_AR Accueil",
+    "changerMotDePasse": "TODO_AR Changer mon mot de passe",
+    "agenda": "TODO_AR Agenda",
+    "parametres": "TODO_AR Paramètres",
+    "patients": "TODO_AR Patients",
+    "patientNouveau": "TODO_AR Nouveau patient",
+    "pecNouvelle": "TODO_AR Nouvelle prise en charge",
+    "pecModifier": "TODO_AR Modifier la prise en charge",
+    "memoire": "TODO_AR Mémoire de séances",
+    "pec": "TODO_AR Prise en charge",
+    "patientModifier": "TODO_AR Modifier le patient",
+    "patient": "TODO_AR Fiche patient",
+    "facture": "TODO_AR Facture",
+    "facturePec": "TODO_AR Facture CNAM",
+    "recu": "TODO_AR Reçu",
+    "encaissement": "TODO_AR Encaissement",
+    "caisse": "TODO_AR Caisse",
+    "impayes": "TODO_AR Impayés",
+    "utilisateurs": "TODO_AR Utilisateurs",
+    "audit": "TODO_AR Journal d'accès",
+    "ui": "TODO_AR Catalogue des composants",
+    "accesRefuse": "TODO_AR Accès réservé",
+    "declarations": "TODO_AR Déclarations",
+    "aDeclarer": "TODO_AR À déclarer",
+    "declaration": "TODO_AR Déclaration",
+    "declarationImprimer": "TODO_AR Déclaration récapitulative",
+    "facturesDeclaration": "TODO_AR Factures de la déclaration",
+    "memoiresDeclaration": "TODO_AR Mémoires de séances de la déclaration"
+  },
+  "ui": {
+    "autresActions": "TODO_AR Autres actions",
+    "aFaire": {
+      "KINE": "TODO_AR À faire par le kiné : {{action}}",
+      "SECRETAIRE": "TODO_AR À faire par la secrétaire : {{action}}"
+    },
+    "etapes": {
+      "groupe": "TODO_AR Étapes",
+      "lecteur": "TODO_AR Étape {{n}} sur {{total}} : {{libelle}}, {{etat}}",
+      "etat": {
+        "fait": "TODO_AR fait",
+        "en_cours": "TODO_AR en cours",
+        "attente": "TODO_AR en attente",
+        "bloque": "TODO_AR bloqué",
+        "a_venir": "TODO_AR à venir"
+      }
+    },
+    "deblocage": {
+      "demandez": {
+        "KINE": "TODO_AR Demandez au kiné : {{action}}",
+        "SECRETAIRE": "TODO_AR Demandez à la secrétaire : {{action}}"
+      },
+      "vousPouvez": "TODO_AR Vous pouvez le faire.",
+      "details": "TODO_AR Détails pour le support",
+      "code": "TODO_AR Code : {{code}}"
+    },
+    "aide": {
+      "ouvrir": "TODO_AR Aide : {{terme}}",
+      "indice": "TODO_AR Ouvre une courte explication",
+      "fermer": "TODO_AR Fermer"
+    },
+    "comptage": {
+      "seance": {
+        "une": "TODO_AR {{n}} séance",
+        "plusieurs": "TODO_AR {{n}} séances"
+      },
+      "seanceFaite": {
+        "une": "TODO_AR {{n}} séance faite",
+        "plusieurs": "TODO_AR {{n}} séances faites"
+      },
+      "seanceRestante": {
+        "une": "TODO_AR {{n}} séance restante",
+        "plusieurs": "TODO_AR {{n}} séances restantes"
+      },
+      "dateEnConflit": {
+        "une": "TODO_AR {{n}} date en conflit",
+        "plusieurs": "TODO_AR {{n}} dates en conflit"
+      },
+      "seanceAccordee": {
+        "une": "TODO_AR {{n}} séance accordée",
+        "plusieurs": "TODO_AR {{n}} séances accordées"
+      }
+    },
+    "catalogue": {
+      "titre": "TODO_AR Catalogue des composants",
+      "sousTitre": "TODO_AR Page de démonstration : visible en développement et en démonstration, absente en production.",
+      "intro": "TODO_AR Chaque composant commun est montré ici dans ses nuances et ses états, avec un exemple d'usage. Les écrans ne réinventent ni leurs statuts, ni leurs erreurs, ni leur bouton principal.",
+      "exemple": "TODO_AR Exemple d'usage",
+      "declenche": "TODO_AR Dernière action déclenchée : {{id}}",
+      "aucuneAction": "TODO_AR Aucune action déclenchée pour l'instant.",
+      "vue": {
+        "kine": "TODO_AR Vue du kiné",
+        "secretaire": "TODO_AR Vue de la secrétaire"
+      },
+      "demo": {
+        "patient": "TODO_AR Camille Aubrac",
+        "seance": "TODO_AR 09:00, 30 min",
+        "cabinet": "TODO_AR Cabinet Horizon"
+      },
+      "nuances": {
+        "titre": "TODO_AR Statut : mot, icône et nuance",
+        "texte": "TODO_AR Un statut est toujours un mot ET une icône ; la nuance ne fait que l'accentuer. Les cinq nuances : neutre, en cours, succès, attention, erreur.",
+        "neutre": "TODO_AR Prévue",
+        "cours": "TODO_AR Faite, à encaisser",
+        "succes": "TODO_AR Faite et payée",
+        "attention": "TODO_AR Faite, hors accord CNAM",
+        "erreur": "TODO_AR Accord refusé"
+      },
+      "prochaineAction": {
+        "titre": "TODO_AR Prochaine action : un seul bouton principal",
+        "texte": "TODO_AR Une action principale, les autres en secondaire sous « Autres actions ». Sans le droit, le bouton est remplacé par « À faire par le kiné : ... ». Une action désactivée dit pourquoi.",
+        "principale": "TODO_AR Marquer comme faite",
+        "absent": "TODO_AR Patient absent",
+        "annule": "TODO_AR Annulée",
+        "deplacer": "TODO_AR Déplacer",
+        "avecDroit": "TODO_AR Avec le droit",
+        "sansDroit": "TODO_AR Sans le droit",
+        "valider": "TODO_AR Valider la séance",
+        "validerRole": "TODO_AR valider la séance au-delà de l'accord",
+        "desactivee": "TODO_AR Rouvrir la PEC",
+        "raison": "TODO_AR Une facture est active : annulez-la d'abord par un avoir."
+      },
+      "etapes": {
+        "titre": "TODO_AR Étapes (stepper)",
+        "texte": "TODO_AR Horizontal à partir de 768 px, vertical compact en dessous. L'étape courante est annoncée aux lecteurs d'écran ; l'état est écrit en toutes lettres.",
+        "quatre": "TODO_AR Quatre étapes",
+        "cinq": "TODO_AR Cinq étapes (la « Déclaration » s'ajoute par les données)",
+        "bloque": "TODO_AR Un accord refusé bloque le parcours",
+        "dossier": "TODO_AR Dossier",
+        "accord": "TODO_AR Accord CNAM",
+        "seances": "TODO_AR Séances faites",
+        "facture": "TODO_AR Facture CNAM",
+        "declaration": "TODO_AR Déclaration",
+        "attendu": "TODO_AR Réponse de la CNAM attendue",
+        "refus": "TODO_AR Accord refusé : à corriger si c'est une erreur"
+      },
+      "deblocage": {
+        "titre": "TODO_AR Message de déblocage : quoi, comment, qui",
+        "texte": "TODO_AR Ce qui se passe, comment se débloquer, qui peut le faire. Le rôle qui peut a un lien ; l'autre rôle lit « Demandez au kiné : ... » sans bouton ; sans issue connue, le message le dit.",
+        "kine": "TODO_AR Le kiné peut le faire",
+        "secretaire": "TODO_AR La secrétaire doit demander au kiné",
+        "sansIssue": "TODO_AR Sans issue connue"
+      },
+      "etatVide": {
+        "titre": "TODO_AR État vide",
+        "texte": "TODO_AR Un titre, une ou deux phrases, une action (ou le texte « À faire par le kiné » selon le droit). Variante positive sans bouton.",
+        "avecAction": "TODO_AR Avec une action",
+        "sansDroit": "TODO_AR Sans le droit de l'action",
+        "positif": "TODO_AR Variante positive",
+        "videTitre": "TODO_AR Vous n'avez pas encore de patient.",
+        "videTexte": "TODO_AR Ajoutez votre premier patient pour planifier des séances et suivre son dossier.",
+        "videAction": "TODO_AR Ajouter un patient",
+        "positifTitre": "TODO_AR Aucun impayé",
+        "positifTexte": "TODO_AR Toutes les séances faites sont payées."
+      },
+      "aide": {
+        "titre": "TODO_AR Aide contextuelle",
+        "texte": "TODO_AR Un bouton d'aide à côté d'un terme du glossaire ouvre une courte explication (60 mots au plus), fermée par Échap ou « Fermer ».",
+        "terme": "TODO_AR Terme du glossaire"
+      },
+      "mise": {
+        "titre": "TODO_AR Titre de page et carte d'objet",
+        "texte": "TODO_AR Le titre de page est le seul h1 de l'écran. La carte d'objet réunit un titre, un statut, un corps, une zone de message et une seule prochaine action.",
+        "carte": "TODO_AR Séance de ce matin",
+        "corps": "TODO_AR Série de 10 séances, accord de la CNAM reçu.",
+        "action": "TODO_AR Nouvelle séance",
+        "attenuee": "TODO_AR Carte atténuée : séance annulée"
+      },
+      "glossaire": {
+        "titre": "TODO_AR Glossaire",
+        "texte": "TODO_AR Une seule forme par notion, partout dans l'interface."
+      }
+    }
+  },
+  "glossaire": {
+    "pec": {
+      "libelle": "TODO_AR PEC",
+      "premierUsage": "TODO_AR PEC (prise en charge CNAM)",
+      "definition": "TODO_AR Une PEC est l'accord de la CNAM pour un nombre de séances prescrit à un patient.",
+      "aide": "TODO_AR Une PEC (prise en charge CNAM) est l'accord de la CNAM pour un nombre de séances prescrit à un patient. Tant que l'accord n'est pas reçu, vous pouvez soigner le patient mais pas facturer la CNAM."
+    },
+    "seance": {
+      "libelle": "TODO_AR séance",
+      "definition": "TODO_AR Une séance est un rendez-vous de soin avec un patient, planifié puis faite, absente ou annulée.",
+      "aide": "TODO_AR Une séance est un rendez-vous de soin avec un patient. Elle est prévue, puis faite, ou bien le patient est absent, ou elle est annulée."
+    },
+    "accord": {
+      "libelle": "TODO_AR accord de la CNAM",
+      "definition": "TODO_AR L'accord de la CNAM est sa réponse à la demande de prise en charge : en attente, reçu ou refusé.",
+      "aide": "TODO_AR L'accord de la CNAM est sa réponse à votre demande de prise en charge. Il peut être en attente, reçu ou refusé, et fixe le nombre de séances payées par la CNAM."
+    },
+    "confirmee": {
+      "libelle": "TODO_AR confirmée",
+      "definition": "TODO_AR Une PEC confirmée est une PEC que le cabinet a validée : son dossier est complet et peut être suivi.",
+      "aide": "TODO_AR Confirmée veut dire que le cabinet a validé la PEC : le dossier est complet. Cela ne dit pas que la CNAM a répondu : l'accord est un état à part."
+    },
+    "deposee": {
+      "libelle": "TODO_AR déposée",
+      "definition": "TODO_AR Une PEC déposée est une PEC dont le dossier de remboursement a été remis à la CNAM.",
+      "aide": "TODO_AR Déposée veut dire que le dossier de remboursement a été remis à la CNAM. Une PEC déposée ne peut plus être modifiée."
+    },
+    "horsAccord": {
+      "libelle": "TODO_AR hors accord",
+      "definition": "TODO_AR Une séance hors accord est une séance en trop que le kiné a confirmée : la CNAM ne la paie pas et le patient la règle.",
+      "aide": "TODO_AR Hors accord : la séance dépasse celles autorisées et le kiné l'a confirmée quand même. La CNAM ne la paie pas, le patient la règle au tarif complet."
+    },
+    "sansAccord": {
+      "libelle": "TODO_AR sans accord",
+      "definition": "TODO_AR Une séance sans accord est une séance faite alors que la réponse de la CNAM n'est pas encore enregistrée.",
+      "aide": "TODO_AR Sans accord : la séance est faite mais la réponse de la CNAM n'est pas encore enregistrée. L'indication disparaît quand l'accord arrive."
+    },
+    "auDelaAccord": {
+      "libelle": "TODO_AR au-delà de l'accord",
+      "definition": "TODO_AR Une séance au-delà de l'accord est une séance faite quand l'accord a été réduit après coup : elle est exclue de la facture CNAM.",
+      "aide": "TODO_AR Au-delà de l'accord : l'accord de la CNAM a été réduit après des séances déjà faites. Ces séances ne figurent pas sur la facture CNAM."
+    },
+    "horsCnam": {
+      "libelle": "TODO_AR hors CNAM",
+      "definition": "TODO_AR Un patient hors CNAM est un patient sans PEC : il paie lui-même toutes ses séances.",
+      "aide": "TODO_AR Hors CNAM : le patient n'a pas de PEC, il paie lui-même ses séances. Le cabinet lui remet une facture."
+    },
+    "factureCnam": {
+      "libelle": "TODO_AR facture CNAM",
+      "definition": "TODO_AR La facture CNAM est le document adressé à la CNAM pour les séances d'une PEC.",
+      "aide": "TODO_AR La facture CNAM regroupe les séances faites d'une PEC. Elle est adressée à la CNAM, pas au patient."
+    },
+    "facturePatient": {
+      "libelle": "TODO_AR facture patient",
+      "definition": "TODO_AR La facture patient est le document remis au patient qui paie lui-même une séance.",
+      "aide": "TODO_AR La facture patient est remise au patient qui paie lui-même sa séance : patient hors CNAM ou séance hors accord."
+    },
+    "recu": {
+      "libelle": "TODO_AR reçu",
+      "definition": "TODO_AR Un reçu est le justificatif remis au patient avec une PEC pour chaque paiement.",
+      "aide": "TODO_AR Un reçu prouve un paiement. Il est remis au patient qui a une PEC, un reçu par paiement."
+    },
+    "avoir": {
+      "libelle": "TODO_AR avoir",
+      "definition": "TODO_AR Un avoir est le document qui annule une facture déjà émise ; cette annulation ne se défait pas.",
+      "aide": "TODO_AR Un avoir annule une facture déjà émise. Les séances de la facture sont libérées et redeviennent facturables. Seul le kiné peut l'émettre, et cela ne se défait pas."
+    },
+    "encaissement": {
+      "libelle": "TODO_AR encaissement",
+      "definition": "TODO_AR Un encaissement est le suivi de ce que le patient doit payer pour une séance faite.",
+      "aide": "TODO_AR L'encaissement suit ce que le patient doit payer pour une séance faite : ce qui reste à payer, les paiements reçus et le document remis."
+    },
+    "memoire": {
+      "libelle": "TODO_AR mémoire de séances",
+      "definition": "TODO_AR Le mémoire de séances est la liste imprimable des séances effectuées dans l'accord d'une PEC, jointe au dépôt du dossier à la CNAM.",
+      "aide": "TODO_AR Le mémoire de séances liste les séances effectuées dans l'accord d'une PEC, avec leurs dates. Il accompagne le dépôt du dossier à la CNAM et ne remplace pas une facture. Les séances hors accord n'y figurent pas."
+    }
+  },
+  "deblocage": {
+    "SEANCE_FACTUREE": {
+      "quoi": "TODO_AR Cette séance est sur une facture.",
+      "comment": "TODO_AR Annuler la facture par un avoir, puis modifier la séance.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Ouvrir la facture"
+    },
+    "SEANCE_ENCAISSEE": {
+      "quoi": "TODO_AR Cette séance a déjà un paiement.",
+      "comment": "TODO_AR Annuler le paiement, puis modifier la séance.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Ouvrir l'encaissement"
+    },
+    "PEC_FACTUREE": {
+      "quoi": "TODO_AR Cette PEC a une facture CNAM.",
+      "comment": "TODO_AR Annuler la facture CNAM par un avoir, puis rouvrir la PEC.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Ouvrir la facture CNAM"
+    },
+    "HORS_ACCORD_CONFIRMATION_REQUISE": {
+      "quoi": "TODO_AR Cette séance dépasse les séances accordées par la CNAM.",
+      "comment": "TODO_AR Valider la séance au-delà de l'accord : elle ne sera pas remboursée et restera à la charge du patient.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "PEC_VERROUILLEE": {
+      "quoi": "TODO_AR Cette PEC est déposée ou remboursée : elle ne peut plus être modifiée.",
+      "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+      "qui": "TODO_AR Personne ne peut la corriger pour l'instant."
+    },
+    "VERSION_CONFLICT": {
+      "quoi": "TODO_AR Cet élément vient d'être modifié par une autre personne.",
+      "comment": "TODO_AR Recharger, puis recommencer.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire.",
+      "PEC": {
+        "quoi": "TODO_AR Cette PEC vient d'être modifiée par une autre personne.",
+        "comment": "TODO_AR Recharger la PEC, puis recommencer.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      },
+      "RENDEZ_VOUS": {
+        "quoi": "TODO_AR Ce rendez-vous vient d'être modifié par une autre personne.",
+        "comment": "TODO_AR Recharger l'agenda, puis recommencer.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      },
+      "ENCAISSEMENT": {
+        "quoi": "TODO_AR Cet encaissement vient d'être modifié par une autre personne.",
+        "comment": "TODO_AR Recharger l'encaissement avant de continuer.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "TRANSITION_INTERDITE": {
+      "quoi": "TODO_AR L'état de la PEC a changé : cette action n'est plus possible.",
+      "comment": "TODO_AR Recharger la page pour voir l'état actuel de la PEC.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire.",
+      "DECLARATION": {
+        "quoi": "TODO_AR L'état de la déclaration a changé : cette action n'est plus possible.",
+        "comment": "TODO_AR Recharger la page pour voir l'état actuel de la déclaration.",
+        "qui": "TODO_AR Seul le kiné peut le faire."
+      }
+    },
+    "CRENEAU_OCCUPE": {
+      "quoi": "TODO_AR Ce créneau est déjà occupé chez ce praticien.",
+      "comment": "TODO_AR Choisir une autre heure.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "RDV_DEJA_RATTACHE": {
+      "quoi": "TODO_AR Cette séance est déjà rattachée à une autre PEC.",
+      "comment": "TODO_AR La détacher d'abord, puis la rattacher ici.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "SEANCE_NON_EFFECTUEE": {
+      "quoi": "TODO_AR Cette séance n'est pas marquée comme faite.",
+      "comment": "TODO_AR La marquer d'abord comme faite dans l'agenda.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "ENCAISSEMENT_ABANDONNE": {
+      "quoi": "TODO_AR Cet encaissement a été abandonné parce que la séance a été corrigée.",
+      "comment": "TODO_AR Rouvrir l'encaissement depuis la séance, dans l'agenda.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "PAIEMENT_DEJA_ANNULE": {
+      "quoi": "TODO_AR Ce paiement est déjà annulé.",
+      "comment": "TODO_AR Aucune action n'est nécessaire.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire.",
+      "LIGNE_ANNULATION": {
+        "quoi": "TODO_AR Cette ligne est une annulation de paiement : elle ne peut pas être annulée à son tour.",
+        "comment": "TODO_AR Enregistrer un nouveau paiement si nécessaire.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "DOCUMENT_NON_FACTURABLE": {
+      "quoi": "TODO_AR Cette séance ne donne pas lieu à une facture au patient.",
+      "comment": "TODO_AR Aucune action n'est nécessaire.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire.",
+      "RECU": {
+        "quoi": "TODO_AR Cette séance donne droit à un reçu, pas à une facture.",
+        "comment": "TODO_AR Imprimer le reçu depuis l'encaissement.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      },
+      "RESTE_A_CHARGE_NUL": {
+        "quoi": "TODO_AR Il n'y a rien à facturer au patient : la CNAM prend toute la séance en charge.",
+        "comment": "TODO_AR Aucune action n'est nécessaire.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "ENCAISSEMENT_NON_CORRIGEABLE": {
+      "quoi": "TODO_AR Cet encaissement ne peut pas être corrigé pour l'instant.",
+      "comment": "TODO_AR Annuler d'abord les paiements ou la facture de cette séance.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "PAIEMENT_ACTIF": {
+        "quoi": "TODO_AR Cet encaissement a un paiement actif.",
+        "comment": "TODO_AR Annuler d'abord les paiements de cette séance, puis corriger le montant.",
+        "qui": "TODO_AR À faire par le kiné."
+      },
+      "FACTURE_ACTIVE": {
+        "quoi": "TODO_AR Cet encaissement a une facture active.",
+        "comment": "TODO_AR Annuler d'abord la facture par un avoir, puis corriger le montant.",
+        "qui": "TODO_AR À faire par le kiné."
+      },
+      "ENCAISSEMENT_ABANDONNE": {
+        "quoi": "TODO_AR Cet encaissement est abandonné.",
+        "comment": "TODO_AR Rouvrir l'encaissement depuis la séance : les montants seront alors recalculés.",
+        "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "FACTURE_DEJA_ANNULEE": {
+      "quoi": "TODO_AR Cette facture est déjà annulée. Un avoir ne peut pas être annulé.",
+      "comment": "TODO_AR Émettre une nouvelle facture si besoin.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "PEC_INCOMPLETE": {
+      "quoi": "TODO_AR Cette PEC est incomplète : elle ne peut pas encore être confirmée.",
+      "comment": "TODO_AR Compléter les champs manquants, puis confirmer.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "PEC_REFUSEE": {
+      "quoi": "TODO_AR L'accord de la CNAM est refusé : cette PEC ne peut pas être confirmée.",
+      "comment": "TODO_AR Corriger l'accord si le refus est une erreur.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "PEC_FIGEE": {
+      "quoi": "TODO_AR Cette PEC est confirmée : certains champs ne peuvent plus être modifiés.",
+      "comment": "TODO_AR Rouvrir la PEC pour les changer (possible tant qu'aucune facture CNAM n'est active).",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "CODE_PEC_DEJA_UTILISE": {
+      "quoi": "TODO_AR Une PEC avec ce bureau, cette année et ce numéro existe déjà.",
+      "comment": "TODO_AR Vérifier le code ou ouvrir le dossier existant.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "PEC_NON_CONFIRMEE": {
+      "quoi": "TODO_AR Cette PEC n'est pas confirmée.",
+      "comment": "TODO_AR Confirmer la PEC pour pouvoir la facturer.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Confirmer la PEC"
+    },
+    "ACCORD_REQUIS": {
+      "quoi": "TODO_AR Un accord de la CNAM est nécessaire pour facturer cette PEC.",
+      "comment": "TODO_AR Enregistrer l'accord de la CNAM dans la PEC.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "EN_ATTENTE": {
+        "quoi": "TODO_AR La CNAM n'a pas encore répondu.",
+        "comment": "TODO_AR Saisir l'accord de la CNAM dans la PEC pour pouvoir facturer.",
+        "qui": "TODO_AR À faire par le kiné."
+      },
+      "REFUSEE": {
+        "quoi": "TODO_AR La CNAM a refusé la prise en charge : cette PEC ne peut pas être facturée.",
+        "comment": "TODO_AR Corriger l'accord si le refus est une erreur.",
+        "qui": "TODO_AR À faire par le kiné.",
+        "lien": "TODO_AR Corriger l'accord"
+      },
+      "lien": "TODO_AR Enregistrer l'accord"
+    },
+    "TARIF_PEC_MANQUANT": {
+      "quoi": "TODO_AR Le tarif CNAM de la PEC n'est pas renseigné.",
+      "comment": "TODO_AR Renseigner le tarif dans la PEC (la rouvrir si elle est confirmée : le tarif est figé).",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "AUCUNE_SEANCE_FACTURABLE": {
+      "quoi": "TODO_AR Aucune séance à facturer pour cette PEC.",
+      "comment": "TODO_AR Marquer des séances comme faites, puis les rattacher à la PEC.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "LISTE_SEANCES_CHANGEE": {
+      "quoi": "TODO_AR La liste des séances a changé depuis l'ouverture de l'aperçu.",
+      "comment": "TODO_AR Relire l'aperçu mis à jour, puis générer de nouveau.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Relire l'aperçu"
+    },
+    "ACCES_REFUSE": {
+      "quoi": "TODO_AR Vous n'avez pas le droit d'effectuer cette action.",
+      "comment": "TODO_AR Faire la demande au kiné.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "RESSOURCE_INTROUVABLE": {
+      "quoi": "TODO_AR Cet élément est introuvable.",
+      "comment": "TODO_AR Revenir à la liste et le chercher de nouveau (un patient archivé n'est plus accessible).",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "NETWORK": {
+      "quoi": "TODO_AR Impossible de joindre le serveur.",
+      "comment": "TODO_AR Vérifier la connexion internet, puis réessayer.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "ERREUR_GENERIQUE": {
+      "quoi": "TODO_AR Une erreur est survenue.",
+      "comment": "TODO_AR Réessayer. Si le problème continue, prévenir le support en notant l'heure.",
+      "qui": "TODO_AR Le kiné ou la secrétaire peut le faire."
+    },
+    "recharger": "TODO_AR Recharger",
+    "BUREAU_DIFFERENT": {
+      "quoi": "TODO_AR Cette facture est d'un autre bureau CNAM que la déclaration.",
+      "comment": "TODO_AR La mettre dans une déclaration de son bureau (le bureau d'une déclaration ne change plus dès qu'elle contient une facture).",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Créer une déclaration"
+    },
+    "FACTURE_DEJA_DECLAREE": {
+      "quoi": "TODO_AR Cette facture est déjà dans une déclaration confirmée, déposée ou terminée, qui ne peut plus être modifiée.",
+      "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+      "qui": "TODO_AR Personne ne peut la corriger pour l'instant.",
+      "BROUILLON": {
+        "quoi": "TODO_AR Cette facture est déjà dans une déclaration en préparation.",
+        "comment": "TODO_AR La retirer de cette déclaration (possible tant qu'elle est en préparation), puis l'ajouter ici.",
+        "qui": "TODO_AR À faire par le kiné.",
+        "lien": "TODO_AR Ouvrir la déclaration"
+      },
+      "FIGEE": {
+        "quoi": "TODO_AR Cette facture est déjà dans une déclaration confirmée, déposée ou terminée, qui ne peut plus être modifiée.",
+        "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+        "qui": "TODO_AR Personne ne peut la corriger pour l'instant."
+      }
+    },
+    "FACTURE_NON_DECLARABLE": {
+      "quoi": "TODO_AR Une facture annulée ou un avoir ne se déclare pas.",
+      "comment": "TODO_AR Déclarer la nouvelle facture émise après l'avoir.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "FACTURE_ESSAI_NON_DECLARABLE": {
+      "quoi": "TODO_AR Une facture d'essai n'a pas de valeur fiscale : elle ne se déclare pas.",
+      "comment": "TODO_AR Les factures réelles seront déclarables quand le cabinet aura passé la validation de facturation.",
+      "qui": "TODO_AR Personne ne peut le faire tant que le cabinet est en mode essai."
+    },
+    "FACTURE_HORS_CNAM": {
+      "quoi": "TODO_AR Cette facture n'est pas liée à une PEC : seules les factures CNAM se déclarent.",
+      "comment": "TODO_AR Rien à faire : une facture hors CNAM ne se déclare pas.",
+      "qui": "TODO_AR Aucune action n'est possible ici."
+    },
+    "FACTURE_DECLAREE": {
+      "quoi": "TODO_AR Cette facture est dans une déclaration confirmée ou déposée : elle ne peut plus être annulée.",
+      "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+      "qui": "TODO_AR Personne ne peut la corriger pour l'instant.",
+      "BROUILLON": {
+        "quoi": "TODO_AR Cette facture est dans une déclaration en préparation : on ne peut pas l'annuler tant qu'elle y est.",
+        "comment": "TODO_AR La retirer d'abord de la déclaration, puis émettre l'avoir.",
+        "qui": "TODO_AR À faire par le kiné.",
+        "lien": "TODO_AR Ouvrir la déclaration"
+      },
+      "FIGEE": {
+        "quoi": "TODO_AR Cette facture est dans une déclaration confirmée ou déposée : elle ne peut plus être annulée.",
+        "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+        "qui": "TODO_AR Personne ne peut la corriger pour l'instant."
+      }
+    },
+    "DECLARATION_FIGEE": {
+      "quoi": "TODO_AR Cette déclaration n'est plus un brouillon : elle ne peut plus être modifiée.",
+      "comment": "TODO_AR Recharger la page. Aucun retour en arrière n'existe pour l'instant.",
+      "qui": "TODO_AR Personne ne peut la modifier pour l'instant."
+    },
+    "DECLARATION_VIDE": {
+      "quoi": "TODO_AR Cette déclaration ne contient aucune facture.",
+      "comment": "TODO_AR Ajouter au moins une facture, puis confirmer.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "lien": "TODO_AR Ajouter des factures"
+    },
+    "DECLARATION_NON_VIDE": {
+      "quoi": "TODO_AR Le bureau ne peut plus changer : la déclaration contient des factures.",
+      "comment": "TODO_AR Retirer toutes les factures, ou créer une autre déclaration.",
+      "qui": "TODO_AR À faire par le kiné."
+    },
+    "DECLARATION_INCOMPLETE": {
+      "quoi": "TODO_AR Certaines factures ne peuvent plus être déclarées.",
+      "comment": "TODO_AR Les retirer de la déclaration, puis confirmer de nouveau.",
+      "qui": "TODO_AR À faire par le kiné.",
+      "DEPOT": {
+        "quoi": "TODO_AR Une prise en charge de cette déclaration ne peut plus être déposée.",
+        "comment": "TODO_AR Aucune correction n'est possible pour l'instant.",
+        "qui": "TODO_AR Personne ne peut la corriger pour l'instant."
+      }
+    },
+    "DECLARATION_PLEINE": {
+      "quoi": "TODO_AR Une déclaration ne peut pas dépasser 200 factures.",
+      "comment": "TODO_AR Créer une seconde déclaration pour le reste.",
+      "qui": "TODO_AR À faire par le kiné."
+    }
+  },
+  "acces": {
+    "titre": "TODO_AR Cette partie est réservée au kiné",
+    "texte": "TODO_AR Votre rôle ne permet pas d'ouvrir cet écran. Demandez au kiné de faire l'action à votre place.",
+    "agenda": "TODO_AR Retourner à l'agenda",
+    "accueil": "TODO_AR Retourner à l'accueil"
+  },
+  "premiersPas": {
+    "titre": "TODO_AR Premiers pas",
+    "progression": "TODO_AR {{faites}} sur {{total}}",
+    "progressionLabel": "TODO_AR Premiers pas : {{faites}} étapes faites sur {{total}}",
+    "fait": "TODO_AR Fait",
+    "masquer": "TODO_AR Masquer",
+    "masquerLabel": "TODO_AR Masquer la liste des premiers pas",
+    "erreurMasquage": "TODO_AR Impossible d'enregistrer. Réessayez.",
+    "fin": {
+      "titre": "TODO_AR Bravo : vos premiers pas sont faits.",
+      "texte": "TODO_AR Votre cabinet est prêt. Cette liste ne s'affichera plus ; vous pourrez la revoir à tout moment depuis « Aide ».",
+      "fermer": "TODO_AR Fermer"
+    },
+    "etape": {
+      "TARIF_DUREE": {
+        "libelle": "TODO_AR Régler le tarif et la durée par défaut du cabinet",
+        "demande": "TODO_AR Demandez au kiné de renseigner le tarif par défaut dans les paramètres"
+      },
+      "PREMIER_PATIENT": {
+        "libelle": "TODO_AR Ajouter un patient",
+        "demande": "TODO_AR Demandez au kiné d'ajouter le premier patient"
+      },
+      "PREMIERE_PLANIFICATION": {
+        "libelle": "TODO_AR Planifier une série de séances",
+        "demande": "TODO_AR Demandez au kiné de planifier la première série de séances"
+      },
+      "PREMIERE_PEC": {
+        "libelle": "TODO_AR Créer une PEC (patient à la CNAM)",
+        "demande": "TODO_AR Demandez au kiné de créer la première PEC"
+      },
+      "PREMIER_ENCAISSEMENT": {
+        "libelle": "TODO_AR Encaisser une séance",
+        "demande": "TODO_AR Demandez au kiné d'encaisser la première séance"
+      }
+    }
+  },
+  "declaration": {
+    "videTitre": "TODO_AR Aucune déclaration pour le moment",
+    "videTexte": "TODO_AR Une déclaration regroupe les factures CNAM d'un même bureau avant le dépôt. Créez-en une, ou partez des factures à déclarer.",
+    "videAction": "TODO_AR Créer une déclaration",
+    "brouillonDu": "TODO_AR Brouillon du {{date}}",
+    "nbFactures": {
+      "une": "TODO_AR {{n}} facture",
+      "plusieurs": "TODO_AR {{n}} factures"
+    },
+    "bureau": "TODO_AR Bureau",
+    "creeePar": "TODO_AR Créée le {{date}} par {{nom}}",
+    "creeeLe": "TODO_AR Créée le {{date}}",
+    "chargement": "TODO_AR Chargement des déclarations",
+    "liste": {
+      "titre": "TODO_AR Déclarations",
+      "intro": "TODO_AR Les déclarations regroupent vos factures CNAM, un bureau par déclaration.",
+      "nouvelle": "TODO_AR Nouvelle déclaration",
+      "roleNouvelle": "TODO_AR créer une déclaration",
+      "aDeclarer": "TODO_AR Factures à déclarer",
+      "ouvrir": "TODO_AR Ouvrir",
+      "ouvrirLabel": "TODO_AR Ouvrir la déclaration : {{nom}}",
+      "total": "TODO_AR Total TTC"
+    },
+    "aDeclarer": {
+      "titre": "TODO_AR À déclarer",
+      "intro": "TODO_AR Vos factures CNAM émises, pas encore dans une déclaration, regroupées par bureau.",
+      "resume": "TODO_AR À déclarer : {{n}}. En alerte (dernière séance il y a plus de {{seuil}} jours) : {{alertes}}.",
+      "modeEssai": "TODO_AR Mode essai : les factures d'essai ne se déclarent pas. Les factures réelles seront déclarables quand le cabinet aura passé la validation de facturation.",
+      "essaiIgnorees": {
+        "une": "TODO_AR {{n}} facture d'essai n'est pas proposée.",
+        "plusieurs": "TODO_AR {{n}} factures d'essai ne sont pas proposées."
+      },
+      "preparer": "TODO_AR Préparer une déclaration",
+      "preparerLabel": "TODO_AR Préparer une déclaration pour le bureau {{bureau}}",
+      "rolePreparer": "TODO_AR préparer une déclaration pour ce bureau",
+      "alerte": "TODO_AR En alerte",
+      "anciennete": {
+        "aujourdhui": "TODO_AR Dernière séance aujourd'hui",
+        "une": "TODO_AR Dernière séance il y a {{n}} jour",
+        "plusieurs": "TODO_AR Dernière séance il y a {{n}} jours"
+      },
+      "tronque": "TODO_AR La liste est limitée à 500 factures : déclarez celles-ci d'abord.",
+      "videTitre": "TODO_AR Rien à déclarer",
+      "videTexte": "TODO_AR Les factures CNAM émises apparaissent ici tant qu'elles ne sont pas dans une déclaration.",
+      "videAction": "TODO_AR Voir les déclarations",
+      "groupe": "TODO_AR Factures du bureau {{bureau}}",
+      "seances": {
+        "une": "TODO_AR {{n}} séance",
+        "plusieurs": "TODO_AR {{n}} séances"
+      }
+    },
+    "detail": {
+      "retour": "TODO_AR Toutes les déclarations",
+      "resume": "TODO_AR Résumé",
+      "resumeAide": "TODO_AR Les totaux sont la somme des factures de la déclaration.",
+      "ttc": "TODO_AR Total TTC",
+      "ht": "TODO_AR Total HT",
+      "tva": "TODO_AR TVA",
+      "factures": "TODO_AR Factures",
+      "compteur": "TODO_AR {{n}} sur {{max}} factures",
+      "pleine": "TODO_AR Cette déclaration a atteint {{max}} factures : créez-en une seconde pour le reste.",
+      "tableau": "TODO_AR Factures de la déclaration",
+      "col": {
+        "patient": "TODO_AR Patient",
+        "pec": "TODO_AR Code PEC",
+        "numero": "TODO_AR Facture",
+        "date": "TODO_AR Date",
+        "premiere": "TODO_AR Première séance",
+        "derniere": "TODO_AR Dernière séance",
+        "seances": "TODO_AR Séances",
+        "frequence": "TODO_AR Fréquence",
+        "total": "TODO_AR Total TTC",
+        "action": "TODO_AR Action"
+      },
+      "lignesVide": "TODO_AR Cette déclaration est vide.",
+      "lignesVideTexte": "TODO_AR Ajoutez les factures à déclarer : seules les factures du bureau {{bureau}} sont proposées.",
+      "ajouter": "TODO_AR Ajouter des factures",
+      "roleAjouter": "TODO_AR ajouter des factures à la déclaration",
+      "changerBureau": "TODO_AR Changer le bureau",
+      "retirer": "TODO_AR Retirer",
+      "retirerLabel": "TODO_AR Retirer la facture {{numero}} de la déclaration",
+      "retiree": "TODO_AR La facture {{numero}} est retirée. Elle est de nouveau à déclarer.",
+      "ajoutees": {
+        "une": "TODO_AR {{n}} facture ajoutée.",
+        "plusieurs": "TODO_AR {{n}} factures ajoutées."
+      },
+      "bureauChange": "TODO_AR Le bureau est changé.",
+      "avertissementBureau": "TODO_AR Ce bureau n'est pas dans la liste (liste non officielle) : vérifiez le code.",
+      "figee": "TODO_AR Cette déclaration n'est plus un brouillon : on ne peut plus y ajouter ni en retirer de factures.",
+      "introuvableRetour": "TODO_AR Retour aux déclarations",
+      "pleineCourt": "TODO_AR Limite de factures atteinte",
+      "confirmer": "TODO_AR Confirmer la déclaration",
+      "deposer": "TODO_AR Déposer la déclaration",
+      "terminer": "TODO_AR Terminer la déclaration",
+      "role": {
+        "confirmer": "TODO_AR confirmer la déclaration",
+        "deposer": "TODO_AR déposer la déclaration",
+        "terminer": "TODO_AR terminer la déclaration"
+      },
+      "confirmee": "TODO_AR Déclaration confirmée. Son code est",
+      "deposee": "TODO_AR Déclaration déposée le {{date}}.",
+      "terminee": "TODO_AR Déclaration terminée (clôturée par vous).",
+      "documents": "TODO_AR Documents à imprimer",
+      "imprimerRecap": "TODO_AR Déclaration récapitulative",
+      "imprimerFactures": "TODO_AR Factures",
+      "imprimerMemoires": "TODO_AR Mémoires de séances",
+      "fichier": "TODO_AR Générer fichier",
+      "fichierRaison": "TODO_AR Pas encore disponible : le fichier de déclaration n'est pas encore généré par l'outil."
+    },
+    "bureauDialog": {
+      "titreCreer": "TODO_AR Nouvelle déclaration",
+      "titreChanger": "TODO_AR Changer le bureau",
+      "aide": "TODO_AR Une déclaration est destinée à un seul bureau CNAM. Le bureau ne change plus dès qu'elle contient une facture.",
+      "creer": "TODO_AR Créer la déclaration",
+      "changer": "TODO_AR Changer le bureau",
+      "abandonner": "TODO_AR Annuler"
+    },
+    "ajout": {
+      "titre": "TODO_AR Ajouter des factures",
+      "aide": "TODO_AR Factures du bureau {{bureau}}, pas encore dans une déclaration.",
+      "toutSelectionner": "TODO_AR Tout sélectionner",
+      "toutDeselectionner": "TODO_AR Tout désélectionner",
+      "selection": {
+        "une": "TODO_AR {{n}} facture choisie",
+        "plusieurs": "TODO_AR {{n}} factures choisies"
+      },
+      "limite": "TODO_AR Au plus {{n}} factures à la fois.",
+      "capacite": "TODO_AR Cette déclaration peut encore recevoir {{n}} factures.",
+      "autreBureau": {
+        "une": "TODO_AR {{n}} autre facture est d'un autre bureau : elle se déclare dans une déclaration de son bureau.",
+        "plusieurs": "TODO_AR {{n}} autres factures sont d'un autre bureau : elles se déclarent dans une déclaration de leur bureau."
+      },
+      "voirADeclarer": "TODO_AR Voir « À déclarer »",
+      "vide": "TODO_AR Aucune facture à ajouter pour le bureau {{bureau}}.",
+      "videEssai": "TODO_AR Mode essai : les factures d'essai ne se déclarent pas.",
+      "confirmer": {
+        "une": "TODO_AR Ajouter {{n}} facture",
+        "plusieurs": "TODO_AR Ajouter {{n}} factures"
+      },
+      "choisir": "TODO_AR Choisissez au moins une facture.",
+      "abandonner": "TODO_AR Annuler",
+      "choisirLabel": "TODO_AR Choisir la facture {{numero}} de {{client}}",
+      "alerte": "TODO_AR En alerte"
+    },
+    "etapes": {
+      "BROUILLON": "TODO_AR Brouillon",
+      "CONFIRMEE": "TODO_AR Confirmée",
+      "DEPOSEE": "TODO_AR Déposée",
+      "TERMINEE": "TODO_AR Terminée",
+      "brouillonVide": "TODO_AR Aucune facture pour le moment",
+      "brouillonPret": "TODO_AR Prête à confirmer",
+      "confirmeePrete": "TODO_AR Prête, pas encore déposée",
+      "deposeeLe": "TODO_AR Déposée le {{date}}",
+      "deposeeSansDate": "TODO_AR Déposée",
+      "terminee": "TODO_AR Terminée (clôturée par vous)"
+    },
+    "geste": {
+      "annuler": "TODO_AR Annuler",
+      "incompleteTitre": "TODO_AR Factures concernées :",
+      "incomplete": "TODO_AR ({{client}}) : {{raison}}",
+      "incompleteInconnue": "TODO_AR (facture) : {{raison}}",
+      "confirmer": {
+        "titre": "TODO_AR Confirmer la déclaration ?",
+        "explication": "TODO_AR Vous allez confirmer cette déclaration du bureau {{bureau}} : {{nb}}, {{total}} TTC. Un code DEC lui sera attribué.",
+        "irreversible": "TODO_AR La confirmation ne peut pas être annulée : ensuite, on ne peut plus ajouter ni retirer de facture.",
+        "action": "TODO_AR Confirmer la déclaration"
+      },
+      "deposer": {
+        "titre": "TODO_AR Déposer la déclaration ?",
+        "explication": "TODO_AR Vous enregistrez le dépôt de cette déclaration auprès de la CNAM : {{nb}}, {{total}} TTC. Les prises en charge concernées passent à « Déposée à la CNAM ».",
+        "irreversible": "TODO_AR Le dépôt est définitif : il ne peut pas être annulé. Les prises en charge concernées ne pourront plus être modifiées (accord, séances, avoir). Aucune correction n'est possible pour l'instant.",
+        "action": "TODO_AR Déposer définitivement",
+        "jour": "TODO_AR Jour du dépôt",
+        "jourAide": "TODO_AR Aujourd'hui par défaut. Entre le {{min}} et le {{max}}.",
+        "jourAideSansMin": "TODO_AR Aujourd'hui par défaut. Jamais dans le futur.",
+        "jourRequis": "TODO_AR Indiquez le jour du dépôt.",
+        "jourHorsPlage": "TODO_AR Le jour du dépôt doit être entre le {{min}} et le {{max}}.",
+        "jourInvalide": "TODO_AR Ce jour n'est pas valide."
+      },
+      "terminer": {
+        "titre": "TODO_AR Terminer la déclaration ?",
+        "explication": "TODO_AR Vous clôturez cette déclaration, déposée le {{date}} : {{nb}}, {{total}} TTC. C'est une clôture manuelle, de votre part.",
+        "irreversible": "TODO_AR La clôture ne peut pas être annulée. Elle ne change rien à vos prises en charge ni à vos factures.",
+        "action": "TODO_AR Terminer la déclaration"
+      }
+    },
+    "raisonIncomplete": {
+      "HORS_CNAM": "TODO_AR n'est plus liée à une prise en charge",
+      "AVOIR": "TODO_AR est un avoir",
+      "ANNULEE": "TODO_AR a été annulée",
+      "ESSAI": "TODO_AR est une facture d'essai",
+      "BUREAU_DIFFERENT": "TODO_AR n'est pas du bureau de la déclaration",
+      "PEC_NON_DEPOSABLE": "TODO_AR sa prise en charge ne peut pas être déposée",
+      "INCONNUE": "TODO_AR ne peut plus être déclarée"
+    },
+    "doc": {
+      "actions": "TODO_AR Actions du document",
+      "retour": "TODO_AR Retour à la déclaration",
+      "imprimer": "TODO_AR Imprimer",
+      "titre": "TODO_AR Déclaration récapitulative",
+      "code": "TODO_AR Code",
+      "deposeeLe": "TODO_AR Déposée le",
+      "editeeLe": "TODO_AR Éditée le",
+      "col": {
+        "periode": "TODO_AR Période"
+      },
+      "notice": "TODO_AR Document récapitulatif établi par le cabinet à partir des factures de la déclaration."
+    },
+    "lot": {
+      "imprimer": "TODO_AR Imprimer",
+      "totalTtc": "TODO_AR Total TTC de la déclaration",
+      "facturesVide": "TODO_AR Cette déclaration ne contient aucune facture à imprimer.",
+      "facturesPretes": {
+        "une": "TODO_AR {{n}} facture prête à imprimer, une par page.",
+        "plusieurs": "TODO_AR {{n}} factures prêtes à imprimer, une par page."
+      },
+      "memoiresVide": "TODO_AR Aucune mémoire de séances à imprimer.",
+      "memoiresPretes": {
+        "une": "TODO_AR {{n}} mémoire de séances prête à imprimer, une par page.",
+        "plusieurs": "TODO_AR {{n}} mémoires de séances prêtes à imprimer, une par page."
+      }
+    }
+  }
+}

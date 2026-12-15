@@ -57,3 +57,4 @@ Consigne : tout échange de captures ou de fichiers doit être anonymisé (pas d
 10. Qu'est-ce que « Import Qr code » importe exactement (carnet, accord) ? Le fais-tu en pratique ?
 11. Consentement : recueilles-tu une autorisation écrite du patient pour ses données ? Où est-elle conservée ?
 12. Quelle partie du flux (PEC -> déclaration -> dépôt) te prend le plus de temps ou génère le plus d'erreurs ?
+13. Liste des bureaux CNAM : la liste est-elle complète et à jour ? Où la trouver officiellement ? (Liste observée et anomalies : [ref-bureaux-cnam](ref-bureaux-cnam.md) ; on y a notamment constaté des codes absents et deux bureaux, Hammamet (30) et Tataouine (73), au code postal identique.)
