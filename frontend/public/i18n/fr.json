@@ -1,0 +1,2018 @@
+{
+  "app": {
+    "nom": "Kiné"
+  },
+  "common": {
+    "annuler": "Annuler",
+    "creer": "Créer",
+    "chargement": "Chargement...",
+    "donneesFictives": "DONNÉES FICTIVES",
+    "langue": {
+      "fr": "Passer en français",
+      "ar": "Passer en arabe",
+      "groupe": "Langue"
+    },
+    "reessayer": "Réessayer",
+    "enregistrer": "Enregistrer",
+    "fermer": "Fermer"
+  },
+  "menu": {
+    "utilisateurs": "Utilisateurs",
+    "audit": "Journal d'accès",
+    "patients": "Patients",
+    "agenda": "Agenda",
+    "parametres": "Paramètres",
+    "caisse": "Caisse",
+    "impayes": "Impayés",
+    "plus": "Plus",
+    "principal": "Navigation principale",
+    "aide": "Aide",
+    "aideLabel": "Aide : revoir les premiers pas",
+    "declarations": "Déclarations",
+    "declarationsPastille": "En alerte : {{n}}"
+  },
+  "accueil": {
+    "bienvenue": "Bonjour {{nom}}",
+    "seancesDuJour": "Séances du jour",
+    "raccourcis": "Raccourcis",
+    "voirAgenda": "Voir dans l'agenda",
+    "voirTout": "Voir toutes les séances du jour",
+    "erreur": "Impossible de charger les séances du jour.",
+    "vide": {
+      "texte": "Aucune séance aujourd'hui.",
+      "planifier": "Planifiez-en une depuis l'agenda.",
+      "action": {
+        "planifier": "Planifier une séance",
+        "ouvrir": "Ouvrir l'agenda"
+      }
+    },
+    "raccourci": {
+      "nouveauPatient": "Nouveau patient",
+      "agenda": "Agenda",
+      "caisse": "Caisse",
+      "patients": "Patients"
+    }
+  },
+  "role": {
+    "KINE": "Kinésithérapeute",
+    "SECRETAIRE": "Secrétaire"
+  },
+  "auth": {
+    "connexion": {
+      "titre": "Connexion",
+      "bouton": "Se connecter",
+      "erreur": {
+        "IDENTIFIANTS_INVALIDES": {
+          "comment": "Vérifiez l'e-mail et le mot de passe ; après 5 essais le compte est bloqué 15 minutes.",
+          "qui": "Si le blocage dure, demandez au kiné."
+        },
+        "TROP_DE_TENTATIVES": {
+          "comment": "Attendez quelques minutes, puis réessayez.",
+          "qui": "Si cela dure, prévenez le kiné."
+        },
+        "NETWORK": {
+          "comment": "Vérifiez votre connexion internet, puis réessayez.",
+          "qui": "Si le problème continue, prévenez le kiné."
+        },
+        "UNKNOWN": {
+          "comment": "Réessayez dans un instant.",
+          "qui": "Si l'erreur revient, prévenez le kiné."
+        },
+        "SESSION_EXPIREE": {
+          "comment": "Reconnectez-vous avec votre e-mail et votre mot de passe.",
+          "qui": "Vous pouvez le faire vous-même, tout de suite."
+        }
+      }
+    },
+    "deconnexion": "Déconnexion",
+    "email": {
+      "label": "E-mail"
+    },
+    "motDePasse": {
+      "label": "Mot de passe",
+      "afficher": "Afficher le mot de passe",
+      "masquer": "Masquer le mot de passe"
+    },
+    "mdp": {
+      "titre": "Changer mon mot de passe",
+      "obligatoire": "Votre mot de passe est temporaire : choisissez-en un nouveau pour continuer.",
+      "ancien": "Mot de passe actuel",
+      "nouveau": "Nouveau mot de passe",
+      "bouton": "Enregistrer"
+    }
+  },
+  "utilisateurs": {
+    "titre": "Utilisateurs du cabinet",
+    "creer": "Ajouter une secrétaire",
+    "nom": "Nom",
+    "prenom": "Prénom",
+    "role": "Rôle",
+    "statut": "Statut",
+    "actif": "Actif",
+    "inactif": "Désactivé",
+    "verrouille": "verrouillé",
+    "derniereConnexion": "Dernière connexion",
+    "desactiver": "Désactiver",
+    "activer": "Activer",
+    "deverrouiller": "Déverrouiller",
+    "mdpTemporaire": "Mot de passe temporaire",
+    "mdpTemporaireAide": "{{min}} caractères minimum. À communiquer à la personne, elle devra le changer.",
+    "creation": {
+      "titre": "Nouvelle secrétaire",
+      "roleInfo": "Le compte sera créé avec le rôle Secrétaire."
+    }
+  },
+  "audit": {
+    "titre": "Journal d'accès",
+    "du": "Du",
+    "au": "Au",
+    "action": "Action",
+    "toutes": "Toutes",
+    "filtrer": "Filtrer",
+    "vide": "Aucun évènement.",
+    "col": {
+      "date": "Date",
+      "utilisateur": "Utilisateur",
+      "action": "Action",
+      "ressource": "Ressource",
+      "ip": "Adresse IP"
+    },
+    "actions": {
+      "LOGIN": "Connexion",
+      "LOGIN_ECHEC": "Échec de connexion",
+      "LOGOUT": "Déconnexion",
+      "COMPTE_VERROUILLE": "Compte verrouillé",
+      "CREATE_UTILISATEUR": "Création d'utilisateur",
+      "UPDATE_UTILISATEUR": "Modification d'utilisateur",
+      "READ_AUDIT": "Consultation du journal",
+      "CREATE_PATIENT": "Création de patient",
+      "READ_PATIENT": "Consultation de patient",
+      "UPDATE_PATIENT": "Modification de patient",
+      "SEARCH_PATIENT": "Recherche de patient",
+      "CREATE_CONSENTEMENT": "Création de consentement",
+      "UPDATE_CONSENTEMENT": "Modification de consentement",
+      "CREATE_SERIE": "Création de série de séances",
+      "LIST_RDV": "Consultation de l'agenda",
+      "UPDATE_RDV": "Modification de rendez-vous",
+      "CREATE_PEC": "Création de PEC",
+      "READ_PEC": "Consultation de PEC",
+      "LIST_PEC": "Liste des PEC",
+      "UPDATE_PEC": "Modification de PEC",
+      "CREATE_JOUR_FERIE": "Ajout d'un jour férié",
+      "DELETE_JOUR_FERIE": "Suppression d'un jour férié",
+      "UPDATE_CABINET_PARAMETRES": "Modification des paramètres du cabinet",
+      "CREATE_ENCAISSEMENT": "Ouverture d'un encaissement",
+      "READ_ENCAISSEMENT": "Consultation d'un encaissement",
+      "CREATE_FACTURE": "Émission d'une facture",
+      "READ_FACTURE": "Consultation d'une facture",
+      "CREATE_AVOIR": "Émission d'un avoir",
+      "LIST_IMPAYES": "Consultation des impayés",
+      "CREATE_PAIEMENT": "Enregistrement d'un paiement",
+      "CANCEL_PAIEMENT": "Annulation d'un paiement",
+      "READ_RECU": "Consultation d'un reçu",
+      "READ_CAISSE": "Consultation de la caisse",
+      "UPDATE_ENCAISSEMENT": "Correction d'un encaissement",
+      "READ_FACTURATION_PEC": "Consultation de la facturation d'une PEC",
+      "READ_MEMOIRE_SEANCES": "Consultation d'un mémoire de séances",
+      "CREATE_DECLARATION": "Création d'une déclaration",
+      "LIST_DECLARATION": "Liste des déclarations",
+      "READ_DECLARATION": "Consultation d'une déclaration",
+      "UPDATE_DECLARATION": "Modification d'une déclaration",
+      "TRANSITION_DECLARATION": "Changement d'état d'une déclaration",
+      "LIST_A_DECLARER": "Consultation des factures à déclarer"
+    },
+    "ressource": {
+      "UTILISATEUR": "Utilisateur",
+      "AUDIT": "Journal d'accès",
+      "PATIENT": "Patient",
+      "CONSENTEMENT": "Consentement",
+      "SERIE": "Série de séances",
+      "RENDEZ_VOUS": "Rendez-vous",
+      "PEC": "Prise en charge",
+      "JOUR_FERIE": "Jour férié",
+      "CABINET": "Cabinet",
+      "ENCAISSEMENT": "Encaissement",
+      "FACTURE": "Facture",
+      "PAIEMENT": "Paiement",
+      "RECU": "Reçu",
+      "CAISSE": "Caisse",
+      "DECLARATION": "Déclaration"
+    },
+    "patient_indisponible": "patient indisponible",
+    "filtrePatient": "Filtre : un seul patient",
+    "retirerFiltrePatient": "Retirer le filtre"
+  },
+  "error": {
+    "JOUR_FERIE_DEJA_EXISTANT": "Ce jour est déjà dans la liste des jours fériés.",
+    "TROP_DE_JOURS_FERIES": "Trop de jours fériés sur la période : impossible de placer toutes les séances. Réduisez le nombre de séances ou décochez « Sauter les jours fériés ».",
+    "UNKNOWN": "Une erreur est survenue. Réessayez.",
+    "NETWORK": "Impossible de joindre le serveur.",
+    "IDENTIFIANTS_INVALIDES": "Identifiants incorrects ou compte temporairement bloqué.",
+    "MDP_REFUSE": "Mot de passe refusé : vérifiez le mot de passe actuel et la longueur du nouveau.",
+    "EMAIL_DEJA_UTILISE": "Cet e-mail est déjà utilisé.",
+    "VALIDATION_ERROR": "Certaines données sont invalides.",
+    "CSRF_INVALIDE": "Session expirée ou requête refusée. Réessayez.",
+    "ACCES_REFUSE": "Vous n'avez pas le droit d'effectuer cette action.",
+    "MOT_DE_PASSE_A_CHANGER": "Vous devez d'abord changer votre mot de passe temporaire.",
+    "TROP_DE_TENTATIVES": "Trop de tentatives de connexion. Patientez quelques minutes puis réessayez.",
+    "RESSOURCE_INTROUVABLE": "Élément introuvable.",
+    "NON_AUTHENTIFIE": "Veuillez vous reconnecter.",
+    "VERSION_CONFLICT": "La fiche a été modifiée par quelqu'un d'autre. Rechargez-la avant de réessayer.",
+    "CONSENTEMENT_DEJA_ACTIF": "Un consentement est déjà actif pour ce patient.",
+    "DOUBLON_PATIENT": "Un patient similaire existe déjà.",
+    "CRENEAU_OCCUPE": "Ce créneau est déjà occupé chez ce praticien.",
+    "PRATICIEN_INVALIDE": "Praticien invalide : choisissez un praticien actif du cabinet.",
+    "CODE_PEC_DEJA_UTILISE": "Une PEC avec ce bureau, cette année et ce n° d'ordre existe déjà dans le cabinet.",
+    "PEC_INCOMPLETE": "Cette PEC est incomplète : elle ne peut pas encore être confirmée.",
+    "PEC_REFUSEE": "L'accord est refusé : cette PEC ne peut pas être confirmée.",
+    "PEC_FIGEE": "Cette PEC est confirmée : ces champs ne sont plus modifiables. Rouvrez-la d'abord.",
+    "PEC_VERROUILLEE": "Cette PEC est déposée ou remboursée : elle n'est plus modifiable.",
+    "TRANSITION_INTERDITE": "Cette opération n'est pas possible dans l'état actuel de la PEC. Rechargez-la.",
+    "HORS_ACCORD_CONFIRMATION_REQUISE": "Une confirmation « hors accord » est nécessaire.",
+    "RDV_DEJA_RATTACHE": "Ce rendez-vous est déjà rattaché à une autre PEC : détachez-le d'abord.",
+    "SEANCE_NON_EFFECTUEE": "Cette séance n'est pas marquée « effectuée » : marquez-la d'abord comme effectuée.",
+    "SEANCE_ENCAISSEE": "Cette séance a déjà un paiement : annulez d'abord le paiement avant de changer son statut.",
+    "SEANCE_FACTUREE": "Cette séance est sur une facture : annulez d'abord la facture par un avoir avant de modifier la séance.",
+    "ENCAISSEMENT_ABANDONNE": "Cet encaissement est abandonné : rouvrez-le depuis l'agenda.",
+    "PAIEMENT_DEJA_ANNULE": "Ce paiement est déjà annulé.",
+    "DOCUMENT_NON_FACTURABLE": "Cette séance donne droit à un reçu, pas à une facture.",
+    "FACTURE_DEJA_ANNULEE": "Cette facture est déjà annulée (ou c'est un avoir).",
+    "ENCAISSEMENT_NON_CORRIGEABLE": "Cet encaissement ne peut pas être corrigé tant qu'un paiement ou une facture est actif.",
+    "METHODE_NON_SUPPORTEE": "Cette opération n'est pas prise en charge.",
+    "TYPE_NON_SUPPORTE": "Ce format de données n'est pas pris en charge.",
+    "ERREUR_INTERNE": "Une erreur interne est survenue. Réessayez plus tard.",
+    "PEC_NON_CONFIRMEE": "Cette PEC n'est pas confirmée : confirmez-la pour pouvoir la facturer.",
+    "ACCORD_REQUIS": "Un accord de la CNAM (accordé ou réduit) est nécessaire pour facturer cette PEC.",
+    "AUCUNE_SEANCE_FACTURABLE": "Aucune séance facturable pour cette PEC.",
+    "LISTE_SEANCES_CHANGEE": "La liste des séances a changé depuis l'affichage : l'aperçu est relu, vérifiez-le avant de continuer.",
+    "PEC_FACTUREE": "Cette PEC a une facture CNAM : annulez d'abord la facture par un avoir avant de la rouvrir.",
+    "TARIF_PEC_MANQUANT": "Le tarif CNAM de la PEC n'est pas renseigné : renseignez-le pour pouvoir facturer.",
+    "SESSION_EXPIREE": "Votre session a expiré."
+  },
+  "validation": {
+    "REQUIRED": "Champ obligatoire",
+    "EMAIL": "E-mail invalide",
+    "MIN_LENGTH": "{{min}} caractères minimum",
+    "MDP_EGAL_EMAIL": "Le mot de passe ne doit pas être identique à l'e-mail",
+    "MOT_DE_PASSE_INCORRECT": "Le mot de passe actuel est incorrect",
+    "IDENTIQUE_ANCIEN": "Le nouveau mot de passe doit être différent de l'ancien",
+    "TROP_COURT": "Mot de passe trop court",
+    "EGAL_EMAIL": "Le mot de passe ne doit pas être identique à l'e-mail",
+    "AUTO_DESACTIVATION_INTERDITE": "Vous ne pouvez pas désactiver votre propre compte",
+    "INVALID_LENGTH": "Longueur invalide",
+    "TROP_DE_JOURS_FERIES": "Trop de jours fériés sur la période",
+    "INVALID_FORMAT": "Format invalide",
+    "TARIF_PLAFOND": "Le tarif ne peut pas dépasser 100 000 DT",
+    "OUT_OF_RANGE": "Valeur hors limites",
+    "INVALID": "Valeur invalide",
+    "DATE_FUTURE": "La date ne peut pas être dans le futur",
+    "PRATICIEN_INVALIDE": "Praticien invalide",
+    "CODE_PEC_DEJA_UTILISE": "Ce code de PEC existe déjà"
+  },
+  "pagination": {
+    "parPage": "Lignes par page",
+    "suivante": "Page suivante",
+    "precedente": "Page précédente",
+    "premiere": "Première page",
+    "derniere": "Dernière page",
+    "plage": "{{debut}} – {{fin}} sur {{total}}",
+    "plage0": "0 sur {{total}}"
+  },
+  "patients": {
+    "titre": "Patients",
+    "nouveau": "Nouveau patient",
+    "recherche": {
+      "label": "Rechercher un patient",
+      "aide": "Nom, prénom ou téléphone (sans tenir compte des accents ni des majuscules)"
+    },
+    "aucunResultat": "Aucun patient ne correspond à cette recherche.",
+    "aucunPatient": "Aucun patient pour le moment.",
+    "col": {
+      "etat": "État"
+    },
+    "videTitre": "Vous n'avez pas encore de patient.",
+    "videTexte": "Ajoutez votre premier patient pour planifier des séances et suivre son dossier.",
+    "videAjouter": "Ajouter un patient"
+  },
+  "patient": {
+    "nom": "Nom",
+    "prenom": "Prénom",
+    "dateNaissance": "Date de naissance",
+    "telephone": "Téléphone",
+    "adresse": "Adresse",
+    "numeroPiece": "Numéro de pièce",
+    "medecinPrescripteur": "Médecin prescripteur",
+    "pathologie": "Pathologie",
+    "affiliationParDefaut": "N° d'affiliation par défaut (repris dans les nouvelles PEC)",
+    "retourListe": "Retour à la liste",
+    "modifier": "Modifier",
+    "quiAConsulte": "Qui a consulté ce dossier",
+    "typePiece": {
+      "label": "Type de pièce",
+      "aucune": "Aucune",
+      "CIN": "CIN",
+      "PASSEPORT": "Passeport"
+    },
+    "typeAssure": {
+      "label": "Type d'assuré",
+      "aucun": "Non précisé",
+      "ASSURE_PRINCIPAL": "Assuré principal",
+      "AYANT_DROIT": "Ayant droit"
+    },
+    "bloc": {
+      "identite": "Identité et contact",
+      "piece": "Pièce d'identité",
+      "clinique": "Médecin prescripteur ou pathologie",
+      "cnam": "Assurance CNAM (facultative)"
+    },
+    "formulaire": {
+      "titreCreation": "Nouveau patient",
+      "titreModification": "Modifier la fiche patient",
+      "recharger": "Recharger la fiche"
+    },
+    "detail": {
+      "titre": "Fiche patient"
+    },
+    "nouvelleSerie": "Nouvelle série de séances",
+    "action": {
+      "creerPec": "Créer la prise en charge"
+    },
+    "planifierSerie": "Planifier une série",
+    "ouvrirAgenda": "Ouvrir l'agenda"
+  },
+  "completude": {
+    "pastille": "Fiche incomplète",
+    "titre": "Fiche incomplète",
+    "message": "Fiche incomplète : il manque",
+    "champ": {
+      "PIECE_IDENTITE": "Pièce d'identité",
+      "PRESCRIPTEUR_OU_PATHOLOGIE": "Médecin prescripteur ou pathologie"
+    }
+  },
+  "consentement": {
+    "titre": "Consentement",
+    "nonRecueilli": "Consentement non recueilli",
+    "pastilleNonRecueilli": "Sans consentement",
+    "recueilli": "Consentement recueilli le {{date}} par {{nom}}",
+    "recueilliSansDetail": "Consentement recueilli",
+    "retireBandeau": "Consentement retiré : à recueillir à nouveau",
+    "donnerNouveau": "Donner à nouveau le consentement",
+    "dejaActif": "Un consentement est déjà actif : la fiche a été rechargée.",
+    "retire": "Consentement retiré le {{date}}",
+    "version": "Version du texte : {{version}}",
+    "brouillon": "TEXTE PROVISOIRE (BROUILLON) : à faire valider avant tout usage réel.",
+    "brouillonCourt": "brouillon",
+    "texte": "J'accepte que le cabinet enregistre et conserve mes données personnelles et de santé afin d'assurer mon suivi de kinésithérapie, dans le respect de la confidentialité. Je peux retirer mon consentement à tout moment.",
+    "accord": "Le patient a donné son accord",
+    "messageEnregistre": "Consentement enregistré.",
+    "messageRetire": "Consentement retiré.",
+    "donner": {
+      "titre": "Enregistrer le consentement",
+      "bouton": "Enregistrer le consentement",
+      "recueillir": "Recueillir le consentement"
+    },
+    "retirer": {
+      "titre": "Retirer le consentement",
+      "message": "Le consentement du patient sera marqué comme retiré. L'historique est conservé.",
+      "bouton": "Retirer le consentement"
+    },
+    "statut": {
+      "RECUEILLI": "Consentement recueilli",
+      "NON_RECUEILLI": "Consentement non recueilli",
+      "RETIRE": "Consentement retiré"
+    }
+  },
+  "doublon": {
+    "titre": "Patient déjà présent ?",
+    "champ": {
+      "PIECE": "Un patient du cabinet a déjà le même numéro de pièce d'identité.",
+      "AFFILIATION": "Un patient du cabinet a déjà le même numéro d'affiliation."
+    },
+    "generique": "Un patient similaire existe déjà dans le cabinet.",
+    "existants": "Fiches existantes :",
+    "ouvrir": "Ouvrir la fiche",
+    "creerQuandMeme": "Créer quand même",
+    "enregistrerQuandMeme": "Enregistrer quand même"
+  },
+  "agenda": {
+    "titre": "Agenda",
+    "navigation": "Naviguer dans l'agenda",
+    "precedent": "Précédent",
+    "suivant": "Suivant",
+    "aujourdhui": "Aujourd'hui",
+    "mode": "Affichage",
+    "jour": "Jour",
+    "semaine": "Semaine",
+    "nouvelleSerie": "Nouvelle série",
+    "vide": "Aucun rendez-vous sur cette période. Planifiez une série de séances : chaque séance apparaît ici, prête à être faite puis encaissée.",
+    "jourVide": "Aucun rendez-vous",
+    "dureeMin": "{{n}} min",
+    "actions": "Actions sur le rendez-vous",
+    "action": {
+      "EFFECTUE": "Marquer comme faite",
+      "ABSENT": "Absent",
+      "ANNULE": "Annulé",
+      "PLANIFIE": "Remettre à planifié",
+      "deplacer": "Déplacer",
+      "duree": "Durée",
+      "encaisser": "Encaisser",
+      "REPLANIFIER": "Replanifier",
+      "SAISIR_ACCORD": "Saisir la réponse de la CNAM",
+      "encaisserReste": "Encaisser le reste",
+      "remettreFacture": "Remettre la facture"
+    },
+    "actionLabel": {
+      "EFFECTUE": "Marquer comme faite : {{patient}}, {{heure}}",
+      "ABSENT": "Marquer absent : {{patient}}, {{heure}}",
+      "ANNULE": "Marquer annulé : {{patient}}, {{heure}}",
+      "PLANIFIE": "Remettre à planifié : {{patient}}, {{heure}}",
+      "deplacer": "Déplacer le rendez-vous : {{patient}}, {{heure}}",
+      "duree": "Modifier la durée : {{patient}}, {{heure}}",
+      "encaisser": "Encaisser la séance : {{patient}}, {{heure}}",
+      "REPLANIFIER": "Replanifier : {{patient}}, {{heure}}",
+      "SAISIR_ACCORD": "Saisir la réponse de la CNAM : {{patient}}, {{heure}}"
+    },
+    "message": {
+      "misAJour": "Rendez-vous mis à jour.",
+      "horsAccordConfirme": "Séance marquée hors accord.",
+      "serieCreee": {
+        "une": "Série créée : {{n}} séance.",
+        "plusieurs": "Série créée : {{n}} séances."
+      },
+      "serieCreeeSautees": {
+        "une": {
+          "une": "Série créée : {{n}} séance ; {{s}} date sautée car le créneau était occupé.",
+          "plusieurs": "Série créée : {{n}} séance ; {{s}} dates sautées car le créneau était occupé."
+        },
+        "plusieurs": {
+          "une": "Série créée : {{n}} séances ; {{s}} date sautée car le créneau était occupé.",
+          "plusieurs": "Série créée : {{n}} séances ; {{s}} dates sautées car le créneau était occupé."
+        }
+      }
+    },
+    "ferie": "Férié : {{libelle}}",
+    "ferieAvecSeances": {
+      "une": "1 séance planifiée ce jour",
+      "autres": "{{n}} séances planifiées ce jour"
+    },
+    "badge": {
+      "sansAccord": "sans accord",
+      "horsAccord": "hors accord"
+    },
+    "roleAction": {
+      "validerHorsAccord": "valider la séance au-delà de l'accord",
+      "saisirAccord": "saisir la réponse de la CNAM",
+      "creerPec": "créer la prise en charge",
+      "rattacherSerie": "modifier la PEC, enregistrer l'accord ou rattacher une série"
+    },
+    "videTitre": "Rien de prévu",
+    "videAction": "Planifier une série",
+    "jourVideTitre": "Aucune séance ce jour"
+  },
+  "statut": {
+    "PLANIFIE": "Planifié",
+    "EFFECTUE": "Effectué",
+    "ABSENT": "Absent",
+    "ANNULE": "Annulé",
+    "INCONNU": "Statut inconnu",
+    "seance": {
+      "PLANIFIE": "Prévue",
+      "EFFECTUE": "Faite",
+      "EFFECTUE_A_ENCAISSER": "Faite, à encaisser",
+      "EFFECTUE_PARTIEL": "Faite, paiement partiel",
+      "EFFECTUE_PAYEE": "Faite et payée",
+      "EFFECTUE_HORS_ACCORD": "Faite, hors accord CNAM",
+      "EFFECTUE_SANS_ACCORD": "Faite, accord en attente",
+      "ABSENT": "Patient absent",
+      "ANNULE": "Annulée",
+      "INCONNU": "Statut inconnu"
+    },
+    "encaissement": {
+      "A_ENCAISSER": "À encaisser",
+      "RIEN_PAYE": "Rien payé : {{montant}}",
+      "PARTIEL": "Payé en partie : reste {{montant}}",
+      "PAYE": "Payé",
+      "ABANDONNE": "Encaissement abandonné",
+      "PAIEMENT_ANNULE": "Paiement annulé",
+      "RIEN_A_PAYER": "Rien à payer par le patient",
+      "A_REGULARISER": "Part CNAM à régulariser"
+    },
+    "pec": {
+      "accord": {
+        "EN_ATTENTE": "Réponse de la CNAM attendue",
+        "ACCORDEE": "Accord reçu",
+        "REDUITE": {
+          "une": "Accord réduit : {{n}} séance sur {{y}}",
+          "plusieurs": "Accord réduit : {{n}} séances sur {{y}}"
+        },
+        "REFUSEE": "Accord refusé",
+        "INCONNU": "Accord inconnu"
+      },
+      "cycle": {
+        "BROUILLON": "Brouillon",
+        "CONFIRMEE": "Confirmée (validée par le cabinet)",
+        "DEPOSEE": "Déposée à la CNAM",
+        "REMBOURSEE": "Remboursée",
+        "INCONNU": "Statut inconnu"
+      }
+    },
+    "declaration": {
+      "BROUILLON": "Brouillon",
+      "CONFIRMEE": "Confirmée (prête à déposer)",
+      "DEPOSEE": "Déposée",
+      "TERMINEE": "Terminée (clôturée par vous)",
+      "INCONNU": "Statut inconnu"
+    }
+  },
+  "praticien": {
+    "choisir": "Choisir…",
+    "label": "Praticien",
+    "tous": "Tous les praticiens"
+  },
+  "serie": {
+    "titre": "Nouvelle série de séances",
+    "patient": {
+      "label": "Patients trouvés",
+      "recherche": "Rechercher le patient",
+      "changer": "Changer de patient"
+    },
+    "nombre": "Nombre de séances",
+    "nombreAide": "De {{min}} à {{max}}",
+    "jours": "Jours de la semaine",
+    "heure": "Heure de début",
+    "duree": "Durée d'une séance (minutes)",
+    "dureeAide": "Durée par défaut du cabinet : {{n}} min. Modifiable.",
+    "date": "Date de début",
+    "verifier": "Vérifier les dates",
+    "ajuster": "Ajuster",
+    "creer": "Créer la série",
+    "creerSauter": "Créer en sautant les conflits",
+    "aucunConflit": "Aucun conflit : toutes les dates sont libres. Rien n'est créé tant que vous ne cliquez pas sur « Créer la série ».",
+    "conflit": "Créneau occupé",
+    "libre": "Libre",
+    "col": {
+      "date": "Date",
+      "heure": "Heure",
+      "etat": "État"
+    },
+    "sauterJoursFeries": "Sauter les jours fériés du cabinet",
+    "sauterJoursFeriesAide": "La série garde son nombre de séances et se termine plus tard.",
+    "joursFeriesSautes": "Jours fériés sautés (pas des conflits) :",
+    "pec": "PEC (facultatif)",
+    "pecAucune": "Aucune PEC",
+    "nombreConflits": {
+      "une": "{{n}} date en conflit : créneau déjà occupé.",
+      "plusieurs": "{{n}} dates en conflit : créneau déjà occupé."
+    },
+    "resume": {
+      "une": "{{nombre}} séance de {{duree}} min",
+      "plusieurs": "{{nombre}} séances de {{duree}} min"
+    }
+  },
+  "deplacer": {
+    "titre": "Déplacer le rendez-vous",
+    "date": "Date",
+    "heure": "Heure",
+    "duree": "Durée (minutes)",
+    "bouton": "Déplacer"
+  },
+  "duree": {
+    "titre": "Modifier la durée de cette séance",
+    "aide": "Seule cette séance change ; la série et les autres séances ne sont pas modifiées.",
+    "rapides": "Durées usuelles",
+    "label": "Nouvelle durée (minutes)",
+    "bouton": "Enregistrer la durée"
+  },
+  "parametres": {
+    "titre": "Paramètres du cabinet",
+    "duree": {
+      "label": "Durée de séance par défaut (minutes)",
+      "aide": "Utilisée pour les nouvelles séries. Ne modifie pas les séries ni les rendez-vous existants."
+    },
+    "fuseau": "Fuseau horaire du cabinet",
+    "enregistre": "Paramètres enregistrés.",
+    "facturation": {
+      "titre": "Facturation"
+    },
+    "bandeauEssai": "Mode essai : les factures émises sont des factures d'essai, sans valeur fiscale (numéros E‑0001/2026). Le mode réel est activé par l'exploitant après accord écrit du comptable.",
+    "tva": {
+      "label": "Taux de TVA (%)",
+      "aide": "7 par défaut. Ce taux n'est pas validé par un comptable : faites-le confirmer avant de facturer pour de vrai. Chaque facture garde le taux du jour d'émission."
+    },
+    "tarif": {
+      "label": "Tarif d'une séance par défaut (DT)",
+      "aide": "Proposé à l'encaissement d'une séance. Exemple : 26,500."
+    },
+    "identifiantFiscal": {
+      "label": "Identifiant fiscal du cabinet"
+    },
+    "adresse": {
+      "label": "Adresse du cabinet (imprimée sur les factures)"
+    },
+    "seuilDeclaration": {
+      "label": "Alerte « à déclarer » (en jours)",
+      "aide": "Une facture est signalée quand sa dernière séance date de plus de ce nombre de jours (1 à 365). Réglage de confort, sans portée légale."
+    }
+  },
+  "joursFeries": {
+    "titre": "Jours fériés du cabinet",
+    "aide": "Saisissez vos jours fériés : ils sont sautés dans les nouvelles séries ; les séances déjà planifiées ne bougent pas.",
+    "annee": "Année",
+    "jour": "Date",
+    "libelle": "Libellé",
+    "ajouter": "Ajouter",
+    "supprimer": "Supprimer",
+    "supprimerLabel": "Supprimer le jour férié : {{libelle}}",
+    "confirmerSuppression": "Supprimer ce jour férié ? Les séries et rendez-vous existants ne changent pas.",
+    "confirmer": "Oui, supprimer",
+    "vide": "Aucun jour férié saisi pour cette année.",
+    "ajoute": "Jour férié ajouté.",
+    "supprime": "Jour férié supprimé.",
+    "seancesDejaPlanifiees": {
+      "une": "1 séance déjà planifiée ce jour : elle n'est pas modifiée.",
+      "autres": "{{n}} séances déjà planifiées ce jour : elles ne sont pas modifiées."
+    }
+  },
+  "bureauCnam": {
+    "label": "Bureau CNAM",
+    "aide": "Tapez le code ou le nom du bureau (par exemple 13 ou ben)",
+    "inconnu": "bureau inconnu"
+  },
+  "avertissement": {
+    "BUREAU_CNAM_INCONNU": "Ce bureau n'est pas dans la liste (liste non officielle) : vérifiez le code."
+  },
+  "pec": {
+    "titre": "Prises en charge CNAM",
+    "creer": "Créer une PEC",
+    "creerLabel": "Créer une PEC pour {{patient}}",
+    "aucune": "Aucune prise en charge pour ce patient.",
+    "aucuneAide": "Un patient peut être soigné sans PEC (hors CNAM) : aucun compteur n'est alors suivi.",
+    "ouvrir": "Ouvrir",
+    "ouvrirLabel": "Ouvrir la PEC {{code}}",
+    "retourPatient": "Retour à la fiche patient",
+    "alerteZero": "0 séance restante : toute nouvelle séance sera hors accord",
+    "restantesCourt": "{{n}} rest.",
+    "sansAccordCourt": "sans accord",
+    "horsAccordSeance": "hors accord",
+    "bureau": "Bureau CNAM",
+    "assure": "Assuré",
+    "affiliation": "N° d'affiliation",
+    "responsable": "Responsable",
+    "tarif": "Tarif CNAM par séance",
+    "tarifValeur": "{{dt}} DT",
+    "frequenceValeur": "{{n}} par semaine",
+    "premiereSeance": "Première séance",
+    "derniereSeance": "Dernière séance",
+    "patient": "Patient",
+    "refuseeNonConfirmable": "Accord refusé : cette PEC ne peut pas être confirmée.",
+    "consentementNonRecueilli": "Consentement non recueilli pour ce patient. La PEC peut être créée, mais pensez à le recueillir.",
+    "ouvrirFiche": "Ouvrir la fiche patient",
+    "compteur": {
+      "prescrites": "Prescrites",
+      "autorisees": "Autorisées",
+      "faites": "Faites",
+      "planifiees": "Planifiées",
+      "restantes": "Restantes",
+      "aPlanifier": "À planifier",
+      "horsAccord": "Hors accord",
+      "attenteAccord": "en attente de l'accord"
+    },
+    "champ": {
+      "responsableId": "Responsable",
+      "bureauCnam": "Bureau CNAM",
+      "annee": "Année",
+      "numeroOrdre": "N° d'ordre",
+      "qualite": "Qualité",
+      "affiliationRacine": "N° d'affiliation (racine)",
+      "affiliationCle": "Clé d'affiliation",
+      "nomAssure": "Nom de l'assuré",
+      "nbPrescrites": "Séances prescrites",
+      "tarifCnamMillimes": "Tarif CNAM par séance",
+      "frequenceParSemaine": "Fréquence par semaine",
+      "referenceOrdonnance": "Référence de l'ordonnance"
+    },
+    "formulaire": {
+      "titreCreation": "Nouvelle prise en charge",
+      "titreModification": "Modifier la prise en charge",
+      "annee": "Année",
+      "numeroOrdre": "N° d'ordre",
+      "affiliationRacine": "N° d'affiliation (racine)",
+      "affiliationCle": "Clé",
+      "affiliationAide": "Repris de la fiche patient, modifiable. Il faut la racine ET la clé pour confirmer.",
+      "nomAssure": "Nom de l'assuré (si différent du patient)",
+      "nbPrescrites": "Séances prescrites",
+      "tarif": "Tarif CNAM par séance (DT)",
+      "frequence": "Fréquence par semaine (indicative)",
+      "reference": "Référence de l'ordonnance",
+      "figee": "Cette PEC est confirmée : seuls la fréquence et la référence de l'ordonnance sont modifiables. Rouvrez la PEC pour changer le reste.",
+      "enregistrer": "Enregistrer la PEC",
+      "chargement": "Chargement du formulaire...",
+      "codeDejaUtilise": "Ce code de PEC existe déjà"
+    },
+    "action": {
+      "accord": "Enregistrer l'accord",
+      "confirmer": "Confirmer",
+      "rouvrir": "Rouvrir",
+      "modifier": "Modifier",
+      "rattacherSerie": "Rattacher une série",
+      "recharger": "Recharger la PEC"
+    },
+    "actionLabel": {
+      "accord": "Enregistrer l'accord de la PEC {{code}}",
+      "confirmer": "Confirmer la PEC {{code}} (validation interne)",
+      "rouvrir": "Rouvrir la PEC {{code}}",
+      "modifier": "Modifier la PEC {{code}}",
+      "rattacherSerie": "Rattacher une série à la PEC {{code}}"
+    },
+    "message": {
+      "accordEnregistre": "Accord enregistré.",
+      "confirmee": "PEC confirmée (validation interne : l'accord de la CNAM n'est pas modifié).",
+      "rouverte": "PEC rouverte : elle est de nouveau modifiable.",
+      "serieRattachee": "Série rattachée à la PEC."
+    },
+    "incomplete": "Pour confirmer, il manque :",
+    "figee": "Ces champs ne sont plus modifiables après la confirmation :",
+    "rouvrirBloquee": "Impossible tant qu'une facture CNAM est active : annulez d'abord la facture par un avoir (kiné).",
+    "etapes": {
+      "DOSSIER": "Dossier",
+      "ACCORD": "Accord CNAM",
+      "SEANCES": "Séances faites",
+      "FACTURE": "Facture CNAM",
+      "accordAttendu": "Réponse de la CNAM attendue",
+      "accordRefuse": "Accord refusé par la CNAM",
+      "seancesDetail": "{{faites}} sur {{total}}",
+      "factureNumero": "Facture n° {{numero}}",
+      "factureReservee": "La facture CNAM est gérée par le kiné.",
+      "texteAttente": "Rien à faire pour le moment. L'accord ne dépend pas du cabinet.",
+      "DECLARATION": "Déclaration",
+      "declarationEssai": "Une facture d'essai ne se déclare pas",
+      "declarationAAjouter": "À ajouter à une déclaration",
+      "declarationBrouillon": "Dans la déclaration en préparation",
+      "declarationConfirmee": "Déclaration prête, pas encore déposée",
+      "declarationDeposeeLe": "Déposée le {{date}}",
+      "declarationDeposeeSansDate": "Déclaration {{code}} déposée"
+    },
+    "principal": {
+      "CONFIRMER": "Confirmer",
+      "APERCU_FACTURE": "Voir l'aperçu et générer la facture",
+      "IMPRIMER_FACTURE": "Imprimer la facture",
+      "CORRIGER_ACCORD": "Corriger l'accord si le refus est une erreur",
+      "DECLARER": "Ajouter à une déclaration"
+    },
+    "rolePrincipal": {
+      "CONFIRMER": "confirmer la prise en charge",
+      "APERCU_FACTURE": "voir l'aperçu et générer la facture",
+      "IMPRIMER_FACTURE": "imprimer la facture",
+      "CORRIGER_ACCORD": "corriger l'accord si le refus est une erreur",
+      "DECLARER": "ajouter la facture à une déclaration"
+    },
+    "depassement": {
+      "une": "{{n}} séance faite au-delà de l'accord de la CNAM.",
+      "plusieurs": "{{n}} séances faites au-delà de l'accord de la CNAM."
+    },
+    "pastilleLabel": {
+      "une": "PEC {{code}} : {{n}} séance restante",
+      "plusieurs": "PEC {{code}} : {{n}} séances restantes"
+    },
+    "sansAccord": {
+      "une": "{{n}} séance faite sans accord : l'accord de la CNAM n'est pas encore enregistré.",
+      "plusieurs": "{{n}} séances faites sans accord : l'accord de la CNAM n'est pas encore enregistré."
+    },
+    "videTexte": "Un patient pris en charge par la CNAM a une PEC : elle suit ses séances accordées et permet de facturer la CNAM. Un patient hors CNAM n'en a pas besoin.",
+    "motsAConnaitre": "Mots à connaître"
+  },
+  "cycle": {
+    "BROUILLON": "Brouillon",
+    "CONFIRMEE": "Confirmée (validation interne)",
+    "DEPOSEE": "Déposée",
+    "REMBOURSEE": "Remboursée",
+    "INCONNU": "Statut inconnu"
+  },
+  "accord": {
+    "EN_ATTENTE": "Accord en attente",
+    "ACCORDEE": "Accord reçu",
+    "REDUITE": "Accord réduit",
+    "REFUSEE": "Accord refusé",
+    "INCONNU": "Accord inconnu",
+    "titre": "Accord de la CNAM",
+    "aide": "Séances prescrites : {{n}}. Le statut « réduit » est déduit automatiquement si l'accord est inférieur.",
+    "decision": {
+      "label": "Décision",
+      "ACCORDEE": "Accordée",
+      "REFUSEE": "Refusée",
+      "EN_ATTENTE": "En attente"
+    },
+    "nbAutorisees": "Séances autorisées",
+    "nbAutoriseesAide": "De 1 à 200",
+    "valider": "Enregistrer l'accord"
+  },
+  "qualite": {
+    "libelle": "Qualité",
+    "aucune": "Non précisée",
+    "ASSURE": "Assuré lui-même",
+    "CONJOINT": "Conjoint(e)",
+    "AUTRE": "Autre"
+  },
+  "horsAccord": {
+    "titre": "Séance hors accord",
+    "messageSansNombre": "Cette séance dépasserait le nombre de séances accordées par la CNAM.",
+    "consequence": "Elle sera marquée « hors accord » et exclue du montant dû par la CNAM. Rien n'est enregistré tant que vous ne confirmez pas.",
+    "confirmer": "Confirmer hors accord",
+    "badge": "Hors accord",
+    "message": {
+      "une": "{{n}} séance dépasserait le nombre de séances accordé par la CNAM.",
+      "plusieurs": "{{n}} séances dépasseraient le nombre de séances accordé par la CNAM."
+    }
+  },
+  "rattachement": {
+    "serie": {
+      "titre": "Rattacher une série à la PEC {{code}}",
+      "aide": "Choisissez la série dont les séances (même déjà faites) doivent compter dans cette PEC. Les séances déjà faites ne sont pas « hors accord » du seul fait de leur date.",
+      "liste": "Séries du patient",
+      "aucune": "Aucune série de ce patient n'a de séance sans PEC.",
+      "valider": "Rattacher",
+      "option": {
+        "une": "Série du {{date}} : {{n}} séance (faites : {{faites}}, sans PEC : {{sansPec}})",
+        "plusieurs": "Série du {{date}} : {{n}} séances (faites : {{faites}}, sans PEC : {{sansPec}})"
+      }
+    },
+    "rdv": {
+      "titre": "Rattacher à une PEC",
+      "aide": "Choisissez la PEC qui doit compter cette séance.",
+      "aucune": "Ce patient n'a aucune PEC rattachable.",
+      "option": "PEC {{code}}",
+      "valider": "Rattacher",
+      "choisir": "Choisir…"
+    },
+    "action": "Rattacher à une PEC",
+    "detacher": "Détacher de la PEC",
+    "actionLabel": "Rattacher à une PEC : {{patient}}, {{heure}}",
+    "detacherLabel": "Détacher de la PEC : {{patient}}, {{heure}}",
+    "messageRattache": "Rendez-vous rattaché à la PEC.",
+    "messageDetache": "Rendez-vous détaché de la PEC."
+  },
+  "devise": {
+    "dt": "DT"
+  },
+  "encaissement": {
+    "titre": "Encaisser la séance",
+    "tarif": {
+      "label": "Tarif total de la séance (DT)",
+      "aide": "Tarif complet de la séance, part CNAM comprise. Exemple : 26,500."
+    },
+    "ouvrir": "Encaisser",
+    "tarifTotal": "Tarif total",
+    "partCnam": "Part CNAM",
+    "reste": "Reste à charge du patient",
+    "rienAPayer": "Rien à payer : la part CNAM couvre la séance.",
+    "abandonne": "Cet encaissement est abandonné (la séance n'est plus « effectuée »). Rouvrez-le depuis l'agenda une fois la séance de nouveau effectuée.",
+    "regularisation": "Le rattachement de cette séance à une prise en charge a changé depuis l'encaissement. Rien n'a été modifié : annulez le paiement et la facture avant de corriger.",
+    "document": {
+      "facture": "Le document remis au patient est une facture.",
+      "recu": "Le document remis au patient est un reçu, à chaque paiement."
+    },
+    "essai": "Mode essai : la facture sera une facture d'essai, sans valeur fiscale.",
+    "emettreFacture": "Émettre la facture",
+    "voirFacture": "Voir la facture {{numero}}",
+    "avertissement": {
+      "TARIF_PEC_MANQUANT": "Le tarif CNAM de la prise en charge n'est pas renseigné : la part CNAM est comptée à 0 et le patient est encaissé au tarif complet. Renseignez le tarif sur la prise en charge."
+    },
+    "message": {
+      "ouvert": "Encaissement ouvert pour la séance.",
+      "rouvert": "Encaissement rouvert."
+    },
+    "imprimerRecu": "Imprimer le reçu",
+    "imprimerFacture": "Imprimer la facture",
+    "voirDetail": "Voir le détail et les paiements",
+    "paiement": {
+      "titre": "Paiement",
+      "montant": {
+        "label": "Montant reçu (DT)",
+        "aide": "Proposé : le solde restant, qui est aussi le maximum."
+      },
+      "maxSolde": "Le montant ne peut pas dépasser le solde restant.",
+      "enregistrer": "Enregistrer le paiement",
+      "enregistre": "Paiement enregistré.",
+      "partiel": "Paiement partiel enregistré : il reste à payer le solde.",
+      "solde": "Solde restant",
+      "totalPaye": "Déjà payé",
+      "solde0": "Soldé : plus rien à payer.",
+      "documentRecu": "Reçu émis",
+      "documentFacture": "Facture émise"
+    },
+    "detail": {
+      "titre": "Encaissement de la séance",
+      "retour": "Retour aux impayés",
+      "paiements": "Paiements",
+      "aucunPaiement": "Aucun paiement enregistré.",
+      "type": {
+        "PAIEMENT": "Paiement",
+        "ANNULATION": "Annulation"
+      },
+      "annule": "annulé",
+      "voirRecu": "Voir le reçu",
+      "annulerPaiement": "Annuler le paiement",
+      "annulerPaiementLabel": "Annuler le paiement de {{montant}}",
+      "corriger": "Corriger l'encaissement",
+      "correctionBloquee": "Pour corriger : annulez d'abord les paiements actifs et la facture par un avoir.",
+      "statut": {
+        "OUVERTE": "Ouvert",
+        "ABANDONNEE": "Abandonné"
+      },
+      "facture": "Facture",
+      "patient": "Patient",
+      "seance": "Séance du",
+      "dejaPaye": "Déjà payé"
+    },
+    "regularisationMotif": {
+      "PEC_AJOUTEE": "Une prise en charge a été ajoutée à la séance.",
+      "PEC_RETIREE": "La prise en charge a été retirée de la séance.",
+      "PEC_CHANGEE": "La séance a été rattachée à une autre prise en charge.",
+      "HORS_ACCORD_MODIFIE": "Le caractère « hors accord » de la séance a changé."
+    },
+    "regularisationSignal": "Part CNAM à régulariser",
+    "factureCnam": "Séance facturée à la CNAM, facture n°",
+    "factureCnamLien": "Ouvrir la facture CNAM",
+    "etapes": {
+      "FAITE": "Séance faite",
+      "PAYEE": "Payée",
+      "DOCUMENT": "Document remis",
+      "resteAPayer": "Reste à payer : {{montant}}",
+      "factureARemettre": "Facture à remettre",
+      "recuARemettre": "Reçu à remettre",
+      "aucunPaiement": "Aucun paiement à enregistrer",
+      "rienAPayerTexte": "Aucun bouton de paiement : la CNAM prend tout en charge.",
+      "groupe": "Étapes de l'encaissement"
+    },
+    "principal": {
+      "ENCAISSER": "Encaisser",
+      "ENCAISSER_RESTE": "Encaisser le reste",
+      "REMETTRE_FACTURE": "Remettre la facture",
+      "IMPRIMER_RECU": "Imprimer le reçu",
+      "ROUVRIR": "Rouvrir"
+    },
+    "rouvrirReste": "Rouvrir l'encaissement de cette séance"
+  },
+  "facture": {
+    "actions": "Actions sur le document",
+    "retour": "Retour à l'agenda",
+    "imprimer": "Imprimer",
+    "annulerParAvoir": "Annuler par un avoir",
+    "suffixeEssai": "d'essai",
+    "essai": "Facture d'essai, sans valeur fiscale",
+    "annulee": "Annulée",
+    "type": {
+      "FACTURE": "Facture",
+      "AVOIR": "Avoir"
+    },
+    "numero": "N°",
+    "dateEmission": "Date d'émission",
+    "datePrestation": "Date de la séance",
+    "client": "Patient",
+    "identifiantFiscal": "Identifiant fiscal",
+    "motifAvoir": "Motif de l'avoir",
+    "origine": "Voir la facture d'origine",
+    "designation": "Désignation",
+    "ligne": "Séance de kinésithérapie du {{date}}",
+    "ht": "Montant HT",
+    "totalHt": "Total HT",
+    "tva": "TVA",
+    "totalTtc": "Total TTC",
+    "mention": {
+      "tva": "Montants en dinars tunisiens (DT), TVA incluse dans le total TTC au taux indiqué.",
+      "avoir": "Avoir : annule la facture d'origine, les montants sont repris en négatif. Il n'annule pas les paiements.",
+      "devise": "Document établi en dinars tunisiens (DT), trois décimales.",
+      "provisoires": "Mentions provisoires : le contenu légal de ce document doit être validé par un comptable avant tout usage réel."
+    }
+  },
+  "avoir": {
+    "titre": "Annuler la facture par un avoir",
+    "facture": "Facture n°",
+    "aide": "Un avoir annule la facture : il reprend ses montants en négatif et la séance est libérée, vous pourrez la modifier. Rien n'est supprimé : le numéro reste utilisé. Cette annulation ne se défait pas. Les paiements ne sont pas annulés. Seul le kiné peut émettre un avoir (la secrétaire le lui demande).",
+    "motif": {
+      "label": "Motif de l'annulation",
+      "ERREUR_MONTANT": "Erreur de montant",
+      "ERREUR_PATIENT": "Erreur de patient",
+      "SEANCE_NON_REALISEE": "Séance non réalisée",
+      "REGULARISATION_CNAM": "Régularisation CNAM",
+      "AUTRE": "Autre motif",
+      "requis": "Choisissez un motif d'annulation"
+    },
+    "abandonner": "Ne pas annuler",
+    "confirmer": "Annuler la facture par un avoir",
+    "aidePec": "Un avoir annule la facture CNAM. Les séances sont libérées et redeviennent facturables : une nouvelle facture, avec un nouveau numéro, pourra être générée. Rien n'est supprimé : le numéro reste utilisé. Cette annulation ne se défait pas. Seul le kiné peut émettre un avoir (la secrétaire le lui demande)."
+  },
+  "mode": {
+    "label": "Mode de paiement",
+    "ESPECES": "Espèces",
+    "CHEQUE": "Chèque",
+    "VIREMENT": "Virement"
+  },
+  "annulation": {
+    "titre": "Annuler le paiement",
+    "paiement": "Paiement de",
+    "aide": "Rien n'est supprimé : une écriture inverse est ajoutée et le reçu est marqué annulé. La facture, s'il y en a une, n'est pas touchée.",
+    "abandonner": "Ne pas annuler",
+    "confirmer": "Annuler le paiement",
+    "fait": "Paiement annulé."
+  },
+  "correction": {
+    "titre": "Corriger l'encaissement",
+    "aide": "Recalcule la part CNAM d'après la séance actuelle. Laissez le tarif vide pour le conserver.",
+    "tarif": {
+      "label": "Nouveau tarif total (DT, facultatif)"
+    },
+    "abandonner": "Ne pas corriger",
+    "confirmer": "Corriger",
+    "fait": "Encaissement corrigé."
+  },
+  "recu": {
+    "retour": "Retour à l'agenda",
+    "actions": "Actions sur le reçu",
+    "imprimer": "Imprimer",
+    "titre": "Reçu",
+    "numero": "N°",
+    "annule": "Annulé",
+    "patient": "Patient",
+    "seance": "Séance du",
+    "montant": "Montant reçu",
+    "mode": "Mode de paiement",
+    "datePaiement": "Date du paiement",
+    "mention": "Ce reçu ne tient pas lieu de facture. Mention provisoire.",
+    "pec": "PEC"
+  },
+  "caisse": {
+    "titre": "Caisse du jour",
+    "jour": "Jour",
+    "precedent": "Jour précédent",
+    "suivant": "Jour suivant",
+    "aujourdhui": "Aujourd'hui",
+    "dateInvalide": "Choisissez une date entre 2000 et 2100.",
+    "totaux": "Totaux par mode",
+    "total": "Total de la journée",
+    "vide": "Aucun encaissement ce jour-là.",
+    "annulation": "Annulation",
+    "col": {
+      "patient": "Patient",
+      "mode": "Mode",
+      "type": "Opération",
+      "montant": "Montant"
+    },
+    "videTexte": "La caisse du jour réunit les paiements encaissés ce jour-là, par mode de paiement. Encaissez une séance faite depuis l'agenda : elle apparaîtra ici.",
+    "videAction": "Ouvrir l'agenda"
+  },
+  "impayes": {
+    "titre": "Impayés",
+    "vide": "Aucun impayé.",
+    "filtre": "Impayés d'un seul patient.",
+    "tous": "Voir tous les impayés",
+    "ouvrir": "Ouvrir",
+    "ouvrirLabel": "Ouvrir l'encaissement de {{patient}}",
+    "col": {
+      "patient": "Patient",
+      "seance": "Séance",
+      "reste": "Reste à charge",
+      "solde": "Solde",
+      "etat": "État"
+    },
+    "aRegulariser": "Part CNAM à régulariser",
+    "videTexte": "Toutes les séances faites sont payées. Une séance à encaisser apparaîtra ici avec le solde restant."
+  },
+  "solde": {
+    "titre": "Montant non payé",
+    "total": "Total non payé",
+    "impayes": "Encaissements impayés",
+    "aEncaisser": "Séances à encaisser",
+    "aRegulariser": "Parts CNAM à régulariser",
+    "voirImpayes": "Voir les impayés",
+    "aucun": "Rien à payer."
+  },
+  "memoire": {
+    "titre": "Mémoire de séances",
+    "actions": "Actions sur le mémoire de séances",
+    "retour": "Retour à la PEC",
+    "imprimer": "Imprimer",
+    "ouvrir": "Imprimer le mémoire de séances",
+    "ouvrirLabel": "Imprimer le mémoire de séances de la PEC {{code}}",
+    "dateEdition": "Édité le",
+    "patient": "Patient",
+    "pec": "PEC",
+    "praticien": "Praticien",
+    "frequence": "Fréquence prescrite",
+    "frequenceAbsente": "non renseignée",
+    "nombre": "Nombre de séances",
+    "premiere": "Première séance",
+    "derniere": "Dernière séance",
+    "numero": "N°",
+    "date": "Date de la séance",
+    "vide": "Aucune séance effectuée dans l'accord pour cette PEC.",
+    "notice": "Ce mémoire accompagne un dépôt de dossier à la CNAM : il ne remplace pas une facture.",
+    "frequenceValeur": {
+      "une": "{{n}} séance par semaine",
+      "plusieurs": "{{n}} séances par semaine"
+    },
+    "horsAccordNonIncluses": {
+      "une": "{{n}} séance hors accord non incluse dans cette liste.",
+      "plusieurs": "{{n}} séances hors accord non incluses dans cette liste."
+    },
+    "pret": {
+      "une": "Mémoire prêt : {{n}} séance effectuée.",
+      "plusieurs": "Mémoire prêt : {{n}} séances effectuées."
+    }
+  },
+  "facturePec": {
+    "titre": "Facturation CNAM",
+    "base": {
+      "libelle": "Base de la facture",
+      "PART_CNAM": "part CNAM",
+      "TOTAL": "total"
+    },
+    "tarifAbsent": "non renseigné",
+    "essai": "essai, sans valeur fiscale",
+    "factureActive": "Facture CNAM existante :",
+    "facturables": "Séances facturables ({{n}})",
+    "nonFacturables": "Séances non facturables ({{n}})",
+    "aucuneFacturable": "Aucune séance facturable pour le moment.",
+    "date": "Date de la séance",
+    "montant": "Montant TTC",
+    "tauxIndicatif": "Montants au taux de TVA actuel du cabinet, à titre indicatif : le taux est figé à la génération de la facture.",
+    "signal": {
+      "SEANCES_NON_FACTUREES": "Des séances facturables ne sont pas sur la facture.",
+      "ACCORD_REDUIT_APRES_FACTURE": "L'accord a été réduit après la facture : la facture n'est pas modifiée."
+    },
+    "generer": "Générer la facture",
+    "actualiser": "Actualiser",
+    "ouvrirFacture": "Ouvrir la facture",
+    "generation": {
+      "titre": "Générer la facture CNAM",
+      "pec": "PEC",
+      "nbSeances": "Séances facturées",
+      "aide": "La facture est générée une seule fois pour cette PEC et ne se modifie pas ensuite : une erreur se corrige par un avoir, puis une nouvelle facture.",
+      "abandonner": "Ne pas générer",
+      "confirmer": "Générer la facture",
+      "exclues": "Séances qui ne figurent pas sur la facture"
+    },
+    "facture": {
+      "actions": "Actions sur la facture CNAM",
+      "retour": "Retour à la PEC",
+      "imprimer": "Imprimer",
+      "annulerParAvoir": "Annuler par un avoir",
+      "nouvelle": "Générer une nouvelle facture",
+      "type": {
+        "FACTURE": "Facture CNAM",
+        "AVOIR": "Avoir CNAM"
+      },
+      "pec": "PEC",
+      "praticien": "Praticien",
+      "periode": "Période des séances",
+      "periodeValeur": "du {{debut}} au {{fin}}",
+      "nbSeances": "Nombre de séances",
+      "seances": "Séances facturées",
+      "origine": "Facture d'origine n°",
+      "avoirSansLigne": "Les séances de la facture d'origine sont annulées par cet avoir."
+    },
+    "mention": {
+      "base": {
+        "PART_CNAM": "Facture établie pour la part CNAM des séances listées, sur la base du tarif CNAM de la prise en charge.",
+        "TOTAL": "Facture établie pour le montant total des séances listées."
+      },
+      "avoir": "Avoir : annule la facture CNAM d'origine, les montants sont repris en négatif. Les séances de la facture sont libérées."
+    },
+    "modeEssai": "Mode essai : la facture sera une facture d'essai, sans valeur fiscale.",
+    "raisonAccord": {
+      "EN_ATTENTE": "L'accord de la CNAM n'est pas encore reçu.",
+      "REFUSEE": "L'accord de la CNAM a été refusé."
+    },
+    "facturees": "Séances facturées ({{n}})",
+    "modeEssaiActif": "Facture d'essai, sans valeur fiscale",
+    "tauxIndicatifFacture": "Montants au taux de TVA actuel du cabinet, à titre indicatif : la facture garde le taux figé à sa génération.",
+    "restantesAvertissement": {
+      "une": "{{n}} séance prévue : elle n'est pas encore facturable tant qu'elle n'est pas effectuée.",
+      "plusieurs": "{{n}} séances prévues : elles ne sont pas encore facturables tant qu'elles ne sont pas effectuées."
+    }
+  },
+  "raisonNonFacturable": {
+    "HORS_ACCORD": "Séance hors accord",
+    "AU_DELA_ACCORD": "Séance au-delà du nombre de séances accordé",
+    "ENCAISSEE_HORS_CNAM": "Déjà encaissée hors CNAM",
+    "AUTRE": "Non facturable",
+    "effet": {
+      "HORS_ACCORD": "Elle est facturée au patient, pas à la CNAM.",
+      "AU_DELA_ACCORD": "Elle dépasse l'accord : la CNAM ne la paie pas, le patient la règle.",
+      "ENCAISSEE_HORS_CNAM": "La facturer à la CNAM ferait un doublon : elle reste réglée par le patient.",
+      "AUTRE": "Elle ne figure pas sur la facture CNAM."
+    }
+  },
+  "titre": {
+    "connexion": "Connexion",
+    "accueil": "Accueil",
+    "changerMotDePasse": "Changer mon mot de passe",
+    "agenda": "Agenda",
+    "parametres": "Paramètres",
+    "patients": "Patients",
+    "patientNouveau": "Nouveau patient",
+    "pecNouvelle": "Nouvelle prise en charge",
+    "pecModifier": "Modifier la prise en charge",
+    "memoire": "Mémoire de séances",
+    "pec": "Prise en charge",
+    "patientModifier": "Modifier le patient",
+    "patient": "Fiche patient",
+    "facture": "Facture",
+    "facturePec": "Facture CNAM",
+    "recu": "Reçu",
+    "encaissement": "Encaissement",
+    "caisse": "Caisse",
+    "impayes": "Impayés",
+    "utilisateurs": "Utilisateurs",
+    "audit": "Journal d'accès",
+    "ui": "Catalogue des composants",
+    "accesRefuse": "Accès réservé",
+    "declarations": "Déclarations",
+    "aDeclarer": "À déclarer",
+    "declaration": "Déclaration",
+    "declarationImprimer": "Déclaration récapitulative",
+    "facturesDeclaration": "Factures de la déclaration",
+    "memoiresDeclaration": "Mémoires de séances de la déclaration"
+  },
+  "ui": {
+    "autresActions": "Autres actions",
+    "aFaire": {
+      "KINE": "À faire par le kiné : {{action}}",
+      "SECRETAIRE": "À faire par la secrétaire : {{action}}"
+    },
+    "etapes": {
+      "groupe": "Étapes",
+      "lecteur": "Étape {{n}} sur {{total}} : {{libelle}}, {{etat}}",
+      "etat": {
+        "fait": "fait",
+        "en_cours": "en cours",
+        "attente": "en attente",
+        "bloque": "bloqué",
+        "a_venir": "à venir"
+      }
+    },
+    "deblocage": {
+      "demandez": {
+        "KINE": "Demandez au kiné : {{action}}",
+        "SECRETAIRE": "Demandez à la secrétaire : {{action}}"
+      },
+      "vousPouvez": "Vous pouvez le faire.",
+      "details": "Détails pour le support",
+      "code": "Code : {{code}}"
+    },
+    "aide": {
+      "ouvrir": "Aide : {{terme}}",
+      "indice": "Ouvre une courte explication",
+      "fermer": "Fermer"
+    },
+    "comptage": {
+      "seance": {
+        "une": "{{n}} séance",
+        "plusieurs": "{{n}} séances"
+      },
+      "seanceFaite": {
+        "une": "{{n}} séance faite",
+        "plusieurs": "{{n}} séances faites"
+      },
+      "seanceRestante": {
+        "une": "{{n}} séance restante",
+        "plusieurs": "{{n}} séances restantes"
+      },
+      "dateEnConflit": {
+        "une": "{{n}} date en conflit",
+        "plusieurs": "{{n}} dates en conflit"
+      },
+      "seanceAccordee": {
+        "une": "{{n}} séance accordée",
+        "plusieurs": "{{n}} séances accordées"
+      }
+    },
+    "catalogue": {
+      "titre": "Catalogue des composants",
+      "sousTitre": "Page de démonstration : visible en développement et en démonstration, absente en production.",
+      "intro": "Chaque composant commun est montré ici dans ses nuances et ses états, avec un exemple d'usage. Les écrans ne réinventent ni leurs statuts, ni leurs erreurs, ni leur bouton principal.",
+      "exemple": "Exemple d'usage",
+      "declenche": "Dernière action déclenchée : {{id}}",
+      "aucuneAction": "Aucune action déclenchée pour l'instant.",
+      "vue": {
+        "kine": "Vue du kiné",
+        "secretaire": "Vue de la secrétaire"
+      },
+      "demo": {
+        "patient": "Camille Aubrac",
+        "seance": "09:00, 30 min",
+        "cabinet": "Cabinet Horizon"
+      },
+      "nuances": {
+        "titre": "Statut : mot, icône et nuance",
+        "texte": "Un statut est toujours un mot ET une icône ; la nuance ne fait que l'accentuer. Les cinq nuances : neutre, en cours, succès, attention, erreur.",
+        "neutre": "Prévue",
+        "cours": "Faite, à encaisser",
+        "succes": "Faite et payée",
+        "attention": "Faite, hors accord CNAM",
+        "erreur": "Accord refusé"
+      },
+      "prochaineAction": {
+        "titre": "Prochaine action : un seul bouton principal",
+        "texte": "Une action principale, les autres en secondaire sous « Autres actions ». Sans le droit, le bouton est remplacé par « À faire par le kiné : ... ». Une action désactivée dit pourquoi.",
+        "principale": "Marquer comme faite",
+        "absent": "Patient absent",
+        "annule": "Annulée",
+        "deplacer": "Déplacer",
+        "avecDroit": "Avec le droit",
+        "sansDroit": "Sans le droit",
+        "valider": "Valider la séance",
+        "validerRole": "valider la séance au-delà de l'accord",
+        "desactivee": "Rouvrir la PEC",
+        "raison": "Une facture est active : annulez-la d'abord par un avoir."
+      },
+      "etapes": {
+        "titre": "Étapes (stepper)",
+        "texte": "Horizontal à partir de 768 px, vertical compact en dessous. L'étape courante est annoncée aux lecteurs d'écran ; l'état est écrit en toutes lettres.",
+        "quatre": "Quatre étapes",
+        "cinq": "Cinq étapes (la « Déclaration » s'ajoute par les données)",
+        "bloque": "Un accord refusé bloque le parcours",
+        "dossier": "Dossier",
+        "accord": "Accord CNAM",
+        "seances": "Séances faites",
+        "facture": "Facture CNAM",
+        "declaration": "Déclaration",
+        "attendu": "Réponse de la CNAM attendue",
+        "refus": "Accord refusé : à corriger si c'est une erreur"
+      },
+      "deblocage": {
+        "titre": "Message de déblocage : quoi, comment, qui",
+        "texte": "Ce qui se passe, comment se débloquer, qui peut le faire. Le rôle qui peut a un lien ; l'autre rôle lit « Demandez au kiné : ... » sans bouton ; sans issue connue, le message le dit.",
+        "kine": "Le kiné peut le faire",
+        "secretaire": "La secrétaire doit demander au kiné",
+        "sansIssue": "Sans issue connue"
+      },
+      "etatVide": {
+        "titre": "État vide",
+        "texte": "Un titre, une ou deux phrases, une action (ou le texte « À faire par le kiné » selon le droit). Variante positive sans bouton.",
+        "avecAction": "Avec une action",
+        "sansDroit": "Sans le droit de l'action",
+        "positif": "Variante positive",
+        "videTitre": "Vous n'avez pas encore de patient.",
+        "videTexte": "Ajoutez votre premier patient pour planifier des séances et suivre son dossier.",
+        "videAction": "Ajouter un patient",
+        "positifTitre": "Aucun impayé",
+        "positifTexte": "Toutes les séances faites sont payées."
+      },
+      "aide": {
+        "titre": "Aide contextuelle",
+        "texte": "Un bouton d'aide à côté d'un terme du glossaire ouvre une courte explication (60 mots au plus), fermée par Échap ou « Fermer ».",
+        "terme": "Terme du glossaire"
+      },
+      "mise": {
+        "titre": "Titre de page et carte d'objet",
+        "texte": "Le titre de page est le seul h1 de l'écran. La carte d'objet réunit un titre, un statut, un corps, une zone de message et une seule prochaine action.",
+        "carte": "Séance de ce matin",
+        "corps": "Série de 10 séances, accord de la CNAM reçu.",
+        "action": "Nouvelle séance",
+        "attenuee": "Carte atténuée : séance annulée"
+      },
+      "glossaire": {
+        "titre": "Glossaire",
+        "texte": "Une seule forme par notion, partout dans l'interface."
+      }
+    }
+  },
+  "glossaire": {
+    "pec": {
+      "libelle": "PEC",
+      "premierUsage": "PEC (prise en charge CNAM)",
+      "definition": "Une PEC est l'accord de la CNAM pour un nombre de séances prescrit à un patient.",
+      "aide": "Une PEC (prise en charge CNAM) est l'accord de la CNAM pour un nombre de séances prescrit à un patient. Tant que l'accord n'est pas reçu, vous pouvez soigner le patient mais pas facturer la CNAM."
+    },
+    "seance": {
+      "libelle": "séance",
+      "definition": "Une séance est un rendez-vous de soin avec un patient, planifié puis faite, absente ou annulée.",
+      "aide": "Une séance est un rendez-vous de soin avec un patient. Elle est prévue, puis faite, ou bien le patient est absent, ou elle est annulée."
+    },
+    "accord": {
+      "libelle": "accord de la CNAM",
+      "definition": "L'accord de la CNAM est sa réponse à la demande de prise en charge : en attente, reçu ou refusé.",
+      "aide": "L'accord de la CNAM est sa réponse à votre demande de prise en charge. Il peut être en attente, reçu ou refusé, et fixe le nombre de séances payées par la CNAM."
+    },
+    "confirmee": {
+      "libelle": "confirmée",
+      "definition": "Une PEC confirmée est une PEC que le cabinet a validée : son dossier est complet et peut être suivi.",
+      "aide": "Confirmée veut dire que le cabinet a validé la PEC : le dossier est complet. Cela ne dit pas que la CNAM a répondu : l'accord est un état à part."
+    },
+    "deposee": {
+      "libelle": "déposée",
+      "definition": "Une PEC déposée est une PEC dont le dossier de remboursement a été remis à la CNAM.",
+      "aide": "Déposée veut dire que le dossier de remboursement a été remis à la CNAM. Une PEC déposée ne peut plus être modifiée."
+    },
+    "horsAccord": {
+      "libelle": "hors accord",
+      "definition": "Une séance hors accord est une séance en trop que le kiné a confirmée : la CNAM ne la paie pas et le patient la règle.",
+      "aide": "Hors accord : la séance dépasse celles autorisées et le kiné l'a confirmée quand même. La CNAM ne la paie pas, le patient la règle au tarif complet."
+    },
+    "sansAccord": {
+      "libelle": "sans accord",
+      "definition": "Une séance sans accord est une séance faite alors que la réponse de la CNAM n'est pas encore enregistrée.",
+      "aide": "Sans accord : la séance est faite mais la réponse de la CNAM n'est pas encore enregistrée. L'indication disparaît quand l'accord arrive."
+    },
+    "auDelaAccord": {
+      "libelle": "au-delà de l'accord",
+      "definition": "Une séance au-delà de l'accord est une séance faite quand l'accord a été réduit après coup : elle est exclue de la facture CNAM.",
+      "aide": "Au-delà de l'accord : l'accord de la CNAM a été réduit après des séances déjà faites. Ces séances ne figurent pas sur la facture CNAM."
+    },
+    "horsCnam": {
+      "libelle": "hors CNAM",
+      "definition": "Un patient hors CNAM est un patient sans PEC : il paie lui-même toutes ses séances.",
+      "aide": "Hors CNAM : le patient n'a pas de PEC, il paie lui-même ses séances. Le cabinet lui remet une facture."
+    },
+    "factureCnam": {
+      "libelle": "facture CNAM",
+      "definition": "La facture CNAM est le document adressé à la CNAM pour les séances d'une PEC.",
+      "aide": "La facture CNAM regroupe les séances faites d'une PEC. Elle est adressée à la CNAM, pas au patient."
+    },
+    "facturePatient": {
+      "libelle": "facture patient",
+      "definition": "La facture patient est le document remis au patient qui paie lui-même une séance.",
+      "aide": "La facture patient est remise au patient qui paie lui-même sa séance : patient hors CNAM ou séance hors accord."
+    },
+    "recu": {
+      "libelle": "reçu",
+      "definition": "Un reçu est le justificatif remis au patient avec une PEC pour chaque paiement.",
+      "aide": "Un reçu prouve un paiement. Il est remis au patient qui a une PEC, un reçu par paiement."
+    },
+    "avoir": {
+      "libelle": "avoir",
+      "definition": "Un avoir est le document qui annule une facture déjà émise ; cette annulation ne se défait pas.",
+      "aide": "Un avoir annule une facture déjà émise. Les séances de la facture sont libérées et redeviennent facturables. Seul le kiné peut l'émettre, et cela ne se défait pas."
+    },
+    "encaissement": {
+      "libelle": "encaissement",
+      "definition": "Un encaissement est le suivi de ce que le patient doit payer pour une séance faite.",
+      "aide": "L'encaissement suit ce que le patient doit payer pour une séance faite : ce qui reste à payer, les paiements reçus et le document remis."
+    },
+    "memoire": {
+      "libelle": "mémoire de séances",
+      "definition": "Le mémoire de séances est la liste imprimable des séances effectuées dans l'accord d'une PEC, jointe au dépôt du dossier à la CNAM.",
+      "aide": "Le mémoire de séances liste les séances effectuées dans l'accord d'une PEC, avec leurs dates. Il accompagne le dépôt du dossier à la CNAM et ne remplace pas une facture. Les séances hors accord n'y figurent pas."
+    }
+  },
+  "deblocage": {
+    "SEANCE_FACTUREE": {
+      "quoi": "Cette séance est sur une facture.",
+      "comment": "Annuler la facture par un avoir, puis modifier la séance.",
+      "qui": "À faire par le kiné.",
+      "lien": "Ouvrir la facture"
+    },
+    "SEANCE_ENCAISSEE": {
+      "quoi": "Cette séance a déjà un paiement.",
+      "comment": "Annuler le paiement, puis modifier la séance.",
+      "qui": "À faire par le kiné.",
+      "lien": "Ouvrir l'encaissement"
+    },
+    "PEC_FACTUREE": {
+      "quoi": "Cette PEC a une facture CNAM.",
+      "comment": "Annuler la facture CNAM par un avoir, puis rouvrir la PEC.",
+      "qui": "À faire par le kiné.",
+      "lien": "Ouvrir la facture CNAM"
+    },
+    "HORS_ACCORD_CONFIRMATION_REQUISE": {
+      "quoi": "Cette séance dépasse les séances accordées par la CNAM.",
+      "comment": "Valider la séance au-delà de l'accord : elle ne sera pas remboursée et restera à la charge du patient.",
+      "qui": "À faire par le kiné."
+    },
+    "PEC_VERROUILLEE": {
+      "quoi": "Cette PEC est déposée ou remboursée : elle ne peut plus être modifiée.",
+      "comment": "Aucune correction n'est possible pour l'instant.",
+      "qui": "Personne ne peut la corriger pour l'instant."
+    },
+    "VERSION_CONFLICT": {
+      "quoi": "Cet élément vient d'être modifié par une autre personne.",
+      "comment": "Recharger, puis recommencer.",
+      "qui": "Le kiné ou la secrétaire peut le faire.",
+      "PEC": {
+        "quoi": "Cette PEC vient d'être modifiée par une autre personne.",
+        "comment": "Recharger la PEC, puis recommencer.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      },
+      "RENDEZ_VOUS": {
+        "quoi": "Ce rendez-vous vient d'être modifié par une autre personne.",
+        "comment": "Recharger l'agenda, puis recommencer.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      },
+      "ENCAISSEMENT": {
+        "quoi": "Cet encaissement vient d'être modifié par une autre personne.",
+        "comment": "Recharger l'encaissement avant de continuer.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "TRANSITION_INTERDITE": {
+      "quoi": "L'état de la PEC a changé : cette action n'est plus possible.",
+      "comment": "Recharger la page pour voir l'état actuel de la PEC.",
+      "qui": "Le kiné ou la secrétaire peut le faire.",
+      "DECLARATION": {
+        "quoi": "L'état de la déclaration a changé : cette action n'est plus possible.",
+        "comment": "Recharger la page pour voir l'état actuel de la déclaration.",
+        "qui": "Seul le kiné peut le faire."
+      }
+    },
+    "CRENEAU_OCCUPE": {
+      "quoi": "Ce créneau est déjà occupé chez ce praticien.",
+      "comment": "Choisir une autre heure.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "RDV_DEJA_RATTACHE": {
+      "quoi": "Cette séance est déjà rattachée à une autre PEC.",
+      "comment": "La détacher d'abord, puis la rattacher ici.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "SEANCE_NON_EFFECTUEE": {
+      "quoi": "Cette séance n'est pas marquée comme faite.",
+      "comment": "La marquer d'abord comme faite dans l'agenda.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "ENCAISSEMENT_ABANDONNE": {
+      "quoi": "Cet encaissement a été abandonné parce que la séance a été corrigée.",
+      "comment": "Rouvrir l'encaissement depuis la séance, dans l'agenda.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "PAIEMENT_DEJA_ANNULE": {
+      "quoi": "Ce paiement est déjà annulé.",
+      "comment": "Aucune action n'est nécessaire.",
+      "qui": "Le kiné ou la secrétaire peut le faire.",
+      "LIGNE_ANNULATION": {
+        "quoi": "Cette ligne est une annulation de paiement : elle ne peut pas être annulée à son tour.",
+        "comment": "Enregistrer un nouveau paiement si nécessaire.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "DOCUMENT_NON_FACTURABLE": {
+      "quoi": "Cette séance ne donne pas lieu à une facture au patient.",
+      "comment": "Aucune action n'est nécessaire.",
+      "qui": "Le kiné ou la secrétaire peut le faire.",
+      "RECU": {
+        "quoi": "Cette séance donne droit à un reçu, pas à une facture.",
+        "comment": "Imprimer le reçu depuis l'encaissement.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      },
+      "RESTE_A_CHARGE_NUL": {
+        "quoi": "Il n'y a rien à facturer au patient : la CNAM prend toute la séance en charge.",
+        "comment": "Aucune action n'est nécessaire.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "ENCAISSEMENT_NON_CORRIGEABLE": {
+      "quoi": "Cet encaissement ne peut pas être corrigé pour l'instant.",
+      "comment": "Annuler d'abord les paiements ou la facture de cette séance.",
+      "qui": "À faire par le kiné.",
+      "PAIEMENT_ACTIF": {
+        "quoi": "Cet encaissement a un paiement actif.",
+        "comment": "Annuler d'abord les paiements de cette séance, puis corriger le montant.",
+        "qui": "À faire par le kiné."
+      },
+      "FACTURE_ACTIVE": {
+        "quoi": "Cet encaissement a une facture active.",
+        "comment": "Annuler d'abord la facture par un avoir, puis corriger le montant.",
+        "qui": "À faire par le kiné."
+      },
+      "ENCAISSEMENT_ABANDONNE": {
+        "quoi": "Cet encaissement est abandonné.",
+        "comment": "Rouvrir l'encaissement depuis la séance : les montants seront alors recalculés.",
+        "qui": "Le kiné ou la secrétaire peut le faire."
+      }
+    },
+    "FACTURE_DEJA_ANNULEE": {
+      "quoi": "Cette facture est déjà annulée. Un avoir ne peut pas être annulé.",
+      "comment": "Émettre une nouvelle facture si besoin.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "PEC_INCOMPLETE": {
+      "quoi": "Cette PEC est incomplète : elle ne peut pas encore être confirmée.",
+      "comment": "Compléter les champs manquants, puis confirmer.",
+      "qui": "À faire par le kiné."
+    },
+    "PEC_REFUSEE": {
+      "quoi": "L'accord de la CNAM est refusé : cette PEC ne peut pas être confirmée.",
+      "comment": "Corriger l'accord si le refus est une erreur.",
+      "qui": "À faire par le kiné."
+    },
+    "PEC_FIGEE": {
+      "quoi": "Cette PEC est confirmée : certains champs ne peuvent plus être modifiés.",
+      "comment": "Rouvrir la PEC pour les changer (possible tant qu'aucune facture CNAM n'est active).",
+      "qui": "À faire par le kiné."
+    },
+    "CODE_PEC_DEJA_UTILISE": {
+      "quoi": "Une PEC avec ce bureau, cette année et ce numéro existe déjà.",
+      "comment": "Vérifier le code ou ouvrir le dossier existant.",
+      "qui": "À faire par le kiné."
+    },
+    "PEC_NON_CONFIRMEE": {
+      "quoi": "Cette PEC n'est pas confirmée.",
+      "comment": "Confirmer la PEC pour pouvoir la facturer.",
+      "qui": "À faire par le kiné.",
+      "lien": "Confirmer la PEC"
+    },
+    "ACCORD_REQUIS": {
+      "quoi": "Un accord de la CNAM est nécessaire pour facturer cette PEC.",
+      "comment": "Enregistrer l'accord de la CNAM dans la PEC.",
+      "qui": "À faire par le kiné.",
+      "EN_ATTENTE": {
+        "quoi": "La CNAM n'a pas encore répondu.",
+        "comment": "Saisir l'accord de la CNAM dans la PEC pour pouvoir facturer.",
+        "qui": "À faire par le kiné."
+      },
+      "REFUSEE": {
+        "quoi": "La CNAM a refusé la prise en charge : cette PEC ne peut pas être facturée.",
+        "comment": "Corriger l'accord si le refus est une erreur.",
+        "qui": "À faire par le kiné.",
+        "lien": "Corriger l'accord"
+      },
+      "lien": "Enregistrer l'accord"
+    },
+    "TARIF_PEC_MANQUANT": {
+      "quoi": "Le tarif CNAM de la PEC n'est pas renseigné.",
+      "comment": "Renseigner le tarif dans la PEC (la rouvrir si elle est confirmée : le tarif est figé).",
+      "qui": "À faire par le kiné."
+    },
+    "AUCUNE_SEANCE_FACTURABLE": {
+      "quoi": "Aucune séance à facturer pour cette PEC.",
+      "comment": "Marquer des séances comme faites, puis les rattacher à la PEC.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "LISTE_SEANCES_CHANGEE": {
+      "quoi": "La liste des séances a changé depuis l'ouverture de l'aperçu.",
+      "comment": "Relire l'aperçu mis à jour, puis générer de nouveau.",
+      "qui": "À faire par le kiné.",
+      "lien": "Relire l'aperçu"
+    },
+    "ACCES_REFUSE": {
+      "quoi": "Vous n'avez pas le droit d'effectuer cette action.",
+      "comment": "Faire la demande au kiné.",
+      "qui": "À faire par le kiné."
+    },
+    "RESSOURCE_INTROUVABLE": {
+      "quoi": "Cet élément est introuvable.",
+      "comment": "Revenir à la liste et le chercher de nouveau (un patient archivé n'est plus accessible).",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "NETWORK": {
+      "quoi": "Impossible de joindre le serveur.",
+      "comment": "Vérifier la connexion internet, puis réessayer.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "ERREUR_GENERIQUE": {
+      "quoi": "Une erreur est survenue.",
+      "comment": "Réessayer. Si le problème continue, prévenir le support en notant l'heure.",
+      "qui": "Le kiné ou la secrétaire peut le faire."
+    },
+    "recharger": "Recharger",
+    "BUREAU_DIFFERENT": {
+      "quoi": "Cette facture est d'un autre bureau CNAM que la déclaration.",
+      "comment": "La mettre dans une déclaration de son bureau (le bureau d'une déclaration ne change plus dès qu'elle contient une facture).",
+      "qui": "À faire par le kiné.",
+      "lien": "Créer une déclaration"
+    },
+    "FACTURE_DEJA_DECLAREE": {
+      "quoi": "Cette facture est déjà dans une déclaration confirmée, déposée ou terminée, qui ne peut plus être modifiée.",
+      "comment": "Aucune correction n'est possible pour l'instant.",
+      "qui": "Personne ne peut la corriger pour l'instant.",
+      "BROUILLON": {
+        "quoi": "Cette facture est déjà dans une déclaration en préparation.",
+        "comment": "La retirer de cette déclaration (possible tant qu'elle est en préparation), puis l'ajouter ici.",
+        "qui": "À faire par le kiné.",
+        "lien": "Ouvrir la déclaration"
+      },
+      "FIGEE": {
+        "quoi": "Cette facture est déjà dans une déclaration confirmée, déposée ou terminée, qui ne peut plus être modifiée.",
+        "comment": "Aucune correction n'est possible pour l'instant.",
+        "qui": "Personne ne peut la corriger pour l'instant."
+      }
+    },
+    "FACTURE_NON_DECLARABLE": {
+      "quoi": "Une facture annulée ou un avoir ne se déclare pas.",
+      "comment": "Déclarer la nouvelle facture émise après l'avoir.",
+      "qui": "À faire par le kiné."
+    },
+    "FACTURE_ESSAI_NON_DECLARABLE": {
+      "quoi": "Une facture d'essai n'a pas de valeur fiscale : elle ne se déclare pas.",
+      "comment": "Les factures réelles seront déclarables quand le cabinet aura passé la validation de facturation.",
+      "qui": "Personne ne peut le faire tant que le cabinet est en mode essai."
+    },
+    "FACTURE_HORS_CNAM": {
+      "quoi": "Cette facture n'est pas liée à une PEC : seules les factures CNAM se déclarent.",
+      "comment": "Rien à faire : une facture hors CNAM ne se déclare pas.",
+      "qui": "Aucune action n'est possible ici."
+    },
+    "FACTURE_DECLAREE": {
+      "quoi": "Cette facture est dans une déclaration confirmée ou déposée : elle ne peut plus être annulée.",
+      "comment": "Aucune correction n'est possible pour l'instant.",
+      "qui": "Personne ne peut la corriger pour l'instant.",
+      "BROUILLON": {
+        "quoi": "Cette facture est dans une déclaration en préparation : on ne peut pas l'annuler tant qu'elle y est.",
+        "comment": "La retirer d'abord de la déclaration, puis émettre l'avoir.",
+        "qui": "À faire par le kiné.",
+        "lien": "Ouvrir la déclaration"
+      },
+      "FIGEE": {
+        "quoi": "Cette facture est dans une déclaration confirmée ou déposée : elle ne peut plus être annulée.",
+        "comment": "Aucune correction n'est possible pour l'instant.",
+        "qui": "Personne ne peut la corriger pour l'instant."
+      }
+    },
+    "DECLARATION_FIGEE": {
+      "quoi": "Cette déclaration n'est plus un brouillon : elle ne peut plus être modifiée.",
+      "comment": "Recharger la page. Aucun retour en arrière n'existe pour l'instant.",
+      "qui": "Personne ne peut la modifier pour l'instant."
+    },
+    "DECLARATION_VIDE": {
+      "quoi": "Cette déclaration ne contient aucune facture.",
+      "comment": "Ajouter au moins une facture, puis confirmer.",
+      "qui": "À faire par le kiné.",
+      "lien": "Ajouter des factures"
+    },
+    "DECLARATION_NON_VIDE": {
+      "quoi": "Le bureau ne peut plus changer : la déclaration contient des factures.",
+      "comment": "Retirer toutes les factures, ou créer une autre déclaration.",
+      "qui": "À faire par le kiné."
+    },
+    "DECLARATION_INCOMPLETE": {
+      "quoi": "Certaines factures ne peuvent plus être déclarées.",
+      "comment": "Les retirer de la déclaration, puis confirmer de nouveau.",
+      "qui": "À faire par le kiné.",
+      "DEPOT": {
+        "quoi": "Une prise en charge de cette déclaration ne peut plus être déposée.",
+        "comment": "Aucune correction n'est possible pour l'instant.",
+        "qui": "Personne ne peut la corriger pour l'instant."
+      }
+    },
+    "DECLARATION_PLEINE": {
+      "quoi": "Une déclaration ne peut pas dépasser 200 factures.",
+      "comment": "Créer une seconde déclaration pour le reste.",
+      "qui": "À faire par le kiné."
+    }
+  },
+  "acces": {
+    "titre": "Cette partie est réservée au kiné",
+    "texte": "Votre rôle ne permet pas d'ouvrir cet écran. Demandez au kiné de faire l'action à votre place.",
+    "agenda": "Retourner à l'agenda",
+    "accueil": "Retourner à l'accueil"
+  },
+  "premiersPas": {
+    "titre": "Premiers pas",
+    "progression": "{{faites}} sur {{total}}",
+    "progressionLabel": "Premiers pas : {{faites}} étapes faites sur {{total}}",
+    "fait": "Fait",
+    "masquer": "Masquer",
+    "masquerLabel": "Masquer la liste des premiers pas",
+    "erreurMasquage": "Impossible d'enregistrer. Réessayez.",
+    "fin": {
+      "titre": "Bravo : vos premiers pas sont faits.",
+      "texte": "Votre cabinet est prêt. Cette liste ne s'affichera plus ; vous pourrez la revoir à tout moment depuis « Aide ».",
+      "fermer": "Fermer"
+    },
+    "etape": {
+      "TARIF_DUREE": {
+        "libelle": "Régler le tarif et la durée par défaut du cabinet",
+        "demande": "Demandez au kiné de renseigner le tarif par défaut dans les paramètres"
+      },
+      "PREMIER_PATIENT": {
+        "libelle": "Ajouter un patient",
+        "demande": "Demandez au kiné d'ajouter le premier patient"
+      },
+      "PREMIERE_PLANIFICATION": {
+        "libelle": "Planifier une série de séances",
+        "demande": "Demandez au kiné de planifier la première série de séances"
+      },
+      "PREMIERE_PEC": {
+        "libelle": "Créer une PEC (patient à la CNAM)",
+        "demande": "Demandez au kiné de créer la première PEC"
+      },
+      "PREMIER_ENCAISSEMENT": {
+        "libelle": "Encaisser une séance",
+        "demande": "Demandez au kiné d'encaisser la première séance"
+      }
+    }
+  },
+  "declaration": {
+    "videTitre": "Aucune déclaration pour le moment",
+    "videTexte": "Une déclaration regroupe les factures CNAM d'un même bureau avant le dépôt. Créez-en une, ou partez des factures à déclarer.",
+    "videAction": "Créer une déclaration",
+    "brouillonDu": "Brouillon du {{date}}",
+    "nbFactures": {
+      "une": "{{n}} facture",
+      "plusieurs": "{{n}} factures"
+    },
+    "bureau": "Bureau",
+    "creeePar": "Créée le {{date}} par {{nom}}",
+    "creeeLe": "Créée le {{date}}",
+    "chargement": "Chargement des déclarations",
+    "liste": {
+      "titre": "Déclarations",
+      "intro": "Les déclarations regroupent vos factures CNAM, un bureau par déclaration.",
+      "nouvelle": "Nouvelle déclaration",
+      "roleNouvelle": "créer une déclaration",
+      "aDeclarer": "Factures à déclarer",
+      "ouvrir": "Ouvrir",
+      "ouvrirLabel": "Ouvrir la déclaration : {{nom}}",
+      "total": "Total TTC"
+    },
+    "aDeclarer": {
+      "titre": "À déclarer",
+      "intro": "Vos factures CNAM émises, pas encore dans une déclaration, regroupées par bureau.",
+      "resume": "À déclarer : {{n}}. En alerte (dernière séance il y a plus de {{seuil}} jours) : {{alertes}}.",
+      "modeEssai": "Mode essai : les factures d'essai ne se déclarent pas. Les factures réelles seront déclarables quand le cabinet aura passé la validation de facturation.",
+      "essaiIgnorees": {
+        "une": "{{n}} facture d'essai n'est pas proposée.",
+        "plusieurs": "{{n}} factures d'essai ne sont pas proposées."
+      },
+      "preparer": "Préparer une déclaration",
+      "preparerLabel": "Préparer une déclaration pour le bureau {{bureau}}",
+      "rolePreparer": "préparer une déclaration pour ce bureau",
+      "alerte": "En alerte",
+      "anciennete": {
+        "aujourdhui": "Dernière séance aujourd'hui",
+        "une": "Dernière séance il y a {{n}} jour",
+        "plusieurs": "Dernière séance il y a {{n}} jours"
+      },
+      "tronque": "La liste est limitée à 500 factures : déclarez celles-ci d'abord.",
+      "videTitre": "Rien à déclarer",
+      "videTexte": "Les factures CNAM émises apparaissent ici tant qu'elles ne sont pas dans une déclaration.",
+      "videAction": "Voir les déclarations",
+      "groupe": "Factures du bureau {{bureau}}",
+      "seances": {
+        "une": "{{n}} séance",
+        "plusieurs": "{{n}} séances"
+      }
+    },
+    "detail": {
+      "retour": "Toutes les déclarations",
+      "resume": "Résumé",
+      "resumeAide": "Les totaux sont la somme des factures de la déclaration.",
+      "ttc": "Total TTC",
+      "ht": "Total HT",
+      "tva": "TVA",
+      "factures": "Factures",
+      "compteur": "{{n}} sur {{max}} factures",
+      "pleine": "Cette déclaration a atteint {{max}} factures : créez-en une seconde pour le reste.",
+      "tableau": "Factures de la déclaration",
+      "col": {
+        "patient": "Patient",
+        "pec": "Code PEC",
+        "numero": "Facture",
+        "date": "Date",
+        "premiere": "Première séance",
+        "derniere": "Dernière séance",
+        "seances": "Séances",
+        "frequence": "Fréquence",
+        "total": "Total TTC",
+        "action": "Action"
+      },
+      "lignesVide": "Cette déclaration est vide.",
+      "lignesVideTexte": "Ajoutez les factures à déclarer : seules les factures du bureau {{bureau}} sont proposées.",
+      "ajouter": "Ajouter des factures",
+      "roleAjouter": "ajouter des factures à la déclaration",
+      "changerBureau": "Changer le bureau",
+      "retirer": "Retirer",
+      "retirerLabel": "Retirer la facture {{numero}} de la déclaration",
+      "retiree": "La facture {{numero}} est retirée. Elle est de nouveau à déclarer.",
+      "ajoutees": {
+        "une": "{{n}} facture ajoutée.",
+        "plusieurs": "{{n}} factures ajoutées."
+      },
+      "bureauChange": "Le bureau est changé.",
+      "avertissementBureau": "Ce bureau n'est pas dans la liste (liste non officielle) : vérifiez le code.",
+      "figee": "Cette déclaration n'est plus un brouillon : on ne peut plus y ajouter ni en retirer de factures.",
+      "introuvableRetour": "Retour aux déclarations",
+      "pleineCourt": "Limite de factures atteinte",
+      "confirmer": "Confirmer la déclaration",
+      "deposer": "Déposer la déclaration",
+      "terminer": "Terminer la déclaration",
+      "role": {
+        "confirmer": "confirmer la déclaration",
+        "deposer": "déposer la déclaration",
+        "terminer": "terminer la déclaration"
+      },
+      "confirmee": "Déclaration confirmée. Son code est",
+      "deposee": "Déclaration déposée le {{date}}.",
+      "terminee": "Déclaration terminée (clôturée par vous).",
+      "documents": "Documents à imprimer",
+      "imprimerRecap": "Déclaration récapitulative",
+      "imprimerFactures": "Factures",
+      "imprimerMemoires": "Mémoires de séances",
+      "fichier": "Générer fichier",
+      "fichierRaison": "Pas encore disponible : le fichier de déclaration n'est pas encore généré par l'outil."
+    },
+    "bureauDialog": {
+      "titreCreer": "Nouvelle déclaration",
+      "titreChanger": "Changer le bureau",
+      "aide": "Une déclaration est destinée à un seul bureau CNAM. Le bureau ne change plus dès qu'elle contient une facture.",
+      "creer": "Créer la déclaration",
+      "changer": "Changer le bureau",
+      "abandonner": "Annuler"
+    },
+    "ajout": {
+      "titre": "Ajouter des factures",
+      "aide": "Factures du bureau {{bureau}}, pas encore dans une déclaration.",
+      "toutSelectionner": "Tout sélectionner",
+      "toutDeselectionner": "Tout désélectionner",
+      "selection": {
+        "une": "{{n}} facture choisie",
+        "plusieurs": "{{n}} factures choisies"
+      },
+      "limite": "Au plus {{n}} factures à la fois.",
+      "capacite": "Cette déclaration peut encore recevoir {{n}} factures.",
+      "autreBureau": {
+        "une": "{{n}} autre facture est d'un autre bureau : elle se déclare dans une déclaration de son bureau.",
+        "plusieurs": "{{n}} autres factures sont d'un autre bureau : elles se déclarent dans une déclaration de leur bureau."
+      },
+      "voirADeclarer": "Voir « À déclarer »",
+      "vide": "Aucune facture à ajouter pour le bureau {{bureau}}.",
+      "videEssai": "Mode essai : les factures d'essai ne se déclarent pas.",
+      "confirmer": {
+        "une": "Ajouter {{n}} facture",
+        "plusieurs": "Ajouter {{n}} factures"
+      },
+      "choisir": "Choisissez au moins une facture.",
+      "abandonner": "Annuler",
+      "choisirLabel": "Choisir la facture {{numero}} de {{client}}",
+      "alerte": "En alerte"
+    },
+    "etapes": {
+      "BROUILLON": "Brouillon",
+      "CONFIRMEE": "Confirmée",
+      "DEPOSEE": "Déposée",
+      "TERMINEE": "Terminée",
+      "brouillonVide": "Aucune facture pour le moment",
+      "brouillonPret": "Prête à confirmer",
+      "confirmeePrete": "Prête, pas encore déposée",
+      "deposeeLe": "Déposée le {{date}}",
+      "deposeeSansDate": "Déposée",
+      "terminee": "Terminée (clôturée par vous)"
+    },
+    "geste": {
+      "annuler": "Annuler",
+      "incompleteTitre": "Factures concernées :",
+      "incomplete": "({{client}}) : {{raison}}",
+      "incompleteInconnue": "(facture) : {{raison}}",
+      "confirmer": {
+        "titre": "Confirmer la déclaration ?",
+        "explication": "Vous allez confirmer cette déclaration du bureau {{bureau}} : {{nb}}, {{total}} TTC. Un code DEC lui sera attribué.",
+        "irreversible": "La confirmation ne peut pas être annulée : ensuite, on ne peut plus ajouter ni retirer de facture.",
+        "action": "Confirmer la déclaration"
+      },
+      "deposer": {
+        "titre": "Déposer la déclaration ?",
+        "explication": "Vous enregistrez le dépôt de cette déclaration auprès de la CNAM : {{nb}}, {{total}} TTC. Les prises en charge concernées passent à « Déposée à la CNAM ».",
+        "irreversible": "Le dépôt est définitif : il ne peut pas être annulé. Les prises en charge concernées ne pourront plus être modifiées (accord, séances, avoir). Aucune correction n'est possible pour l'instant.",
+        "action": "Déposer définitivement",
+        "jour": "Jour du dépôt",
+        "jourAide": "Aujourd'hui par défaut. Entre le {{min}} et le {{max}}.",
+        "jourAideSansMin": "Aujourd'hui par défaut. Jamais dans le futur.",
+        "jourRequis": "Indiquez le jour du dépôt.",
+        "jourHorsPlage": "Le jour du dépôt doit être entre le {{min}} et le {{max}}.",
+        "jourInvalide": "Ce jour n'est pas valide."
+      },
+      "terminer": {
+        "titre": "Terminer la déclaration ?",
+        "explication": "Vous clôturez cette déclaration, déposée le {{date}} : {{nb}}, {{total}} TTC. C'est une clôture manuelle, de votre part.",
+        "irreversible": "La clôture ne peut pas être annulée. Elle ne change rien à vos prises en charge ni à vos factures.",
+        "action": "Terminer la déclaration"
+      }
+    },
+    "raisonIncomplete": {
+      "HORS_CNAM": "n'est plus liée à une prise en charge",
+      "AVOIR": "est un avoir",
+      "ANNULEE": "a été annulée",
+      "ESSAI": "est une facture d'essai",
+      "BUREAU_DIFFERENT": "n'est pas du bureau de la déclaration",
+      "PEC_NON_DEPOSABLE": "sa prise en charge ne peut pas être déposée",
+      "INCONNUE": "ne peut plus être déclarée"
+    },
+    "doc": {
+      "actions": "Actions du document",
+      "retour": "Retour à la déclaration",
+      "imprimer": "Imprimer",
+      "titre": "Déclaration récapitulative",
+      "code": "Code",
+      "deposeeLe": "Déposée le",
+      "editeeLe": "Éditée le",
+      "col": {
+        "periode": "Période"
+      },
+      "notice": "Document récapitulatif établi par le cabinet à partir des factures de la déclaration."
+    },
+    "lot": {
+      "imprimer": "Imprimer",
+      "totalTtc": "Total TTC de la déclaration",
+      "facturesVide": "Cette déclaration ne contient aucune facture à imprimer.",
+      "facturesPretes": {
+        "une": "{{n}} facture prête à imprimer, une par page.",
+        "plusieurs": "{{n}} factures prêtes à imprimer, une par page."
+      },
+      "memoiresVide": "Aucune mémoire de séances à imprimer.",
+      "memoiresPretes": {
+        "une": "{{n}} mémoire de séances prête à imprimer, une par page.",
+        "plusieurs": "{{n}} mémoires de séances prêtes à imprimer, une par page."
+      }
+    }
+  }
+}

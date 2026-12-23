@@ -30,3 +30,6 @@ S3 : créer en une fois N rendez-vous (ex. 10, lun/mer/ven 09:00, 30 min), signa
 - Le conflit est PAR praticien (déjà le cas de la contrainte) ; la simulation de série et le déplacement le calculent chez le praticien cible. `PATCH /rendez-vous/{id}` accepte `praticienId` pour réaffecter.
 - Un même patient simultanément chez deux praticiens n'est pas empêché (cas rare, test de documentation).
 - S4 ajoutera `pec_id` et `hors_accord` sur `rendez_vous` ; la dépendance se fait par un port `ControleAccord` défini dans `rendezvous` et implémenté par `priseencharge` (pas de cycle de modules).
+
+## Amendement v0.3 (2026-11-15) : durée variable
+Voir ADR-022 : durée par défaut du cabinet, par série, par séance ; `fin` est la seule vérité de la durée ; bornes 5 à 480 minutes ; la contrainte d'exclusion est nommée `ex_rendez_vous_creneau` et analysée (intervalle semi-ouvert, intervalle vide, durées différentes dans une série, concurrence), avec ses tests SQL directs. `pec_id` n'est PAS ajouté à `rendez_vous` par S3 (la table `prise_en_charge` n'existe pas) : il l'est par la migration de S4 (voir ADR-024), sans effet sur le contrat de S3 (une série sans PEC reste le cas par défaut, S3-15).

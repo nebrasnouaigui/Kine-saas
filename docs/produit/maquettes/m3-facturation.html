@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M3 Parcours de facturation (maquette, données fictives)</title>
+<link rel="stylesheet" href="kine.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-coche" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol><symbol id="i-erreur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol><symbol id="i-piece" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"/></symbol><symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol><symbol id="i-patients" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 5a3 3 0 010 6M18 14c2 .7 3.5 2.7 3.5 6"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol><symbol id="i-aide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.8.6-1.5 1-1.5 2M12 17v.5"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-ouvrir" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol><symbol id="i-impayes" viewBox="0 0 24 24"><path d="M4 4h16v16l-3-2-2.5 2L12 18l-2.5 2L7 18l-3 2z"/><path d="M8 9h8M8 13h5"/></symbol><symbol id="i-journal" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></symbol><symbol id="i-parametres" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol><symbol id="i-deconnexion" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol><symbol id="i-cercle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol><symbol id="i-encours" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol><symbol id="i-recherche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></symbol><symbol id="i-imprimer" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></symbol><symbol id="i-cadenas" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol></svg>
+<div class="bandeau-page" role="note">MAQUETTE : données fictives</div><div class="outils-page"><a href="index.html">Index</a><a href="m1-agenda.html">M1 Agenda</a><a href="m2-fiche-patient.html">M2 Fiche patient</a><a href="m3-facturation.html" aria-current="page">M3 Facturation</a><button type="button" id="rtl" data-testid="tester-rtl">Tester RTL</button></div>
+<h1 class="page-titre">M3 Parcours de facturation</h1>
+<p class="sommaire">Aller à :
+<a href="#m3-1">M3.1</a><a href="#m3-2">M3.2</a><a href="#m3-3">M3.3</a><a href="#m3-4">M3.4</a><a href="#m3-5">M3.5</a><a href="#m3-6">M3.6</a></p>
+
+<!-- ================= M3.1 ================= -->
+<section class="vue" id="m3-1">
+<h2 class="legende">M3.1a Fiche PEC : Brouillon (kiné)</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">PEC de Camille Aubrac</h1>
+<div class="ligne"><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg>Brouillon</span></div>
+<ol class="etapes v"><li class="etape en_cours" aria-current="step" data-code="en_cours"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-encours"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 4 : </span>Dossier<span class="etat-mot">(en cours)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 4 : </span>Accord CNAM<span class="etat-mot">(à venir)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 4 : </span>Séances faites<span class="etat-mot">(à venir)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 4 sur 4 : </span>Facture CNAM<span class="etat-mot">(à venir)</span></div></div></li></ol>
+<button class="btn btn-principal" data-testid="pec-confirmer">Confirmer</button>
+</div>
+</div>
+
+<h2 class="legende">M3.1b Accord en attente</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">PEC de Camille Aubrac</h1>
+<div class="ligne"><span class="badge n-attention"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg>Accord en attente</span></div>
+<ol class="etapes v"><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 4 : </span>Dossier<span class="etat-mot">(fait)</span></div></div></li><li class="etape attente" aria-current="step" data-code="attente"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 4 : </span>Accord CNAM<span class="etat-mot">(en attente)</span></div><div class="detail">Réponse de la CNAM attendue</div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 4 : </span>Séances faites<span class="etat-mot">(à venir)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 4 sur 4 : </span>Facture CNAM<span class="etat-mot">(à venir)</span></div></div></li></ol>
+<p class="secondaire" style="margin:0" data-testid="pec-texte-attente">Rien à faire pour le moment. L'accord ne dépend pas du cabinet.</p>
+</div>
+</div>
+
+<h2 class="legende">M3.1c Prête à facturer</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">PEC de Camille Aubrac</h1>
+<div class="ligne"><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>Prête à facturer</span></div>
+<ol class="etapes v"><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 4 : </span>Dossier<span class="etat-mot">(fait)</span></div></div></li><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 4 : </span>Accord CNAM<span class="etat-mot">(fait)</span></div></div></li><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 4 : </span>Séances faites<span class="etat-mot">(fait)</span></div><div class="detail">10 sur 10</div></div></li><li class="etape en_cours" aria-current="step" data-code="en_cours"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-encours"/></svg></span><div><div class="libelle"><span class="sr">Étape 4 sur 4 : </span>Facture CNAM<span class="etat-mot">(en cours)</span></div></div></li></ol>
+<button class="btn btn-principal" data-testid="pec-apercu-facture">Voir l'aperçu et générer la facture</button>
+</div>
+</div>
+
+<h2 class="legende">M3.1d Facturée (mode essai)</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">PEC de Camille Aubrac</h1>
+<div class="ligne"><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Facturée</span><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>Facture d'essai</span></div>
+<ol class="etapes v"><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 4 : </span>Dossier<span class="etat-mot">(fait)</span></div></div></li><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 4 : </span>Accord CNAM<span class="etat-mot">(fait)</span></div></div></li><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 4 : </span>Séances faites<span class="etat-mot">(fait)</span></div><div class="detail">10 sur 10</div></div></li><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 4 sur 4 : </span>Facture CNAM<span class="etat-mot">(fait)</span></div><div class="detail">Facture n° E-0001/2026</div></div></li></ol>
+<button class="btn btn-principal" data-testid="pec-imprimer-facture">Imprimer la facture</button>
+</div>
+</div>
+
+<h2 class="legende">M3.1e Accord refusé (trois blocs hiérarchisés)</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">PEC de Camille Aubrac</h1>
+<div class="ligne"><span class="badge n-erreur"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-erreur"/></svg>Accord refusé</span></div>
+<ol class="etapes v"><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 4 : </span>Dossier<span class="etat-mot">(fait)</span></div></div></li><li class="etape bloque" aria-current="step" data-code="bloque"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-erreur"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 4 : </span>Accord CNAM<span class="etat-mot">(refusé)</span></div><div class="detail">Accord refusé par la CNAM</div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 4 : </span>Séances faites<span class="etat-mot">(à venir)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 4 sur 4 : </span>Facture CNAM<span class="etat-mot">(à venir)</span></div></div></li></ol>
+<div class="deblocage n-erreur" role="alert" data-code="ACCORD_REFUSE" data-testid="pec-deblocage">
+<div class="tete"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-erreur"/></svg><p class="quoi">Impossible de facturer : l'accord a été refusé par la CNAM.</p></div>
+<p class="comment">Si le refus est une erreur, corrigez l'accord dans cette fiche ; sinon, les séances restent à la charge du patient.</p>
+<p class="qui">Vous pouvez le faire (kiné).</p>
+</div>
+<div class="deblocage n-attention" data-code="CONSENTEMENT_MANQUANT">
+<div class="tete"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alerte"/></svg><p class="quoi">Consentement non recueilli.</p></div>
+<p class="comment">Recueillez le consentement dans la fiche du patient.</p>
+</div>
+<div class="deblocage n-neutre" data-code="SEANCES_RESTANTES_0">
+<div class="tete"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><p class="quoi">0 séance restante.</p></div>
+</div>
+<button class="btn btn-principal" data-testid="pec-corriger-accord">Corriger l'accord si le refus est une erreur</button>
+<p class="ordre">Ordre des blocs : Erreur (bloque), Attention (à traiter), Neutre (information).</p>
+</div>
+</div>
+
+<h2 class="legende">M3.1 Comparatif horizontal à 768 px (hors téléphone, défilement dans le cadre)</h2>
+<div class="defile-x" tabindex="0" role="region" aria-label="Comparatif 768 px">
+<div class="large-768">
+<ol class="etapes horizontal"><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 4 : </span>Dossier<span class="etat-mot">(fait)</span></div></div></li><li class="etape attente" aria-current="step" data-code="attente"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 4 : </span>Accord CNAM<span class="etat-mot">(en attente)</span></div><div class="detail">Réponse de la CNAM attendue</div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 4 : </span>Séances faites<span class="etat-mot">(à venir)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 4 sur 4 : </span>Facture CNAM<span class="etat-mot">(à venir)</span></div></div></li></ol>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> stepper vertical compact lisible à 390 px, hiérarchie des alertes, un seul bouton principal, aucune information portée par la couleur seule.</p>
+</section>
+
+<!-- ================= M3.2 ================= -->
+<section class="vue" id="m3-2">
+<h2 class="legende">M3.2 Aperçu de facturation</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<div class="ligne"><a class="btn btn-lien btn-compact" href="#m3-1"><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-retour"/></svg> PEC</a></div>
+<h1 class="titre">Aperçu de facturation</h1>
+<p class="secondaire" style="margin:0">PEC de Camille Aubrac</p>
+<h2 class="section">Séances facturées (6)</h2>
+<ul class="lignes" data-testid="apercu-facturees">
+<li><span>Séance du 2 nov.</span><span class="montant">18,000 DT</span></li>
+<li><span>Séance du 5 nov.</span><span class="montant">18,000 DT</span></li>
+<li><span>Séance du 7 nov.</span><span class="montant">18,000 DT</span></li>
+<li><span>Séance du 9 nov.</span><span class="montant">18,000 DT</span></li>
+<li><span>Séance du 16 nov.</span><span class="montant">18,000 DT</span></li>
+<li><span>Séance du 19 nov.</span><span class="montant">18,000 DT</span></li>
+</ul>
+<h2 class="section">Séances non facturées</h2>
+<div class="deblocage n-attention" data-testid="apercu-non-facturees">
+<p class="ligne" style="margin:0"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alerte"/></svg><b>Séance du 12 nov.</b></p>
+<p>Au-delà de l'accord : la CNAM ne la paie pas ; le patient la règle.</p>
+</div>
+<div class="deblocage n-neutre">
+<p class="ligne" style="margin:0"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><b>Séance du 14 nov.</b></p>
+<p>Encaissée hors CNAM.</p>
+</div>
+<ul class="lignes">
+<li><span>Nombre de séances facturées</span><span class="montant">6</span></li>
+<li class="total"><span><b>Total CNAM</b></span><span class="montant" data-testid="apercu-total">108,000 DT</span></li>
+</ul>
+<button class="btn btn-principal" data-testid="pec-generer-facture">Générer la facture CNAM</button>
+</div>
+</div>
+
+<h2 class="legende">M3.2 Cas bloqué : accord en attente</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">Aperçu de facturation</h1>
+<div class="deblocage n-erreur" role="alert" data-code="PEC_ACCORD_EN_ATTENTE" data-testid="apercu-bloque">
+<div class="tete"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-erreur"/></svg><p class="quoi">Impossible de générer : l'accord est en attente.</p></div>
+<p class="comment">Enregistrez la réponse de la CNAM dans la fiche de la PEC.</p>
+<p class="qui">À faire par le kiné.</p>
+<a class="btn btn-contour" href="#m3-1">Ouvrir la fiche de la PEC <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ouvrir"/></svg></a>
+<details><summary>Détails pour le support</summary><code>PEC_ACCORD_EN_ATTENTE</code></details>
+</div>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> liste des séances facturées et non facturées avec la raison, montants en dinars à 3 décimales, message de blocage clair avec lien.</p>
+</section>
+
+<!-- ================= M3.3 ================= -->
+<section class="vue" id="m3-3">
+<h2 class="legende">M3.3 Dialogue d'avoir, motif manquant</h2>
+<div class="ecran">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="plein-ecran-titre"><a class="btn btn-lien" href="#m3-3" aria-label="Retour"><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-retour"/></svg></a><span>Annuler la facture par un avoir</span></div>
+<div class="ecran-contenu" role="dialog" aria-label="Annuler la facture par un avoir" data-testid="avoir-dialogue">
+<div class="deblocage n-attention">
+<div class="tete"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alerte"/></svg><p class="quoi">Un avoir annule la facture n° E-0001/2026.</p></div>
+<p>Les 6 séances sont libérées et redeviennent facturables. Cette annulation ne se défait pas. Seul le kiné peut en émettre un.</p>
+</div>
+<div class="champ invalide">
+<label for="motif">Motif d'annulation (obligatoire)</label>
+<select id="motif" aria-invalid="true" aria-describedby="motif-err" data-testid="avoir-motif">
+<option selected value="">Choisir un motif</option>
+<option>Erreur de montant</option><option>Erreur de patient</option><option>Séance non réalisée</option><option>Régularisation CNAM</option><option>Autre</option>
+</select>
+<span class="msg-champ" id="motif-err" role="alert"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-erreur"/></svg>Choisissez un motif d'annulation</span>
+</div>
+<div class="pied-fixe">
+<button class="btn btn-principal" data-testid="avoir-valider">Annuler la facture par un avoir</button>
+<a class="btn btn-contour" href="#m3-3" data-testid="avoir-retour">Retour</a>
+</div>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> formulation du geste irréversible, mot « libérées » à la place de « annulées », motif obligatoire.</p>
+</section>
+
+<!-- ================= M3.4 ================= -->
+<section class="vue" id="m3-4">
+<h2 class="legende">M3.4a Séance facturée : message pour le kiné</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<article class="carte n-succes-bord">
+<div class="carte-tete"><span class="heure">Séance du 5 nov. · 09:00</span><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Faite et payée</span></div>
+<div class="nom">Camille Aubrac</div>
+<div class="deblocage n-erreur" role="alert" data-code="SEANCE_FACTUREE" data-testid="seance-deblocage">
+<div class="tete"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-erreur"/></svg><p class="quoi">Cette séance est sur une facture.</p></div>
+<p class="comment">Annulez la facture par un avoir, puis modifiez la séance.</p>
+<p class="qui">Vous pouvez le faire :</p>
+<a class="btn btn-contour" href="#m3-3" data-testid="ouvrir-facture">Ouvrir la facture <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ouvrir"/></svg></a>
+<details><summary>Détails pour le support</summary><code>SEANCE_FACTUREE</code></details>
+</div>
+</article>
+</div>
+</div>
+
+<h2 class="legende">M3.4b Même message pour la secrétaire (aucun bouton)</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Samir Valdès</strong></span><span data-testid="utilisateur-courant">Secrétaire</span></div>
+<div class="ecran-contenu">
+<article class="carte n-succes-bord">
+<div class="carte-tete"><span class="heure">Séance du 5 nov. · 09:00</span><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Faite et payée</span></div>
+<div class="nom">Camille Aubrac</div>
+<div class="deblocage n-erreur" role="alert" data-code="SEANCE_FACTUREE">
+<div class="tete"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-erreur"/></svg><p class="quoi">Cette séance est sur une facture.</p></div>
+<p class="comment">Demandez au kiné d'annuler la facture par un avoir, puis modifiez la séance.</p>
+<p class="qui">À faire par le kiné.</p>
+<details><summary>Détails pour le support</summary><code>SEANCE_FACTUREE</code></details>
+</div>
+</article>
+</div>
+</div>
+
+<h2 class="legende">M3.4c Variante « sans issue »</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<article class="carte n-neutre-bord">
+<div class="carte-tete"><span class="heure">Séance du 5 nov. · 09:00</span><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Faite et payée</span></div>
+<div class="nom">Camille Aubrac</div>
+<div class="deblocage n-neutre" role="alert" data-code="PEC_VERROUILLEE">
+<div class="tete"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cadenas"/></svg><p class="quoi">Cette PEC est déposée ou remboursée : elle ne peut plus être modifiée.</p></div>
+<p class="comment">Aucune correction n'est possible pour l'instant.</p>
+<details><summary>Détails pour le support</summary><code>PEC_VERROUILLEE</code></details>
+</div>
+</article>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> message quoi / comment / qui posé dans la carte, différent selon le rôle, vérité dite quand il n'y a aucune issue.</p>
+</section>
+
+<!-- ================= M3.5 ================= -->
+<section class="vue" id="m3-5">
+<h2 class="legende">M3.5a Encaissement : reste à payer</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<div class="nom">Noé Delorme</div>
+<div class="ligne"><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-piece"/></svg>Faite, paiement partiel</span></div>
+<ol class="etapes v"><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 3 : </span>Séance faite<span class="etat-mot">(fait)</span></div></div></li><li class="etape en_cours" aria-current="step" data-code="en_cours"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-encours"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 3 : </span>Payée<span class="etat-mot">(en cours)</span></div><div class="detail">Reste à payer : 11,500 DT</div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 3 : </span>Document remis<span class="etat-mot">(à venir)</span></div></div></li></ol>
+<button class="btn btn-principal" data-testid="encaisser-reste">Encaisser le reste</button>
+</div>
+</div>
+
+<h2 class="legende">M3.5b Payée, avec facture</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<div class="nom">Noé Delorme</div>
+<div class="ligne"><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Faite et payée</span></div>
+<ol class="etapes v"><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 3 : </span>Séance faite<span class="etat-mot">(fait)</span></div></div></li><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 3 : </span>Payée<span class="etat-mot">(fait)</span></div></div></li><li class="etape en_cours" aria-current="step" data-code="en_cours"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-encours"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 3 : </span>Document remis<span class="etat-mot">(en cours)</span></div><div class="detail">Facture à remettre</div></div></li></ol>
+<button class="btn btn-principal" data-testid="remettre-facture">Remettre la facture</button>
+</div>
+</div>
+
+<h2 class="legende">M3.5c Payée, avec PEC</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<div class="nom">Camille Aubrac</div>
+<div class="ligne"><span class="badge n-succes"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg>Faite et payée</span><span class="badge n-cours"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>PEC en cours</span></div>
+<ol class="etapes v"><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 3 : </span>Séance faite<span class="etat-mot">(fait)</span></div></div></li><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 3 : </span>Payée<span class="etat-mot">(fait)</span></div></div></li><li class="etape en_cours" aria-current="step" data-code="en_cours"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-encours"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 3 : </span>Document remis<span class="etat-mot">(en cours)</span></div><div class="detail">Reçu à remettre</div></div></li></ol>
+<button class="btn btn-principal" data-testid="imprimer-recu">Imprimer le reçu</button>
+</div>
+</div>
+
+<h2 class="legende">M3.5d Encaissement abandonné</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<div class="nom">Basile Orsini</div>
+<div class="ligne"><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-fermer"/></svg>Encaissement abandonné</span></div>
+<ol class="etapes v"><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 3 : </span>Séance faite<span class="etat-mot">(fait)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 3 : </span>Payée<span class="etat-mot">(à venir)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 3 : </span>Document remis<span class="etat-mot">(à venir)</span></div></div></li></ol>
+<button class="btn btn-principal" data-testid="rouvrir-encaissement">Rouvrir</button>
+</div>
+</div>
+
+<h2 class="legende">M3.5e Reste à charge 0</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Dr Léa Marchetti</strong></span><span data-testid="utilisateur-courant">Kiné</span></div>
+<div class="ecran-contenu">
+<div class="nom">Inès Fontaine</div>
+<div class="ligne"><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>Rien à payer par le patient</span></div>
+<ol class="etapes v"><li class="etape fait" data-code="fait"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-coche"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 3 : </span>Séance faite<span class="etat-mot">(fait)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 3 : </span>Payée<span class="etat-mot">(à venir)</span></div><div class="detail">Aucun paiement à enregistrer</div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 3 : </span>Document remis<span class="etat-mot">(à venir)</span></div></div></li></ol>
+<p class="secondaire" style="margin:0">Aucun bouton de paiement : la CNAM prend tout en charge.</p>
+</div>
+</div>
+
+<h2 class="legende">M3.5 Dialogue d'encaissement avec clavier numérique</h2>
+<div class="ecran fixe">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="plein-ecran-titre"><a class="btn btn-lien" href="#m3-5" aria-label="Retour"><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-retour"/></svg></a><span>Encaisser le reste</span></div>
+<div class="ecran-contenu" role="dialog" aria-label="Encaisser le reste" data-testid="encaissement-dialogue">
+<p class="secondaire" style="margin:0">Noé Delorme · reste à payer : 11,500 DT</p>
+<div class="montant-saisi" data-testid="encaissement-montant" aria-live="polite">11,500 DT</div>
+<div class="clavier" role="group" aria-label="Clavier numérique">
+<span class="touche">1</span><span class="touche">2</span><span class="touche">3</span>
+<span class="touche">4</span><span class="touche">5</span><span class="touche">6</span>
+<span class="touche">7</span><span class="touche">8</span><span class="touche">9</span>
+<span class="touche">,</span><span class="touche">0</span><span class="touche" aria-label="Effacer"><svg class="ico dir" aria-hidden="true" focusable="false"><use href="#i-retour"/></svg></span>
+</div>
+</div>
+<div class="pied-fixe">
+<button class="btn btn-principal" data-testid="encaissement-valider">Encaisser 11,500 DT</button>
+<a class="btn btn-contour" href="#m3-5">Retour</a>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> stepper d'encaissement à 3 étapes, un seul bouton principal par cas, montants en DT à 3 décimales, clavier utilisable au pouce.</p>
+</section>
+
+<!-- ================= M3.6 ================= -->
+<section class="vue" id="m3-6">
+<h2 class="legende">M3.6 Fiche PEC en lecture, secrétaire</h2>
+<div class="ecran court">
+<div class="banniere-fictive" role="note">MAQUETTE : données fictives</div>
+<div class="barre-fine"><span>Cabinet Horizon · <strong>Samir Valdès</strong></span><span data-testid="utilisateur-courant">Secrétaire</span></div>
+<div class="ecran-contenu">
+<h1 class="titre">PEC de Camille Aubrac</h1>
+<div class="ligne"><span class="badge n-neutre"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-horloge"/></svg>Brouillon</span></div>
+<ol class="etapes v"><li class="etape en_cours" aria-current="step" data-code="en_cours"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-encours"/></svg></span><div><div class="libelle"><span class="sr">Étape 1 sur 4 : </span>Dossier<span class="etat-mot">(en cours)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 2 sur 4 : </span>Accord CNAM<span class="etat-mot">(à venir)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 3 sur 4 : </span>Séances faites<span class="etat-mot">(à venir)</span></div></div></li><li class="etape a_venir" data-code="a_venir"><span class="repere"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cercle"/></svg></span><div><div class="libelle"><span class="sr">Étape 4 sur 4 : </span>Facture CNAM<span class="etat-mot">(à venir)</span></div></div></li></ol>
+<div class="role-texte" data-testid="a-faire-par-le-kine"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-cadenas"/></svg><span>À faire par le kiné : confirmer la prise en charge</span></div>
+</div>
+</div>
+<p class="valide"><strong>Ce que le CEO valide :</strong> même stepper que le kiné, texte de renvoi à la place du bouton.</p>
+</section>
+
+<script>document.getElementById("rtl").addEventListener("click",function(){var d=document.documentElement;d.dir=d.dir==="rtl"?"ltr":"rtl";});</script></body></html>

@@ -12,6 +12,8 @@ Règle de ce document : AUCUNE donnée réelle (patients, n° d'assuré, codes P
 4. Le fichier Freed est un texte à largeur fixe (en-tête + une ligne par facture) [O] ; son découpage est inféré [D] et son statut de format officiel CNAM est une hypothèse [H]. Aucune spécification publique trouvée [S : absence de résultat].
 5. Le module CNAM est le minimum attendu : sans déclaration + fichier, pas de parité avec Kine PRO.
 
+Renvoi (2026-11-15) : le référentiel des bureaux CNAM (code à 2 chiffres, nom, code postal ; 57 bureaux) tiré d'un export de Kine PRO est consigné dans [ref-bureaux-cnam](ref-bureaux-cnam.md), avec ses anomalies et son recoupement avec les codes de bureau vus dans des fichiers de déclaration. Il confirme que le bureau d'une PEC et le bureau d'en-tête d'une déclaration sont des codes de cette même liste.
+
 ## 1. Patient [O]
 Formulaire générique :
 - Identité : nom (champ unique), photo, étiquettes, sexe, date de naissance, CIN/passeport, fonction (profession).
@@ -37,6 +39,7 @@ Exemple fictif : prestation « Rééducation lombaire », 10 séances de 30 min,
 ## 3. PEC : prise en charge CNAM [O]
 - Code : forme bureau/année/n° d'ordre (ex. fictif `99/2026/0001`).
 - Champs : type ; qualité (assuré / conjoint) ; racine et clé du n° d'affiliation (deux champs) ; bureau CNAM ; année ; n° d'ordre ; nom de l'assuré ; date de remboursement.
+- Le bureau CNAM est un code à 2 chiffres tiré d'une liste de bureaux (57 observés : [ref-bureaux-cnam](ref-bureaux-cnam.md)) [O] ; le code PEC contient le bureau de l'assuré [O].
 - Facturation : numéro de facture (numérotation par année), date facture, prix unitaire (11,5 DT sur l'exemple), montant CNAM, taxes, total.
 - Séances : nombre de séances, date première/dernière séance, fréquence (ex. 3/semaine avec jours cochés).
 - Statuts : Brouillon -> Confirmée -> Déposée -> Remboursée.
@@ -62,7 +65,7 @@ Par calcul, la « taxe » serait une TVA de 7 % incluse dans le TTC : HT = TTC /
 - Lignes par dossier : code PEC, type, facture, date facture, première/dernière séance, nombre de séances, fréquence, total.
 - Statuts : Brouillon -> Confirmée -> Déposée -> Terminée.
 - Actions : Déposer, Imprimer déclaration, Imprimer les factures, Imprimer les mémoires de séances, « Générer fichier Freed ».
-- Question ouverte : pourquoi le bureau de la déclaration diffère parfois de celui du code PEC [O] (voir questions-terrain.md). [D] Hypothèses : bureau de dépôt vs bureau de rattachement de l'assuré ; erreur de saisie ; déclaration regroupant plusieurs bureaux [H].
+- Question ouverte : pourquoi le bureau de la déclaration diffère parfois de celui du code PEC [O] (voir questions-terrain.md). [D] Hypothèses : bureau de dépôt vs bureau de rattachement de l'assuré ; erreur de saisie ; déclaration regroupant plusieurs bureaux [H]. Le recoupement de [ref-bureaux-cnam](ref-bureaux-cnam.md) va dans le sens « bureau d'en-tête = bureau de dépôt, bureau de ligne = bureau de l'assuré » mais ne le prouve pas (QO-31 reste ouverte).
 - [D] Statuts PEC et déclaration sont liés : déposer une déclaration passe ses PEC à « Déposée » ; « Terminée » = toutes remboursées ? [H]
 
 Exemple fictif : déclaration `DEC/03/2026/001`, bureau 99, 2026, 4 factures, TTC 400,000 (HT 373,832, TVA 26,168 ; calcul à 7 %), statut Brouillon.
